@@ -48,7 +48,7 @@ if find "$DEST" -path "$DEST/.git" -prune -o \( -name '*.bak*' -o -name '.env' -
 cd "$DEST"
 node "$SRC/tools/escanear_secretos.js" "$DEST"   # exits 1 (and aborts) on any hit
 git add -A
-if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-git -c user.name="Redox-Coding" -c user.email="Redox-Coding@users.noreply.github.com" commit --quiet -m "${EXPORT_MSG:-Sync from private repo: Pay with any token (hackathon)}"
+if git diff --cached --quiet; then echo "nothing new to commit"; else
+git -c user.name="Redox-Coding" -c user.email="Redox-Coding@users.noreply.github.com" commit --quiet -m "${EXPORT_MSG:-Sync from private repo: Pay with any token (hackathon)}"; fi
 git log --oneline -1
 if [ "$PUSH" = 1 ]; then git push --quiet origin main && echo "pushed to $REPO"; else echo "not pushed (--no-push)"; fi
