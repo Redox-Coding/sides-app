@@ -4,7 +4,7 @@
      ones can pay, quotes the swap to USDC (Jupiter) and runs it on Solana MAINNET with the buyer's own wallet.
    - The escrow payment that follows is still on Solana DEVNET (beta), labelled as such.
    All CoinGecko/Jupiter calls go through /api/pay (server-side, cached, key never in the browser).
-   Loaded after real.js; demo mode (signed out) is untouched. */
+   Loaded after real.js; demo mode only reuses the local-currency price picker (no wallet, no swap). */
 (() => {
 "use strict";
 const R = window.RealUI; if (!R) return;
@@ -149,7 +149,7 @@ const priceLabel = l => l.cur ? money(l.fiat, l.cur) : null;
 // ---------- market cards + listing sheet ----------
 const _card = window.cardHtml;
 window.cardHtml = function (l, showEv) {
-  if (!S.real || !l || !l.cur) return _card(l, showEv);
+  if (!l || !l.cur) return _card(l, showEv);
   live(l);
   let h = _card(l, showEv);
   return h.replace(/<div class="pr"><div class="price">[^<]*<\/div><div class="small mut">\+ fee<\/div><\/div>/,
@@ -160,6 +160,7 @@ window.openListing = function (id) {
   const l = S.listings.find(x => x.id === id);
   if (l) live(l);
   _openListing(id);
+  if (!S.real && l && l.cur) { const p0 = $("mBody").querySelector(".price"); if (p0) p0.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; return; }
   if (!S.real || !l || !l.real) return;
   const b = $("mBody"), pr = b.querySelector(".price");
   if (l.cur && pr) { pr.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; pr.insertAdjacentHTML("afterend", ""); }
@@ -174,7 +175,7 @@ const _renderSell = window.renderSell;
 window.renderSell = function () {
   _renderSell();
   const w = $("sCurWrap");
-  if (!S.real || !S.user) { if (w) w.remove(); const lab = $("sPrice") && $("sPrice").previousElementSibling; if (lab && lab.tagName === "LABEL") lab.textContent = "Price (USDC)"; return; }
+  if (S.real && !S.user) { if (w) w.remove(); const lab = $("sPrice") && $("sPrice").previousElementSibling; if (lab && lab.tagName === "LABEL") lab.textContent = "Price (USDC)"; return; }
   const inp = $("sPrice"), lab = inp.previousElementSibling;
   if (!w) {
     if (lab && lab.tagName === "LABEL") { lab.textContent = "Price"; lab.setAttribute("for", "sPrice"); }
@@ -189,7 +190,7 @@ window.renderSell = function () {
   loadRates().then(sellCalc); sellCalc();
 };
 function sellCalc() {
-  const c = $("sCur"); if (!c || !S.real) return;
+  const c = $("sCur"); if (!c) return;
   const cur = c.value, p = +$("sPrice").value || 0, h = $("sCurHint"), u = P.toUsdc(p, cur);
   $("sList").textContent = money(p, cur); $("sFee").textContent = "−" + money(p * FEE_S, cur); $("sNet").textContent = money(p * (1 - FEE_S), cur);
   if (h) h.innerHTML = !RATES ? "Loading the live rate…" : p ? "Buyers pay in USDC: today " + esc(money(p, cur)) + " ≈ <b>" + esc(usdc(u)) + "</b>. It follows the live rate until someone buys. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>") : "Set the price in " + CUR[cur].toLowerCase() + "s. Buyers see the live USDC amount. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>");
@@ -202,6 +203,7 @@ window.openBuy = function (id, step) {
   const l = S.listings.find(x => x.id === id);
   if (l) live(l);
   _openBuy(id, step);
+  if (!S.real && l && l.cur) { const r0 = [...$("mBody").querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (r0) r0.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; return; }
   if (!S.real || !l || !l.real || !S.user) return;
   const b = $("mBody");
   if (l.cur) { const row = [...b.querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (row) row.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; }
@@ -321,8 +323,8 @@ document.addEventListener("click", e => {
 
 // ---------- orders: show the local price ----------
 const _renderMarket = window.renderMarket;
-window.renderMarket = function () { if (S.real && !RATES) loadRates().then(() => { if ((location.hash || "#market").startsWith("#market")) _renderMarketWrap(); }); _renderMarketWrap(); };
-function _renderMarketWrap() { _renderMarket(); if (S.real && S.listings.some(l => l.cur) && $("listings") && !$("listings").querySelector(".cgat")) $("listings").insertAdjacentHTML("beforeend", '<div style="grid-column:1/-1">' + ATTR.replace("Price data", "Local-currency prices converted with live rates · Price data") + "</div>"); }
+window.renderMarket = function () { if (!RATES && S.listings.some(l => l.cur)) loadRates().then(() => { if ((location.hash || "#market").startsWith("#market")) _renderMarketWrap(); }); _renderMarketWrap(); };
+function _renderMarketWrap() { _renderMarket(); if (S.listings.some(l => l.cur) && $("listings") && !$("listings").querySelector(".cgat")) $("listings").insertAdjacentHTML("beforeend", '<div style="grid-column:1/-1">' + ATTR.replace("Price data", "Local-currency prices converted with live rates · Price data") + "</div>"); }
 loadRates();
 applyMode();
 setInterval(() => { if (S.real && document.visibilityState === "visible") loadRates(); }, 60e3);
