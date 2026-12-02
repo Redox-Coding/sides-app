@@ -11,12 +11,15 @@
 // app) and the server flag SIDES_MAINNET_SWAP (unset or "1" = on, "0" = off). A client in Test mode never builds a swap.
 // POST {action:"build", mode:"real", mint, usdc, listing_id?}
 //                                       -> unsigned MAINNET swap tx for YOUR wallet + simulation result + signed ticket  [auth]
+//                                          only if the simulation passes api/_swapcheck.js (USDC in >= quote, input <= quote max,
+//                                          nothing else leaves the wallet); otherwise 409 and no transaction at all
 // POST {action:"send", mode:"real", tx, ticket} -> sends the swap you signed (must be exactly the tx we built)          [auth]
 // GET  ?swap=<signature>                -> status of your swap + USDC received                                   [auth]
 const crypto = require("crypto");
 const { USDC, isAddr, isSig, rpc, send } = require("./_helius");
 const A = require("./_auth");
 const G = require("./_coingecko");
+const SC = require("./_swapcheck");
 
 const SOL_MINT = "So11111111111111111111111111111111111111112";
 const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", TOKEN22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
@@ -240,9 +243,17 @@ module.exports = async (req, res) => {
         const t = inspectTx(sw.j.swapTransaction);
         if (t.payer !== addr || t.nsig !== 1) return send(res, 502, { ok: false, error: "router_unexpected_tx" });
         if (t.progs.some(p => !ALLOWED_PROGRAMS.has(p))) return send(res, 502, { ok: false, error: "router_unexpected_tx" });
-        const sim = await rpc("simulateTransaction", [sw.j.swapTransaction, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
-        const sv = (sim && sim.value) || {};
-        const simulation = { ok: !sv.err, units: sv.unitsConsumed || null, error: sv.err ? plainSimError(sv) : null };
+        // Simulate with the user's token accounts and refuse to hand out anything that does more than the quoted swap
+        // (api/_swapcheck.js). A transaction that fails or doesn't pass the checks is never returned, so it can't be signed.
+        let chk;
+        try { chk = await SC.verifySwap(rpc, sw.j.swapTransaction, { owner: addr, inMint: mint, usdcRaw: BigInt(Math.round(usdc * 1e6)), inMaxRaw: BigInt(q.otherAmountThreshold || q.inAmount) }); }
+        catch (er) {
+          if (!(er instanceof SC.Reject)) throw er;
+          if (er.sim) return send(res, 409, { ok: false, error: "simulation_failed", reason: plainSimError(er.sim), simulation: { ok: false } });
+          console.warn("swap_check_failed", er.detail);
+          return send(res, 409, { ok: false, error: "swap_check_failed", reason: er.reason + " Sides didn't send it to your wallet. Try another token or get a new quote." });
+        }
+        const simulation = { ok: true, units: chk.units, error: null, checked: { usdc_in: chk.usdc_in, accounts: chk.checked_accounts } };
         const hash = crypto.createHash("sha256").update(t.msgBytes).digest("hex");
         const exp = Date.now() + 90e3;
         return send(res, 200, { ok: true, network: "solana-mainnet", tx: sw.j.swapTransaction, sign_with: addr, simulation, quote: qr, expires_at: new Date(exp).toISOString(),
