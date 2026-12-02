@@ -59,7 +59,7 @@ async function storagePut(path, img) {
 }
 async function publicList(evq) {
   const live = "or=(status.eq.active,and(status.eq.reserved,reserved_until.lt." + nowIso() + "))";
-  const rows = await A.sb("listings?" + live + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + ",seller_id,seller:profiles(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300");
+  const rows = await A.sb("listings?" + live + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300");
   const ok = (rows || []).filter(r => r.seller && !r.seller.blocked_at);
   const st = await A.statsFor(ok.map(r => r.seller_id));
   return ok.map(r => { const s = r.seller; delete r.seller_id; delete r.reserved_until; r.status = "active";
