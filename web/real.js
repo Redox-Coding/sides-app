@@ -53,7 +53,7 @@ R.call = call; R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA;
 let SERR = "";
 const waiting = () => !!(S.real && S.user && !S.synced);
 const skelH = n => '<div class="rload" role="status" aria-label="Loading">' + Array(n).fill('<div class="card rsk" aria-hidden="true"><span class="skel" style="width:65%"></span><span class="skel" style="width:40%"></span></div>').join("") + "</div>";
-const holdH = n => SERR && !SYNC ? emptyH("alert", "Couldn't load", esc(SERR) + " · check your connection and try again.", '<button class="btn sec" data-rsync="1">Try again</button>') : skelH(n);
+const holdH = n => SERR && !SYNC ? '<div style="grid-column:1/-1">' + emptyH("alert", "Couldn't load", esc(SERR) + (S.user && S.user.blocked ? "" : " · check your connection and try again."), '<button class="btn sec" data-rsync="1">Try again</button>') + "</div>" : skelH(n);
 
 // ---------- enter / leave real mode ----------
 function banner() {
@@ -122,7 +122,7 @@ R.sync = () => {
       SERR = ""; save();
     } catch (e) {
       if (e.status === 401 || e.message === "no_session") return R.leave("Session ended · sign in again");
-      if (e.status === 403 && e.message === "account_blocked") { S.user.blocked = true; banner(); }
+      if (e.status === 403 && e.message === "account_blocked") { S.user.blocked = true; banner(); if (!S.synced) SERR = ERR.account_blocked; }
       else if (!S.synced) { SERR = emsg(e); toast("Couldn't load your data · " + SERR); }
     } finally { SYNC = null; }
     rerender();
