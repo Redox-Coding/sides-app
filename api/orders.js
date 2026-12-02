@@ -189,7 +189,7 @@ module.exports = async (req, res) => {
       await A.limit("u:" + profile.id + ":orders", 20, 3600);
       const lid = String(b.listing_id || "");
       if (!A.UUID.test(lid)) return send(res, 400, { ok: false, error: "bad_listing" });
-      const l = (await A.sb("listings?id=eq." + lid + "&select=" + LCOLS + ",seller_id,payout_wallet,reserved_until,seller:profiles(id,display_name,blocked_at,solana_address)"))[0];
+      const l = (await A.sb("listings?id=eq." + lid + "&select=" + LCOLS + ",seller_id,payout_wallet,reserved_until,seller:profiles!listings_seller_id_fkey(id,display_name,blocked_at,solana_address)"))[0];
       if (!l || l.status === "removed" || l.status === "sold" || l.status === "review") return send(res, 404, { ok: false, error: "listing_unavailable" }); // "review" = QR waiting for Sides
       if (l.seller_id === profile.id) return send(res, 400, { ok: false, error: "own_listing" });
       if (!l.seller || l.seller.blocked_at) return send(res, 404, { ok: false, error: "listing_unavailable" });
