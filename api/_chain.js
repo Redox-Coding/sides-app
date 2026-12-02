@@ -62,11 +62,18 @@ function ixSettle(c, name, caller, o, extra) {
 const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
 
 // Reads the on-chain order (mint/treasury/rent payer are fixed per order at creation).
+// Layout (after the 8-byte discriminator): order_id, buyer, seller, mint, treasury, rent_payer, price, buyer_fee, seller_fee,
+// created_at, delivery_deadline, event_end, release_at, delivered_at, status, bump, vault_bump, disputed_at, dispute_sla_at, dispute_refund_at.
+function parseOrder(data) {
+  const d = data.subarray(8), P = o => pk(d.subarray(o, o + 32)), I = o => Number(d.readBigInt64LE(o)), U = o => Number(d.readBigUInt64LE(o));
+  return { order_id: U(0), buyer: P(8), seller: P(40), mint: P(72), treasury: P(104), rent_payer: P(136), price: U(168), buyer_fee: U(176), seller_fee: U(184),
+    created_at: I(192), delivery_deadline: I(200), event_end: I(208), release_at: I(216), delivered_at: I(224),
+    status: ["funded", "delivered", "disputed"][d[232]] || "?", disputed_at: I(235), dispute_sla_at: I(243), dispute_refund_at: I(251) };
+}
 async function readOrder(addr) {
   const a = await conn().getAccountInfo(pk(addr));
   if (!a || !a.owner.equals(pid())) return null;
-  const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
-  return { buyer: P(8), seller: P(40), mint: P(72), treasury: P(104), rent_payer: P(136), status: ["funded", "delivered", "disputed"][d[8 + 32 * 5 + 8 * 3 + 8 * 5]] || "?" };
+  return parseOrder(a.data);
 }
 
 // Transaction for the user to co-sign: fee payer = Sides operator (already signed).
@@ -131,4 +138,4 @@ async function faucet(owner, amount) {
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + "?cluster=devnet";
 module.exports = { PROGRAM_ID, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixMarkDelivered, ixOpenDispute, ixSettle, ixAta,
-  readOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };
+  readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };
