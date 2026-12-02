@@ -3,10 +3,25 @@
 // "Confirm transaction" sheet could not estimate the fee and kept Approve disabled. The wallet only needs a few
 // read methods to show the sheet; we forward those to Helius (key stays on the server). Nothing is sent from here:
 // Sides sends swaps itself from /api/pay after checking the signed transaction.
+// Locked down (2-dic): only the Sides web app (Origin / Sec-Fetch-Site), max 3 calls per batch, 60 requests/min per IP,
+// and only the read methods the wallet's confirmation sheet needs. Anything else gets 403 so nobody can use the
+// Helius key as a free RPC.
 const A = require("./_auth");
+const ORIGIN_OK = [/^https:\/\/sides-preview\.vercel\.app$/, /^https:\/\/sides-preview-[a-z0-9-]+-alwaysredox-8329s-projects\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+function fromSidesWeb(req) {
+  const h = req.headers || {}, extra = String(process.env.SIDES_ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+  const origin = String(h.origin || "");
+  if (origin) return ORIGIN_OK.some(r => r.test(origin)) || extra.includes(origin);
+  return String(h["sec-fetch-site"] || "") === "same-origin"; // some browsers omit Origin on same-origin requests
+}
+const MAX_BATCH = 3;
+// Observed from the Privy confirmation sheet (2-dic, devnet signing): getBalance, getFeeForMessage. The rest are the few
+// reads it may need for a mainnet swap preview (blockhash, simulation, account reads). Removed: getTokenAccountsByOwner
+// (expensive, the sheet doesn't use it; Sides reads balances server-side), getBlockHeight, getEpochInfo, getGenesisHash,
+// getVersion, getHealth.
 const ALLOWED = new Set(["getBalance", "getFeeForMessage", "getLatestBlockhash", "isBlockhashValid", "simulateTransaction",
-  "getAccountInfo", "getMultipleAccounts", "getTokenAccountBalance", "getTokenAccountsByOwner", "getMinimumBalanceForRentExemption",
-  "getSignatureStatuses", "getSlot", "getBlockHeight", "getEpochInfo", "getRecentPrioritizationFees", "getGenesisHash", "getVersion", "getHealth"]);
+  "getAccountInfo", "getMultipleAccounts", "getTokenAccountBalance", "getMinimumBalanceForRentExemption",
+  "getSignatureStatuses", "getSlot", "getRecentPrioritizationFees"]);
 const upstream = net => {
   const k = process.env.HELIUS_API_KEY;
   if (net === "devnet") return process.env.SIDES_DEVNET_RPC || (k ? "https://devnet.helius-rpc.com/?api-key=" + encodeURIComponent(k) : "https://api.devnet.solana.com");
@@ -16,12 +31,13 @@ const out = (res, code, obj) => { res.statusCode = code; res.setHeader("content-
 module.exports = async (req, res) => {
   try {
     if (req.method !== "POST") return out(res, 405, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "POST only" } });
-    await A.guard(req, "rpc", 240, 60);
+    if (!fromSidesWeb(req)) return out(res, 403, { jsonrpc: "2.0", id: null, error: { code: -32003, message: "forbidden_origin" } });
+    await A.guard(req, "rpc", 60, 60);
     const net = String((req.query && req.query.net) || "mainnet") === "devnet" ? "devnet" : "mainnet";
     const url = upstream(net); if (!url) return out(res, 503, { jsonrpc: "2.0", id: null, error: { code: -32000, message: "not_configured" } });
     let body = req.body; if (typeof body === "string") { try { body = JSON.parse(body); } catch (_) { body = null; } }
     const list = Array.isArray(body) ? body : [body];
-    if (!body || !list.length || list.length > 10) return out(res, 400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "bad_request" } });
+    if (!body || !list.length || list.length > MAX_BATCH) return out(res, 400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "bad_request" } });
     for (const m of list) if (!m || typeof m.method !== "string" || !ALLOWED.has(m.method)) return out(res, 403, { jsonrpc: "2.0", id: m && m.id !== undefined ? m.id : null, error: { code: -32601, message: "method_not_allowed" } });
     if (Buffer.byteLength(JSON.stringify(body)) > 20000) return out(res, 413, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "too_large" } });
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
