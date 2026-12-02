@@ -4,7 +4,8 @@
 // POST {listing_id}            -> reserve the listing, create the order, return a devnet tx for the buyer to sign
 // POST ?action=submit {id,tx}  -> send the transaction the user signed (must be exactly the one we built)
 // POST ?action=prepare {id,op:"confirm"|"dispute",reason?,detail?} -> tx for "it worked" / "ask Sides to step in"
-// POST ?action=issue {id}      -> buyer: "the QR didn't work" (opens the order chat, money stays in escrow)
+// POST ?action=issue {id}      -> buyer: "the QR didn't work" -> devnet tx (open_dispute) that freezes the escrow on-chain,
+//                                 then the order chat opens (sign it and send it with ?action=submit, like the payment)
 // POST ?action=cancel {id}     -> buyer abandons an unpaid order (listing goes back on sale)
 const { send } = require("./_helius");
 const A = require("./_auth");
@@ -13,6 +14,7 @@ const X = require("./_chain");
 const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,currency,price_fiat,fee_buyer_usdc,fee_seller_usdc,state,tx_sig,created_at,updated_at,event_id,network,buyer_wallet,seller_wallet,escrow_order,pending_kind,pending_msg_hash,pending_until,paid_at,issue_at,dispute_at,dispute_reason,dispute_detail,resolution,closed_at,sigs";
 const LCOLS = "id,event_id,kind,side_id,tier,price_usdc,currency,price_fiat,custody,note,qr_path,status";
 const G = require("./_coingecko");
+const QR_FAILED = "QR didn't work";
 const REASONS = ["QR rejected at the door", "Seller isn't answering", "Ticket was already used", "Wrong event or ticket type", "Other"];
 const nowIso = () => new Date().toISOString();
 const r2 = n => Math.floor(n * 100 + 1e-9) / 100;
@@ -39,13 +41,23 @@ async function finalize(o, kind, sig) {
     await chatSys(room, o.state === "paid" ? "Buyer confirmed it worked · seller paid" : "Marked as solved · seller paid");
     return u;
   }
-  if (kind === "dispute") {
-    const u = await patchOrder(o.id, ["paid", "issue"], Object.assign(base, { state: "dispute", dispute_at: nowIso() }));
-    await chatSys(room, "Buyer asked Sides to step in · " + (o.dispute_reason || "Other") + (o.dispute_detail ? " — " + o.dispute_detail : ""));
-    await chatSys(room, "Hi both, Sides here. The payment is frozen in the escrow and we'll answer within 72 h. If we haven't decided in 30 days, the buyer is refunded automatically on-chain.", "sides");
+  if (kind === "dispute") return escalate(o, base);
+  if (kind === "issue") {
+    // The open_dispute instruction is confirmed: the escrow is frozen on-chain. Nobody can release it to the seller after
+    // the event any more; only the buyer ("it works now"), the seller (full refund) or the Sides arbiter can move it.
+    const u = await patchOrder(o.id, "paid", Object.assign(base, { state: "issue", issue_at: nowIso(), dispute_reason: QR_FAILED }));
+    await chatSys(room, "Chat opened · the buyer says the QR didn't work · the payment is frozen on-chain: the seller can't be paid until you sort it out here or Sides decides");
     return u;
   }
   return o;
+}
+// Buyer asks Sides to step in. Also used without a transaction when "QR didn't work" already froze the escrow on-chain.
+async function escalate(o, base) {
+  const room = "order:" + o.id;
+  const u = await patchOrder(o.id, ["paid", "issue"], Object.assign(base || {}, { state: "dispute", dispute_at: nowIso() }, base ? {} : { dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail }));
+  await chatSys(room, "Buyer asked Sides to step in · " + (o.dispute_reason || "Other") + (o.dispute_detail ? " — " + o.dispute_detail : ""));
+  await chatSys(room, "Hi both, Sides here. The payment is frozen in the escrow and we'll answer within 72 h. If we haven't decided within 30 days of the freeze, the buyer gets a full refund on-chain.", "sides");
+  return u;
 }
 // Finishes a transaction that was still confirming when the user left.
 async function settleInFlight(o) {
@@ -208,6 +220,12 @@ module.exports = async (req, res) => {
         if (!["paid", "issue"].includes(o.state)) return send(res, 409, { ok: false, error: "bad_state" });
         const reason = REASONS.includes(b.reason) ? b.reason : null; if (!reason) return send(res, 400, { ok: false, error: "bad_reason" });
         const detail = A.text(b.detail, 0, 1000); if (detail === null) return send(res, 400, { ok: false, error: "bad_detail" });
+        if (on.status === "disputed") { // already frozen on-chain by "QR didn't work": nothing to sign, Sides just joins
+          const u2 = await escalate(Object.assign({}, o, { dispute_reason: reason, dispute_detail: detail || null }));
+          if (!u2) return send(res, 409, { ok: false, error: "bad_state" });
+          return send(res, 200, { ok: true, tx: null, state: "dispute", op });
+        }
+        if (Date.now() / 1000 >= on.release_at - 60) return send(res, 409, { ok: false, error: "dispute_window_closed" });
         ixs = [X.ixOpenDispute(o.buyer_wallet, o.escrow_order)]; patch = { dispute_reason: reason, dispute_detail: detail || null };
       } else return send(res, 400, { ok: false, error: "bad_op" });
       const t = await X.userTx(ixs, o.buyer_wallet);
@@ -215,14 +233,19 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true, tx: t.tx, sign_with: o.buyer_wallet, op });
     }
 
-    if (action === "issue") {
+    if (action === "issue") { // "QR didn't work": freeze the escrow on-chain (open_dispute), then talk in the chat
       await A.guard(req, "orders_issue", 20, 60);
       const { u, o } = await mineOrder(req, b.id);
       if (o.buyer_id !== u.profile.id) return send(res, 403, { ok: false, error: "forbidden" });
-      const x = await patchOrder(o.id, "paid", { state: "issue", issue_at: nowIso() });
-      if (!x) return send(res, 409, { ok: false, error: "bad_state" });
-      await chatSys("order:" + o.id, "Chat opened · the buyer says the QR didn't work · money stays frozen in the escrow");
-      return send(res, 200, { ok: true, state: "issue" });
+      if (o.state !== "paid") return send(res, 409, { ok: false, error: "bad_state" });
+      if ((o.sigs || []).some(x => x.st === "sent")) return send(res, 409, { ok: false, error: "already_submitted" });
+      const on = await X.readOrder(o.escrow_order);
+      if (!on) return send(res, 409, { ok: false, error: "escrow_closed" });
+      if (on.status === "disputed") { const f = await finalize(o, "issue", null); return send(res, 200, { ok: true, tx: null, state: f ? f.state : o.state }); }
+      if (Date.now() / 1000 >= on.release_at - 60) return send(res, 409, { ok: false, error: "dispute_window_closed" });
+      const t = await X.userTx([X.ixOpenDispute(o.buyer_wallet, o.escrow_order)], o.buyer_wallet);
+      await patchOrder(o.id, "paid", { pending_kind: "issue", pending_msg_hash: t.hash, pending_until: new Date(Date.now() + 150e3).toISOString() });
+      return send(res, 200, { ok: true, tx: t.tx, sign_with: o.buyer_wallet, op: "issue" });
     }
 
     if (action === "cancel") {

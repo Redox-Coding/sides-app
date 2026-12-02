@@ -14,7 +14,7 @@ const ERR = {
   insufficient_funds: "Not enough test USDC · get some free below", listing_unavailable: "Someone else is buying this one · try another", own_listing: "That's your own listing",
   rate_limited: "Too many requests · wait a moment and try again", account_blocked: "Your account is paused by Sides moderation", tx_expired: "Took too long to confirm · try again",
   tx_failed: "The network rejected the payment · nothing was charged", wallet_not_connected: "Your Sides wallet isn't ready on this device · sign in again", no_wallet: "Your account has no Solana wallet yet · sign out and in again",
-  bad_qr_image: "Upload a PNG, JPEG or WebP screenshot (max 1.2 MB)", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance",
+  bad_qr_image: "Upload a PNG, JPEG or WebP screenshot (max 1.2 MB)", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance", escrow_closed: "This order is already settled on-chain", dispute_window_closed: "Too late to freeze the payment · the window ends 24 h after the event", already_submitted: "Still confirming the last step · wait a few seconds",
   no_session: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Sides custody yet", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
   tickets_not_sold_for_this_event: "ETHDenver admission is free · sell side event QRs", bad_note: "Note: 280 characters max", bad_body: "Message: 1 to 1000 characters", not_found: "Not found", forbidden: "Not allowed",
   payments_not_configured: "Payments aren't configured", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
@@ -314,17 +314,23 @@ async function confirmFlow(o) {
     await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
 }
+// "QR didn't work" freezes the escrow on-chain (open_dispute, signed by the buyer) before the chat opens.
 async function issueFlow(o) {
-  try { await call("/api/orders?action=issue", { method: "POST", body: { id: o.id }, auth: "need" }); await R.sync(); closeM(); location.hash = "#chats/" + o.id; toast("Chat with the seller opened · money stays in the escrow"); }
-  catch (e) { toast(emsg(e)); }
+  if (BUSY) return; BUSY = true;
+  try {
+    toast("Preparing the freeze…");
+    const j = await call("/api/orders?action=issue", { method: "POST", body: { id: o.id }, auth: "need" });
+    if (j.tx) { toast("Approve in your Sides wallet (freezes the payment on-chain)…"); const st = await submit(o.id, await signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
+    await R.sync(); closeM(); location.hash = "#chats/" + o.id; toast("<i class=i-pause></i> Payment frozen on-chain · chat with the seller opened");
+  } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
 }
 async function disputeFlow(o, reason, detail) {
   if (BUSY) return; BUSY = true;
   try {
     toast("Preparing the dispute…");
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "dispute", reason, detail }, auth: "need" });
-    toast("Approve in your Sides wallet (freezes the escrow)…");
-    const st = await submit(o.id, await signTx(j.tx, j.sign_with));
+    let st = j.state; // already frozen on-chain by "QR didn't work": nothing to sign
+    if (j.tx) { toast("Approve in your Sides wallet (freezes the escrow)…"); st = await submit(o.id, await signTx(j.tx, j.sign_with)); }
     closeM(); toast(st === "dispute" ? "Sides joined the chat · money frozen" : "Sent · confirming on devnet");
     await R.sync(); renderChats(o.id);
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
@@ -391,7 +397,7 @@ window.renderChats = function (id) {
   if (!isOrder && !/^(ev:[A-Za-z0-9_-]+|side:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+)$/.test(room)) { location.hash = "#chats"; return; }
   let h = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="#chats" class="back icon" aria-label="Back to chats"><i class=i-left></i></a><div style="flex:1;min-width:0">';
   if (o) { const l = S.listings.find(x => x.id === o.listing); const buyer = o.buyer === ME; h += "<b>" + linkU(buyer ? o.seller : o.buyer) + '</b><div class="small mut">' + (l ? title(l) : "") + " · " + usd(o.price) + ' · <a href="#orders/' + esc(o.id) + '">order</a></div></div><span class="st">' + LABEL[o.state] + "</span></div>";
-    h += '<div class="lock ' + (["issue", "dispute"].includes(o.state) ? "dis" : "rel") + '" style="margin-bottom:10px">' + ({ issue: "<i class=i-pause></i> Money stays in the escrow while you sort it out", dispute: "<i class=i-shield></i> Sides is in the chat · escrow frozen", released: "<i class=i-ok></i> Seller paid", refunded: "<i class=i-undo></i> Refunded to buyer" }[o.state] || "<i class=i-lock></i> Money in the escrow") + "</div>" + dispH(o); }
+    h += '<div class="lock ' + (["issue", "dispute"].includes(o.state) ? "dis" : "rel") + '" style="margin-bottom:10px">' + ({ issue: "<i class=i-pause></i> Payment frozen on-chain while you sort it out", dispute: "<i class=i-shield></i> Sides is in the chat · escrow frozen", released: "<i class=i-ok></i> Seller paid", refunded: "<i class=i-undo></i> Refunded to buyer" }[o.state] || "<i class=i-lock></i> Money in the escrow") + "</div>" + dispH(o); }
   else h += "<b>" + roomName(room) + '</b><div class="small mut">Public to everyone on Sides · be kind, no spam</div></div></div>';
   h += '<div class="thread" id="rthread" aria-live="polite"><div class="msg sys"><i class="i-spin"></i> Loading…</div></div>';
   h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" placeholder="Message" maxlength="1000" aria-label="Message"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
