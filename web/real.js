@@ -641,7 +641,7 @@ window.renderProfile = function (k) {
     x.innerHTML = (j.ratings || []).length ? j.ratings.map(r => '<div class="rt"><span style="font-size:20px">' + (r.thumbs === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + '</span><div style="flex:1">Bought ' + esc(r.item) + (r.comment ? '<div class="small mut">“' + esc(r.comment) + '”</div>' : "") + '</div><span class="small mut">' + esc(mon(r.at)) + "</span></div>").join("") : '<div class="small mut">No ratings yet</div>';
   }).catch(e => {
     if (location.hash !== myHash) return;
-    if (e.status === 404 && k !== ME && !S.users[k]) { $("uBody").innerHTML = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a>' + emptyH("user", "Profile not available", "This seller doesn't exist or was paused by Sides moderation.", '<a class="btn sec" href="#market">Browse the market</a>'); return; }
+    if (e.status === 404 && k !== ME && !S.users[k]) { $("uBody").innerHTML = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a>' + emptyH("user", "Profile not available", "This seller doesn't exist or was paused by Sides moderation.", '<a class="btn sec" href="#market">Browse the market</a>', 1); return; }
     const x = $("rRatings"); if (x) x.innerHTML = '<div class="small mut">Couldn\'t load ratings · ' + esc(emsg(e)) + '</div><button class="btn sec" style="margin-top:8px" data-rprof="' + esc(k) + '">Try again</button>';
   });
 };
@@ -694,7 +694,7 @@ const _renderAdmin = renderAdmin;
 window.renderAdmin = function (id) {
   if (!S.real) return _renderAdmin(id);
   const B = $("admBody");
-  if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Sides team only", "This page is for Sides moderators."); return; }
+  if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Sides team only", "This page is for Sides moderators.", "", 1); return; }
   if (id) return adminDispute(id);
   B.innerHTML = '<h1 style="margin-bottom:2px">Sides admin</h1><div class="small mut">Real data · moderation and arbitration · payments on Solana devnet. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
     + [["disputes", "Disputes"], ["qr_review", "QR review"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
