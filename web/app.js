@@ -564,8 +564,11 @@ async function instGo(v){if(v==="go"&&DIP){DIP.prompt();try{const c=await DIP.us
 if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 // ---------- accessibility: keyboard for tappable divs, Escape closes ----------
-function A11Y(){document.querySelectorAll(CLK).forEach(el=>{if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName)||el.hasAttribute("tabindex"))return;el.setAttribute("tabindex","0");if(!el.hasAttribute("role"))el.setAttribute("role","button")})}
+// #41: listing cards (<article>) hold their own buttons, so they get tabindex + Enter but no role=button (not allowed on article)
+function A11Y(){document.querySelectorAll(CLK).forEach(el=>{if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName)||el.hasAttribute("tabindex"))return;el.setAttribute("tabindex","0");if(!el.hasAttribute("role")&&el.tagName!=="ARTICLE")el.setAttribute("role","button")})}
+document.querySelectorAll("link[data-font]").forEach(l=>l.media="all");
 new MutationObserver(()=>{clearTimeout(A11Y._t);A11Y._t=setTimeout(A11Y,40)}).observe(document.body,{childList:true,subtree:true});A11Y();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("onbRoot").innerHTML)return onbGo("done");if($("m").classList.contains("on"))return closeM()}
- const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.getAttribute&&t.getAttribute("role")==="button"&&!/^(BUTTON|A)$/.test(t.tagName)){e.preventDefault();t.click()}});
+ const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.getAttribute&&t.getAttribute("role")==="button"&&!/^(BUTTON|A)$/.test(t.tagName)){e.preventDefault();t.click()}
+ else if(e.key==="Enter"&&t&&t.tagName==="ARTICLE"&&t.matches(CLK)){e.preventDefault();t.click()}});
 if(!localStorage.getItem("sides_onb"))showOnb();else setTimeout(maybeInstall,4000);
