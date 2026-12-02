@@ -11,10 +11,13 @@ import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-au
 import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 // v13.1: Privy needs an RPC per Solana chain to show/sign a transaction; without it the approval modal
-// opens and closes ("No RPC configuration found for chain solana:mainnet"). Public RPCs, no key in the browser.
+// opens and closes ("No RPC configuration found for chain solana:mainnet").
+// v15: HTTP reads go through our /api/rpc proxy (Helius, key on the server, read-only allowlist): the public
+// mainnet RPC answers 403 to browsers, which left Privy's "Approve" button disabled ("error preparing your transaction").
+const RPC_URL = net => new URL("/api/rpc?net=" + net, location.href).href;
 const RPCS = {
-  "solana:mainnet": { rpc: createSolanaRpc("https://api.mainnet-beta.solana.com"), rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.mainnet-beta.solana.com") },
-  "solana:devnet": { rpc: createSolanaRpc("https://api.devnet.solana.com"), rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.devnet.solana.com") },
+  "solana:mainnet": { rpc: createSolanaRpc(RPC_URL("mainnet")), rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.mainnet-beta.solana.com") },
+  "solana:devnet": { rpc: createSolanaRpc(RPC_URL("devnet")), rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.devnet.solana.com") },
 };
 // One approval at a time: a second request (e.g. escrow step while the swap is open) waits instead of replacing the modal.
 let signQueue = Promise.resolve();
