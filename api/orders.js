@@ -6,6 +6,10 @@
 // POST ?action=prepare {id,op:"confirm"|"dispute",reason?,detail?} -> tx for "it worked" / "ask Sides to step in"
 // POST ?action=issue {id}      -> buyer: "the QR didn't work" -> devnet tx (open_dispute) that freezes the escrow on-chain,
 //                                 then the order chat opens (sign it and send it with ?action=submit, like the payment)
+// POST ?action=report {id,reason,detail?,photo?} -> buyer: "Report a problem" (until 24 h after the event): devnet tx (open_dispute)
+//                                 that freezes the escrow on-chain; Sides reviews within 7 days, the seller can answer with evidence for 72 h
+// POST ?action=evidence {id,body,photo?} -> seller (or buyer) adds evidence to an open dispute (seller: within 72 h of the report)
+// POST ?action=qr_open {opens:[{id,source,client_at?}]} -> buyer: log that the QR was shown (proof for disputes; offline opens sent later)
 // POST ?action=cancel {id}     -> buyer abandons an unpaid order (listing goes back on sale)
 // GET  ?action=sweep[&dry=1]   -> escrow executor (Vercel Cron, Authorization: Bearer CRON_SECRET): runs the on-chain exits
 //                                 whose deadline passed (auto release / refunds) and syncs Supabase. See api/_escrow_sweep.js
@@ -13,11 +17,15 @@ const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
 const X = require("./_chain");
-const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,currency,price_fiat,fee_buyer_usdc,fee_seller_usdc,state,tx_sig,created_at,updated_at,event_id,network,buyer_wallet,seller_wallet,escrow_order,pending_kind,pending_msg_hash,pending_until,paid_at,issue_at,dispute_at,dispute_reason,dispute_detail,resolution,closed_at,sigs";
+const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,currency,price_fiat,fee_buyer_usdc,fee_seller_usdc,state,tx_sig,created_at,updated_at,event_id,network,buyer_wallet,seller_wallet,escrow_order,pending_kind,pending_msg_hash,pending_until,paid_at,issue_at,dispute_at,dispute_reason,dispute_detail,resolution,closed_at,sigs,release_at,review_due,evidence_due,claim_flag";
 const LCOLS = "id,event_id,kind,side_id,tier,price_usdc,currency,price_fiat,custody,note,qr_path,status";
 const G = require("./_coingecko");
 const QR_FAILED = "QR didn't work";
 const REASONS = ["QR rejected at the door", "Seller isn't answering", "Ticket was already used", "Wrong event or ticket type", "Other"];
+// v13 "Report a problem" (My tickets). Old reasons stay valid for clients that still use ?action=prepare op=dispute.
+const REPORT_REASONS = ["QR rejected at the door", "Ticket was already used", "QR is unreadable or looks fake", "Wrong event or ticket type", "Event cancelled or moved", "Seller isn't answering", "Other"];
+const H = 36e5, REVIEW_MS = 7 * 24 * H, EVIDENCE_MS = 72 * H, LOST_LIMIT = 2;
+const OPEN_SOURCES = ["view", "full", "offline"];
 const nowIso = () => new Date().toISOString();
 const r2 = n => Math.floor(n * 100 + 1e-9) / 100;
 
@@ -33,9 +41,11 @@ async function finalize(o, kind, sig) {
   const base = { pending_kind: null, pending_msg_hash: null, pending_until: null, sigs };
   const room = "order:" + o.id;
   if (kind === "create") {
-    const u = await patchOrder(o.id, "pending", Object.assign(base, { state: "paid", paid_at: nowIso(), tx_sig: sig }));
+    const on = await X.readOrder(o.escrow_order).catch(() => null); // exact payout time as the program computed it
+    const rel = on && on.release_at ? { release_at: new Date(on.release_at * 1000).toISOString() } : {};
+    const u = await patchOrder(o.id, "pending", Object.assign(base, { state: "paid", paid_at: nowIso(), tx_sig: sig }, rel));
     await A.sb("listings?id=eq." + o.listing_id, { method: "PATCH", body: { status: "sold", reserved_until: null, updated_at: nowIso() } });
-    if (u) await chatSys(room, "Paid · " + o.price_usdc + " test USDC locked in the escrow (devnet). QR unlocked for the buyer.");
+    if (u) await chatSys(room, "Paid · " + o.price_usdc + " test USDC locked in the escrow (devnet). The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
     return u;
   }
   if (kind === "confirm") {
@@ -54,14 +64,33 @@ async function finalize(o, kind, sig) {
   return o;
 }
 // Buyer asks Sides to step in. Also used without a transaction when "QR didn't work" already froze the escrow on-chain.
+// v13: Sides promises a decision within 7 days; the seller can send evidence for 72 h.
 async function escalate(o, base) {
-  const room = "order:" + o.id;
-  const u = await patchOrder(o.id, ["paid", "issue"], Object.assign(base || {}, { state: "dispute", dispute_at: nowIso() }, base ? {} : { dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail }));
+  const room = "order:" + o.id, t = Date.now();
+  const due = { review_due: new Date(t + REVIEW_MS).toISOString(), evidence_due: new Date(t + EVIDENCE_MS).toISOString() };
+  const u = await patchOrder(o.id, ["paid", "issue"], Object.assign(base || {}, { state: "dispute", dispute_at: nowIso() }, due, base ? {} : { dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail }));
   if (!u) return u; // already finalized by a parallel request (submit + order polling both confirm the same signature)
-  await chatSys(room, "Buyer asked Sides to step in · " + (o.dispute_reason || "Other") + (o.dispute_detail ? " — " + o.dispute_detail : ""));
-  await chatSys(room, "Hi both, Sides here. The payment is frozen in the escrow and we'll answer within 72 h. If we haven't decided within 30 days of the freeze, the buyer gets a full refund on-chain.", "sides");
+  await chatSys(room, "⚠️ The buyer reported a problem · " + (o.dispute_reason || "Other") + (o.dispute_detail ? " — " + o.dispute_detail : ""));
+  await chatSys(room, "Hi both, Sides here. The payment is frozen in the escrow, so nobody can move it while we check. Seller: you can add your evidence on the order page for the next 72 h. We decide within 7 days. If Sides hasn't decided within 30 days of the freeze, the buyer gets a full refund on-chain.", "sides");
   return u;
 }
+async function lostComplaints(profileId) {
+  const r = await A.sb("orders?buyer_id=eq." + profileId + "&resolution->>complaint=eq.lost&select=id&limit=20");
+  return (r || []).length;
+}
+async function storagePut(path, img) {
+  const url = process.env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/qr/" + path, k = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const r = await fetch(url, { method: "POST", headers: { apikey: k, authorization: "Bearer " + k, "content-type": img.mime, "x-upsert": "true" }, body: img.buf });
+  if (!r.ok) throw A.err("upload_failed", 502);
+}
+async function savePhoto(orderId, dataUrl) {
+  if (dataUrl === undefined || dataUrl === null || dataUrl === "") return null;
+  const img = require("./listings").parseImage(dataUrl); if (!img) throw A.err("bad_photo", 400);
+  const path = "claims/" + orderId + "/" + require("crypto").randomUUID() + (img.mime === "image/png" ? ".png" : img.mime === "image/webp" ? ".webp" : ".jpg");
+  await storagePut(path, img); return path;
+}
+// Fallback for orders created before v13 stored release_at: event end + 24 h (the on-chain default).
+const releaseAt = o => o.release_at || (C.ev(o.event_id) ? new Date(Date.parse(C.ev(o.event_id).end) + 24 * H).toISOString() : null);
 // Finishes a transaction that was still confirming when the user left.
 async function settleInFlight(o) {
   const s = (o.sigs || []).filter(x => x.st === "sent").pop();
@@ -78,7 +107,8 @@ function view(o, me, l, other, st, extra) {
   const role = o.buyer_id === me.id ? "buyer" : "seller";
   const v = { id: o.id, role, state: o.state, price: +o.price_usdc, currency: o.currency || null, price_fiat: o.price_fiat === null || o.price_fiat === undefined ? null : +o.price_fiat, fee_buyer: +o.fee_buyer_usdc, fee_seller: +o.fee_seller_usdc, created_at: o.created_at, paid_at: o.paid_at,
     network: o.network, tx_sig: o.tx_sig, escrow_order: o.escrow_order, issue_at: o.issue_at, dispute_at: o.dispute_at, dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail,
-    resolution: o.resolution, closed_at: o.closed_at, confirming: !!(o.pending_kind && (o.sigs || []).some(x => x.st === "sent")),
+    resolution: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, by: o.resolution.by, at: o.resolution.at, reason: o.resolution.reason } : null, closed_at: o.closed_at,
+    release_at: releaseAt(o), review_due: o.review_due || null, evidence_due: o.evidence_due || null, confirming: !!(o.pending_kind && (o.sigs || []).some(x => x.st === "sent")),
     sigs: (o.sigs || []).filter(x => x.st === "confirmed").map(x => ({ k: x.k, sig: x.sig, url: X.explorer(x.sig) })),
     listing: l ? { id: l.id, event_id: l.event_id, kind: l.kind, side_id: l.side_id, tier: l.tier, note: l.note, custody: l.custody } : null,
     other: other ? Object.assign(A.pubUser(other), st || {}) : null };
@@ -124,6 +154,12 @@ module.exports = async (req, res) => {
         if (A.q(req, "qr") && l && l.qr_path && ((isBuyer && ["paid", "issue", "dispute", "released"].includes(o.state)) || !isBuyer)) extra.qr = await loadQr(l.qr_path);
         const rv = await A.sb("reviews?order_id=eq." + o.id + "&reviewer_id=eq." + u.profile.id + "&select=thumbs");
         extra.rated = rv && rv[0] ? rv[0].thumbs : null;
+        // v13: QR open log and the complaint / evidence (text only; photos are for Sides)
+        const op = (await A.sb("qr_opens?order_id=eq." + o.id + "&select=at,client_at,source&order=at.desc&limit=50")) || [];
+        extra.opens = { n: op.length, list: op.slice(0, 20).map(x => ({ at: x.at, client_at: x.client_at, source: x.source })) };
+        extra.claims = ((await A.sb("order_claims?order_id=eq." + o.id + "&select=role,kind,reason,body,photo_path,created_at&order=created_at.asc&limit=30")) || [])
+          .filter(c => c.kind === "evidence" || o.dispute_at).map(c => ({ role: c.role, kind: c.kind, reason: c.reason, body: c.body, photo: !!c.photo_path, at: c.created_at }));
+        if (isBuyer) extra.lost = await lostComplaints(u.profile.id);
         return send(res, 200, { ok: true, order: view(o, u.profile, l, other, st, extra) });
       }
       const { profile } = await A.requireUser(req, { allowBlocked: true });
@@ -257,6 +293,71 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true, tx: t.tx, sign_with: o.buyer_wallet, op: "issue" });
     }
 
+    if (action === "report") { // v13 "⚠️ Report a problem": freeze the escrow on-chain (open_dispute) and hand the case to Sides
+      await A.guard(req, "orders_report", 20, 60);
+      const { u, o } = await mineOrder(req, b.id);
+      if (o.buyer_id !== u.profile.id) return send(res, 403, { ok: false, error: "forbidden" });
+      if (!["paid", "issue"].includes(o.state)) return send(res, 409, { ok: false, error: "bad_state" });
+      if ((o.sigs || []).some(x => x.st === "sent")) return send(res, 409, { ok: false, error: "already_submitted" });
+      const reason = REPORT_REASONS.includes(b.reason) ? b.reason : null; if (!reason) return send(res, 400, { ok: false, error: "bad_reason" });
+      const detail = A.text(b.detail, 0, 1000); if (detail === null) return send(res, 400, { ok: false, error: "bad_detail" });
+      // Anti-abuse: after 2 complaints lost (Sides paid the seller in full) a new one still freezes the money, but it needs a photo
+      // and is flagged for Sides as "repeat complainer" (see web/NOTAS-TECNICAS.md §v13).
+      const lost = await lostComplaints(u.profile.id);
+      const hasPhoto = !!(b.photo && String(b.photo).length > 100);
+      if (lost >= LOST_LIMIT && !hasPhoto) return send(res, 400, { ok: false, error: "photo_required", lost });
+      const on = await X.readOrder(o.escrow_order);
+      if (!on) return send(res, 409, { ok: false, error: "escrow_closed" });
+      if (on.status !== "disputed" && Date.now() / 1000 >= on.release_at - 60) return send(res, 409, { ok: false, error: "dispute_window_closed" });
+      await A.limit("u:" + u.profile.id + ":reports", 6, 86400);
+      const photo = await savePhoto(o.id, b.photo);
+      await A.sb("order_claims?order_id=eq." + o.id + "&kind=eq.report", { method: "DELETE" }); // a report retried before it was confirmed
+      await A.sb("order_claims", { method: "POST", body: { order_id: o.id, author_id: u.profile.id, role: "buyer", kind: "report", reason, body: detail || null, photo_path: photo } });
+      const patch = { dispute_reason: reason, dispute_detail: detail || null, claim_flag: lost >= LOST_LIMIT ? "repeat_complainer" : null };
+      if (on.status === "disputed") { // legacy "QR didn't work" already froze it: nothing to sign
+        const u2 = await escalate(Object.assign({}, o, patch)); if (!u2) return send(res, 409, { ok: false, error: "bad_state" });
+        await patchOrder(o.id, null, { claim_flag: patch.claim_flag });
+        return send(res, 200, { ok: true, tx: null, state: "dispute" });
+      }
+      const t = await X.userTx([X.ixOpenDispute(o.buyer_wallet, o.escrow_order)], o.buyer_wallet);
+      await patchOrder(o.id, "paid", Object.assign(patch, { pending_kind: "dispute", pending_msg_hash: t.hash, pending_until: new Date(Date.now() + 150e3).toISOString() }));
+      return send(res, 200, { ok: true, tx: t.tx, sign_with: o.buyer_wallet, op: "report", flagged: lost >= LOST_LIMIT });
+    }
+
+    if (action === "evidence") { // v13: either side adds evidence to an open dispute; the seller has 72 h from the report
+      await A.guard(req, "orders_evidence", 20, 60);
+      const { u, o } = await mineOrder(req, b.id);
+      if (o.state !== "dispute") return send(res, 409, { ok: false, error: "bad_state" });
+      const role = o.buyer_id === u.profile.id ? "buyer" : "seller";
+      const due = Date.parse(o.evidence_due || "") || (Date.parse(o.dispute_at) + EVIDENCE_MS);
+      if (Date.now() > due) return send(res, 409, { ok: false, error: "evidence_window_closed" });
+      const body = A.text(b.body, 0, 1000); if (body === null) return send(res, 400, { ok: false, error: "bad_body" });
+      if (!body && !b.photo) return send(res, 400, { ok: false, error: "bad_body" });
+      const prev = await A.sb("order_claims?order_id=eq." + o.id + "&author_id=eq." + u.profile.id + "&kind=eq.evidence&select=id&limit=6");
+      if ((prev || []).length >= 5) return send(res, 429, { ok: false, error: "too_much_evidence" });
+      const photo = await savePhoto(o.id, b.photo);
+      await A.sb("order_claims", { method: "POST", body: { order_id: o.id, author_id: u.profile.id, role, kind: "evidence", body: body || null, photo_path: photo } });
+      await chatSys("order:" + o.id, (role === "seller" ? "The seller" : "The buyer") + " added evidence for Sides" + (photo ? " (with a photo)" : "") + (body ? ": " + body : ""));
+      return send(res, 201, { ok: true });
+    }
+
+    if (action === "qr_open") { // v13: proof that the buyer had the QR (server time; client time for opens made offline)
+      await A.guard(req, "orders_qr_open", 60, 60);
+      const { profile } = await A.requireUser(req, { allowBlocked: true });
+      const list = Array.isArray(b.opens) ? b.opens.slice(0, 20) : [{ id: b.id, source: b.source, client_at: b.client_at }];
+      await A.limit("u:" + profile.id + ":qr_open", 200, 3600);
+      const ids = [...new Set(list.map(x => String(x && x.id || "")).filter(x => A.UUID.test(x)))];
+      if (!ids.length) return send(res, 400, { ok: false, error: "bad_id" });
+      const mine = (await A.sb("orders?id=in.(" + ids.join(",") + ")&buyer_id=eq." + profile.id + "&state=in.(paid,issue,dispute,released)&select=id")) || [];
+      const okIds = new Set(mine.map(x => x.id)), ua = String(req.headers["user-agent"] || "").slice(0, 160) || null;
+      const rows = list.filter(x => x && okIds.has(String(x.id))).map(x => {
+        const ca = Date.parse(x.client_at || ""); const cOk = Number.isFinite(ca) && ca > Date.now() - 30 * 864e5 && ca < Date.now() + 300e3;
+        return { order_id: String(x.id), profile_id: profile.id, source: OPEN_SOURCES.includes(x.source) ? x.source : "view", client_at: cOk ? new Date(ca).toISOString() : null, ua };
+      });
+      if (rows.length) await A.sb("qr_opens", { method: "POST", body: rows });
+      return send(res, 201, { ok: true, logged: rows.length });
+    }
+
     if (action === "cancel") {
       await A.guard(req, "orders_cancel", 20, 60);
       const { u, o } = await mineOrder(req, b.id);
@@ -271,4 +372,6 @@ module.exports = async (req, res) => {
   } catch (e) { A.fail(res, e); }
 };
 module.exports.REASONS = REASONS;
+module.exports.REPORT_REASONS = REPORT_REASONS;
+module.exports.lostComplaints = lostComplaints;
 module.exports.chatSys = chatSys;
