@@ -173,7 +173,7 @@ window.openBuy = function (id, step) {
   if (S.user.blocked) return toast(ERR.account_blocked);
   const fee = Math.floor(l.price * FEE_B * 100) / 100, tot = Math.round((l.price + fee) * 100) / 100;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + "</div>" + BETA;
-  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Exchange fee (2.5%)</span><span class="m">' + usd(fee) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + " test USDC</span></div></div>";
+  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">' + usd(fee) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + " test USDC</span></div></div>";
   if (!step) {
     h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "Ticket held by Sides. Unlocks in the app when you pay." : "The QR unlocks in the app when you pay.") + " The money waits in an on-chain escrow; the seller is paid only when you confirm it worked (or 24 h after the event).</span></div>";
     h += '<button class="btn" style="width:100%" data-rbuy="' + esc(id) + '">Continue</button>';
