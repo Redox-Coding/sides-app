@@ -1,0 +1,28 @@
+name: web-api
+
+# Fast checks for every web/API pull request (#11): syntax of all JS files and the secret scanner.
+# No secrets are needed here; the scanner still runs its generic patterns.
+on:
+  pull_request:
+    paths: ["web/**", "api/**", "tools/**", "package.json", "vercel.json", ".github/workflows/web-api.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", "api/**", "tools/**", "package.json", "vercel.json", ".github/workflows/web-api.yml"]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: JS syntax
+        run: |
+          set -e
+          for f in web/*.js api/*.js tools/*.js; do node --check "$f"; done
+      - name: Python syntax
+        run: python3 -m py_compile tools/*.py
+      - name: Secret scanner
+        run: node tools/escanear_secretos.js
