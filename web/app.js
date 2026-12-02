@@ -1,5 +1,5 @@
 const FEE_B=0.025, FEE_S=0.025;
-const CLK="[data-e],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
+const CLK="[data-e],[data-lshare],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
  {id:"ethdenver27",name:"ETHDenver 2027",city:"Denver",start:"2027-03-24",dates:"Mar 24–25, 2027",venue:"Venue TBA",free:true,sideOnly:true,prov:"Official dates · venue not announced yet",
@@ -103,7 +103,7 @@ function openListing(id){const l=S.listings.find(x=>x.id===id);const sd=l.kind==
  h+='<label>Price history · 14 days</label>'+sp.svg;
  h+='<div class="card" style="margin-top:10px;padding:12px">'+sellerHtml(l.seller)+'<div class="small mut" style="margin-top:6px">'+(SELLERS[l.seller]?SELLERS[l.seller].sales+' sales · replies '+SELLERS[l.seller].resp+' · since '+SELLERS[l.seller].since:'')+'</div></div>';
  h+='<div class="lock" style="margin-top:10px"><i class=i-lock></i> <span>Seller is paid only when it works at the door.</span></div>'+offerLine(l);
- h+=mine?'':'<div class="acts2" style="margin-top:12px"><button class="btn" data-buy="'+id+'">Buy</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button></div>';
+ h+=mine?'<button class="btn sec" style="width:100%;margin-top:12px" data-lshare="'+id+'"><i class=i-share></i>Share this listing</button>':'<div class="acts2" style="margin-top:12px;grid-template-columns:1fr auto 48px 48px"><button class="btn" data-buy="'+id+'">Buy</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button><button class="fav" data-lshare="'+id+'" aria-label="Share this listing"><i class=i-share></i></button></div>';
  showM(h);$("mBody").dataset.lst=id}
 let OFF=0;
 function openOffer(id){const l=S.listings.find(x=>x.id===id);OFF=OFF||Math.round(l.price*.9);
@@ -430,6 +430,7 @@ document.addEventListener("click",e=>{
  if(d.an){AN[d.an]=!AN[d.an];document.querySelectorAll("[data-an]").forEach(x=>x.classList.toggle("on",!!AN[x.dataset.an]));return}
  if(d.algo){if(!AN.mail&&!AN.tg)return toast("Pick email or Telegram");S.alerts.push({ev:S.ev,w:$("alW").value,p:+$("alP").value||0,mail:AN.mail,tg:AN.tg});save();closeM();toast("<i class=i-bell></i> Alert set");return}
  if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
+ if(d.lshare){shareListing(d.lshare);return}
  if(d.share){toast("Profile link copied");try{navigator.clipboard.writeText(location.href)}catch(_){}return}
  if(d.report){toast("Thanks · Sides will review this profile");return}
  if(d.lst){openListing(d.lst);return}
@@ -498,6 +499,16 @@ function privyOut(){if(window.SidesPrivy)window.SidesPrivy.logout().catch(()=>{}
 async function realLogin(){const then=LG.then;closeM();toast("Opening secure sign-in…");try{const P=await loadPrivy();const {token}=await P.login();const r=await fetch("/api/me",{method:"POST",headers:{authorization:"Bearer "+token}});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||"http_"+r.status);applyProfile(j.profile,j.wallet_kind,j.admin);LG={step:0};toast("<i class=i-ok></i> Signed in · "+(S.user.email||short(S.user.wallet)));if(then)then();else openAccount()}catch(e){const m=String(e&&e.message||e);if(!/exited|closed/i.test(m))toast("Sign-in failed · "+m)}}
 if(PRIVY_ON&&S.real&&S.user&&S.user.real)loadPrivy().then(P=>P.ready).then(async P=>{if(!P.state().authenticated){if(window.RealUI)return RealUI.leave("Session ended · sign in again");S.user=null;save();renderTop();route();return}const j=await sapi("/api/me");applyProfile(j.profile,j.wallet_kind,j.admin)}).catch(()=>{});
 window.onhashchange=route;route();
+// Share a listing: ?l=<id> opens its sheet (#38). Real listings load async, so retry for a few seconds.
+function listingUrl(id){return location.origin+location.pathname+"?l="+encodeURIComponent(id)}
+function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Sides";
+ if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
+ try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> Link copied"),()=>toast("Copy this link: "+url))}catch(_){toast("Copy this link: "+url)}}
+;(()=>{const id=new URLSearchParams(location.search).get("l");if(!id)return;let n=0;
+ const clear=()=>{try{history.replaceState(null,"",location.pathname+location.hash)}catch(_){}};
+ const t=setInterval(()=>{const l=S.listings.find(x=>x.id===id);
+  if(l&&!l.sold){clearInterval(t);clear();if(S.ev!==l.ev){S.ev=l.ev;save();if((location.hash||"#market")==="#market")renderMarket()}openListing(id);return}
+  if(++n>=16||(l&&l.sold)){clearInterval(t);clear();toast("This listing isn't available anymore")}},500)})();
 ;(()=>{let y0=null;const b=document.getElementById("mBody");b.addEventListener("touchstart",e=>{y0=b.scrollTop<=0?e.touches[0].clientY:null},{passive:true});b.addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(dy>0)b.style.transform="translateY("+dy+"px)"},{passive:true});b.addEventListener("touchend",e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;b.style.transform="";y0=null;if(dy>90)closeM()})})();
 
 // ---------- live Solana data via /api (Helius; the key stays on the server) ----------
