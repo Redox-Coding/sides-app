@@ -133,20 +133,28 @@ function createOrder(id){
  const l=S.listings.find(x=>x.id===id);const o=newOrder(l,ME);S.user.bal-=o.price+o.feeB;
  l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");location.hash="#orders/"+o.id;
 }
-const STEPS=[["unlocked","Paid · ticket unlocked in the app"],["scan","Scanned at the door"],["released","Seller paid"]];
+// Order timeline (#39): the four escrow steps in plain words, shared by demo and real orders (real.js reuses openOrder).
+const STEPS=[["paid","Paid · money held by Sides","The seller can't touch it yet."],["unlocked","Ticket unlocked in the app","Your QR is ready below."],["door","Used at the door","Tell us if it worked. No answer within 24h after the event → seller paid automatically."],["released","Seller paid","Money released from the escrow."]];
+const STEP_IDX={unlocked:2,ask:2,issue:2,dispute:2,released:4,refunded:2};
+const stepOf=o=>Math.min(STEP_IDX[o.state]??1,3)+1;
+const txSig=o=>{const s=(o.sigs&&o.sigs[0]&&o.sigs[0].sig)||o.tx||"";return /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(s)?s:""};
+function timelineH(o,buyer){const idx=STEP_IDX[o.state]??1,bad=["issue","dispute","refunded"].includes(o.state),sig=txSig(o);
+ let h='<ul class="tl" aria-label="Order progress">';
+ STEPS.forEach((s,i)=>{let c=i<idx?'done':i===idx?(bad?'bad now':'now'):'';let sub=i===idx||(i===0&&S.real)?s[2]:'';
+  if(i===2&&!buyer&&i===idx&&!bad)sub="The buyer uses the QR at the door. You get paid when it works, or automatically 24h after the event.";
+  if(i===0&&S.real)sub+=' <span class="tlb">Test · devnet</span>'+(sig?' <a href="https://explorer.solana.com/tx/'+sig+'?cluster=devnet" target="_blank" rel="noopener">See on explorer <i class=i-ext></i></a>':'');
+  h+='<li class="'+c+'"'+(i===idx?' aria-current="step"':'')+'>'+s[1]+(sub?'<div class="tls">'+sub+'</div>':'')+'</li>'});
+ if(o.state==="issue")h+='<li class="bad now">QR didn\'t work · solving with seller<div class="tls">Money stays frozen until it\'s sorted out.</div></li>';
+ if(o.state==="dispute")h+='<li class="bad now">Sides stepped in · see the dispute below</li>';
+ if(o.state==="refunded")h+='<li class="bad done">Refunded to buyer</li>';
+ return h+'</ul>'}
 const LABEL={unlocked:"Ready to use",ask:"Did it work?",issue:"Talking to seller",dispute:"Sides reviewing",released:"Completed",refunded:"Refunded"};
 let CURO=null;
 const dirUrl=ll=>IOS?'https://maps.apple.com/?daddr='+ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+ll.join(",");
 const linkU=k=>'<a class="ul" href="#u/'+k+'">'+(k===ME?'you':rep(k).n)+'</a>';
 function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.hash="#orders/"+oid;return}TH=null;CURO=oid;
  const o=S.orders.find(x=>x.id===oid);if(!o){location.hash="#orders";return}const l=S.listings.find(x=>x.id===o.listing);const buyer=S.role==="buyer";
- const idx={unlocked:0,ask:1,issue:1,dispute:1,released:2,refunded:1}[o.state];
- let h='<a href="#orders" class="back"><i class=i-left></i>'+(buyer?'Purchases':'Sales')+'</a><h1 style="margin:14px 0 2px">'+title(l)+'</h1><div class="small mut">'+ev(l.ev).name+' · order '+o.id+' · <b style="color:var(--tx)">'+LABEL[o.state]+'</b></div><ul class="tl">';
- STEPS.forEach((s,i)=>{const c=o.state==="released"||i<idx?'done':i===idx?'now':'';h+='<li class="'+c+'">'+s[1]+'</li>'});
- if(o.state==="issue")h+='<li class="bad now">QR didn\'t work · solving with seller</li>';
- if(o.state==="dispute")h+='<li class="bad now">Sides stepped in · see the dispute below</li>';
- if(o.state==="refunded")h+='<li class="bad done">Refunded to buyer</li>';
- h+='</ul>'+dispH(o);
+ let h='<a href="#orders" class="back"><i class=i-left></i>'+(buyer?'Purchases':'Sales')+'</a><h1 style="margin:14px 0 2px">'+title(l)+'</h1><div class="small mut">'+ev(l.ev).name+' · order '+o.id+' · <b style="color:var(--tx)">'+LABEL[o.state]+'</b> · step '+stepOf(o)+' of 4</div>'+timelineH(o,buyer)+dispH(o);
  const net=o.price-o.feeS;
  const lk={released:['rel','<i class=i-ok></i> '+usd(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Sides reviewing'],refunded:['dis','<i class=i-undo></i> '+usd(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Sides'];
  h+='<div class="lock '+lk[0]+'">'+lk[1]+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">';
@@ -155,7 +163,7 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  if(o.state==="unlocked"&&!buyer)h+='<div class="small mut">Sold. You get '+usd(net)+' when the buyer\'s QR works.</div>';
  if(o.state==="ask"&&buyer)h+='<div class="ask"><b>Did the QR work?</b><div class="seg"><button class="btn" data-act="released"><i class=i-ok></i> Yes, I\'m in</button><button class="btn bad" data-act="issue"><i class=i-x></i> No</button></div></div>';
  if(o.state==="ask"&&!buyer)h+='<div class="small mut">Buyer is at the door…</div>';
- if(["unlocked","ask"].includes(o.state))h+='<div class="small mut">No answer within 24h after the event → paid to seller automatically.</div><button class="btn demo" data-act="released">Demo · 24h passed</button>';
+ if(["unlocked","ask"].includes(o.state))h+='<button class="btn demo" data-act="released">Demo · 24h passed</button>';
  if(o.state==="issue"||o.state==="dispute"){
   h+='<button class="btn" data-gochat="'+o.id+'"><i class=i-chat></i> Open chat with '+(buyer?'seller':'buyer')+'</button>';
  }
@@ -187,7 +195,7 @@ function renderOrders(){
  const buyer=S.role==="buyer";$("ordTitle").textContent="Orders";$("roleSeg").style.display="";
  const os=S.orders.filter(o=>buyer?o.buyer===ME:o.seller===ME);
  const mine=S.listings.filter(l=>l.seller===ME&&!l.sold);
- let h=os.map(o=>{const l=S.listings.find(x=>x.id===o.listing);return '<div class="card ord" data-o="'+o.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(o.price)+'</div><span class="st s-'+o.state+'" style="margin-top:6px">'+LABEL[o.state]+'</span></div>'+(buyer&&o.state!=="refunded"?'<button class="btn sec useqr" data-qr="'+o.id+'" aria-label="Show QR"><i class=i-qr></i>QR</button>':'')+'</div>'}).join("");
+ let h=os.map(o=>{const l=S.listings.find(x=>x.id===o.listing);return '<div class="card ord" data-o="'+o.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(o.price)+'</div><span class="st s-'+o.state+'" style="margin-top:6px">'+LABEL[o.state]+'</span> <span class="small mut">· step '+stepOf(o)+' of 4</span></div>'+(buyer&&o.state!=="refunded"?'<button class="btn sec useqr" data-qr="'+o.id+'" aria-label="Show QR"><i class=i-qr></i>QR</button>':'')+'</div>'}).join("");
  if(!buyer&&mine.length)h+='<h2>Listed</h2>'+mine.map(l=>'<div class="card ord" data-lc="'+l.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div></div><span class="st">'+(l.kind==="qr"||l.custody==="held"?"For sale":l.custody==="send"?"Send ticket":"Checking")+'</span></div>').join("");
  $("ordList").innerHTML=h||(buyer?emptyH("receipt","No purchases yet","Tickets you buy show up here, with the QR ready for the door.",'<a class="btn" href="#market">Browse tickets</a>'):emptyH("ticket","No sales yet","List a ticket or a side event QR and follow it here.",'<a class="btn" href="#sell">Sell a ticket</a>'));
 }
