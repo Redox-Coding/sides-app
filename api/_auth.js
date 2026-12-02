@@ -112,7 +112,9 @@ async function getProfile(did) {
 async function requireUser(req, opts) {
   const claims = await verifyPrivyToken(bearer(req));
   let p = await getProfile(claims.sub);
-  if (!p) p = await upsertProfile(claims.sub, summarize(await privyUser(claims.sub)));
+  // New accounts: Privy may create the embedded wallet a few seconds after the first API call,
+  // so a profile saved without a wallet is refreshed from Privy until the wallet appears.
+  if (!p || !p.solana_address) p = await upsertProfile(claims.sub, summarize(await privyUser(claims.sub)));
   if (p && p.blocked_at && !(opts && opts.allowBlocked)) throw err("account_blocked", 403);
   return { claims, profile: p, admin: isAdmin(claims.sub) };
 }
