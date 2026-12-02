@@ -30,5 +30,6 @@ Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub i
 
 ## Where things are
 - Live beta: https://sides-preview.vercel.app
+- **Merging to main deploys to production automatically within ~5 min** (smoke test on /api/health, /api/pay?rates=1 and the home page; automatic rollback to the previous version if it fails). Keep main deployable.
 - Technical notes: `docs/` and `web/NOTAS-TECNICAS.md` (Spanish).
 - Task board: Issues tab.
