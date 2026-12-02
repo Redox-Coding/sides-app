@@ -572,8 +572,8 @@ window.renderAdmin = function (id) {
   if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Sides team only", "This page is for Sides moderators."); return; }
   if (id) return adminDispute(id);
   B.innerHTML = '<h1 style="margin-bottom:2px">Sides admin</h1><div class="small mut">Real data · moderation and arbitration · payments on Solana devnet. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
-    + [["disputes", "Disputes"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>';
-  call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => toast(emsg(e)));
+    + [["disputes", "Disputes"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
+  call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => { const k = $("admKpi"); if (k) k.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the counters · ' + esc(emsg(e)) + "</div>"; });
   adminTab();
 };
 async function adminTab() {
@@ -595,18 +595,18 @@ async function adminTab() {
     } else if (AD.tab === "users") {
       const q = AD.q || "";
       const j = await call("/api/admin?view=users" + (q ? "&q=" + encodeURIComponent(q) : ""), { auth: "need" });
-      L.innerHTML = '<div class="chatbar"><input id="radQ" placeholder="Search by name or profile id" value="' + esc(q) + '"><button class="btn sec" data-radsearch="1">Search</button></div><div class="lst" style="margin-top:10px">' + j.users.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>' + esc(x.display_name) + '</b><div class="small mut" style="overflow-wrap:anywhere">' + esc(x.email || "") + " · " + esc(x.solana_address ? short(x.solana_address) : "no wallet") + " · since " + esc(mon(x.created_at)) + (x.blocked_at ? ' · <b style="color:var(--neg)">blocked</b> (' + esc(x.blocked_reason || "") + ")" : "") + "</div></div>"
+      L.innerHTML = '<div class="chatbar"><input id="radQ" placeholder="Search by name or profile id" value="' + esc(q) + '"><button class="btn sec" data-radsearch="1">Search</button></div>' + (j.users.length ? "" : emptyH("search", q ? "No users match" : "No users yet", q ? "Try a name, email or profile id." : "")) + '<div class="lst" style="margin-top:10px">' + j.users.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>' + esc(x.display_name) + '</b><div class="small mut" style="overflow-wrap:anywhere">' + esc(x.email || "") + " · " + esc(x.solana_address ? short(x.solana_address) : "no wallet") + " · since " + esc(mon(x.created_at)) + (x.blocked_at ? ' · <b style="color:var(--neg)">blocked</b> (' + esc(x.blocked_reason || "") + ")" : "") + "</div></div>"
         + (x.id === S.user.pid ? '<span class="small mut">you</span>' : x.blocked_at ? '<button class="btn sec" data-radact="unblock:' + esc(x.id) + '">Unblock</button>' : '<button class="btn bad" data-radact="block:' + esc(x.id) + '">Block</button>') + "</div>").join("") + "</div>";
     } else {
       const j = await call("/api/admin?view=custody", { auth: "need" });
       L.innerHTML = j.listings.length ? '<div class="lst">' + j.listings.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(x.tier) + " · " + esc((ev(x.event_id) || {}).name || x.event_id) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + esc(x.seller || "") + " · " + (x.custody === "check" ? "seller says sent" : "waiting for the ticket") + '</div></div><button class="btn" data-radact="custody_held:' + esc(x.id) + '">Ticket received</button></div>').join("") + "</div>" : emptyH("ok", "No tickets waiting", "");
     }
-  } catch (e) { L.innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + "</div>"; }
+  } catch (e) { L.innerHTML = emptyH("alert", "Couldn't load", esc(emsg(e)) + " · check your connection and try again.", '<button class="btn sec" data-radtab="' + esc(AD.tab) + '">Try again</button>'); } // #40
 }
 async function adminDispute(id) {
   const B = $("admBody");
-  if (!AD.data.disputes) { try { AD.data.disputes = (await call("/api/admin?view=disputes", { auth: "need" })).disputes; } catch (e) { B.innerHTML = esc(emsg(e)); return; } }
-  const x = AD.data.disputes.find(d => d.id === id); if (!x) { location.hash = "#admin"; return; }
+  if (!AD.data.disputes) { try { AD.data.disputes = (await call("/api/admin?view=disputes", { auth: "need" })).disputes; } catch (e) { B.innerHTML = '<a href="#admin" class="back"><i class=i-left></i>Queue</a>' + emptyH("alert", "Couldn't load this case", esc(emsg(e)) + " · check your connection and try again.", '<button class="btn sec" data-radcase="' + esc(id) + '">Try again</button>'); return; } }
+  const x = AD.data.disputes.find(d => d.id === id); if (!x) { B.innerHTML = '<a href="#admin" class="back"><i class=i-left></i>Queue</a>' + emptyH("ok", "Case not in the queue", "It was resolved or closed already.", '<a class="btn sec" href="#admin">Back to the queue</a>'); return; }
   const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), p = +x.price_usdc, sm = semOf(at);
   let h = '<a href="#admin" class="back"><i class=i-left></i>Queue</a><h1 style="margin:14px 0 2px">' + esc(x.item) + '</h1><div class="small mut">' + usd(p) + " + fees · " + esc(x.dispute_reason || "No dispute opened yet") + "</div>";
   if (x.state === "dispute") h += '<div class="lock dis" style="margin-top:12px"><i class="sem ' + sm[0] + '"></i><span><b>' + sm[1] + "</b> · opened " + fdt(at) + ' · <span class="cd" data-cd="' + (at + H72) + '">' + cdTxt(at + H72) + '</span><br><span class="small mut">On-chain safety net: full refund to the buyer from ' + fdt(at + D30) + "</span></span></div>";
@@ -640,7 +640,7 @@ async function adminAct(spec) {
 }
 
 // ---------- clicks ----------
-const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-rprof],[data-rpull],[data-rbal],[data-back]";
+const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radcase],[data-radsay],[data-radmode],[data-radgo],[data-rprof],[data-rpull],[data-rbal],[data-back]";
 document.addEventListener("click", async e => {
   const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
   if (d.back) { if (history.length > 1) { e.preventDefault(); history.back(); } return; }
@@ -663,6 +663,7 @@ document.addEventListener("click", async e => {
   if (d.rname) { const v = ($("rName").value || "").trim(); try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); toast("Name saved"); } catch (er) { toast(er.message === "bad_display_name" ? "2–32 characters, no < > & quotes" : emsg(er)); } return; }
   if (d.runwant) { const [e1, s1] = d.runwant.split(":"); try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); delete S.want[s1]; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("Removed from the list"); } catch (er) { toast(emsg(er)); } return; }
   if (d.radtab) { AD.tab = d.radtab; renderAdmin(null); return; }
+  if (d.radcase) { renderAdmin(d.radcase); return; }
   if (d.radm) { AD.mode = null; AD.pct = 50; location.hash = "#admin/" + d.radm; return; }
   if (d.radact) return adminAct(d.radact);
   if (d.radsearch) { AD.q = ($("radQ").value || "").trim(); adminTab(); return; }

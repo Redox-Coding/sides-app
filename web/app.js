@@ -369,7 +369,8 @@ function split(p,pct){const fb=p*FEE_B,fs=p*FEE_S,s=pct/100,toS=s*p-s*fs,toT=s*(
 let ADMM={mode:null,pct:50};
 const admPrevH=sp=>'<div class="row"><span>To buyer</span><span class="m">'+usd(sp.toB)+'</span></div><div class="row"><span>To seller</span><span class="m">'+usd(sp.toS)+'</span></div><div class="row"><span>Sides fees</span><span class="m">'+usd(sp.toT)+'</span></div>';
 function admMsgs(c){return c.map(m=>'<div class="msg '+(m[0]==="x"?'me':'them')+'"><span class="amsg" style="color:'+(m[0]==="b"?'#93c5fd':m[0]==="s"?'#fcd34d':'#e9d5ff')+'">'+(m[0]==="b"?'Buyer':m[0]==="s"?'Seller':'Sides')+'</span>'+m[1]+'</div>').join("")}
-function renderAdmin(id){const A=admState();const B=$("admBody");
+function renderAdmin(id){if(S.real)return; // #40: real panel lives in real.js (loads after this first route); don't let the demo queue rewrite #admin/<id>
+ const A=admState();const B=$("admBody");
  if(!id){const od=A.q.filter(x=>Date.now()-x.at>=H72).length,soon=A.q.filter(x=>{const e=Date.now()-x.at;return e>=48*36e5&&e<H72}).length;const avg=A.hist.length?Math.round(A.hist.reduce((a,x)=>a+x.took,0)/A.hist.length):0;
   let h='<h1 style="margin-bottom:2px">Arbitration</h1><div class="small mut">Internal · demo data · not in the menu. Promise: answer within 72 h. Safety net: full refund to the buyer after 30 days, on-chain.</div>';
   h+='<div class="kpis" style="margin-top:12px"><div><b>'+A.q.length+'</b><span>Open</span></div><div><b style="color:var(--warn)">'+soon+'</b><span>Due &lt; 24 h</span></div><div><b style="color:var(--neg)">'+od+'</b><span>Over 72 h</span></div><div><b>'+avg+' h</b><span>Avg answer</span></div></div>';
