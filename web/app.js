@@ -201,7 +201,7 @@ function netCalc(){const p=+$("sPrice").value||0;$("sList").textContent=usd(p);$
 const PRICE_MAX=10000;
 function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "";const p=+v;
  if(!Number.isFinite(p))return "Enter a number, like 25";if(p<1)return "The price must be at least 1";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";
- const c=$("sCur"),cur=S.real&&c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
+ const c=$("sCur"),cur=c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
 function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
 function route(){
  const h=(location.hash||"#market").slice(1).split("/")[0];
@@ -473,6 +473,7 @@ $("qrBox").onclick=e=>{if(e.target.id!=="qrFile"&&!qrData)$("qrFile").click()};
 $("qrFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{qrData=r.result;renderQrBox()};r.readAsDataURL(f)};
 $("sGo").onclick=()=>{if(S.real&&window.RealUI)return RealUI.publish();if(needLogin(()=>{closeM();renderSell()}))return;if(!priceCheck())return;const p=+$("sPrice").value;if(!p)return toast("Set a price");if(sKind==="qr"&&!qrData)return toast("Upload your QR");
  const l={id:"L"+Date.now(),ev:$("sEvent").value,kind:sKind,price:p,seller:ME,wallet:S.user.wallet,ts:Date.now()};
+ const cur=$("sCur")&&$("sCur").value;if(cur&&window.PayAny){const u=PayAny.toUsdc(p,cur);if(u===null)return toast("Loading the live rate… try again in a second");l.cur=cur;l.fiat=p;l.price=u} // demo: same local-currency pricing as real mode
  if(sKind==="qr"){l.side=$("sSide").value;l.qr=qrData}else{l.tier=$("sTier").value;l.custody="send"}
  S.listings.unshift(l);if(S.user.real)syncListing(l);S.role="seller";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="seller"));
  if(sKind==="transfer"){location.hash="#orders";openCustody(l.id)}else{toast("Published");simulateSale(l);S.ev=l.ev;S.kind="all";location.hash="#market"}};
