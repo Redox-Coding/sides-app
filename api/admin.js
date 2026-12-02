@@ -1,0 +1,109 @@
+// /api/admin · Sides moderation + arbitration. Only Privy DIDs listed in the ADMIN_DIDS env var.
+// GET ?view=summary|reports|disputes|users|custody
+// POST {action:"block", profile_id, reason} · {action:"unblock", profile_id}
+//      {action:"report", id, status:"actioned"|"dismissed"} · {action:"remove_listing", listing_id, reason?}
+//      {action:"delete_message", message_id} · {action:"custody_held", listing_id}
+//      {action:"say", order_id, body}                              (message in the order chat as Sides)
+//      {action:"resolve", order_id, seller_pct: 0..100 step 5}     (arbiter decision, on-chain on devnet)
+const { send } = require("./_helius");
+const A = require("./_auth");
+const C = require("./_catalog");
+const nowIso = () => new Date().toISOString();
+async function needAdmin(req) { const u = await A.requireUser(req, { allowBlocked: true }); if (!u.admin) throw A.err("forbidden", 403); return u; }
+async function names(ids) { ids = [...new Set(ids.filter(x => A.UUID.test(String(x))))]; if (!ids.length) return {}; const r = await A.sb("profiles?id=in.(" + ids.join(",") + ")&select=id,display_name,email,blocked_at"); return Object.fromEntries((r || []).map(p => [p.id, p])); }
+module.exports = async (req, res) => {
+  try {
+    await A.guard(req, "admin", 120, 60);
+    const u = await needAdmin(req);
+    if (req.method === "GET") {
+      const v = A.q(req, "view") || "summary";
+      if (v === "reports") {
+        const r = await A.sb("reports?status=eq.open&select=*&order=created_at.asc&limit=200");
+        const N = await names((r || []).map(x => x.reporter_id).concat((r || []).filter(x => x.target_type === "user").map(x => x.target_id)));
+        for (const x of r || []) { x.reporter = N[x.reporter_id] ? N[x.reporter_id].display_name : "?"; if (x.target_type === "user" && N[x.target_id]) x.target_name = N[x.target_id].display_name;
+          if (x.target_type === "message") { const m = (await A.sb("chat_messages?id=eq." + x.target_id + "&select=body,room,author_id,deleted_at"))[0]; x.target_text = m ? (m.deleted_at ? "(deleted)" : m.body.slice(0, 300)) : "(gone)"; x.target_author = m && m.author_id; }
+          if (x.target_type === "listing") { const l = (await A.sb("listings?id=eq." + x.target_id + "&select=event_id,kind,side_id,tier,price_usdc,status,seller_id"))[0]; x.target_text = l ? C.itemName(l) + " · $" + l.price_usdc + " · " + l.status : "(gone)"; x.target_author = l && l.seller_id; } }
+        return send(res, 200, { ok: true, reports: r || [] });
+      }
+      if (v === "disputes") {
+        const r = await A.sb("orders?state=in.(issue,dispute)&select=id,listing_id,buyer_id,seller_id,price_usdc,fee_buyer_usdc,state,issue_at,dispute_at,dispute_reason,dispute_detail,escrow_order,listing:listings(event_id,kind,side_id,tier)&order=dispute_at.asc.nullslast&limit=200");
+        const N = await names((r || []).flatMap(x => [x.buyer_id, x.seller_id]));
+        for (const x of r || []) { x.item = x.listing ? C.itemName(x.listing) : "Order"; x.buyer = (N[x.buyer_id] || {}).display_name; x.seller = (N[x.seller_id] || {}).display_name;
+          x.chat = ((await A.sb("chat_messages?room=eq.order:" + x.id + "&deleted_at=is.null&select=id,kind,body,author_id,created_at&order=id.asc&limit=100")) || []).map(m => ({ id: m.id, kind: m.kind, body: m.body, who: m.kind !== "user" ? m.kind : m.author_id === x.buyer_id ? "b" : m.author_id === x.seller_id ? "s" : "x", at: m.created_at })); }
+        const hist = await A.sb("orders?resolution=not.is.null&select=id,price_usdc,resolution,dispute_at,closed_at,listing:listings(event_id,kind,side_id,tier)&order=closed_at.desc&limit=30");
+        return send(res, 200, { ok: true, disputes: r || [], history: (hist || []).map(h => ({ id: h.id, price: +h.price_usdc, item: h.listing ? C.itemName(h.listing) : "", res: h.resolution, opened: h.dispute_at, closed: h.closed_at })) });
+      }
+      if (v === "users") {
+        const s = A.q(req, "q");
+        const filt = s ? (/^[0-9a-f-]{36}$/.test(s) ? "&id=eq." + s : "&display_name=ilike.*" + encodeURIComponent(s.replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 32)) + "*") : "";
+        const r = await A.sb("profiles?select=id,display_name,email,solana_address,created_at,last_login_at,blocked_at,blocked_reason" + filt + "&order=created_at.desc&limit=100");
+        return send(res, 200, { ok: true, users: r || [] });
+      }
+      if (v === "custody") {
+        const r = await A.sb("listings?kind=eq.transfer&custody=in.(send,check)&status=eq.active&select=id,event_id,tier,price_usdc,custody,created_at,seller_id&order=created_at.asc&limit=100");
+        const N = await names((r || []).map(x => x.seller_id)); for (const x of r || []) x.seller = (N[x.seller_id] || {}).display_name;
+        return send(res, 200, { ok: true, listings: r || [] });
+      }
+      const cnt = async p => { const r = await A.sb(p + "&select=id&limit=1000"); return (r || []).length; };
+      return send(res, 200, { ok: true, me: u.profile.display_name, summary: { open_reports: await cnt("reports?status=eq.open"), disputes: await cnt("orders?state=eq.dispute"), issues: await cnt("orders?state=eq.issue"), blocked: await cnt("profiles?blocked_at=not.is.null"), custody: await cnt("listings?kind=eq.transfer&custody=eq.check&status=eq.active") } });
+    }
+    if (req.method !== "POST") return send(res, 405, { ok: false, error: "method_not_allowed" });
+    const b = A.body(req), act = b.action;
+    if (act === "block" || act === "unblock") {
+      if (!A.UUID.test(String(b.profile_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
+      if (b.profile_id === u.profile.id) return send(res, 400, { ok: false, error: "cannot_block_self" });
+      const reason = act === "block" ? A.text(b.reason, 0, 200) : ""; if (reason === null) return send(res, 400, { ok: false, error: "bad_reason" });
+      const r = await A.sb("profiles?id=eq." + b.profile_id + "&select=id,blocked_at", { method: "PATCH", body: act === "block" ? { blocked_at: nowIso(), blocked_reason: reason || "moderation" } : { blocked_at: null, blocked_reason: null }, headers: { prefer: "return=representation" } });
+      if (!r || !r.length) return send(res, 404, { ok: false, error: "not_found" });
+      return send(res, 200, { ok: true, profile: r[0] });
+    }
+    if (act === "report") {
+      if (!A.UUID.test(String(b.id || "")) || !["actioned", "dismissed"].includes(b.status)) return send(res, 400, { ok: false, error: "bad_request" });
+      const r = await A.sb("reports?id=eq." + b.id + "&select=id,status", { method: "PATCH", body: { status: b.status, handled_at: nowIso(), handled_by: u.profile.id }, headers: { prefer: "return=representation" } });
+      return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
+    }
+    if (act === "remove_listing") {
+      if (!A.UUID.test(String(b.listing_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
+      const r = await A.sb("listings?id=eq." + b.listing_id + "&status=in.(active,reserved)&select=id", { method: "PATCH", body: { status: "removed", removed_reason: "moderation", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
+    }
+    if (act === "delete_message") {
+      if (!/^\d{1,15}$/.test(String(b.message_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
+      const r = await A.sb("chat_messages?id=eq." + b.message_id + "&deleted_at=is.null&select=id", { method: "PATCH", body: { deleted_at: nowIso() }, headers: { prefer: "return=representation" } });
+      return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
+    }
+    if (act === "custody_held") {
+      if (!A.UUID.test(String(b.listing_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
+      const r = await A.sb("listings?id=eq." + b.listing_id + "&kind=eq.transfer&custody=in.(send,check)&select=id", { method: "PATCH", body: { custody: "held", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
+    }
+    if (act === "say") {
+      if (!A.UUID.test(String(b.order_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
+      const t = A.text(b.body, 1, 1000); if (t === null) return send(res, 400, { ok: false, error: "bad_body" });
+      await A.sb("chat_messages", { method: "POST", body: { room: "order:" + b.order_id, body: t, kind: "sides", author_id: u.profile.id } });
+      return send(res, 201, { ok: true });
+    }
+    if (act === "resolve") {
+      const X = require("./_chain"), O = require("./orders");
+      if (!A.UUID.test(String(b.order_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
+      const pct = Number(b.seller_pct);
+      if (!Number.isInteger(pct) || pct < 0 || pct > 100 || pct % 5) return send(res, 400, { ok: false, error: "bad_pct" });
+      const o = (await A.sb("orders?id=eq." + b.order_id + "&select=id,state,escrow_order,buyer_wallet,seller_wallet,dispute_at,sigs"))[0];
+      if (!o || o.state !== "dispute") return send(res, 409, { ok: false, error: "not_in_dispute" });
+      const on = await X.readOrder(o.escrow_order);
+      if (!on || on.status !== "disputed") return send(res, 409, { ok: false, error: "escrow_not_disputed" });
+      const cfg = await X.config(), arb = X.key("SIDES_ARBITER_KEY");
+      const bps = Buffer.alloc(2); bps.writeUInt16LE(pct * 100);
+      const full = Object.assign({}, o, { mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer });
+      const sig = await X.serverTx([X.ixAta(cfg, o.seller_wallet), X.ixSettle(cfg, "resolve_dispute", arb.publicKey, full, bps)], [arb]);
+      const st = await X.waitSig(sig, 18000);
+      if (st === "failed") return send(res, 502, { ok: false, error: "tx_failed", url: X.explorer(sig) });
+      const to = pct === 0 ? "buyer" : pct === 100 ? "seller" : "split";
+      await A.sb("orders?id=eq." + o.id + "&state=eq.dispute", { method: "PATCH", body: { state: pct === 0 ? "refunded" : "released", closed_at: nowIso(), updated_at: nowIso(), resolution: { to, pct, by: u.profile.display_name, at: nowIso(), sig }, sigs: (o.sigs || []).concat([{ k: "resolve", sig, st: st === "confirmed" ? "confirmed" : "sent", at: nowIso() }]) } });
+      await O.chatSys("order:" + o.id, "Sides decision: " + (to === "split" ? pct + "% to the seller, the rest back to the buyer." : to === "buyer" ? "full refund to the buyer (no fees)." : "the seller is paid."), "sides");
+      await O.chatSys("order:" + o.id, "Dispute resolved");
+      return send(res, 200, { ok: true, state: pct === 0 ? "refunded" : "released", sig, url: X.explorer(sig), confirming: st !== "confirmed" });
+    }
+    send(res, 400, { ok: false, error: "bad_action" });
+  } catch (e) { A.fail(res, e); }
+};

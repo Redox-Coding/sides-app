@@ -1,0 +1,76 @@
+// Sides · Privy login bridge for the vanilla prototype.
+// Builds to web/privy.js (esbuild, IIFE). Exposes window.SidesPrivy:
+//   ready (Promise) · login() -> Promise<{token,user}> · logout() · getAccessToken() · state()
+//   signTx(base64Tx, address, chain?) -> base64 signed tx. chain = "solana:devnet" (default: escrow payments, the server
+//   built the tx and already signed it as fee payer) or "solana:mainnet" (v12 "Pay with any token": a Jupiter swap to
+//   USDC built by /api/pay for the user's own wallet). Only signs; nothing is sent from the browser.
+// The App ID is public; the app secret never reaches the browser.
+import React, { useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-auth";
+import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy-io/react-auth/solana";
+
+const APP_ID = (window.SIDES_PRIVY_APP_ID || "").trim();
+let api = null, readyRes, pending = null;
+const ready = new Promise(r => (readyRes = r));
+const emit = (type, detail) => window.dispatchEvent(new CustomEvent("sides-privy", { detail: Object.assign({ type }, detail || {}) }));
+
+function Bridge() {
+  const p = usePrivy();
+  const ref = useRef(p); ref.current = p;
+  const { logout } = useLogout({ onSuccess: () => emit("logout") });
+  const sol = useWallets(); const solRef = useRef(sol); solRef.current = sol;
+  const { signTransaction } = useSignTransaction(); const signRef = useRef(signTransaction); signRef.current = signTransaction;
+  const { login } = useLogin({
+    onComplete: async ({ user }) => {
+      const token = await ref.current.getAccessToken();
+      if (pending) { pending.resolve({ token, user }); pending = null; }
+      emit("login", { user });
+    },
+    onError: (e) => { if (pending) { pending.reject(new Error(String(e || "exited"))); pending = null; } emit("error", { error: String(e) }); },
+  });
+  useEffect(() => {
+    api = {
+      login: () => new Promise((resolve, reject) => {
+        const c = ref.current;
+        if (c.authenticated) return c.getAccessToken().then(token => resolve({ token, user: c.user }), reject);
+        pending = { resolve, reject };
+        try { login(); } catch (e) { pending = null; reject(e); }
+      }),
+      logout: () => logout(),
+      getAccessToken: () => ref.current.getAccessToken(),
+      state: () => ({ ready: ref.current.ready, authenticated: ref.current.authenticated, user: ref.current.user }),
+      signTx: async (b64, address, chain) => {
+        if (typeof b64 !== "string" || b64.length > 3000) throw new Error("bad_tx");
+        chain = chain || "solana:devnet";
+        if (chain !== "solana:devnet" && chain !== "solana:mainnet") throw new Error("bad_chain");
+        let w = null;
+        for (let i = 0; i < 20 && !w; i++) { w = (solRef.current.wallets || []).find(x => x.address === address) || null; if (!w) await new Promise(r => setTimeout(r, 250)); }
+        if (!w) throw new Error("wallet_not_connected");
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        const out = await signRef.current({ transaction: bytes, wallet: w, chain });
+        let bin = ""; out.signedTransaction.forEach(b => { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      },
+    };
+  }, [login, logout]);
+  useEffect(() => { if (p.ready && api) { readyRes(api); emit("ready", { authenticated: p.authenticated }); } }, [p.ready, p.authenticated]);
+  return null;
+}
+
+function mount() {
+  if (!APP_ID) { emit("error", { error: "no_app_id" }); return; }
+  const el = document.createElement("div"); el.id = "privyRoot"; document.body.appendChild(el);
+  createRoot(el).render(
+    <PrivyProvider appId={APP_ID} config={{
+      loginMethods: ["email", "wallet"],
+      appearance: { theme: "dark", accentColor: "#a78bfa", walletChainType: "solana-only", showWalletLoginFirst: false, landingHeader: "Sign in to Sides" },
+      embeddedWallets: { solana: { createOnLogin: "users-without-wallets" }, ethereum: { createOnLogin: "off" } },
+      externalWallets: { solana: { connectors: toSolanaWalletConnectors() } },
+    }}>
+      <Bridge />
+    </PrivyProvider>
+  );
+}
+window.SidesPrivy = { ready, login: async () => (await ready).login(), logout: async () => (await ready).logout(), getAccessToken: async () => (await ready).getAccessToken(), state: () => (api ? api.state() : { ready: false }), signTx: async (t, a, c) => (await ready).signTx(t, a, c) };
+mount();

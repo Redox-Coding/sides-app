@@ -1,0 +1,134 @@
+// Sides escrow on Solana DEVNET (never mainnet: the program is not audited).
+// Keys (devnet only) live in Vercel env vars as JSON byte arrays: SIDES_OPERATOR_KEY (fee payer, rent payer,
+// co-signer, marks QR orders delivered), SIDES_ARBITER_KEY (resolves disputes), SIDES_FAUCET_KEY (mint authority
+// of the worthless "Sides test USDC" mint). The browser only ever receives transactions to co-sign.
+const crypto = require("crypto");
+const { err } = require("./_auth");
+let W3 = null, SPL = null;
+const w3 = () => W3 || (W3 = require("@solana/web3.js"));
+const spl = () => SPL || (SPL = require("@solana/spl-token"));
+
+const PROGRAM_ID = "5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2";
+const RPC = () => process.env.SIDES_DEVNET_RPC || "https://api.devnet.solana.com";
+const DEC = 6;
+const disc = n => crypto.createHash("sha256").update("global:" + n).digest().subarray(0, 8);
+let CONN = null; const conn = () => CONN || (CONN = new (w3().Connection)(RPC(), "confirmed"));
+const keyCache = {};
+function key(name) {
+  if (keyCache[name]) return keyCache[name];
+  const raw = process.env[name];
+  if (!raw) throw err("payments_not_configured", 503);
+  let arr; try { arr = JSON.parse(raw); } catch (_) { throw err("payments_not_configured", 503); }
+  return (keyCache[name] = w3().Keypair.fromSecretKey(Uint8Array.from(arr)));
+}
+const pk = a => new (w3().PublicKey)(a);
+const isAddr = a => { try { return typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) && pk(a).toBytes().length === 32; } catch (_) { return false; } };
+const pid = () => pk(PROGRAM_ID);
+const configPda = () => w3().PublicKey.findProgramAddressSync([Buffer.from("config")], pid())[0];
+function orderPda(buyer, seq) { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(seq)); return w3().PublicKey.findProgramAddressSync([Buffer.from("order"), pk(buyer).toBuffer(), b], pid())[0]; }
+const vaultPda = order => w3().PublicKey.findProgramAddressSync([Buffer.from("vault"), pk(order).toBuffer()], pid())[0];
+
+let CFG = null, CFG_AT = 0;
+async function config() {
+  if (CFG && Date.now() - CFG_AT < 300e3) return CFG;
+  const a = await conn().getAccountInfo(configPda());
+  if (!a) throw err("escrow_unavailable", 503);
+  const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
+  CFG = { operator: P(32), arbiter: P(64), mint: P(96), treasury: P(128), buyerFeeBps: d.readUInt16LE(160), sellerFeeBps: d.readUInt16LE(162), paused: d[172] === 1 };
+  CFG_AT = Date.now(); return CFG;
+}
+const units = usdc => BigInt(Math.round(Number(usdc) * 100)) * 10000n; // 2-decimal prices -> 6-decimal base units
+const ata = (mint, owner) => spl().getAssociatedTokenAddressSync(pk(mint), pk(owner), true);
+const M = (pubkey, isSigner, isWritable) => ({ pubkey: pk(pubkey), isSigner, isWritable });
+
+function ixCreateOrder(c, buyer, seq, seller, priceUnits, deadline, eventEnd) {
+  const order = orderPda(buyer, seq), d = Buffer.alloc(8 + 32 + 8 + 8 + 8);
+  d.writeBigUInt64LE(BigInt(seq), 0); pk(seller).toBuffer().copy(d, 8); d.writeBigUInt64LE(priceUnits, 40); d.writeBigInt64LE(BigInt(deadline), 48); d.writeBigInt64LE(BigInt(eventEnd), 56);
+  const op = c.operator;
+  return { order, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("create_order"), d]), keys: [
+    M(buyer, true, false), M(op, true, false), M(op, true, true), M(configPda(), false, false), M(c.mint, false, false),
+    M(ata(c.mint, buyer), false, true), M(order, false, true), M(vaultPda(order), false, true),
+    M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
+}
+const ixMarkDelivered = (c, order) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("mark_delivered"), keys: [M(c.operator, true, false), M(configPda(), false, false), M(order, false, true)] });
+const ixOpenDispute = (buyer, order) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("open_dispute"), keys: [M(buyer, true, false), M(configPda(), false, false), M(order, false, true)] });
+function ixSettle(c, name, caller, o, extra) {
+  const order = pk(o.escrow_order);
+  return new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc(name), extra || Buffer.alloc(0)]), keys: [
+    M(caller, true, false), M(configPda(), false, false), M(order, false, true), M(vaultPda(order), false, true), M(o.mint, false, false),
+    M(ata(o.mint, o.buyer_wallet), false, true), M(ata(o.mint, o.seller_wallet), false, true), M(o.treasury, false, true), M(o.rent_payer, false, true),
+    M(spl().TOKEN_PROGRAM_ID, false, false)] });
+}
+const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
+
+// Reads the on-chain order (mint/treasury/rent payer are fixed per order at creation).
+async function readOrder(addr) {
+  const a = await conn().getAccountInfo(pk(addr));
+  if (!a || !a.owner.equals(pid())) return null;
+  const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
+  return { buyer: P(8), seller: P(40), mint: P(72), treasury: P(104), rent_payer: P(136), status: ["funded", "delivered", "disputed"][d[8 + 32 * 5 + 8 * 3 + 8 * 5]] || "?" };
+}
+
+// Transaction for the user to co-sign: fee payer = Sides operator (already signed).
+async function userTx(ixs, userPk) {
+  const W = w3(), op = key("SIDES_OPERATOR_KEY");
+  const c = await config(); if (!c.operator.equals(op.publicKey)) throw err("payments_misconfigured", 503);
+  const bh = await conn().getLatestBlockhash("confirmed");
+  const tx = new W.Transaction({ feePayer: op.publicKey, blockhash: bh.blockhash, lastValidBlockHeight: bh.lastValidBlockHeight });
+  tx.add(...ixs);
+  tx.partialSign(op);
+  const msg = tx.serializeMessage();
+  return { tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64"), hash: crypto.createHash("sha256").update(msg).digest("hex"), user: userPk, lastValidBlockHeight: bh.lastValidBlockHeight };
+}
+// Verifies the user returned exactly the transaction we built (same message) with valid signatures, then sends it.
+async function submitUserTx(b64, expectedHash, userPk) {
+  const W = w3();
+  if (typeof b64 !== "string" || b64.length > 3000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) throw err("bad_tx", 400);
+  let tx; try { tx = W.Transaction.from(Buffer.from(b64, "base64")); } catch (_) { throw err("bad_tx", 400); }
+  const h = crypto.createHash("sha256").update(tx.serializeMessage()).digest("hex");
+  if (!expectedHash || h !== expectedHash) throw err("tx_mismatch", 400);
+  const op = key("SIDES_OPERATOR_KEY").publicKey;
+  if (!tx.feePayer || !tx.feePayer.equals(op)) throw err("tx_mismatch", 400);
+  const us = tx.signatures.find(s => s.publicKey.equals(pk(userPk)));
+  if (!us || !us.signature) throw err("not_signed", 400);
+  if (!tx.verifySignatures(true)) throw err("bad_signature", 400);
+  return sendRaw(tx.serialize());
+}
+async function sendRaw(raw) {
+  let sig;
+  try { sig = await conn().sendRawTransaction(raw, { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 3 }); }
+  catch (e) { const m = String(e && e.message || e); const er = err(/blockhash/i.test(m) ? "tx_expired" : /insufficient|0x1\b/i.test(m) ? "insufficient_funds" : "tx_failed", 400); er.detail = m.slice(0, 300); throw er; }
+  return sig;
+}
+// Waits up to ms for confirmation. Returns "confirmed" | "failed" | "pending".
+async function waitSig(sig, ms) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < (ms || 15000)) {
+    const st = (await conn().getSignatureStatuses([sig])).value[0];
+    if (st && st.err) return "failed";
+    if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return "confirmed";
+    await new Promise(r => setTimeout(r, 700));
+  }
+  return "pending";
+}
+async function sigStatus(sig) { const st = (await conn().getSignatureStatuses([sig], { searchTransactionHistory: true })).value[0]; if (!st) return "pending"; if (st.err) return "failed"; return st.confirmationStatus === "processed" ? "pending" : "confirmed"; }
+// Server-only transactions (Sides signs everything: arbiter decisions, faucet).
+async function serverTx(ixs, extraSigners) {
+  const W = w3(), op = key("SIDES_OPERATOR_KEY");
+  const bh = await conn().getLatestBlockhash("confirmed");
+  const tx = new W.Transaction({ feePayer: op.publicKey, blockhash: bh.blockhash, lastValidBlockHeight: bh.lastValidBlockHeight });
+  tx.add(...ixs); tx.sign(op, ...(extraSigners || []));
+  return sendRaw(tx.serialize());
+}
+async function balances(owner) {
+  const c = await config();
+  let usdc = 0; try { const b = await conn().getTokenAccountBalance(ata(c.mint, owner)); usdc = Number(b.value.uiAmount || 0); } catch (_) {}
+  return { usdc, sol: (await conn().getBalance(pk(owner))) / 1e9, mint: c.mint.toBase58() };
+}
+async function faucet(owner, amount) {
+  const c = await config(), f = key("SIDES_FAUCET_KEY");
+  return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
+}
+const explorer = sig => "https://explorer.solana.com/tx/" + sig + "?cluster=devnet";
+module.exports = { PROGRAM_ID, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixMarkDelivered, ixOpenDispute, ixSettle, ixAta,
+  readOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

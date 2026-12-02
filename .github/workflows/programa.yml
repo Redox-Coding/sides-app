@@ -1,0 +1,196 @@
+name: programa
+
+on:
+  push:
+    paths:
+      - "programa/**"
+      - ".github/workflows/programa.yml"
+  workflow_dispatch:
+    inputs:
+      deploy_devnet:
+        description: "Deploy the program to devnet after tests"
+        type: boolean
+        default: false
+
+concurrency:
+  group: programa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOLANA_VERSION: "4.1.2"
+  ANCHOR_VERSION: "0.32.3"
+  RUST_VERSION: "1.89.0"
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: programa
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: programa/package-lock.json
+
+      - name: Cache Solana toolchain
+        id: cache-solana
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/solana/
+            ~/.local/share/solana/
+          key: solana-${{ runner.os }}-${{ env.SOLANA_VERSION }}
+
+      - name: Install Solana (Agave)
+        if: steps.cache-solana.outputs.cache-hit != 'true'
+        run: |
+          for i in 1 2 3 4 5; do
+            sh -c "$(curl -sSfL https://release.anza.xyz/v${SOLANA_VERSION}/install)" && break
+            sleep 20
+          done
+
+      - name: Add Solana to PATH
+        run: echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Install Anchor CLI (prebuilt binary)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL -o "$HOME/.local/bin/anchor" "https://github.com/coral-xyz/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu"
+          chmod +x "$HOME/.local/bin/anchor"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: |
+          solana --version
+          anchor --version
+          cargo --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: programa -> target
+
+      - name: Keypairs
+        env:
+          SIDES_PROGRAM_KEYPAIR: ${{ secrets.SIDES_PROGRAM_KEYPAIR }}
+        run: |
+          solana-keygen new --no-bip39-passphrase --silent --force -o "$HOME/.config/solana/id.json"
+          mkdir -p target/deploy
+          umask 077
+          if [ -n "$SIDES_PROGRAM_KEYPAIR" ]; then
+            printf '%s' "$SIDES_PROGRAM_KEYPAIR" > target/deploy/sides_escrow-keypair.json
+          else
+            echo "No program keypair secret: syncing a throwaway program id"
+            anchor keys sync
+          fi
+          solana-keygen pubkey target/deploy/sides_escrow-keypair.json 2>/dev/null || true
+
+      - run: npm ci
+
+      - name: Build
+        run: |
+          anchor build
+          echo "Program size: $(stat -c %s target/deploy/sides_escrow.so) bytes"
+
+      - name: Upload resolved Cargo.lock
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: programa/Cargo.lock
+
+      - name: Test
+        run: anchor test --skip-build
+
+      - name: Upload program artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sides-escrow-build
+          path: |
+            programa/target/deploy/sides_escrow.so
+            programa/target/idl/
+            programa/target/types/
+
+  deploy-devnet:
+    needs: build-test
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_devnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: programa
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Solana toolchain
+        id: cache-solana
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/solana/
+            ~/.local/share/solana/
+          key: solana-${{ runner.os }}-${{ env.SOLANA_VERSION }}
+
+      - name: Install Solana (Agave)
+        if: steps.cache-solana.outputs.cache-hit != 'true'
+        run: sh -c "$(curl -sSfL https://release.anza.xyz/v${SOLANA_VERSION}/install)"
+
+      - run: echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sides-escrow-build
+          path: programa/target
+
+      - name: Deploy to devnet
+        env:
+          SIDES_PROGRAM_KEYPAIR: ${{ secrets.SIDES_PROGRAM_KEYPAIR }}
+          SIDES_DEVNET_DEPLOYER: ${{ secrets.SIDES_DEVNET_DEPLOYER }}
+          # Dedicated devnet RPC (Helius). The public endpoint stalled the buffer writes (run 44921384317).
+          SIDES_DEVNET_RPC: ${{ secrets.SIDES_DEVNET_RPC }}
+        timeout-minutes: 20
+        run: |
+          umask 077
+          KEYS="$RUNNER_TEMP/keys"; mkdir -p "$KEYS"
+          printf '%s' "$SIDES_PROGRAM_KEYPAIR" > "$KEYS/program.json"
+          printf '%s' "$SIDES_DEVNET_DEPLOYER" > "$KEYS/deployer.json"
+          echo "::add-mask::${SIDES_DEVNET_RPC:-none}"
+          RPC_URL="${SIDES_DEVNET_RPC:-https://api.devnet.solana.com}"
+          solana config set --url "$RPC_URL" --keypair "$KEYS/deployer.json" > /dev/null
+          echo "Program id: $(solana-keygen pubkey "$KEYS/program.json")"
+          echo "Deployer:   $(solana-keygen pubkey "$KEYS/deployer.json")"
+          solana balance
+          ls -la target/deploy/
+          SIZE=$(stat -c %s target/deploy/sides_escrow.so)
+          MAXLEN=$SIZE
+          echo "Program size: $SIZE bytes; rent needed:"; solana rent "$SIZE"
+          solana program deploy target/deploy/sides_escrow.so \
+            --program-id "$KEYS/program.json" \
+            --max-len "$MAXLEN" \
+            --with-compute-unit-price 1000 \
+            --max-sign-attempts 50 \
+            --use-rpc
+          solana program show "$(solana-keygen pubkey "$KEYS/program.json")"
+          rm -rf "$KEYS"
+
+      - name: Recover orphan buffers (refund SOL if the deploy failed)
+        if: failure() || cancelled()
+        env:
+          SIDES_DEVNET_DEPLOYER: ${{ secrets.SIDES_DEVNET_DEPLOYER }}
+          SIDES_DEVNET_RPC: ${{ secrets.SIDES_DEVNET_RPC }}
+        run: |
+          umask 077
+          KEYS="$RUNNER_TEMP/keys2"; mkdir -p "$KEYS"
+          printf '%s' "$SIDES_DEVNET_DEPLOYER" > "$KEYS/deployer.json"
+          solana config set --url "${SIDES_DEVNET_RPC:-https://api.devnet.solana.com}" --keypair "$KEYS/deployer.json" > /dev/null
+          solana program close --buffers --bypass-warning || true
+          solana balance
+          rm -rf "$KEYS"

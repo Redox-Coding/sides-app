@@ -1,0 +1,680 @@
+/* Sides v10 · real accounts (Privy) with server data (Supabase via /api) and payments on Solana DEVNET.
+   Loaded after app.js. Demo mode (signed out) is untouched: every wrapper falls back to the original function.
+   Server strings are always escaped before they reach innerHTML. QR images are kept in memory only. */
+(() => {
+"use strict";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"'\x60]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "\x60": "&#96;" }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const IMGRE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const ST = { pending: "pending", paid: "unlocked", issue: "issue", dispute: "dispute", released: "released", refunded: "refunded" };
+LABEL.pending = "Waiting for payment";
+const EXP = "https://explorer.solana.com/";
+const ERR = {
+  insufficient_funds: "Not enough test USDC · get some free below", listing_unavailable: "Someone else is buying this one · try another", own_listing: "That's your own listing",
+  rate_limited: "Too many requests · wait a moment and try again", account_blocked: "Your account is paused by Sides moderation", tx_expired: "Took too long to confirm · try again",
+  tx_failed: "The network rejected the payment · nothing was charged", wallet_not_connected: "Your Sides wallet isn't ready on this device · sign in again", no_wallet: "Your account has no Solana wallet yet · sign out and in again",
+  bad_qr_image: "Upload a PNG, JPEG or WebP screenshot (max 1.2 MB)", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance",
+  no_session: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Sides custody yet", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
+  tickets_not_sold_for_this_event: "ETHDenver admission is free · sell side event QRs", bad_note: "Note: 280 characters max", bad_body: "Message: 1 to 1000 characters", not_found: "Not found", forbidden: "Not allowed",
+  payments_not_configured: "Payments aren't configured", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
+};
+const emsg = e => { const m = String(e && e.message || e); return ERR[m] || (/reject|cancel|denied|closed/i.test(m) ? "Cancelled" : m.replace(/_/g, " ")); };
+const BETA = '<div class="betab" role="note"><i class=i-info></i><span><b>Beta · test network.</b> Payments use Solana devnet test USDC. No real money.</span></div>';
+const mon = t => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleString("en-US", { month: "short", year: "numeric" }); };
+const exTx = s => EXP + "tx/" + encodeURIComponent(s) + "?cluster=devnet", exAddr = a => EXP + "address/" + encodeURIComponent(a) + "?cluster=devnet";
+const R = window.RealUI = {};
+let SYNC = null, POLL = null, ROOM = null, LASTID = 0, MSGS = [], QRC = {}, WL = {}, AD = { tab: "disputes", data: {}, pct: 50, mode: null }, BUSY = false;
+
+// ---------- styles for the new bits (CSP allows inline styles, not inline scripts) ----------
+const css = document.createElement("style");
+css.textContent = ".betab{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border:1px solid #6d5a1f;background:rgba(251,191,36,.08);border-radius:12px;font-size:13px;color:#fde68a}"
+ + ".betab i{margin-top:2px}#betaBar{position:relative;z-index:40;text-align:center;font-size:12px;padding:4px 10px;background:#3b2f0b;color:#fde68a;border-bottom:1px solid #6d5a1f}"
+ + ".mact{background:none;border:0;color:var(--mut);font-size:11px;padding:2px 6px;min-height:24px;cursor:pointer}.mact:hover{color:var(--tx)}.msg .who{display:block;font-size:11px;font-weight:700;color:var(--acc);margin-bottom:2px}"
+ + ".rtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.rtabs .tab b{margin-left:4px}.note{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--bd);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}"
+ + ".acct .tst{font-size:10px;font-weight:700;color:#1b1b1f;background:#fbbf24;border-radius:6px;padding:0 5px;margin-left:4px}.paybox{margin-top:12px;display:flex;flex-direction:column;gap:8px}.spin{opacity:.8}";
+document.head.appendChild(css);
+
+// ---------- API ----------
+async function tok() { const P = await loadPrivy(); const t = await P.getAccessToken(); if (!t) throw new Error("no_session"); return t; }
+async function call(path, opt) {
+  opt = opt || {};
+  const h = { "content-type": "application/json" };
+  if (opt.auth !== false && S.real && S.user) { try { h.authorization = "Bearer " + await tok(); } catch (e) { if (opt.auth === "need") throw e; } }
+  let r; try { r = await fetch(path, { method: opt.method || "GET", headers: h, body: opt.body === undefined ? undefined : JSON.stringify(opt.body) }); } catch (_) { throw new Error("You're offline"); }
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok || j.ok === false) { const e = new Error(j.error || ("http_" + r.status)); e.status = r.status; e.j = j; throw e; }
+  return j;
+}
+R.call = call; R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA;
+
+// ---------- enter / leave real mode ----------
+function banner() {
+  let b = $("betaBar");
+  if (S.real && S.user) {
+    if (!b) { b = document.createElement("div"); b.id = "betaBar"; b.setAttribute("role", "note"); document.body.insertBefore(b, document.body.firstChild); }
+    b.innerHTML = S.user.blocked ? "Your account is paused by Sides moderation · you can still read your orders" : "Beta · test network (Solana devnet) · no real money";
+  } else if (b) b.remove();
+  const db = document.querySelector(".logo .demo-b"); if (db) db.textContent = S.real ? "Beta" : "Demo";
+}
+R.enter = (p, wk, adm) => {
+  if (!S.real) { save(); localStorage.setItem("sides_mode", "real"); S = loadS(true); }
+  const old = S.user || {};
+  S.user = { via: "privy", real: 1, did: p.privy_did, pid: p.id, email: esc(p.email || ""), ext: p.solana_address || "", name: esc(p.display_name || "you"), rawName: p.display_name || "",
+    wallet: p.solana_address || "", walletKind: wk || old.walletKind || "", bal: old.pid === p.id ? (old.bal || 0) : 0, pk: 1, admin: !!adm, blocked: !!p.blocked_at, since: p.created_at };
+  if (old.pid && old.pid !== p.id) { S.listings = []; S.orders = []; S.users = {}; }
+  save(); renderTop(); banner(); R.sync();
+};
+R.leave = (m, wipe) => {
+  stopPoll();
+  if (S.real) { if (wipe) localStorage.removeItem("sides_real"); localStorage.setItem("sides_mode", "demo"); S = loadS(false); }
+  QRC = {}; closeM(); banner(); renderTop(); route(); if (m) toast(m);
+};
+
+// ---------- server -> local state ----------
+function mapL(r, k) {
+  const l = { id: r.id, real: 1, ev: r.event_id, kind: r.kind, price: +r.price_usdc, seller: k, ts: Date.parse(r.created_at) || Date.now(), note: r.note || "" };
+  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; }
+  if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } // v12: priced in a local currency
+  if (r.status === "sold") l.sold = true;
+  if (r.status === "reserved" && k === ME) l.reserved = true;
+  return l;
+}
+const okL = r => ev(r.event_id) && (r.kind !== "qr" || side(r.event_id, r.side_id));
+function mapO(o, k, prev) {
+  const st = ST[o.state] || o.state;
+  return { id: o.id, real: 1, listing: o.listing && o.listing.id, buyer: o.role === "buyer" ? ME : k, seller: o.role === "seller" ? ME : k, price: o.price, feeB: o.fee_buyer, feeS: o.fee_seller,
+    state: prev.state === "ask" && st === "unlocked" ? "ask" : st, chat: prev.chat || [], at: Date.parse(o.paid_at || o.created_at) || Date.now(), tx: o.tx_sig || "",
+    dispAt: o.dispute_at ? Date.parse(o.dispute_at) : 0, reason: esc(o.dispute_reason || ""), det: esc(o.dispute_detail || ""),
+    res: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, at: Date.parse(o.resolution.at) || Date.now() } : null,
+    rated: o.rated || null, sigs: (o.sigs || []).filter(x => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(x.sig)), escrow: o.escrow_order, confirming: !!o.confirming, unread: 0 };
+}
+const userOf = s => ({ n: esc(s.name || "sides user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
+R.sync = () => {
+  if (!S.real || !S.user) return Promise.resolve();
+  if (SYNC) return SYNC;
+  SYNC = (async () => {
+    try {
+      const [pub, mine, ords, me] = await Promise.all([call("/api/listings", { auth: false }), call("/api/listings?mine=1", { auth: "need" }), call("/api/orders", { auth: "need" }), call("/api/social?profile=" + S.user.pid, { auth: false }).catch(() => null)]);
+      const users = {}, L = [];
+      for (const r of pub.listings || []) { if (!okL(r) || !r.seller) continue; const k = r.seller.id === S.user.pid ? ME : "u:" + r.seller.id; if (k !== ME) users[k] = userOf(r.seller); L.push(mapL(r, k)); }
+      for (const r of mine.listings || []) { if (!okL(r) || L.some(x => x.id === r.id)) continue; L.push(mapL(r, ME)); }
+      const O = [];
+      for (const o of ords.orders || []) {
+        if (!o.listing || !ev(o.listing.event_id)) continue;
+        const k = o.other ? "u:" + o.other.id : "u:unknown";
+        if (o.other) users[k] = userOf(o.other);
+        if (!L.some(x => x.id === o.listing.id)) { const l = mapL(Object.assign({ price_usdc: o.price, created_at: o.created_at, status: "sold" }, o.listing), o.role === "seller" ? ME : k); l.sold = true; L.push(l); }
+        else if (o.state !== "pending") { const l = L.find(x => x.id === o.listing.id); l.sold = true; }
+        O.push(mapO(o, k, S.orders.find(x => x.id === o.id) || {}));
+      }
+      if (me && me.profile) users[ME] = { n: S.user.name, u: me.profile.u, d: me.profile.d, sales: me.profile.sales, since: mon(me.profile.since) };
+      S.users = users; S.listings = L; S.orders = O; S.synced = Date.now();
+      for (const l of L) if (QRC["l:" + l.id]) l.qr = QRC["l:" + l.id];
+      save();
+    } catch (e) {
+      if (e.status === 401 || e.message === "no_session") return R.leave("Session ended · sign in again");
+      if (e.status === 403 && e.message === "account_blocked") { S.user.blocked = true; banner(); }
+      else if (!S.synced) toast("Couldn't load your data · " + emsg(e));
+    } finally { SYNC = null; }
+    rerender();
+  })();
+  return SYNC;
+};
+function rerender() {
+  renderTop(); banner();
+  if ($("m").classList.contains("on")) { const lst = $("mBody").dataset.lst; if (lst && !S.listings.some(x => x.id === lst)) closeM(); }
+  const h = (location.hash || "#market").slice(1).split("/")[0], sub = location.hash.split("/")[1];
+  const y = scrollY;
+  if (h === "market") renderMarket();
+  else if (h === "orders") { if (sub) { if (S.orders.some(o => o.id === sub)) openOrder(sub); } else renderOrders(); }
+  else if (h === "map" && MAP) renderMap();
+  else if (h === "u") renderProfile(sub || ME);
+  scrollTo(0, y);
+}
+
+// ---------- market, listing sheet ----------
+const _cardHtml = cardHtml;
+window.cardHtml = function (l, showEv) { let h = _cardHtml(l, showEv); if (S.real) h = h.replace(/<button class="btn sec" data-offer="[^"]*">Offer<\/button>/, ""); return h; };
+const _renderMarket = renderMarket;
+window.renderMarket = function () {
+  _renderMarket();
+  if (!S.real) return;
+  const mv = document.querySelector('[data-mv="act"]'); if (mv) mv.remove();
+  if (S.f.view === "act") { S.f.view = "list"; return renderMarket(); }
+  if (!document.querySelector("#listings .lst")) {
+    const any = S.listings.some(l => l.ev === S.ev && vis(l));
+    $("listings").innerHTML = '<div style="grid-column:1/-1">' + (any ? emptyH("search", "No matches", "Try another search or clear the filters.", '<button class="btn sec" data-fclear="1">Clear filters</button>')
+      : emptyH("qr", "No QRs listed yet", "Real listings from real people show up here. Approved for a side event but can't go? Be the first.", '<a class="btn" href="#sell">Sell a QR</a>')) + "</div>";
+  }
+};
+const _openListing = openListing;
+window.openListing = function (id) {
+  const l = S.listings.find(x => x.id === id);
+  if (!S.real || !l || !l.real) return _openListing(id);
+  _openListing(id);
+  const b = $("mBody");
+  b.querySelectorAll("[data-offer]").forEach(x => x.remove());
+  const lab = [...b.querySelectorAll("label")].find(x => /Price history/.test(x.textContent)); if (lab) { const sv = lab.nextElementSibling; if (sv && sv.tagName === "svg") sv.remove(); lab.remove(); }
+  [...b.querySelectorAll(".row")].forEach(r => { if (/Typical price/.test(r.textContent)) r.remove(); });
+  const sel = b.querySelector(".card .small.mut"); if (sel && S.users[l.seller]) sel.textContent = S.users[l.seller].sales + " sales · member since " + S.users[l.seller].since;
+  const lk = b.querySelector(".lock");
+  if (lk) lk.insertAdjacentHTML("afterend", (l.note ? '<div class="note"><b class="small mut">Seller note</b><br>' + esc(l.note) + "</div>" : "") + BETA);
+  if (l.seller !== ME) b.insertAdjacentHTML("beforeend", '<div style="margin-top:10px;text-align:center"><button class="mact" data-rrep="listing:' + esc(l.id) + '"><i class=i-flag></i> Report this listing</button></div>');
+  else b.insertAdjacentHTML("beforeend", '<button class="btn bad" style="width:100%;margin-top:12px" data-rrml="' + esc(l.id) + '">Remove my listing</button>');
+};
+
+// ---------- buy + pay with the escrow (devnet) ----------
+const _openBuy = openBuy;
+window.openBuy = function (id, step) {
+  const l = S.listings.find(x => x.id === id);
+  if (!S.real || !l || !l.real) return _openBuy(id, step);
+  if (S.user.blocked) return toast(ERR.account_blocked);
+  const fee = Math.floor(l.price * FEE_B * 100) / 100, tot = Math.round((l.price + fee) * 100) / 100;
+  let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + "</div>" + BETA;
+  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Exchange fee (2.5%)</span><span class="m">' + usd(fee) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + " test USDC</span></div></div>";
+  if (!step) {
+    h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "Ticket held by Sides. Unlocks in the app when you pay." : "The QR unlocks in the app when you pay.") + " The money waits in an on-chain escrow; the seller is paid only when you confirm it worked (or 24 h after the event).</span></div>";
+    h += '<button class="btn" style="width:100%" data-rbuy="' + esc(id) + '">Continue</button>';
+  } else h += '<div class="paybox" id="payBox" aria-live="polite"><div class="small mut"><i class="i-spin"></i> Checking your wallet…</div></div>';
+  showM(h); $("mBody").dataset.l = id;
+  if (step) payBox(l, tot);
+};
+async function payBox(l, tot) {
+  const box = () => $("payBox");
+  try {
+    const w = await call("/api/wallet", { auth: "need" });
+    S.user.bal = w.usdc; save(); renderTop();
+    if (!box()) return;
+    let h = '<div class="row"><span>Your Sides wallet</span><span class="m">' + usd(w.usdc) + " test USDC</span></div>";
+    if (w.usdc + 1e-9 >= tot) h += '<button class="btn" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + ' test USDC</button><div class="small mut">You approve it with your Sides wallet. Sides pays the network fee. Test network: no real money moves.</div>';
+    else h += '<div class="small mut">Missing ' + usd(tot - w.usdc) + '. This is a test network: get free test USDC (no value) to try the full flow.</div><button class="btn" data-faucet="buy:' + esc(l.id) + '">Get 100 test USDC</button>';
+    box().innerHTML = h;
+  } catch (e) { if (box()) box().innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + '</div><button class="btn sec" data-rbuy="' + esc(l.id) + '">Try again</button>'; }
+}
+async function signTx(b64, addr) { const P = await loadPrivy(); if (!P.signTx) throw new Error("wallet_not_connected"); return P.signTx(b64, addr); }
+function status(t) { const b = $("payBox"); if (b) b.innerHTML = '<div class="lock"><i class="i-spin"></i> <span>' + t + "</span></div>"; }
+async function submit(oid, signed) {
+  const r = await call("/api/orders?action=submit", { method: "POST", body: { id: oid, tx: signed }, auth: "need" });
+  if (r.state !== "confirming") return r.state;
+  for (let i = 0; i < 24; i++) { await sleep(2500); const g = await call("/api/orders?id=" + oid, { auth: "need" }); if (!g.order.confirming) return g.order.state === "pending" ? "failed" : g.order.state; }
+  return "confirming";
+}
+async function pay(id) {
+  if (BUSY) return; BUSY = true;
+  let oid = null;
+  try {
+    status("Reserving the listing…");
+    const j = await call("/api/orders", { method: "POST", body: { listing_id: id }, auth: "need" });
+    oid = j.order.id;
+    status("Approve the payment in your Sides wallet…");
+    let signed;
+    try { signed = await signTx(j.tx, j.sign_with); }
+    catch (e) { await call("/api/orders?action=cancel", { method: "POST", body: { id: oid }, auth: "need" }).catch(() => {}); throw e; }
+    status("Locking the test USDC in the escrow (Solana devnet)…");
+    const st = await submit(oid, signed);
+    if (st === "failed") throw new Error("tx_failed");
+    closeM(); toast(st === "confirming" ? "Payment sent · confirming on devnet" : "<i class=i-ok></i> Paid · QR unlocked");
+    S.role = "buyer"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "buyer"));
+    await R.sync(); location.hash = "#orders/" + oid;
+  } catch (e) {
+    toast(emsg(e));
+    const l = S.listings.find(x => x.id === id);
+    if (l && $("payBox")) { const fee = Math.floor(l.price * FEE_B * 100) / 100; payBox(l, Math.round((l.price + fee) * 100) / 100); }
+    if (e.status === 404 || e.message === "listing_unavailable") R.sync();
+  } finally { BUSY = false; }
+}
+async function faucet(ctx) {
+  if (BUSY) return; BUSY = true;
+  try {
+    if ($("payBox")) status("Minting 100 test USDC to your wallet…");
+    const j = await call("/api/wallet", { method: "POST", body: { action: "faucet" }, auth: "need" });
+    S.user.bal = j.usdc; save(); renderTop(); toast("<i class=i-ok></i> +100 test USDC");
+  } catch (e) { toast(emsg(e)); }
+  finally { BUSY = false; }
+  if (ctx.startsWith("buy:")) openBuy(ctx.slice(4), 1); else if (ctx === "acct") openAccount();
+}
+
+// ---------- orders ----------
+const ORDACT = { ask: 1, released: 1, issue: 1 };
+const _openOrder = openOrder;
+window.openOrder = function (oid) {
+  const o = S.orders.find(x => x.id === oid);
+  if (!S.real || !o || !o.real) return _openOrder(oid);
+  if (location.hash !== "#orders/" + oid) { closeM(); location.hash = "#orders/" + oid; return; }
+  S.role = o.buyer === ME ? "buyer" : "seller";
+  const l = S.listings.find(x => x.id === o.listing);
+  if (!l) { location.hash = "#orders"; return; }
+  if (QRC[oid]) l.qr = QRC[oid];
+  if (o.state === "pending") return pendingView(o, l);
+  _openOrder(oid);
+  const box = $("ordList");
+  box.querySelectorAll(".demo").forEach(x => x.remove());
+  box.querySelectorAll(".lock").forEach(x => { x.innerHTML = x.innerHTML.replace("locked by Sides", "test USDC in the on-chain escrow"); });
+  box.querySelectorAll(".row .m").forEach(x => { if (/ USDC$/.test(x.textContent) && !/test USDC/.test(x.textContent)) x.textContent = x.textContent.replace(/ USDC$/, " test USDC"); });
+  const sub = box.querySelector("h1 + .small.mut"); if (sub) sub.innerHTML = sub.innerHTML.replace(" · order " + o.id, " · order " + o.id.slice(0, 8));
+  box.querySelectorAll(".row").forEach(r => { if (/^Order ID/.test(r.textContent)) { const v = r.querySelector(".m"); if (v) v.textContent = o.id.slice(0, 8) + "…"; } });
+  const first = box.querySelector("h1"); if (first) first.insertAdjacentHTML("afterend", BETA);
+  if (o.state === "unlocked" && o.buyer !== ME) { const n = [...box.querySelectorAll(".small.mut")].find(x => /when the buyer/.test(x.textContent)); if (n) n.textContent = "Sold. The money is in the escrow; you get " + usd(o.price - o.feeS) + " when the buyer confirms the QR worked (or automatically 24 h after the event)."; }
+  if (["unlocked", "ask"].includes(o.state)) { const n = [...box.querySelectorAll(".small.mut")].find(x => /No answer within 24h/.test(x.textContent)); if (n) n.textContent = "No answer by 24 h after the event → the escrow pays the seller automatically."; }
+  if (o.chat && !o.chat.length && !["issue", "dispute"].includes(o.state)) { const acts = box.querySelector('[data-act],[data-gochat]'); const wrap = acts ? acts.parentElement : null; if (wrap) wrap.insertAdjacentHTML("beforeend", '<button class="btn sec" data-chat="' + esc(o.id) + '"><i class=i-chat></i> Chat with the ' + (o.buyer === ME ? "seller" : "buyer") + "</button>"); }
+  const tx = box.querySelector("#txSt");
+  if (tx) { tx.className = ""; tx.innerHTML = o.sigs.length ? o.sigs.map(s => '<a href="' + exTx(s.sig) + '" target="_blank" rel="noopener">' + ({ create: "Paid", confirm: "Released", dispute: "Dispute", resolve: "Decision" }[s.k] || s.k) + " <i class=i-ext></i></a>").join(" · ") : (o.confirming ? "Confirming…" : "—"); const lab = tx.previousElementSibling; if (lab) lab.textContent = "Solana devnet"; }
+  if (o.escrow) box.insertAdjacentHTML("beforeend", '<div class="row"><span>Escrow</span><span><a class="m" href="' + exAddr(o.escrow) + '" target="_blank" rel="noopener">' + short(o.escrow) + " <i class=i-ext></i></a></span></div>");
+  const other = o.buyer === ME ? o.seller : o.buyer;
+  box.insertAdjacentHTML("beforeend", '<div style="margin-top:12px;text-align:center"><button class="mact" data-rrep="order:' + esc(o.id) + '"><i class=i-flag></i> Report a problem with this order</button>' + (other && other.startsWith("u:") ? ' · <button class="mact" data-rrep="user:' + esc(other.slice(2)) + '">Report user</button>' : "") + "</div>");
+  if (o.buyer === ME && !QRC[oid] && ["unlocked", "ask", "issue", "dispute", "released"].includes(o.state)) loadQr(oid);
+};
+function pendingView(o, l) {
+  $("ordTitle").style.display = "none"; $("roleSeg").style.display = "none";
+  $("ordList").innerHTML = '<div><a href="#orders" class="back"><i class=i-left></i>Purchases</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + ev(l.ev).name + " · " + usd(o.price) + "</div>" + BETA
+    + '<div class="lock"><i class=i-clock></i> <span>' + (o.confirming ? "Your payment is confirming on Solana devnet…" : "Payment not finished. The listing is held for you for a couple of minutes.") + "</span></div>"
+    + (o.confirming ? "" : '<div class="acts" style="margin-top:12px"><button class="btn" data-rbuy="' + esc(l.id) + '">Pay now</button><button class="btn sec" data-rcancel="' + esc(o.id) + '">Cancel</button></div>') + "</div>";
+  if (o.confirming) setTimeout(() => { if (location.hash === "#orders/" + o.id) R.sync(); }, 3000);
+}
+async function loadQr(oid) {
+  try {
+    const j = await call("/api/orders?id=" + oid + "&qr=1", { auth: "need" });
+    if (j.order && typeof j.order.qr === "string" && IMGRE.test(j.order.qr)) {
+      QRC[oid] = j.order.qr;
+      const o = S.orders.find(x => x.id === oid), l = o && S.listings.find(x => x.id === o.listing);
+      if (l) { l.qr = j.order.qr; QRC["l:" + l.id] = j.order.qr; }
+      if (location.hash === "#orders/" + oid) openOrder(oid);
+    }
+  } catch (e) { toast("Couldn't load the QR · " + emsg(e)); }
+}
+const _openQR = openQR;
+window.openQR = function (oid) { const o = S.orders.find(x => x.id === oid); if (S.real && o && o.real) { const l = S.listings.find(x => x.id === o.listing); if (l && QRC[oid]) l.qr = QRC[oid]; if (!QRC[oid] && o.buyer === ME) { loadQr(oid).then(() => QRC[oid] && _openQR(oid)); return toast("Loading your QR…"); } _openQR(oid); const p = document.querySelector("[data-pass]"); if (p) p.remove(); return; } _openQR(oid); };
+const _checkTx = checkTx;
+window.checkTx = function (o) { if (o && o.real) return; return _checkTx(o); };
+const _renderOrders = renderOrders;
+window.renderOrders = function () {
+  _renderOrders();
+  if (!S.real || location.hash.split("/")[1]) return;
+  const box = $("ordList"); if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
+  box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Sides is checking" : "Custody not open yet"; });
+};
+async function confirmFlow(o) {
+  if (BUSY) return; BUSY = true;
+  try {
+    toast("Preparing the release…");
+    const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "confirm" }, auth: "need" });
+    toast("Approve in your Sides wallet…");
+    const st = await submit(o.id, await signTx(j.tx, j.sign_with));
+    toast(st === "released" ? "<i class=i-ok></i> Done · seller paid from the escrow" : "Sent · confirming on devnet");
+    await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
+  } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
+}
+async function issueFlow(o) {
+  try { await call("/api/orders?action=issue", { method: "POST", body: { id: o.id }, auth: "need" }); await R.sync(); closeM(); location.hash = "#chats/" + o.id; toast("Chat with the seller opened · money stays in the escrow"); }
+  catch (e) { toast(emsg(e)); }
+}
+async function disputeFlow(o, reason, detail) {
+  if (BUSY) return; BUSY = true;
+  try {
+    toast("Preparing the dispute…");
+    const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "dispute", reason, detail }, auth: "need" });
+    toast("Approve in your Sides wallet (freezes the escrow)…");
+    const st = await submit(o.id, await signTx(j.tx, j.sign_with));
+    closeM(); toast(st === "dispute" ? "Sides joined the chat · money frozen" : "Sent · confirming on devnet");
+    await R.sync(); renderChats(o.id);
+  } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
+}
+
+// ---------- chats: event rooms, side event rooms, order rooms (polling every 4 s while open) ----------
+const roomOf = id => UUIDRE.test(id) ? "order:" + id : id;
+const roomName = room => { const p = room.split(":"); if (p[0] === "ev") return ev(p[1]) ? ev(p[1]).name + " · event chat" : "Event chat"; if (p[0] === "side") { const x = ev(p[1]) && side(p[1], p[2]); return x ? x.name + " · side event chat" : "Side event chat"; } return "Order chat"; };
+function stopPoll() { if (POLL) clearInterval(POLL); POLL = null; ROOM = null; }
+function msgH(m, isOrder, o) {
+  if (m.deleted) return "";
+  if (m.kind === "sys") return '<div class="msg sys">' + esc(m.body) + "</div>";
+  if (m.kind === "sides") return '<div class="msg them"><b class="small" style="color:var(--acc)">Sides</b><br>' + esc(m.body) + "</div>";
+  const who = isOrder ? (m.mine ? "" : (o && o.buyer === ME ? "Seller" : "Buyer")) : (m.mine ? "" : esc(m.author ? m.author.name : "someone"));
+  return '<div class="msg ' + (m.mine ? "me" : "them") + '" data-mid="' + m.id + '">' + (who ? '<span class="who">' + who + "</span>" : "") + esc(m.body)
+    + '<div style="text-align:right">' + (m.mine ? '<button class="mact" data-rdel="' + m.id + '" aria-label="Delete message">Delete</button>' : '<button class="mact" data-rrep="message:' + m.id + '" aria-label="Report message">Report</button>') + "</div></div>";
+}
+function drawThread() {
+  const t = $("rthread"); if (!t || !ROOM) return;
+  const o = ROOM.startsWith("order:") ? S.orders.find(x => x.id === ROOM.slice(6)) : null;
+  const near = t.scrollHeight - t.scrollTop - t.clientHeight < 80;
+  t.innerHTML = MSGS.length ? MSGS.map(m => msgH(m, !!o, o)).join("") : '<div class="msg sys">No messages yet · say hi</div>';
+  if (near || !t.dataset.init) { t.scrollTop = t.scrollHeight; t.dataset.init = "1"; }
+}
+async function pull(first) {
+  const room = ROOM; if (!room) return;
+  try {
+    const j = await call("/api/chat?room=" + encodeURIComponent(room) + (first || !LASTID ? "" : "&after=" + LASTID), { auth: room.startsWith("order:") ? "need" : undefined });
+    if (room !== ROOM) return;
+    const add = (j.messages || []).filter(m => !MSGS.some(x => x.id === m.id));
+    if (first) MSGS = j.messages || []; else if (add.length) MSGS = MSGS.concat(add);
+    else return;
+    LASTID = MSGS.reduce((a, m) => Math.max(a, m.id), LASTID);
+    drawThread();
+    if (!first && room.startsWith("order:") && add.some(m => m.kind !== "user")) R.sync();
+  } catch (e) { if (first) { const t = $("rthread"); if (t) t.innerHTML = '<div class="msg sys">' + esc(emsg(e)) + "</div>"; } }
+}
+function startPoll(room) {
+  stopPoll(); ROOM = room; LASTID = 0; MSGS = [];
+  pull(true);
+  POLL = setInterval(() => { if (document.visibilityState === "visible" && location.hash === "#chats/" + (room.startsWith("order:") ? room.slice(6) : room)) pull(false); else if (!location.hash.startsWith("#chats/")) stopPoll(); }, 4000);
+}
+const _renderChats = renderChats;
+window.renderChats = function (id) {
+  if (!S.real) return _renderChats(id);
+  const B = $("chatsBody");
+  if (!id) {
+    stopPoll();
+    const os = S.orders.filter(o => o.state !== "pending");
+    let h = "<h1>Chats</h1>" + BETA + '<h2 style="margin:8px 0">Events</h2><div class="lst">' + EVENTS.map(e => '<div class="card cl" role="button" tabindex="0" data-rroom="ev:' + e.id + '"><span class="av" style="width:36px;height:36px;font-size:14px"><i class=i-chat></i></span><div class="inf"><b>' + e.name + '</b><div class="small mut">Everyone going · ask, share, meet up</div></div></div>').join("") + "</div>";
+    h += '<div class="small mut" style="margin-top:6px">Side event chats: open a side event on the Map.</div><h2 style="margin:14px 0 8px">Your orders</h2>';
+    h += os.length ? '<div class="lst">' + os.map(o => { const l = S.listings.find(x => x.id === o.listing); const other = o.buyer === ME ? rep(o.seller).n : rep(o.buyer).n; return '<div class="card cl" data-chat="' + esc(o.id) + '"><span class="av" style="width:36px;height:36px;font-size:14px">' + esc(String(other)[0] || "?").toUpperCase() + '</span><div class="inf"><b>' + other + " · " + (l ? title(l) : "Order") + '</b><div class="small mut">' + (o.buyer === ME ? "You bought" : "You sold") + " · " + usd(o.price) + '</div></div><span class="st">' + LABEL[o.state] + "</span></div>"; }).join("") + "</div>"
+      : emptyH("chat", "No order chats yet", "When you buy or sell, a private chat with the other side lives here.");
+    B.innerHTML = h; return;
+  }
+  const room = roomOf(id);
+  const isOrder = room.startsWith("order:");
+  const o = isOrder ? S.orders.find(x => x.id === room.slice(6)) : null;
+  if (isOrder && !o) { location.hash = "#chats"; return; }
+  if (!isOrder && !/^(ev:[A-Za-z0-9_-]+|side:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+)$/.test(room)) { location.hash = "#chats"; return; }
+  let h = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="#chats" class="back icon" aria-label="Back to chats"><i class=i-left></i></a><div style="flex:1;min-width:0">';
+  if (o) { const l = S.listings.find(x => x.id === o.listing); const buyer = o.buyer === ME; h += "<b>" + linkU(buyer ? o.seller : o.buyer) + '</b><div class="small mut">' + (l ? title(l) : "") + " · " + usd(o.price) + ' · <a href="#orders/' + esc(o.id) + '">order</a></div></div><span class="st">' + LABEL[o.state] + "</span></div>";
+    h += '<div class="lock ' + (["issue", "dispute"].includes(o.state) ? "dis" : "rel") + '" style="margin-bottom:10px">' + ({ issue: "<i class=i-pause></i> Money stays in the escrow while you sort it out", dispute: "<i class=i-shield></i> Sides is in the chat · escrow frozen", released: "<i class=i-ok></i> Seller paid", refunded: "<i class=i-undo></i> Refunded to buyer" }[o.state] || "<i class=i-lock></i> Money in the escrow") + "</div>" + dispH(o); }
+  else h += "<b>" + roomName(room) + '</b><div class="small mut">Public to everyone on Sides · be kind, no spam</div></div></div>';
+  h += '<div class="thread" id="rthread" aria-live="polite"><div class="msg sys"><i class="i-spin"></i> Loading…</div></div>';
+  h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" placeholder="Message" maxlength="1000" aria-label="Message"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
+  if (o && ["issue", "dispute"].includes(o.state)) {
+    h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">';
+    if (o.buyer === ME) h += '<button class="btn sec" data-act2="released"><i class=i-ok></i> Solved, it works now · release payment</button>';
+    if (o.state === "issue" && o.buyer === ME) h += '<button class="btn bad" data-askx="' + esc(o.id) + '"><i class=i-shield></i> Ask Sides to step in</button>';
+    if (o.state === "issue" && o.buyer !== ME) h += '<button class="btn bad" data-rrep="order:' + esc(o.id) + '"><i class=i-shield></i> Ask Sides to look at it</button>';
+    h += "</div>";
+  }
+  B.innerHTML = h; B.dataset.o = o ? o.id : "";
+  startPoll(room);
+};
+async function sendMsg(room) {
+  const i = $("rchatIn"); const v = (i.value || "").trim(); if (!v) return;
+  if (v.length > 1000) return toast(ERR.bad_body);
+  i.disabled = true;
+  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need" }); i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
+  catch (e) { toast(emsg(e)); } finally { i.disabled = false; i.focus(); }
+}
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "rchatIn") { e.preventDefault(); const b = document.querySelector("[data-rsend]"); if (b) sendMsg(b.dataset.rsend); } });
+
+// ---------- side events: real waitlist + chat ----------
+async function loadWL(eid) { try { WL[eid] = await call("/api/social?waitlist=" + eid); S.want = S.want || {}; for (const s of WL[eid].mine || []) if (!S.want[s]) S.want[s] = { mail: true, tg: "" }; } catch (_) {} }
+const _openSide = openSide;
+window.openSide = function (eid, sid) {
+  if (!S.real) return _openSide(eid, sid);
+  if (!WL[eid]) { WL[eid] = { counts: {}, mine: [] }; loadWL(eid).then(() => { if ($("mBody").dataset.s === eid + "|" + sid) { openSide._same = 1; openSide(eid, sid); openSide._same = 0; } }); }
+  S.want = S.want || {};
+  _openSide(eid, sid);
+  const b = $("mBody");
+  const row = [...b.querySelectorAll(".row")].find(r => /Looking for a QR/.test(r.textContent)); if (row) row.lastElementChild.textContent = (WL[eid].counts || {})[sid] || 0;
+  const lk = b.querySelector(".lock.rel.full"); if (lk && S.want[sid]) lk.innerHTML = '<i class=i-bell></i> You\'re on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon). <button class="mact" data-runwant="' + esc(eid + ":" + sid) + '">Leave the list</button>';
+  const acts = b.querySelector(".acts"); if (acts) acts.insertAdjacentHTML("beforeend", '<button class="btn sec full" data-rroom="side:' + esc(eid + ":" + sid) + '"><i class=i-chat></i> Side event chat</button>');
+};
+
+const _renderMap = renderMap;
+window.renderMap = function () { _renderMap(); if (S.real) { const m = $("mapMeta"); if (m) m.innerHTML = m.innerHTML.replace("Demo side events · real ones from Luma coming", "Sample side events until the official list is out · QRs and chats are real"); } };
+
+// ---------- sell (publish to the server; QR image downscaled, stored privately) ----------
+function shrink(dataUrl) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const m = 1100, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      let out = c.toDataURL("image/png"); if (out.length > 1.5e6) out = c.toDataURL("image/jpeg", .9); if (out.length > 1.5e6) out = c.toDataURL("image/jpeg", .75);
+      out.length > 1.6e6 ? rej(new Error("bad_qr_image")) : res(out);
+    };
+    im.onerror = () => rej(new Error("bad_qr_image"));
+    im.src = dataUrl;
+  });
+}
+const _renderSell = renderSell;
+window.renderSell = function () {
+  _renderSell();
+  if (!S.real || !S.user) { const n = $("sNoteWrap"); if (n) n.remove(); return; }
+  if (!$("sNoteWrap")) $("sPayTo").insertAdjacentHTML("beforebegin", '<div id="sNoteWrap"><label for="sNote">Note for buyers (optional)</label><textarea id="sNote" maxlength="280" placeholder="e.g. Luma approval for 1 person · name check at the door"></textarea></div>');
+  $("sPayTo").innerHTML = '<i class=i-wallet></i> <span>Paid to your Sides wallet · <span class="m small">' + esc(short(S.user.wallet || "—")) + "</span> · Solana devnet test USDC (beta)</span>";
+  $("sGo").textContent = "Publish";
+};
+R.publish = async () => {
+  if (BUSY) return; if (S.user.blocked) return toast(ERR.account_blocked);
+  const p = Math.round(+$("sPrice").value * 100) / 100, evid = $("sEvent").value, cur = ($("sCur") && $("sCur").value) || "";
+  if (!(p >= 1 && (cur ? (!window.PayAny || PayAny.toUsdc(p, cur) === null || PayAny.toUsdc(p, cur) <= 10000) : p <= 10000))) return toast("Set a price between 1 and 10,000 USDC");
+  const note = ($("sNote") && $("sNote").value || "").trim(); if (note.length > 280) return toast(ERR.bad_note);
+  const body = { client_id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), event_id: evid, kind: sKind, price: p, note };
+  if (cur) body.currency = cur;
+  BUSY = true; const btn = $("sGo"); btn.disabled = true; btn.textContent = "Publishing…";
+  try {
+    if (sKind === "qr") { if (!qrData) throw new Error("Upload your QR"); body.side_id = $("sSide").value; body.qr = await shrink(qrData); }
+    else { if (ev(evid).sideOnly) throw new Error("tickets_not_sold_for_this_event"); body.tier = $("sTier").value; }
+    const j = await call("/api/listings", { method: "POST", body, auth: "need" });
+    if (sKind === "qr") { QRC["l:" + j.listing.id] = body.qr; }
+    qrData = null; $("qrFile").value = ""; renderQrBox(); if ($("sNote")) $("sNote").value = "";
+    await R.sync();
+    S.role = "seller"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "seller"));
+    if (sKind === "transfer") { location.hash = "#orders"; openCustody(j.listing.id); }
+    else { toast("<i class=i-ok></i> Published · live for everyone"); S.ev = evid; S.kind = "all"; save(); location.hash = "#market"; }
+  } catch (e) { toast(emsg(e)); }
+  finally { BUSY = false; btn.disabled = false; btn.textContent = "Publish"; }
+};
+const _openCustody = openCustody;
+window.openCustody = function (lid) {
+  const l = S.listings.find(x => x.id === lid);
+  if (!S.real || !l || !l.real) return _openCustody(lid);
+  if (l.kind === "qr") return openListing(lid);
+  let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + " · " + usd(l.price) + "</div>" + BETA;
+  h += '<ul class="tl"><li class="' + (l.custody === "send" ? "now" : "done") + '">Send the ticket to Sides</li><li class="' + (l.custody === "check" ? "now" : l.custody === "held" ? "done" : "") + '">Sides checks it\'s real</li><li class="' + (l.custody === "held" ? "done" : "") + '">Listed · held by Sides</li></ul>';
+  if (l.custody === "send") h += '<div class="lock"><i class=i-info></i> <span>Ticket custody for TOKEN2049 opens closer to the event. Your listing is saved; Sides will contact you with the custody address. It goes live once Sides holds the ticket.</span></div><button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '">I\'ve already sent it to Sides</button>';
+  if (l.custody === "check") h += '<div class="lock"><i class=i-search></i> Sides is checking the ticket</div>';
+  if (l.custody === "held") h += '<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
+  h += '<button class="btn bad" style="width:100%;margin-top:10px" data-rrml="' + esc(l.id) + '">Remove listing</button>';
+  showM(h); $("mBody").dataset.l = lid;
+};
+const _simulateSale = simulateSale;
+window.simulateSale = function (l) { if (S.real || (l && l.real)) return; return _simulateSale(l); };
+
+// ---------- profiles ----------
+const _renderProfile = renderProfile;
+window.renderProfile = function (k) {
+  if (!S.real || !S.user || !(k === ME || /^u:[0-9a-f-]{36}$/.test(k))) return _renderProfile(k);
+  const pid = k === ME ? S.user.pid : k.slice(2), u = S.users[k] || { n: k === ME ? S.user.name : "…", u: 0, d: 0, sales: 0, since: "—" };
+  const tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
+  let h = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a><div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div></div></div>";
+  h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Email or wallet (Privy)</span></div>';
+  h += '<div class="kpis" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div><div><b>—</b><span>Replies in</span></div></div>';
+  if (k === ME) h += '<div class="acts" style="margin-top:8px"><button class="btn sec" data-acct="1"><i class=i-user></i> Edit name & wallet</button></div>';
+  const ls = S.listings.filter(l => l.seller === k && vis(l));
+  h += "<h2>For sale · " + ls.length + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : '<div class="small mut">Nothing listed right now</div>');
+  h += '<h2>Ratings</h2><div id="rRatings"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>';
+  h += '<div class="acts" style="margin-top:16px"><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button>' + (k === ME ? "" : '<button class="btn bad" data-rrep="user:' + esc(pid) + '"><i class=i-flag></i>Report</button>') + "</div>";
+  $("uBody").innerHTML = h;
+  const myHash = location.hash;
+  call("/api/social?profile=" + pid, { auth: false }).then(j => {
+    if (location.hash !== myHash) return;
+    const x = $("rRatings"); if (!x) return;
+    x.innerHTML = (j.ratings || []).length ? j.ratings.map(r => '<div class="rt"><span style="font-size:20px">' + (r.thumbs === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + '</span><div style="flex:1">Bought ' + esc(r.item) + (r.comment ? '<div class="small mut">“' + esc(r.comment) + '”</div>' : "") + '</div><span class="small mut">' + esc(mon(r.at)) + "</span></div>").join("") : '<div class="small mut">No ratings yet</div>';
+  }).catch(e => { const x = $("rRatings"); if (x) x.innerHTML = '<div class="small mut">' + esc(emsg(e)) + "</div>"; });
+};
+
+// ---------- account sheet + top bar ----------
+const _openAccount = openAccount;
+window.openAccount = function () {
+  if (!S.real || !S.user) return _openAccount();
+  const u = S.user;
+  let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Real account · Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Sides admin</a>' : "") + "</div>" + BETA;
+  h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname"><button class="btn sec" data-rname="1">Save</button></div>';
+  h += '<label>Your Sides wallet · Solana devnet</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">test USDC</span></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
+  h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + " On the test network the tokens have no value.</div>";
+  h += '<div class="acts" style="margin-top:10px"><button class="btn sec" data-faucet="acct">Get 100 test USDC</button>' + (u.wallet ? '<a class="btn sec" style="text-align:center" href="' + exAddr(u.wallet) + '" target="_blank" rel="noopener">Explorer <i class=i-ext></i></a>' : "") + "</div>";
+  const r = rep(ME); h += '<div class="row" style="margin-top:10px"><span>Your reputation</span><span class="m"><i class=i-up></i> ' + r.u + " · <i class=i-down></i> " + r.d + "</span></div>";
+  h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn sec" data-u="you"><i class=i-user></i> My profile</button><button class="btn bad" data-logout="1"><i class=i-out></i>Sign out</button></div>';
+  showM(h);
+  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">test USDC</span>'; }).catch(() => {});
+};
+const _renderTop = renderTop;
+window.renderTop = function () {
+  _renderTop();
+  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0" aria-label="Account, ' + usd(S.user.bal || 0) + ' test USDC"><span class="av">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + '<span class="tst">TEST</span></span>';
+};
+
+// ---------- reports ----------
+function openReport(target) {
+  const [tt, tid] = [target.slice(0, target.indexOf(":")), target.slice(target.indexOf(":") + 1)];
+  const lab = { listing: "this listing", user: "this user", message: "this message", order: "a problem with this order" }[tt] || "this";
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Report ' + lab + '</h2><div class="small mut">Sides reviews every report. ' + (tt === "order" ? "For a QR that didn't work, the buyer can also ask Sides to step in from the order chat (that freezes the escrow)." : "Fake QRs, scams, harassment or spam.") + '</div><label for="rRepTxt">What happened?</label><textarea id="rRepTxt" maxlength="500" placeholder="A few words help us act faster"></textarea><button class="btn bad" style="width:100%;margin-top:12px" data-rrepgo="' + esc(target) + '">Send report</button>');
+}
+async function sendReport(target) {
+  const tt = target.slice(0, target.indexOf(":")), tid = target.slice(target.indexOf(":") + 1), reason = ($("rRepTxt").value || "").trim();
+  if (reason.length < 3) return toast("Tell us a bit more (3+ characters)");
+  try { await call("/api/social", { method: "POST", body: { action: "report", target_type: tt, target_id: tid, reason }, auth: "need" }); closeM(); toast("<i class=i-ok></i> Thanks · Sides will review it"); }
+  catch (e) { toast(emsg(e)); }
+}
+
+// ---------- #admin: real moderation + arbitration (only DIDs in ADMIN_DIDS; the server enforces it) ----------
+const _renderAdmin = renderAdmin;
+window.renderAdmin = function (id) {
+  if (!S.real) return _renderAdmin(id);
+  const B = $("admBody");
+  if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Sides team only", "This page is for Sides moderators."); return; }
+  if (id) return adminDispute(id);
+  B.innerHTML = '<h1 style="margin-bottom:2px">Sides admin</h1><div class="small mut">Real data · moderation and arbitration · payments on Solana devnet. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
+    + [["disputes", "Disputes"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>';
+  call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => toast(emsg(e)));
+  adminTab();
+};
+async function adminTab() {
+  const L = $("admList"); if (!L) return;
+  try {
+    if (AD.tab === "disputes") {
+      const j = await call("/api/admin?view=disputes", { auth: "need" }); AD.data.disputes = j.disputes;
+      L.innerHTML = (j.disputes.length ? '<div class="lst">' + j.disputes.map(x => { const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), sm = semOf(at); return '<div class="card aq" role="button" tabindex="0" data-radm="' + esc(x.id) + '"><i class="sem ' + (x.state === "dispute" ? sm[0] : "g") + '" aria-hidden="true"></i><div class="inf"><b>' + esc(x.item) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + (x.state === "dispute" ? esc(x.dispute_reason || "Dispute") : "Talking · no dispute yet") + "</div>" + (x.state === "dispute" ? '<div class="cd" data-cd="' + (at + H72) + '">' + cdTxt(at + H72) + "</div>" : "") + '</div><div class="rt">' + esc(x.buyer || "?") + " → " + esc(x.seller || "?") + "</div></div>"; }).join("") + "</div>" : emptyH("ok", "No open disputes", "Nothing waiting for Sides."))
+        + '<h2 style="margin:18px 0 8px">History</h2>' + (j.history.length ? '<div class="lst">' + j.history.map(h => '<div class="card aq" style="cursor:default"><i class="sem g"></i><div class="inf"><b>' + esc(h.item) + '</b><div class="small mut">' + usd(h.price) + " · " + (h.res.to === "split" ? "Split " + h.res.pct + "% to seller" : RESL[h.res.to] || esc(h.res.to)) + '</div></div><div class="rt">' + esc(h.res.by || "") + "<br>" + (h.closed ? fdt(Date.parse(h.closed)) : "") + "</div></div>").join("") + "</div>" : '<div class="small mut">No decisions yet</div>');
+      tickCd();
+    } else if (AD.tab === "reports") {
+      const j = await call("/api/admin?view=reports", { auth: "need" });
+      L.innerHTML = j.reports.length ? '<div class="lst">' + j.reports.map(r => '<div class="card" style="padding:12px"><b>' + esc(r.target_type) + "</b> · " + esc(r.target_name || r.target_text || r.target_id) + '<div class="small mut">by ' + esc(r.reporter) + " · " + fdt(Date.parse(r.created_at)) + '</div><div class="note">' + esc(r.reason) + '</div><div class="acts" style="margin-top:8px">'
+        + (r.target_type === "listing" ? '<button class="btn sec" data-radact="remove_listing:' + esc(r.target_id) + '">Remove listing</button>' : "")
+        + (r.target_type === "message" ? '<button class="btn sec" data-radact="delete_message:' + esc(r.target_id) + '">Delete message</button>' : "")
+        + (r.target_type === "user" ? '<button class="btn bad" data-radact="block:' + esc(r.target_id) + '">Block user</button>' : r.target_author ? '<button class="btn bad" data-radact="block:' + esc(r.target_author) + '">Block author</button>' : "")
+        + (r.target_type === "order" ? '<a class="btn sec" style="text-align:center" href="#admin/' + esc(r.target_id) + '">Open order</a>' : "")
+        + '<button class="btn sec" data-radact="report:' + esc(r.id) + ':actioned">Done</button><button class="btn sec" data-radact="report:' + esc(r.id) + ':dismissed">Dismiss</button></div></div>').join("") + "</div>" : emptyH("ok", "No open reports", "");
+    } else if (AD.tab === "users") {
+      const q = AD.q || "";
+      const j = await call("/api/admin?view=users" + (q ? "&q=" + encodeURIComponent(q) : ""), { auth: "need" });
+      L.innerHTML = '<div class="chatbar"><input id="radQ" placeholder="Search by name or profile id" value="' + esc(q) + '"><button class="btn sec" data-radsearch="1">Search</button></div><div class="lst" style="margin-top:10px">' + j.users.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>' + esc(x.display_name) + '</b><div class="small mut" style="overflow-wrap:anywhere">' + esc(x.email || "") + " · " + esc(x.solana_address ? short(x.solana_address) : "no wallet") + " · since " + esc(mon(x.created_at)) + (x.blocked_at ? ' · <b style="color:var(--neg)">blocked</b> (' + esc(x.blocked_reason || "") + ")" : "") + "</div></div>"
+        + (x.id === S.user.pid ? '<span class="small mut">you</span>' : x.blocked_at ? '<button class="btn sec" data-radact="unblock:' + esc(x.id) + '">Unblock</button>' : '<button class="btn bad" data-radact="block:' + esc(x.id) + '">Block</button>') + "</div>").join("") + "</div>";
+    } else {
+      const j = await call("/api/admin?view=custody", { auth: "need" });
+      L.innerHTML = j.listings.length ? '<div class="lst">' + j.listings.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(x.tier) + " · " + esc((ev(x.event_id) || {}).name || x.event_id) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + esc(x.seller || "") + " · " + (x.custody === "check" ? "seller says sent" : "waiting for the ticket") + '</div></div><button class="btn" data-radact="custody_held:' + esc(x.id) + '">Ticket received</button></div>').join("") + "</div>" : emptyH("ok", "No tickets waiting", "");
+    }
+  } catch (e) { L.innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + "</div>"; }
+}
+async function adminDispute(id) {
+  const B = $("admBody");
+  if (!AD.data.disputes) { try { AD.data.disputes = (await call("/api/admin?view=disputes", { auth: "need" })).disputes; } catch (e) { B.innerHTML = esc(emsg(e)); return; } }
+  const x = AD.data.disputes.find(d => d.id === id); if (!x) { location.hash = "#admin"; return; }
+  const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), p = +x.price_usdc, sm = semOf(at);
+  let h = '<a href="#admin" class="back"><i class=i-left></i>Queue</a><h1 style="margin:14px 0 2px">' + esc(x.item) + '</h1><div class="small mut">' + usd(p) + " + fees · " + esc(x.dispute_reason || "No dispute opened yet") + "</div>";
+  if (x.state === "dispute") h += '<div class="lock dis" style="margin-top:12px"><i class="sem ' + sm[0] + '"></i><span><b>' + sm[1] + "</b> · opened " + fdt(at) + ' · <span class="cd" data-cd="' + (at + H72) + '">' + cdTxt(at + H72) + '</span><br><span class="small mut">On-chain safety net: full refund to the buyer from ' + fdt(at + D30) + "</span></span></div>";
+  h += '<div class="row" style="margin-top:10px"><span>Buyer</span><span>' + esc(x.buyer) + '</span></div><div class="row"><span>Seller</span><span>' + esc(x.seller) + '</span></div><div class="row"><span>Escrowed</span><span class="m">' + usd(p + (+x.fee_buyer_usdc || 0)) + ' test USDC</span></div>' + (x.escrow_order ? '<div class="row"><span>Escrow</span><a class="m" href="' + exAddr(x.escrow_order) + '" target="_blank" rel="noopener">' + short(x.escrow_order) + " <i class=i-ext></i></a></div>" : "");
+  if (x.dispute_detail) h += '<div class="note"><b class="small mut">Buyer says</b><br>' + esc(x.dispute_detail) + "</div>";
+  h += '<h2>Chat</h2><div class="thread" style="min-height:0">' + (x.chat.length ? x.chat.map(m => '<div class="msg ' + (m.who === "sides" ? "me" : m.who === "sys" ? "sys" : "them") + '">' + (m.who === "sys" ? "" : '<span class="amsg" style="color:' + (m.who === "b" ? "#93c5fd" : m.who === "s" ? "#fcd34d" : "#e9d5ff") + '">' + ({ b: "Buyer", s: "Seller", sides: "Sides" }[m.who] || "Other") + "</span>") + esc(m.body) + "</div>").join("") : '<div class="msg sys">No messages</div>') + "</div>";
+  h += '<div class="chatbar" style="margin-top:8px"><input id="radSay" maxlength="1000" placeholder="Message both as Sides" aria-label="Message as Sides"><button class="btn" data-radsay="' + esc(x.id) + '">Send</button></div>';
+  if (x.state === "dispute") {
+    const m = AD.mode, pct = m === "buyer" ? 0 : m === "seller" ? 100 : AD.pct;
+    h += '<h2>Decision</h2><div class="adm-res"><div class="seg3">' + [["buyer", "To buyer"], ["seller", "To seller"], ["split", "Split %"]].map(([k, n]) => '<button class="btn sec' + (m === k ? " on" : "") + '" data-radmode="' + k + '" aria-pressed="' + (m === k) + '">' + n + "</button>").join("") + "</div>";
+    if (m === "split") h += '<label for="radPct">Seller share · <b id="radPctV">' + AD.pct + '%</b></label><input type="range" id="radPct" min="0" max="100" step="5" value="' + AD.pct + '">';
+    if (m) h += '<div id="radPrev">' + admPrevH(split(p, pct)) + '</div><button class="btn" data-radgo="' + esc(x.id) + '">Resolve on-chain · ' + (m === "split" ? pct + "% to seller" : m === "buyer" ? "refund buyer" : "pay seller") + "</button>";
+    else h += '<div class="small mut">Pick an outcome. Fees are charged only on the part that goes to the seller (same rule as the escrow).</div>';
+    h += "</div>";
+  } else h += '<div class="small mut" style="margin-top:10px">No on-chain dispute yet: only the buyer can freeze the escrow ("Ask Sides to step in"). You can talk to both here.</div>';
+  B.innerHTML = h; tickCd();
+}
+document.addEventListener("input", e => {
+  if (e.target.id !== "radPct") return; AD.pct = +e.target.value; const x = (AD.data.disputes || []).find(d => d.id === location.hash.split("/")[1]); if (!x) return;
+  $("radPctV").textContent = AD.pct + "%"; $("radPrev").innerHTML = admPrevH(split(+x.price_usdc, AD.pct)); const b = document.querySelector("[data-radgo]"); if (b) b.textContent = "Resolve on-chain · " + AD.pct + "% to seller";
+});
+async function adminAct(spec) {
+  const [a, id, extra] = spec.split(":");
+  const body = { action: a };
+  if (a === "remove_listing" || a === "custody_held") body.listing_id = id;
+  else if (a === "delete_message") body.message_id = id;
+  else if (a === "block" || a === "unblock") { body.profile_id = id; if (a === "block") { const r = prompt("Reason for blocking (shown to admins only)", "spam / scam"); if (r === null) return; body.reason = r.slice(0, 200); } }
+  else if (a === "report") { body.id = id; body.status = extra; }
+  try { await call("/api/admin", { method: "POST", body, auth: "need" }); toast("<i class=i-ok></i> Done"); renderAdmin(null); }
+  catch (e) { toast(emsg(e)); }
+}
+
+// ---------- clicks ----------
+const RCLK = "[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-back]";
+document.addEventListener("click", async e => {
+  const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
+  if (d.back) { if (history.length > 1) { e.preventDefault(); history.back(); } return; }
+  e.preventDefault(); e.stopPropagation();
+  if (d.rbuy) return openBuy(d.rbuy, 1);
+  if (d.rpay) return pay(d.rpay);
+  if (d.faucet) return faucet(d.faucet);
+  if (d.rcancel) { try { await call("/api/orders?action=cancel", { method: "POST", body: { id: d.rcancel }, auth: "need" }); await R.sync(); location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.rroom) { closeM(); location.hash = "#chats/" + d.rroom; return; }
+  if (d.rsend) return sendMsg(d.rsend);
+  if (d.rdel) { try { await call("/api/chat?id=" + encodeURIComponent(d.rdel), { method: "DELETE", auth: "need" }); MSGS = MSGS.filter(m => String(m.id) !== d.rdel); drawThread(); toast("Message deleted"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.rrep) return openReport(d.rrep);
+  if (d.rrepgo) return sendReport(d.rrepgo);
+  if (d.rrml) { if (!confirm("Remove this listing from the market?")) return; try { await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); toast("Listing removed"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.rcust) { try { await call("/api/listings?id=" + encodeURIComponent(d.rcust), { method: "PATCH", body: { custody: "check" }, auth: "need" }); await R.sync(); openCustody(d.rcust); toast("Thanks · Sides will check it"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.rname) { const v = ($("rName").value || "").trim(); try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); toast("Name saved"); } catch (er) { toast(er.message === "bad_display_name" ? "2–32 characters, no < > & quotes" : emsg(er)); } return; }
+  if (d.runwant) { const [e1, s1] = d.runwant.split(":"); try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); delete S.want[s1]; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("Removed from the list"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.radtab) { AD.tab = d.radtab; renderAdmin(null); return; }
+  if (d.radm) { AD.mode = null; AD.pct = 50; location.hash = "#admin/" + d.radm; return; }
+  if (d.radact) return adminAct(d.radact);
+  if (d.radsearch) { AD.q = ($("radQ").value || "").trim(); adminTab(); return; }
+  if (d.radsay) { const v = ($("radSay").value || "").trim(); if (!v) return; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; adminDispute(d.radsay); } catch (er) { toast(emsg(er)); } return; }
+  if (d.radmode) { AD.mode = d.radmode; adminDispute(location.hash.split("/")[1]); return; }
+  if (d.radgo) { const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; t.disabled = true; t.textContent = "Sending to Solana devnet…";
+    try { const j = await call("/api/admin", { method: "POST", body: { action: "resolve", order_id: d.radgo, seller_pct: pct }, auth: "need" }); toast("<i class=i-ok></i> Resolved · " + j.state); AD.data.disputes = null; AD.mode = null; location.hash = "#admin"; } catch (er) { toast(emsg(er)); t.disabled = false; } return; }
+}, true);
+// Intercepts of the original app clicks (return true = handled here)
+R.click = (d, t, e) => {
+  if (!S.real) return false;
+  if (d.logout) { privyOut(); R.leave("Signed out", true); return true; }
+  if (d.acct) { if (S.user) { openAccount(); return true; } return false; }
+  if (d.offer || d.offgo || d.ctr) { toast("Offers aren't in the beta yet · tap Buy"); return true; }
+  if (d.link) { toast("Coming soon"); return true; }
+  if (d.report) { const k = location.hash.split("/")[1]; if (k && k.startsWith("u:")) openReport("user:" + k.slice(2)); return true; }
+  if (d.buy || d.pay) { const id = d.buy || d.pay; const l = S.listings.find(x => x.id === id); if (l && l.real) { if (!S.user) return false; openBuy(id, d.pay ? 1 : 0); return true; } return false; }
+  if (d.confirm || d.topup) return true;
+  if (d.lc) { const l = S.listings.find(x => x.id === d.lc); if (l && l.real) { l.kind === "qr" ? openListing(l.id) : openCustody(l.id); return true; } return false; }
+  if (d.cust) return true;
+  if (d.act) { const o = S.orders.find(x => x.id === CURO); if (!o || !o.real) return false;
+    if (d.act === "ask") { o.state = "ask"; save(); openOrder(o.id); return true; }
+    if (d.act === "released") { confirmFlow(o); return true; }
+    if (d.act === "issue") { issueFlow(o); return true; } return true; }
+  if (d.act2) { const o = S.orders.find(x => x.id === $("chatsBody").dataset.o); if (!o || !o.real) return false; if (d.act2 === "released" && o.buyer === ME) confirmFlow(o); return true; }
+  if (d.askx) { const o = S.orders.find(x => x.id === d.askx); if (o && o.real && o.buyer !== ME) { openReport("order:" + o.id); return true; } return false; }
+  if (d.rsgo) { const o = S.orders.find(x => x.id === d.rsgo); if (!o || !o.real) return false; if (RS === null) return true; disputeFlow(o, REASONS[RS], ($("rsTxt").value || "").trim().slice(0, 1000)); return true; }
+  if (d.rate) { const o = S.orders.find(x => x.id === CURO); if (!o || !o.real || !TH) return !!(o && o.real);
+    const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { o.rated = th; TH = null; save(); R.sync(); openOrder(o.id); toast("Thanks for rating"); }).catch(er => toast(emsg(er))); return true; }
+  if (d.wantgo) { const [e1, s1] = $("mBody").dataset.s.split("|"); const tg = NT.tg ? ($("ntTg").value || "").trim() : "";
+    if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { toast("Enter your Telegram @"); return true; }
+    call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: !!NT.mail, telegram: tg || null }, auth: "need" })
+      .then(async () => { S.want[s1] = { mail: NT.mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => toast(emsg(er)));
+    return true; }
+  return false;
+};
+R.afterRoute = h => {
+  if (h !== "chats") stopPoll();
+  if (S.real) banner();
+};
+
+// ---------- start ----------
+setInterval(() => { if (S.real && S.user && document.visibilityState === "visible" && !BUSY && /^#(market|orders|map|u)?/.test(location.hash || "#market") && !location.hash.startsWith("#chats") && !location.hash.startsWith("#admin")) R.sync(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.real && S.user) R.sync(); });
+banner();
+if (S.real && S.user) { renderTop(); route(); R.sync(); }
+else if (S.real && !S.user) R.leave();
+})();

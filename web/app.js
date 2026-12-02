@@ -1,0 +1,535 @@
+const FEE_B=0.025, FEE_S=0.025;
+const CLK="[data-e],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const EVENTS=[
+ {id:"ethdenver27",name:"ETHDenver 2027",city:"Denver",start:"2027-03-24",dates:"Mar 24–25, 2027",venue:"Venue TBA",free:true,sideOnly:true,prov:"Official dates · venue not announced yet",
+  center:[39.752,-104.990],sides:[{id:"s1",name:"Solana Builders Breakfast",host:"Superteam",time:"Mar 23 · 09:00",going:180,ll:[39.7527,-104.9997],place:"Union Station"},{id:"s5",name:"Restaking Coffee",host:"EigenLayer",time:"Mar 23 · 11:00",going:95,ll:[39.7392,-104.9849],place:"Civic Center"},{id:"s6",name:"Stablecoins & Payments Lunch",host:"Circle",time:"Mar 23 · 13:30",going:150,ll:[39.7618,-104.9817],place:"RiNo Art District"},{id:"s2",name:"AI Agents Night",host:"Base",time:"Mar 23 · 19:00",going:420,ll:[39.7570,-104.9870],place:"Larimer Square"},{id:"s7",name:"Robotics Demo Day",host:"peaq",time:"Mar 23 · 16:00",going:210,ll:[39.7686,-104.9790],place:"Denver Central Market"},{id:"s3",name:"RWA Founders Dinner",host:"Ondo",time:"Mar 24 · 20:00",going:60,ll:[39.7480,-104.9950],place:"LoDo"},{id:"s8",name:"Tokenized Stocks Panel",host:"Robinhood",time:"Mar 24 · 15:00",going:330,ll:[39.7436,-104.9920],place:"Convention Center"},{id:"s4",name:"DePIN Rooftop",host:"Helium",time:"Mar 25 · 18:00",going:300,ll:[39.7510,-104.9890],place:"Downtown rooftop"}]},
+ {id:"token27",name:"TOKEN2049 Dubai",city:"Dubai",start:"2027-04-21",dates:"Apr 21–22, 2027",venue:"Madinat Jumeirah",
+  center:[25.17,55.23],sides:[{id:"t1",name:"Stablecoin Summit Afterparty",host:"Circle",time:"Apr 21 · 22:00",going:700,ll:[25.1972,55.2744],place:"Downtown Dubai"},{id:"t3",name:"Agents Hack Night",host:"Virtuals",time:"Apr 21 · 18:00",going:260,ll:[25.0805,55.1403],place:"Dubai Marina"},{id:"t2",name:"Robotics x Crypto Brunch",host:"peaq",time:"Apr 22 · 11:00",going:90,ll:[25.2110,55.2780],place:"DIFC"},{id:"t4",name:"RWA Breakfast",host:"Securitize",time:"Apr 22 · 09:00",going:120,ll:[25.2180,55.2820],place:"Museum of the Future"}]}
+];
+const SELLERS={mia:{n:"mia.sol",u:30,d:1,since:"Mar 2025",sales:31,resp:"~5 min",ver:["Email","𝕏 @mia_onchain","Telegram","Wallet"],evs:["Breakpoint 2026","TOKEN2049 Singapore","ETHDenver 2026","Devcon 7"]},tom:{n:"tomeh",u:11,d:1,since:"Jul 2025",sales:12,resp:"~20 min",ver:["Email","𝕏 @tomeh_eth"],evs:["ETHDenver 2026","EthCC 2026"]},ana:{n:"ana_k",u:3,d:0,since:"Sep 2026",sales:3,resp:"~1 h",ver:["Email","Telegram"],evs:["Breakpoint 2026"]},new:{n:"newuser42",u:0,d:0,since:"Nov 2026",sales:0,resp:"—",ver:["Email"],evs:[]}};
+const FACEV={ethdenver27:{"General Admission":199,"VIP":599,"Builder pass":149},token27:{"General Admission":499,"VIP":1099,"Builder pass":349}};
+const SALES={ethdenver27:[["t","General Admission",230,1],["t","VIP",640,3],["q","s1",20,4],["t","General Admission",225,7],["t","Builder pass",130,11],["q","s3",110,15],["t","General Admission",250,20],["t","VIP",700,26],["q","s2",40,31],["t","General Admission",210,52]],token27:[["t","General Admission",540,2],["q","t1",70,6],["t","VIP",1150,9],["t","General Admission",500,30]]};
+const rep=k=>{const s=SELLERS[k]||(S.users&&S.users[k])||{n:(S.user&&S.user.name)||"you",u:0,d:0};const x=(S.rep&&S.rep[k])||{u:0,d:0};return {n:s.n,u:s.u+x.u,d:s.d+x.d}};
+const SEED=[
+ {id:"L1",ev:"ethdenver27",kind:"transfer",tier:"General Admission",price:240,seller:"mia",custody:"held",ago:3},
+ {id:"L8",ev:"ethdenver27",kind:"transfer",tier:"General Admission",price:205,seller:"ana",custody:"held",ago:1},
+ {id:"L9",ev:"ethdenver27",kind:"transfer",tier:"General Admission",price:265,seller:"new",custody:"held",ago:30},
+ {id:"L2",ev:"ethdenver27",kind:"transfer",tier:"VIP",price:690,seller:"tom",custody:"held",ago:20},
+ {id:"L10",ev:"ethdenver27",kind:"transfer",tier:"Builder pass",price:120,seller:"tom",custody:"held",ago:6},
+ {id:"L3",ev:"ethdenver27",kind:"qr",side:"s2",price:45,seller:"ana",ago:2},
+ {id:"L4",ev:"ethdenver27",kind:"qr",side:"s3",price:120,seller:"mia",ago:5},
+ {id:"L11",ev:"ethdenver27",kind:"qr",side:"s3",price:90,seller:"tom",ago:0.5},
+ {id:"L5",ev:"ethdenver27",kind:"qr",side:"s1",price:15,seller:"new",ago:12},
+ {id:"L14",ev:"ethdenver27",kind:"qr",side:"s5",price:20,seller:"mia",ago:4},
+ {id:"L15",ev:"ethdenver27",kind:"qr",side:"s6",price:35,seller:"tom",ago:7},
+ {id:"L16",ev:"ethdenver27",kind:"qr",side:"s7",price:25,seller:"ana",ago:2.5},
+ {id:"L17",ev:"ethdenver27",kind:"qr",side:"s8",price:60,seller:"mia",ago:9},
+ {id:"L18",ev:"ethdenver27",kind:"qr",side:"s2",price:55,seller:"tom",ago:1.5},
+ {id:"L6",ev:"token27",kind:"transfer",tier:"General Admission",price:520,seller:"tom",custody:"held",ago:8},
+ {id:"L12",ev:"token27",kind:"transfer",tier:"VIP",price:1180,seller:"mia",custody:"held",ago:4},
+ {id:"L7",ev:"token27",kind:"qr",side:"t1",price:80,seller:"ana",ago:3},
+ {id:"L13",ev:"token27",kind:"qr",side:"t3",price:40,seller:"mia",ago:1}
+];
+const ME="you", VER=10;
+const freshS=real=>({v:VER,real:real?1:0,users:{},listings:real?[]:SEED,orders:[],ev:"ethdenver27",kind:"all",role:"buyer",user:null,rep:{},want:{},fav:{},alerts:[],f:{q:"",sort:"deal",tier:"all",day:"all",max:"any",trusted:false,saved:false,view:"list"}});
+const SKEY=r=>r?"sides_real":"sides";
+function loadS(real){let x=null;try{x=JSON.parse(localStorage.getItem(SKEY(real))||"null")}catch(_){}return x&&x.v===VER&&!!x.real===!!real?x:freshS(real)}
+let S=loadS(localStorage.getItem("sides_mode")==="real");
+// QR images are never cached on the device in real mode (k==="qr")
+const save=()=>{try{localStorage.setItem(SKEY(S.real),JSON.stringify(S,(k,v)=>S.real&&(k==="qr"||k==="qrImg")?undefined:v))}catch(_){}};
+const $=id=>document.getElementById(id);
+const ev=id=>EVENTS.find(e=>e.id===id);
+const side=(e,s)=>ev(e).sides.find(x=>x.id===s);
+const usd=n=>"$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:(Math.round(n*100)%100)?2:0,maximumFractionDigits:2});
+const toast=t=>{const x=$("toast");x.innerHTML=t;x.style.display="flex";clearTimeout(x._t);x._t=setTimeout(()=>x.style.display="none",2200)};
+const qrSvg=()=>{let s='<svg width="150" height="150" viewBox="0 0 21 21" shape-rendering="crispEdges">';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14<7&&y%14<7)&&((x%14==0||x%14==6||y%14==0||y%14==6)||(x%14>1&&x%14<5&&y%14>1&&y%14<5))):((x*7+y*13+x*y)%3==0);if(on)s+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}return s+'</svg>'};
+const custodyMail=l=>"t-"+l.id.toLowerCase().slice(-6)+"@hold.sides.app";
+function emptyH(ic,t,txt,btn){return '<div class="empty"><span class="eic" aria-hidden="true"><i class=i-'+ic+'></i></span><b>'+t+'</b>'+(txt?'<div class="small">'+txt+'</div>':'')+(btn||'')+'</div>'}
+function evMetaH(e){return '<span><i class=i-cal></i>'+e.dates+'</span><span><i class=i-pin></i>'+e.city+(e.venue?' \u00b7 '+e.venue:'')+'</span>'+(e.prov?'<span class="prov">'+e.prov+'</span>':'')+(e.free?'<span><i class=i-info></i>Official admission is free with registration</span>':'')}
+function title(l){return l.kind==="transfer"?l.tier:side(l.ev,l.side).name}
+function sellerHtml(k){const s=rep(k);return '<div class="seller" data-u="'+k+'" style="cursor:pointer"><span class="av">'+s.n[0].toUpperCase()+'</span>'+s.n+' · '+(s.u+s.d?'<span class="rep"><i class=i-up></i> '+s.u+'</span> <span class="mut"><i class=i-down></i> '+s.d+'</span>':'<span class="mut">new seller</span>')+'</div>'}
+const vis=l=>!l.sold&&(l.kind==="qr"||l.custody==="held")&&!(l.kind==="transfer"&&ev(l.ev).sideOnly);
+const ep=l=>l.offer&&l.offer.st==="accepted"&&l.offer.by===ME?l.offer.amt:l.price;
+const gk=l=>l.kind==="transfer"?"t|"+l.tier:"q|"+l.side;
+const faceOf=l=>l.kind==="transfer"?((FACEV[l.ev]||{})[l.tier]||0):0;
+const lago=l=>l.ts?(Date.now()-l.ts)/36e5:(l.ago||0);
+const ago=h=>h<1?"just now":h<24?Math.round(h)+"h ago":Math.round(h/24)+"d ago";
+const trusted=k=>{const r=rep(k);return r.u>=10&&r.u/(r.u+r.d)>=.9};
+function median(a){if(!a.length)return 0;a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
+function grp(l){const g=gk(l);const live=S.listings.filter(x=>x.ev===l.ev&&vis(x)&&gk(x)===g);const hist=(SALES[l.ev]||[]).filter(x=>(x[0]==="t"?"t|":"q|")+x[1]===g).map(x=>x[2]);return {live,med:median(live.map(x=>x.price).concat(hist))}}
+function dealR(l){const g=grp(l);return (g.med?ep(l)/g.med:1)-(trusted(l.seller)?.03:0)}
+function when(l){return l.kind==="qr"?"1"+side(l.ev,l.side).time:"0"}
+function spark(key,base){let h=0;for(const c of key)h=(h*31+c.charCodeAt(0))>>>0;const pts=[];let v=base*1.12;for(let i=0;i<14;i++){h=(h*1103515245+12345)>>>0;v=v*(.95+(h%1000)/1000*.09);pts.push(v)}pts[13]=base;const mn=Math.min(...pts),mx=Math.max(...pts),sc=y=>36-(mx===mn?18:(y-mn)/(mx-mn)*32);return {svg:'<svg viewBox="0 0 140 40" preserveAspectRatio="none" style="width:100%;height:56px"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><polyline fill="none" stroke="url(#sg)" stroke-width="2" points="'+pts.map((y,i)=>(i*140/13).toFixed(1)+','+sc(y).toFixed(1)).join(" ")+'"/></svg>',mn,mx}}
+function kindTag(l){return l.kind==="transfer"?'<span class="tag t"><i class=i-shield></i>Verified · held by Sides</span>':'<span class="tag q"><i class=i-qr></i>QR · approved spot</span>'}
+function offerLine(l){const o=l.offer;if(!o||o.by!==ME)return "";if(o.st==="pending")return '<div class="offl"><i class=i-clock></i> Your offer '+usd(o.amt)+' · waiting for seller</div>';if(o.st==="accepted")return '<div class="offl" style="border-color:#1f4b45"><i class=i-ok></i> Offer accepted · '+usd(o.amt)+'</div>';if(o.st==="countered")return '<div class="offl"><i class=i-undo></i> Seller counters '+usd(o.ctr)+'<button class="btn useqr" data-ctr="'+l.id+'">Accept</button></div>';return ""}
+function cardHtml(l,showEv){const sd=l.kind==="qr"?side(l.ev,l.side):null,e=ev(l.ev);const mine=l.seller===ME;const acc=l.offer&&l.offer.st==="accepted"&&l.offer.by===ME;const fv=!!S.fav[l.id];
+ const sampleTag='<span class="small" style="background:#3a3a1f;color:#e8e08a;border-radius:6px;padding:1px 6px;margin-left:4px">Sample</span>';
+ return '<article class="card lst" data-lst="'+l.id+'" aria-label="'+title(l)+', '+usd(ep(l))+'"><div class="top"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><h3>'+title(l)+(sd?sampleTag:'')+'</h3><div class="small mut">'+(showEv?e.name+' · ':'')+(sd?sd.host+' · '+sd.time:e.city+' · '+e.dates)+'</div></div><div class="pr"><div class="price">'+usd(ep(l))+'</div><div class="small mut">+ fee</div></div></div><div class="meta">'+kindTag(l)+'<span class="small mut">'+ago(lago(l))+'</span></div>'+sellerHtml(l.seller)+offerLine(l)+
+ (mine?'<button class="btn sec" disabled>Your listing</button>':'<div class="acts2"><button class="btn" data-buy="'+l.id+'">Buy'+(acc?' at '+usd(l.offer.amt):'')+'</button><button class="btn sec" data-offer="'+l.id+'">Offer</button><button class="fav'+(fv?' on':'')+'" data-fav="'+l.id+'" aria-pressed="'+fv+'" aria-label="'+(fv?'Remove from saved':'Save')+'"><i class=i-heart'+(fv?'f':'')+'></i></button></div>')+'</article>'}
+function renderMarket(){
+ const e=ev(S.ev),F=S.f;$("evTitle").textContent=e.name;$("evMeta").innerHTML=evMetaH(e);
+ $("evTabs").innerHTML=EVENTS.map(x=>'<span class="tab'+(x.id===S.ev?' on':'')+'" data-e="'+x.id+'">'+x.name+'</span>').join("");
+ if(e.sideOnly&&S.kind!=="qr")S.kind="qr";
+ const all=S.listings.filter(l=>l.ev===S.ev&&vis(l));
+ if(e.sideOnly){const cnt={};all.forEach(l=>{cnt[l.side]=(cnt[l.side]||0)+1});const ss=e.sides.filter(x=>cnt[x.id]).sort((a,b)=>a.time.localeCompare(b.time));
+  $("evSides").innerHTML='<div class="sonote" role="note"><i class=i-info></i><span><b>Side events only.</b> ETHDenver admission is free with registration on ethdenver.com, so Sides doesn\'t resell main tickets here. Swap side-event QRs instead. <b>The side events below are sample data</b> (names like Superteam, EigenLayer, Circle, peaq or Base are placeholders) \u2014 ETHDenver 2027\'s real side-event calendar on Luma isn\'t published yet.</span></div><h2 style="margin:14px 0 4px">Side events with QRs</h2><div class="sstrip">'+ss.map(x=>'<div class="sc'+(S.focus===x.id?' on':'')+'" role="button" tabindex="0" data-sfoc="'+x.id+'" aria-pressed="'+(S.focus===x.id)+'" aria-label="'+x.name+', '+cnt[x.id]+' QR, sample data"><b>'+x.name+'</b> <span class="small" style="background:#3a3a1f;color:#e8e08a;border-radius:6px;padding:1px 6px">Sample</span><br><span class="small mut">'+x.host+' · '+x.time+'</span><br><span class="n"><i class=i-qr></i>'+cnt[x.id]+' QR · '+x.going+' going</span></div>').join("")+'</div>'}
+ else $("evSides").innerHTML="";
+ if(document.activeElement!==$("mQ"))$("mQ").value=F.q;$("mSort").value=F.sort;
+ $("kindTabs").innerHTML=(e.sideOnly?[["qr","<i class=i-qr></i> Side event QRs"]]:[["all","All"],["transfer","<i class=i-ticket></i> Tickets"],["qr","<i class=i-qr></i> Side events"]]).map(([k,n])=>'<span class="chip'+(S.kind===k?' on':'')+'" data-k="'+k+'">'+n+'</span>').join("")+(S.focus&&side(S.ev,S.focus)?'<span class="chip on" data-unfocus="1" aria-label="Remove filter">'+side(S.ev,S.focus).name+' <i class=i-x></i></span>':'');
+ const tiers=Object.keys(FACEV[S.ev]||{}),days=[...new Set(e.sides.map(dayOf))];
+ let fh='';
+ if(S.kind!=="qr")fh+='<select aria-label="Ticket type" class="chip'+(F.tier!=="all"?' on':'')+'" data-f="tier"><option value="all">Ticket type</option>'+tiers.map(t=>'<option'+(F.tier===t?' selected':'')+'>'+t+'</option>').join("")+'</select>';
+ if(S.kind!=="transfer")fh+='<select aria-label="Day" class="chip'+(F.day!=="all"?' on':'')+'" data-f="day"><option value="all">Any day</option>'+days.map(d=>'<option'+(F.day===d?' selected':'')+'>'+d+'</option>').join("")+'</select>';
+ fh+='<select aria-label="Max price" class="chip'+(F.max!=="any"?' on':'')+'" data-f="max"><option value="any">Any price</option>'+[50,100,250,500,1000].map(v=>'<option value="'+v+'"'+(F.max==String(v)?' selected':'')+'>Up to $'+v+'</option>').join("")+'</select>';
+ fh+=[["trusted","<i class=i-shield></i>Trusted sellers"],["saved","<i class=i-heart></i>Saved"]].map(([k,n])=>'<span class="chip'+(F[k]?' on':'')+'" data-fx="'+k+'">'+n+'</span>').join("")+'<span class="chip" data-alert="1"><i class=i-bell></i>Price alert</span>';
+ $("mFilters").innerHTML=fh;
+ const q=F.q.trim().toLowerCase();
+ let ls=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)&&(F.tier==="all"||S.kind==="qr"||(l.kind==="transfer"&&l.tier===F.tier))&&(F.day==="all"||S.kind==="transfer"||(l.kind==="qr"&&dayOf(side(l.ev,l.side))===F.day))&&(F.max==="any"||ep(l)<=+F.max)&&(!F.trusted||trusted(l.seller))&&(!F.saved||S.fav[l.id])&&(!q||(title(l)+" "+rep(l.seller).n+" "+(l.kind==="qr"?side(l.ev,l.side).host+" "+side(l.ev,l.side).place:l.tier)).toLowerCase().includes(q)));
+ const SO={deal:(a,b)=>dealR(a)-dealR(b)||ep(a)-ep(b),asc:(a,b)=>ep(a)-ep(b),desc:(a,b)=>ep(b)-ep(a),new:(a,b)=>lago(a)-lago(b),soon:(a,b)=>when(a).localeCompare(when(b))||ep(a)-ep(b),trust:(a,b)=>rep(b.seller).u-rep(a.seller).u};
+ ls.sort(SO[F.sort]||SO.deal);
+ $("mView").innerHTML='<span class="tab'+(F.view!=="act"?' on':'')+'" data-mv="list">Listings · '+ls.length+'</span><span class="tab'+(F.view==="act"?' on':'')+'" data-mv="act"><i class=i-chart></i>Recent sales</span>';
+ if(F.view==="act"){const rows=(SALES[S.ev]||[]).filter(x=>!e.sideOnly||x[0]==="q").map(x=>[x[0]==="q"?"<i class=i-qr></i> "+side(S.ev,x[1]).name:"<i class=i-ticket></i> "+x[1],x[2],x[3]]);S.orders.forEach(o=>{const l=S.listings.find(x=>x.id===o.listing);if(l&&l.ev===S.ev)rows.unshift([(l.kind==="qr"?"<i class=i-qr></i> ":"<i class=i-ticket></i> ")+title(l),o.price,0])});
+  const ga=e.sideOnly?rows:rows.filter(r=>r[0].includes("General"));const sp=spark(S.ev,ga.length?Math.round(ga.reduce((a,r)=>a+r[1],0)/ga.length):100);
+  $("listings").innerHTML='<div class="card" style="grid-column:1/-1"><div class="small mut">'+(e.sideOnly?'Side event QRs':'General Admission')+' · avg sale · 14 days</div>'+sp.svg+'<div class="small mut" style="display:flex;justify-content:space-between"><span>'+usd(Math.round(sp.mn))+'</span><span>'+usd(Math.round(sp.mx))+'</span></div><div style="margin-top:8px">'+rows.sort((a,b)=>a[2]-b[2]).map(r=>'<div class="act"><span class="tag t"><i class=i-check></i>Sold</span><div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+r[0]+'</div><span class="m">'+usd(r[1])+'</span><span class="small mut">'+ago(r[2])+'</span></div>').join("")+'</div></div>';return}
+ $("listings").innerHTML=ls.length?ls.map(l=>cardHtml(l)).join(""):'<div style="grid-column:1/-1">'+emptyH("search","No matches","Try another search or clear the filters.",'<button class="btn sec" data-fclear="1">Clear filters</button>')+'</div>';
+}
+function openListing(id){const l=S.listings.find(x=>x.id===id);const sd=l.kind==="qr"?side(l.ev,l.side):null,e=ev(l.ev);const g=grp(l),f=faceOf(l);const sp=spark(id,ep(l));const mine=l.seller===ME;
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+e.name+(sd?' · '+sd.host+' · '+sd.time+' · '+sd.place:' · '+e.city+' · '+e.dates)+'</div>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px"><div class="price" style="font-size:30px">'+usd(ep(l))+'</div><div class="small mut">+ 2.5% exchange fee at checkout</div></div><div style="margin-top:8px">'+kindTag(l)+'</div>';
+ h+='<div style="margin-top:12px">'+(f?'<div class="row"><span>Face value</span><span class="m">'+usd(f)+'</span></div>':'')+'<div class="row"><span>Typical price</span><span class="m">'+(g.med?usd(Math.round(g.med)):'—')+'</span></div><div class="row"><span>Listed</span><span>'+ago(lago(l))+'</span></div>'+(sd?'<div class="row"><span>Going</span><span class="m">'+sd.going+'</span></div>':'')+'</div>';
+ h+='<label>Price history · 14 days</label>'+sp.svg;
+ h+='<div class="card" style="margin-top:10px;padding:12px">'+sellerHtml(l.seller)+'<div class="small mut" style="margin-top:6px">'+(SELLERS[l.seller]?SELLERS[l.seller].sales+' sales · replies '+SELLERS[l.seller].resp+' · since '+SELLERS[l.seller].since:'')+'</div></div>';
+ h+='<div class="lock" style="margin-top:10px"><i class=i-lock></i> <span>Seller is paid only when it works at the door.</span></div>'+offerLine(l);
+ h+=mine?'':'<div class="acts2" style="margin-top:12px"><button class="btn" data-buy="'+id+'">Buy</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button></div>';
+ showM(h);$("mBody").dataset.lst=id}
+let OFF=0;
+function openOffer(id){const l=S.listings.find(x=>x.id===id);OFF=OFF||Math.round(l.price*.9);
+ showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2><div class="small mut">'+title(l)+' · listed at '+usd(l.price)+'</div><label>Your offer (USD)</label><input id="offIn" type="number" value="'+OFF+'"><div class="chips">'+[5,10,15,20].map(p=>'<span class="chip" data-oq="'+Math.round(l.price*(1-p/100))+'">−'+p+'% · '+usd(Math.round(l.price*(1-p/100)))+'</span>').join("")+'</div><div class="small mut">Seller has 24h to answer. You only pay if they accept.</div><button class="btn" style="width:100%;margin-top:12px" data-offgo="'+id+'">Send offer</button>')}
+let AN={mail:true,tg:false};
+function openAlert(){const e=ev(S.ev);const tiers=Object.keys(FACEV[S.ev]||{});
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Price alert</h2><div class="small mut">'+e.name+'</div><label>Ticket</label><select id="alW"><option>Any ticket</option>'+tiers.map(t=>'<option>'+t+'</option>').join("")+'<option>Any side event QR</option></select><label>Tell me when one is listed under (USD)</label><input id="alP" type="number" value="200"><label>Notify me by</label><div class="seg"><div data-an="mail" class="'+(AN.mail?'on':'')+'"><b><i class=i-mail></i> Email</b></div><div data-an="tg" class="'+(AN.tg?'on':'')+'"><b><i class=i-send></i> Telegram</b></div></div><button class="btn" style="width:100%;margin-top:12px" data-algo="1">Set alert</button>';
+ if(S.alerts.length)h+='<label>Your alerts</label>'+S.alerts.map(a=>'<div class="row"><span>'+a.w+' · '+ev(a.ev).name+'</span><span class="m">< '+usd(a.p)+'</span></div>').join("");
+ showM(h)}
+function openBuy(id,step){
+ const l=S.listings.find(x=>x.id===id);const fee=ep(l)*FEE_B,tot=ep(l)+fee;
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+'</div>';
+ if(!step){
+  h+='<div style="margin-top:14px"><div class="row"><span>Price</span><span class="m">'+usd(ep(l))+'</span></div><div class="row"><span>Exchange fee (2.5%)</span><span class="m">'+usd(fee)+'</span></div><div class="row t"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div></div>';
+  h+='<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>'+(l.kind==="transfer"?'Ticket already held by Sides. Unlocks in the app when you pay.':'QR unlocks in the app when you pay.')+' Seller is paid only when the QR works.</span></div>';
+  h+='<button class="btn" style="width:100%" data-pay="'+id+'">Continue</button>';
+ } else {
+  const b=S.user.bal;
+  h+='<div style="margin-top:14px"><div class="row"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div><div class="row"><span>Your wallet</span><span class="m">'+usd(b)+' USDC</span></div></div>';
+  if(b>=tot)h+='<button class="btn" style="width:100%;margin-top:14px" data-confirm="'+id+'">'+(IOS?'<i class=i-face></i>':'<i class=i-finger></i>')+'Pay '+usd(tot)+' with '+BIO+'</button>';
+  else h+='<label>Top up · send USDC (Solana) to your wallet</label><input readonly value="'+S.user.wallet+'"><div class="small mut" style="margin-top:6px">Missing '+usd(tot-b)+'. Detected automatically.</div><button class="btn demo" style="width:100%;margin-top:12px" data-topup="'+id+'">Demo · deposit arrived</button>';
+ }
+ showM(h);$("mBody").dataset.l=id;
+}
+function newOrder(l,buyer){const p=buyer===ME?ep(l):l.price;return {id:"O"+Date.now().toString().slice(-6),listing:l.id,buyer,seller:l.seller,price:p,feeB:p*FEE_B,feeS:p*FEE_S,state:"unlocked",chat:[],at:Date.now(),tx:genSig()}}
+function createOrder(id){
+ const l=S.listings.find(x=>x.id===id);const o=newOrder(l,ME);S.user.bal-=o.price+o.feeB;
+ l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");location.hash="#orders/"+o.id;
+}
+const STEPS=[["unlocked","Paid · ticket unlocked in the app"],["scan","Scanned at the door"],["released","Seller paid"]];
+const LABEL={unlocked:"Ready to use",ask:"Did it work?",issue:"Talking to seller",dispute:"Sides reviewing",released:"Completed",refunded:"Refunded"};
+let CURO=null;
+const dirUrl=ll=>IOS?'https://maps.apple.com/?daddr='+ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+ll.join(",");
+const linkU=k=>'<a class="ul" href="#u/'+k+'">'+(k===ME?'you':rep(k).n)+'</a>';
+function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.hash="#orders/"+oid;return}TH=null;CURO=oid;
+ const o=S.orders.find(x=>x.id===oid);if(!o){location.hash="#orders";return}const l=S.listings.find(x=>x.id===o.listing);const buyer=S.role==="buyer";
+ const idx={unlocked:0,ask:1,issue:1,dispute:1,released:2,refunded:1}[o.state];
+ let h='<a href="#orders" class="back"><i class=i-left></i>'+(buyer?'Purchases':'Sales')+'</a><h1 style="margin:14px 0 2px">'+title(l)+'</h1><div class="small mut">'+ev(l.ev).name+' · order '+o.id+' · <b style="color:var(--tx)">'+LABEL[o.state]+'</b></div><ul class="tl">';
+ STEPS.forEach((s,i)=>{const c=o.state==="released"||i<idx?'done':i===idx?'now':'';h+='<li class="'+c+'">'+s[1]+'</li>'});
+ if(o.state==="issue")h+='<li class="bad now">QR didn\'t work · solving with seller</li>';
+ if(o.state==="dispute")h+='<li class="bad now">Sides stepped in · see the dispute below</li>';
+ if(o.state==="refunded")h+='<li class="bad done">Refunded to buyer</li>';
+ h+='</ul>'+dispH(o);
+ const net=o.price-o.feeS;
+ const lk={released:['rel','<i class=i-ok></i> '+usd(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Sides reviewing'],refunded:['dis','<i class=i-undo></i> '+usd(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Sides'];
+ h+='<div class="lock '+lk[0]+'">'+lk[1]+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">';
+ if(buyer&&o.state!=="refunded")h+='<div style="text-align:center"><div class="qrshow" data-qr="'+o.id+'" style="cursor:pointer">'+(l.qr?'<img src="'+l.qr+'" style="max-width:150px">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Used · kept here as your receipt':'Tap to show full screen at the door')+'</div><button class="btn sec useqr" style="margin-top:8px" data-qr="'+o.id+'">Show QR full screen</button></div>';
+ if(o.state==="unlocked"&&buyer)h+='<button class="btn" data-act="ask">I\'ve scanned it</button>';
+ if(o.state==="unlocked"&&!buyer)h+='<div class="small mut">Sold. You get '+usd(net)+' when the buyer\'s QR works.</div>';
+ if(o.state==="ask"&&buyer)h+='<div class="ask"><b>Did the QR work?</b><div class="seg"><button class="btn" data-act="released"><i class=i-ok></i> Yes, I\'m in</button><button class="btn bad" data-act="issue"><i class=i-x></i> No</button></div></div>';
+ if(o.state==="ask"&&!buyer)h+='<div class="small mut">Buyer is at the door…</div>';
+ if(["unlocked","ask"].includes(o.state))h+='<div class="small mut">No answer within 24h after the event → paid to seller automatically.</div><button class="btn demo" data-act="released">Demo · 24h passed</button>';
+ if(o.state==="issue"||o.state==="dispute"){
+  h+='<button class="btn" data-gochat="'+o.id+'"><i class=i-chat></i> Open chat with '+(buyer?'seller':'buyer')+'</button>';
+ }
+ if(o.state==="released"&&buyer&&!o.rated){h+='<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up"><i class=i-up></i></div><div data-th="down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>'}
+ if(o.rated)h+='<div class="small mut">You rated '+(o.rated==="up"?'<i class=i-up></i>':'<i class=i-down></i>')+'</div>';
+ if(o.chat&&o.chat.length&&!["issue","dispute"].includes(o.state))h+='<button class="btn sec" data-chat="'+o.id+'"><i class=i-chat></i> See chat</button>';
+ h+='</div>';
+ const sd=l.kind==="qr"?side(l.ev,l.side):null,e=ev(l.ev);
+ h+='<h2>Details</h2><div class="row"><span>Event</span><span>'+e.name+'</span></div>'+(sd?'<div class="row"><span>Side event</span><span style="text-align:right">'+sd.name+'</span></div><div class="row"><span>Host</span><span>'+sd.host+'</span></div><div class="row"><span>When</span><span class="m">'+sd.time+'</span></div><div class="row"><span>Where</span><span>'+sd.place+' · <a href="'+dirUrl(sd.ll)+'" target="_blank" rel="noopener">Directions <i class=i-ext></i></a></span></div>':'<div class="row"><span>Ticket</span><span>'+l.tier+'</span></div><div class="row"><span>When</span><span>'+e.dates+'</span></div><div class="row"><span>City</span><span>'+e.city+'</span></div>');
+ h+='<div class="row"><span>'+(buyer?'Seller':'Buyer')+'</span><span>'+linkU(buyer?o.seller:o.buyer)+'</span></div>';
+ h+='<h2>Payment</h2><div class="row"><span>Price</span><span class="m">'+usd(o.price)+'</span></div><div class="row"><span>'+(buyer?'Exchange fee':'Sides fee')+' (2.5%)</span><span class="m">'+usd(buyer?o.feeB:o.feeS)+'</span></div><div class="row t"><span>'+(buyer?'You paid':'You get')+'</span><span class="m">'+usd(buyer?o.price+o.feeB:o.price-o.feeS)+' USDC</span></div>';
+ h+='<div class="row"><span>Date</span><span>'+new Date(o.at||Date.now()).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span></div><div class="row"><span>Transaction</span><span class="m">'+short(o.tx||"demo0000")+'</span></div><div class="row"><span>On Solana</span><span id="txSt" class="txst demo"><i class="i-spin"></i>Checking…</span></div><div class="row"><span>Order ID</span><span class="m">'+o.id+'</span></div>';
+ $("ordTitle").style.display="none";$("roleSeg").style.display="none";$("ordList").innerHTML='<div>'+h+'</div>';checkTx(o);
+}
+function openQR(oid){const o=S.orders.find(x=>x.id===oid),l=S.listings.find(x=>x.id===o.listing);const sd=l.kind==="qr"?side(l.ev,l.side):null;
+ showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><div style="text-align:center"><b style="font-size:18px">'+title(l)+'</b><div class="small mut">'+(sd?sd.time+' · '+sd.place:ev(l.ev).name)+'</div><div class="qrbig" style="margin:16px 0">'+(l.qr?'<img src="'+l.qr+'">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Already used · receipt':'Turn your brightness up and show it at the door')+'</div><button class="btn sec" style="width:100%;margin-top:14px" data-pass="1">'+(IOS?' Add to Apple Wallet':'Save to Google Wallet')+'</button></div>')}
+function openCustody(lid){
+ const l=S.listings.find(x=>x.id===lid);
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div><ul class="tl">';
+ const st=[["send","Send the ticket to Sides"],["check","Sides checks it's real"],["held","Listed · held by Sides"]];const i={send:0,check:1,held:2}[l.custody];
+ st.forEach((s,j)=>h+='<li class="'+(j<i||l.custody==="held"?'done':j===i?'now':'')+'">'+s[1]+'</li>');h+='</ul>';
+ if(l.custody==="send")h+='<div class="small mut">Transfer the ticket from the event\'s site to:</div><input readonly value="'+custodyMail(l)+'"><div class="small mut" style="margin-top:6px">Sides keeps it safe until someone buys. If it doesn\'t sell, we send it back.</div><button class="btn" style="margin-top:10px;width:100%" data-cust="check">I\'ve sent it</button>';
+ if(l.custody==="check")h+='<div class="lock"><i class=i-search></i> Checking the ticket…</div><button class="btn demo" style="margin-top:10px;width:100%" data-cust="held">Demo · Sides confirms</button>';
+ if(l.custody==="held")h+='<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
+ showM(h);$("mBody").dataset.l=lid;
+}
+function renderOrders(){
+ const sub=location.hash.split("/")[1];if(sub)return openOrder(sub);CURO=null;$("ordTitle").style.display="";
+ const buyer=S.role==="buyer";$("ordTitle").textContent="Orders";$("roleSeg").style.display="";
+ const os=S.orders.filter(o=>buyer?o.buyer===ME:o.seller===ME);
+ const mine=S.listings.filter(l=>l.seller===ME&&!l.sold);
+ let h=os.map(o=>{const l=S.listings.find(x=>x.id===o.listing);return '<div class="card ord" data-o="'+o.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(o.price)+'</div><span class="st s-'+o.state+'" style="margin-top:6px">'+LABEL[o.state]+'</span></div>'+(buyer&&o.state!=="refunded"?'<button class="btn sec useqr" data-qr="'+o.id+'" aria-label="Show QR"><i class=i-qr></i>QR</button>':'')+'</div>'}).join("");
+ if(!buyer&&mine.length)h+='<h2>Listed</h2>'+mine.map(l=>'<div class="card ord" data-lc="'+l.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div></div><span class="st">'+(l.kind==="qr"||l.custody==="held"?"For sale":l.custody==="send"?"Send ticket":"Checking")+'</span></div>').join("");
+ $("ordList").innerHTML=h||(buyer?emptyH("receipt","No purchases yet","Tickets you buy show up here, with the QR ready for the door.",'<a class="btn" href="#market">Browse tickets</a>'):emptyH("ticket","No sales yet","List a ticket or a side event QR and follow it here.",'<a class="btn" href="#sell">Sell a ticket</a>'));
+}
+let sKind="transfer",qrData=null;
+function renderSell(){$("sEvent").innerHTML=EVENTS.map(e=>'<option value="'+e.id+'">'+e.name+'</option>').join("");fillSides();setTimeout(sellGuard,0);netCalc();$("sPayTo").innerHTML=S.user?'<i class=i-wallet></i> <span>Paid to your wallet · <span class="m small">'+short(S.user.wallet)+'</span></span>':'<i class=i-lock></i> <span>Sign in to publish. Your account comes with a Sides wallet where you get paid.</span>';renderQrBox()}
+function renderQrBox(){$("qrBox").innerHTML=qrData?'<img src="'+qrData+'"><div class="small">Hidden until sold</div><div class="qrbtns"><button class="btn sec" data-qrrep="1">Replace</button><button class="btn bad" data-qrdel="1">Remove</button></div>':'Tap to upload screenshot';}
+function sellGuard(){const e=ev($("sEvent").value);const tr=document.querySelector('#sKind [data-k="transfer"]');tr.classList.toggle("off",!!e.sideOnly);tr.setAttribute("aria-disabled",e.sideOnly?"true":"false");tr.querySelector(".small").textContent=e.sideOnly?"Not on ETHDenver · admission is free":"Held by Sides until sold";if(e.sideOnly&&sKind==="transfer")document.querySelector('#sKind [data-k="qr"]').click()}
+function fillSides(){$("sSide").innerHTML=ev($("sEvent").value).sides.map(s=>'<option value="'+s.id+'">'+s.name+' · '+s.time+'</option>').join("")}
+function netCalc(){const p=+$("sPrice").value||0;$("sList").textContent=usd(p);$("sFee").textContent="−"+usd(p*FEE_S);$("sNet").textContent=usd(p*(1-FEE_S))}
+function route(){
+ const h=(location.hash||"#market").slice(1).split("/")[0];
+ document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+h));
+ document.querySelectorAll("a[data-s]").forEach(a=>{const on=a.dataset.s===h||(h==="u"&&a.dataset.s==="market");a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
+ window.scrollTo(0,0);
+ renderTop();if(h==="chats")renderChats((location.hash.split("/")[1])||null);if(h==="market")renderMarket();if(h==="map")renderMap();if(h==="orders")renderOrders();if(h==="sell")renderSell();if(h==="u")renderProfile(location.hash.split("/")[1]||ME);if(h==="admin")renderAdmin(location.hash.split("/")[1]||null);
+ if(window.RealUI)RealUI.afterRoute(h);
+}
+let MAP=null,LAYER=null,mapDay=null,NOFIT=0;
+function pr(k){if(k===ME){const u=S.user||{};const v=[u.via==="email"?"Email":u.via?u.via:"",u.links&&u.links.x?"𝕏 "+u.links.x:"",u.links&&u.links.tg?"Telegram":"",u.wallet?"Wallet":""].filter(Boolean);return {n:u.name||"you",since:"Nov 2026",sales:S.orders.filter(o=>o.seller===ME&&o.state==="released").length,resp:"—",ver:v,evs:[]}}const ru=S.users&&S.users[k];if(ru)return {n:ru.n,since:ru.since||"—",sales:ru.sales||0,resp:"—",ver:ru.ver||[],evs:[]};return SELLERS[k]||{n:k,since:"—",sales:0,resp:"—",ver:[],evs:[]}}
+function renderProfile(k){const me=k===ME;if(me&&!S.user){$("uBody").innerHTML=emptyH("user","Sign in to see your profile","Your ratings, sales and verifications live here.",'<button class="btn" data-acct="1">Sign in</button>');return}
+ const p=pr(k),r=rep(k),tot=r.u+r.d,pct=tot?Math.round(r.u/tot*100):null;
+ let h='<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a><div class="prof" style="margin-top:14px"><span class="av">'+p.n[0].toUpperCase()+'</span><div style="min-width:0"><h1 style="margin:0">'+p.n+'</h1><div class="small mut">Member since '+p.since+(trusted(k)?' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>':'')+'</div></div></div>';
+ h+='<div class="badges" style="margin-top:12px">'+(p.ver.length?p.ver.map(v=>'<span class="vb"><i class=i-check></i>'+v+'</span>').join(""):'<span class="vb">Not verified yet</span>')+'</div>';
+ h+='<div class="kpis" style="margin-top:14px"><div><b><i class=i-up></i> '+r.u+'</b><span>'+(pct===null?'No ratings':pct+'% positive')+'</span></div><div><b><i class=i-down></i> '+r.d+'</b><span>Negative</span></div><div><b>'+p.sales+'</b><span>Sales</span></div><div><b>'+p.resp+'</b><span>Replies in</span></div></div>';
+ if(me)h+='<div class="acts" style="margin-top:8px"><button class="btn sec" data-link="x">'+(S.user.links&&S.user.links.x?'𝕏 Connected':'Connect 𝕏')+'</button><button class="btn sec" data-link="tg">'+(S.user.links&&S.user.links.tg?'<i class=i-send></i> Connected':'Connect Telegram')+'</button></div>';
+ if(p.evs.length)h+='<h2>Events</h2><div class="badges">'+p.evs.map(x=>'<span class="vb"><i class=i-ticket></i> '+x+'</span>').join("")+'</div>';
+ const ls=S.listings.filter(l=>l.seller===k&&vis(l));h+='<h2>For sale · '+ls.length+'</h2>'+(ls.length?'<div class="grid">'+ls.map(l=>cardHtml(l,1)).join("")+'</div>':'<div class="small mut">Nothing listed right now</div>');
+ const rt=S.orders.filter(o=>o.seller===k&&o.rated).map(o=>[o.rated,title(S.listings.find(x=>x.id===o.listing)),"just now"]);const W=["VIP","General Admission","Side event QR","Builder pass"],D=[2,5,9,14,21,30];
+ if(SELLERS[k])for(let i=0;i<Math.min(6,SELLERS[k].u+SELLERS[k].d);i++)rt.push([SELLERS[k].d&&i===3?"down":"up",W[i%4]+(p.evs.length?' · '+p.evs[i%p.evs.length]:''),D[i]+' days ago']);
+ h+='<h2>Ratings</h2>'+(rt.length?rt.map(x=>'<div class="rt"><span style="font-size:20px">'+(x[0]==="up"?'<i class=i-up></i>':'<i class=i-down></i>')+'</span><div style="flex:1">Bought '+x[1]+'</div><span class="small mut">'+x[2]+'</span></div>').join(""):'<div class="small mut">No ratings yet</div>');
+ h+='<div class="acts" style="margin-top:16px"><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button>'+(me?'':'<button class="btn bad" data-report="1"><i class=i-flag></i>Report</button>')+'</div>';
+ $("uBody").innerHTML=h}
+let ME_LL=null,ME_SIM=false,ME_L=null,ME_ACC=0;
+const km=(a,b)=>{const R=6371,t=Math.PI/180,dA=(b[0]-a[0])*t,dO=(b[1]-a[1])*t,x=Math.sin(dA/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dO/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const near=()=>!!ME_LL&&km(ME_LL,ev(S.ev).center)<50;
+const dist=(ll,sh)=>{const d=km(ME_LL,ll)*1.25;const t=(d<1?Math.round(d*100)*10+' m':d.toFixed(1)+' km');return sh?t:t+' · '+Math.max(1,Math.round(d/5*60))+' min walk'};
+function locate(){if(!navigator.geolocation)return toast("Location not available");toast("<i class=i-pin></i> Finding you…");navigator.geolocation.getCurrentPosition(p=>setMe([p.coords.latitude,p.coords.longitude],p.coords.accuracy,false),()=>toast("Allow location to see where you are"),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
+function setMe(ll,acc,sim){ME_LL=ll;ME_ACC=acc;ME_SIM=sim;NOFIT=1;renderMap();NOFIT=0;if(near()&&MAP)MAP.flyTo(ME_LL,15,{duration:.6,animate:!RM})}
+function drawMe(){if(!MAP||!$("mapNote"))return;if(ME_L){ME_L.remove();ME_L=null}const e=ev(S.ev);
+ if(!ME_LL){$("mapNote").innerHTML="";return}
+ if(!near()){$("mapNote").innerHTML='<div class="lock"><i class=i-pin></i> <span style="flex:1">You\'re '+Math.round(km(ME_LL,e.center)).toLocaleString("en-US")+' km from '+e.city+'</span><button class="btn sec useqr" data-simme="1">Preview as if I were there</button></div>';return}
+ $("mapNote").innerHTML=ME_SIM?'<div class="lock rel"><i class=i-pin></i> <span style="flex:1">Preview: pretending you\'re in '+e.city+'</span><button class="btn sec useqr" data-unsim="1">Stop</button></div>':'';
+ ME_L=L.layerGroup().addTo(MAP);L.circle(ME_LL,{radius:Math.min(ME_ACC||40,300),color:"#4285f4",weight:1,fillOpacity:.12,interactive:false}).addTo(ME_L);L.marker(ME_LL,{icon:L.divIcon({className:"",html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false,zIndexOffset:1000}).addTo(ME_L)}
+const dayOf=sd=>sd.time.split(" · ")[0], hourOf=sd=>sd.time.split(" · ")[1];
+const qrFor=(e,sid)=>S.listings.filter(l=>l.ev===e&&l.kind==="qr"&&l.side===sid&&!l.sold);
+function renderMap(){
+ const e=ev(S.ev);$("mapTitle").textContent=e.name+" · side events";$("mapMeta").innerHTML='<span><i class=i-cal></i>'+e.dates+'</span><span><i class=i-info></i>Demo side events · real ones from Luma coming</span>';
+ $("mapEvTabs").innerHTML=EVENTS.map(x=>'<span class="tab'+(x.id===S.ev?' on':'')+'" data-me="'+x.id+'">'+x.name+'</span>').join("");
+ const days=[...new Set(e.sides.map(dayOf))];if(!days.includes(mapDay))mapDay=days[0];
+ $("dayTabs").innerHTML=days.map(d=>'<span class="tab'+(d===mapDay?' on':'')+'" data-day="'+d+'">'+d+'</span>').join("");
+ const list=e.sides.filter(x=>dayOf(x)===mapDay).sort((a,b)=>hourOf(a).localeCompare(hourOf(b)));
+ if(window.L){
+  if(!MAP){MAP=L.map("evmap",{zoomControl:false,keyboard:false,attributionControl:true});L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{attribution:"Tiles © Esri",maxZoom:18}).on("load",()=>{const x=$("mapLoad");if(x)x.classList.add("gone")}).on("tileerror",()=>{const x=$("mapLoad");if(x&&!x.classList.contains("gone"))x.innerHTML="<span>Map needs a connection</span>"}).addTo(MAP);L.control.zoom({position:"bottomright"}).addTo(MAP);MAP.on("click",()=>{if($("m").classList.contains("lite"))closeM()});
+   const Loc=L.Control.extend({onAdd(){const w=L.DomUtil.create("div","leaflet-bar"),b=L.DomUtil.create("a","locbtn",w);b.href="#";b.title="My location";b.setAttribute("aria-label","My location");b.setAttribute("role","button");b.innerHTML="<i class=i-locate></i>";b.setAttribute("data-loc","1");L.DomEvent.on(b,"click",x=>{L.DomEvent.stop(x);locate()});return w}});new Loc({position:"bottomright"}).addTo(MAP);
+   if(navigator.permissions)navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted"&&!ME_LL)locate()}).catch(()=>{})}
+  if(LAYER)LAYER.remove();LAYER=L.layerGroup().addTo(MAP);
+  list.forEach(x=>{const q=qrFor(e.id,x.id).length;const ic=L.divIcon({className:"",html:'<div class="pin'+(q?' qr':'')+'" data-pin="'+x.id+'"><span>'+hourOf(x).slice(0,2)+'h</span></div>',iconSize:[34,34],iconAnchor:[17,34]});L.marker(x.ll,{icon:ic}).addTo(LAYER).on("click",()=>openSide(e.id,x.id))});MAP._list=list;
+  drawMe();setTimeout(()=>{MAP.invalidateSize();if(NOFIT)return;window.scrollTo(0,0);if(list.length)MAP.fitBounds(L.latLngBounds(list.map(x=>x.ll)).pad(.35),{maxZoom:15})},30);
+ }else $("evmap").innerHTML='<div class="empty">Map unavailable</div>';
+ $("dayList").innerHTML=list.map(x=>{const q=qrFor(e.id,x.id);const min=q.length?Math.min(...q.map(l=>l.price)):0;return '<div class="card ev" data-side="'+x.id+'"><span class="tm">'+hourOf(x)+'</span><div class="inf"><b>'+x.name+'</b><span class="small mut">'+x.host+' · '+x.place+(near()?' · <i class=i-pin></i> '+dist(x.ll,1):' · '+x.going+' going')+'</span></div>'+(q.length?'<span class="tag q">QR from '+usd(min)+'</span>':'')+'</div>'}).join("");
+}
+function openSide(eid,sid){
+ const x=side(eid,sid),q=qrFor(eid,sid);S.want=S.want||{};const w=(S.want[sid]?1:0)+Math.round(x.going/25);const iw=S.want[sid];
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+x.name+'</h2><div class="small mut">'+x.host+'</div>';
+ h+='<div style="margin-top:12px"><div class="row"><span>When</span><span class="m">'+x.time+'</span></div><div class="row"><span>Where</span><span>'+x.place+'</span></div><div class="row"><span>Going</span><span class="m">'+x.going+'</span></div>'+(near()?'<div class="row"><span>From you</span><span>'+dist(x.ll)+'</span></div>':'')+'<span></span><div class="row"><span>Looking for a QR</span><span class="m">'+w+'</span></div></div>';
+ h+='<div class="acts"><a class="btn sec" style="text-align:center" href="https://lu.ma/discover" target="_blank" rel="noopener">Open in Luma <i class=i-ext></i></a>';
+ h+='<a class="btn sec" style="text-align:center" href="'+(IOS?'https://maps.apple.com/?daddr='+x.ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+x.ll.join(","))+'" target="_blank" rel="noopener">Directions <i class=i-ext></i></a>';
+ if(q.length)h+='<button class="btn full" data-goqr="'+sid+'">'+q.length+' QR for sale · from '+usd(Math.min(...q.map(l=>l.price)))+'</button>';
+ if(iw)h+='<div class="lock rel full"><i class=i-bell></i> We\'ll notify you by '+[iw.mail?'email':'',iw.tg?'Telegram':''].filter(Boolean).join(' + ')+' when someone lists a QR</div>';
+ else if(wantOpen===sid){const u=S.user||{};h+='<div class="full"><label>Notify me by</label><div class="seg" id="ntf"><div data-nt="mail" class="'+(NT.mail?'on':'')+'"><b><i class=i-mail></i> Email</b></div><div data-nt="tg" class="'+(NT.tg?'on':'')+'"><b><i class=i-send></i> Telegram</b></div></div>'+(NT.mail?'<input id="ntMail" placeholder="you@email.com" value="'+(u.email||'')+'" style="margin-top:8px">':'')+(NT.tg?'<input id="ntTg" placeholder="@telegram" style="margin-top:8px">':'')+'<button class="btn" style="width:100%;margin-top:10px" data-wantgo="'+sid+'"'+(NT.mail||NT.tg?'':' disabled')+'>Notify me</button></div>'}
+ else h+='<button class="btn '+(q.length?'sec ':'')+'full" data-want="'+sid+'"><i class=i-bell></i> I want a QR</button>';
+ h+='</div>';
+ showM(h,true);$("mBody").dataset.s=eid+"|"+sid;
+ if(MAP&&location.hash==="#map"){document.querySelectorAll(".pin").forEach(p=>p.classList.toggle("sel",p.dataset.pin===sid));if(!openSide._same){const r=$("evmap").getBoundingClientRect();window.scrollTo(0,scrollY+r.top-8);MAP.flyTo([x.ll[0]-0.0012,x.ll[1]],16,{duration:.6,animate:!RM})}}
+}
+let LASTF=null;
+function closeM(){const wasOn=$("m").classList.contains("on");$("m").classList.remove("on","lite");if(wasOn&&LASTF&&LASTF.focus&&document.contains(LASTF))try{LASTF.focus({preventScroll:true})}catch(_){}document.querySelectorAll(".pin.sel").forEach(p=>p.classList.remove("sel"));if(location.hash==="#map"&&MAP&&MAP._list&&MAP._list.length&&$("mBody").dataset.s){MAP.flyToBounds(L.latLngBounds(MAP._list.map(x=>x.ll)).pad(.35),{maxZoom:15,duration:.5,animate:!RM})}delete $("mBody").dataset.s}
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),BIO=IOS?"Face ID":"fingerprint";
+function showM(h,lite){const b=$("mBody");b.innerHTML='<div class="grab"></div>'+h;delete b.dataset.o;delete b.dataset.l;delete b.dataset.s;if(!$("m").classList.contains("on"))LASTF=document.activeElement;$("m").classList.add("on");$("m").classList.toggle("lite",!!lite);const h2=b.querySelector("h2,b");b.setAttribute("aria-label",h2?h2.textContent:"Details");if(!lite){b.setAttribute("tabindex","-1");b.focus({preventScroll:true})}}
+let wantOpen=null,NT={mail:true,tg:false},TH=null,RS=null;
+const short=a=>a.slice(0,4)+"…"+a.slice(-4);
+function genAddr(){const c="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let s="";for(let i=0;i<44;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function needLogin(then){if(S.user)return false;openLogin(then);return true}
+let LG={step:0,then:null,via:null};
+function openLogin(then,step){if(then!==undefined)LG.then=then;LG.step=step||0;
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Sign in to Sides</h2>';
+ if(!LG.step){const ap='<button class="btn sso ap" data-lg="done-Apple"><i class=i-apple></i>Apple (demo)</button>',gg='<button class="btn sso gg" data-lg="done-Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Google (demo)</button>';h+='<div class="small mut">Your account comes with your own wallet. Only you control it.</div>'+(PRIVY_ON?'<button class="btn" id="lgReal" data-lg="privy" style="width:100%;margin-top:14px"><i class=i-lock></i> Sign in · real account (beta)</button><div class="small mut" style="margin-top:6px">Email or Solana wallet, via Privy. Creates your Solana wallet and saves your profile.</div><div class="small mut" style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);text-align:center">Just exploring? The buttons below are a <b>sample demo</b> — no real account, no login, no connection to Apple/Google.</div>':'')+'<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">'+(IOS?ap+gg:gg+ap)+'<button class="btn sec" data-lg="mail"><i class=i-mail></i> Demo: email code</button><button class="btn sec" data-lg="wallet"><i class=i-wallet></i> Demo: connect wallet</button></div>'}
+ if(LG.step==="pk")h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><div class="bigic" aria-hidden="true">'+(IOS?'<i class=i-face></i>':'<i class=i-finger></i>')+'</div><h2 style="margin:0;text-align:center">Protect your wallet with '+BIO+'</h2><div class="small mut" style="text-align:center;margin-top:8px">Your wallet key stays on this phone. You confirm payments with '+BIO+'. Sides can\'t move your money.</div><button class="btn" style="width:100%;margin-top:16px" data-lg="pk">Use '+BIO+'</button>';
+ if(LG.step==="mail")h+='<label>Email</label><input id="lgMail" placeholder="you@email.com"><button class="btn" style="width:100%;margin-top:12px" data-lg="code">Send code</button>';
+ if(LG.step==="code")h+='<label>6-digit code sent to '+LG.mail+'</label><input id="lgCode" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="btn" style="width:100%;margin-top:12px" data-lg="done-mail">Sign in</button><div class="small mut" style="margin-top:6px">Prototype: any 6 digits</div>';
+ if(LG.step==="wallet")h+='<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">'+["Phantom","Solflare","Backpack"].map(w=>'<button class="btn sec" data-lg="done-'+w+'">'+w+'</button>').join("")+'</div><div class="small mut" style="margin-top:6px">You sign a message to prove it\'s yours. Sides never moves funds from it.</div>';
+ h+='<div class="small mut" style="text-align:center;margin-top:16px">By continuing you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. Support: <a href="mailto:cybertruki@proton.me">cybertruki@proton.me</a></div>';
+ showM(h)}
+function finishLogin(via,id){const sso=via==="Apple"||via==="Google";S.user={via,email:via==="email"?id:(sso?"you@"+(via==="Apple"?"icloud.com":"gmail.com"):""),ext:via!=="email"?id:"",name:via==="email"?id.split("@")[0]:(sso?"you":short(id)),wallet:genAddr(),bal:500};save();renderTop();openLogin(undefined,"pk")}
+function finishPk(){S.user.pk=1;save();const t=LG.then;LG={step:0};closeM();toast("<i class=i-ok></i> Wallet ready · secured with "+BIO);if(t)t();else openAccount()}
+function openAccount(){const u=S.user;let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+u.name+'</h2>'+(u.real?'<div class="small" id="realAcct"><i class=i-ok></i> Real account · Privy'+(u.email?' · '+u.email:'')+'</div><div class="small mut">Profile saved on Sides'+(u.ext?' · Solana wallet '+short(u.ext)+(u.walletKind==="embedded"?' (created for you)':''):' · no Solana wallet yet')+'. Balance and payments are still demo.</div>':'<div class="small mut">Signed in with '+(u.via==="email"?u.email:u.via+' · '+u.ext)+'</div>');
+ h+='<label>Your wallet · USDC on Solana</label><div class="price">'+usd(u.bal)+'</div><input readonly value="'+u.wallet+'" style="margin-top:8px"><div class="small mut" style="margin-top:6px">Deposit here. Sales are paid here. Secured with '+BIO+' · only you can move funds.</div><div id="liveBal" style="margin-top:4px"></div><label for="vtxIn">Verify a Solana payment</label><div class="chatbar"><input id="vtxIn" placeholder="Transaction signature" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn sec" data-vtx="1">Verify</button></div><div id="vtxOut" style="margin-top:8px"></div>';
+ const r=rep(ME);h+='<div class="row" style="margin-top:10px"><span>Your reputation</span><span class="m"><i class=i-up></i> '+r.u+' · <i class=i-down></i> '+r.d+'</span></div>';
+ h+='<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn sec" data-u="you"><i class=i-user></i> My profile</button><button class="btn sec" data-wd="1"><i class=i-upright></i>Withdraw</button><button class="btn sec" data-exp="1"><i class=i-key></i>Export key</button><button class="btn bad" data-logout="1"><i class=i-out></i>Sign out</button></div>';h+='<div class="small mut" style="text-align:center;margin-top:14px"><a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · Support: <a href="mailto:cybertruki@proton.me">cybertruki@proton.me</a></div>';showM(h);loadLive()}
+function renderTop(){$("acctBtn").innerHTML=S.user?'<span class="acct" data-acct="1"><span class="av">'+S.user.name[0].toUpperCase()+'</span>'+usd(S.user.bal)+'</span>':'<span class="acct out" data-acct="1">Sign in</span>';
+ const n=S.orders.filter(o=>o.chat&&o.chat.length&&o.unread).length;$("chatBadge").innerHTML=$("chatBadge2").innerHTML=n?'<span class="badge" aria-label="'+n+' unread">'+n+'</span>':''}
+
+const H72=72*36e5,D30=30*864e5;
+function cdTxt(ms){const r=ms-Date.now(),a=Math.abs(r),h=Math.floor(a/36e5),m=Math.floor(a%36e5/6e4),sec=Math.floor(a%6e4/1e3);const t=h+'h '+String(m).padStart(2,"0")+'m '+String(sec).padStart(2,"0")+'s';return r>=0?t+' left':'Overdue by '+t}
+function tickCd(){document.querySelectorAll("[data-cd]").forEach(el=>{const ms=+el.dataset.cd;el.textContent=cdTxt(ms);el.classList.toggle("late",ms<Date.now())})}
+setInterval(tickCd,1000);
+const fdt=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+const RESL={buyer:"Refunded to the buyer",seller:"Paid to the seller",split:"Split"};
+function dispH(o){if(!o.dispAt)return "";const r=o.res,due=o.dispAt+H72,net=o.dispAt+D30;
+ let h='<div class="card disp" aria-label="Dispute status"><b><i class=i-shield></i> Dispute</b><ul class="tl">';
+ h+='<li class="done">Dispute opened<div class="small mut">'+fdt(o.dispAt)+(o.reason?' · '+o.reason:'')+'</div></li>';
+ h+='<li class="'+(r?'done':'now')+'">Sides reviews · answer within 72 h'+(r?'<div class="small mut">Answered in '+((r.at-o.dispAt)<36e5?'under 1 h':Math.round((r.at-o.dispAt)/36e5)+' h')+'</div>':'<div class="cd" data-cd="'+due+'">'+cdTxt(due)+'</div><div class="small mut">Due '+fdt(due)+'</div>')+'</li>';
+ h+='<li class="'+(r?'done':'')+'">Resolved'+(r?'<div class="small mut">'+(r.to==="split"?'Split · '+r.pct+'% to seller':RESL[r.to])+' · '+fdt(r.at)+'</div>':'')+'</li></ul>';
+ if(!r)h+='<div class="net"><i class=i-lock></i><span>If Sides hasn\'t resolved it within 30 days, the money goes back to the buyer automatically (by '+fdt(net)+').</span></div>';
+ return h+'</div>'}
+const REASONS=["QR rejected at the door","Seller isn't answering","Ticket was already used","Wrong event or ticket type","Other"];
+function renderChats(id){
+ const buyer=S.role==="buyer";const cs=S.orders.filter(o=>o.chat&&o.chat.length);
+ if(!id){$("chatsBody").innerHTML='<h1>Chats</h1>'+(cs.length?'<div class="lst">'+cs.map(o=>{const l=S.listings.find(x=>x.id===o.listing);const last=o.chat[o.chat.length-1];const other=buyer?rep(o.seller).n:"buyer";return '<div class="card cl" data-chat="'+o.id+'"><span class="av" style="width:36px;height:36px;font-size:14px">'+other[0].toUpperCase()+'</span><div class="inf"><b>'+other+' · '+title(l)+'</b><div class="small mut">'+last[1]+'</div></div><span class="st">'+LABEL[o.state]+'</span>'+(o.unread?'<span class="badge">1</span>':'')+'</div>'}).join("")+'</div>':emptyH("chat","No chats yet","If a QR doesn\'t work at the door, a chat with the other side opens here."));return}
+ const o=S.orders.find(x=>x.id===id);if(!o){location.hash="#chats";return}o.unread=0;save();renderTop();
+ const l=S.listings.find(x=>x.id===o.listing);const other=buyer?rep(o.seller).n:"buyer";
+ let h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="#chats" class="back icon" aria-label="Back to chats"><i class=i-left></i></a><div style="flex:1;min-width:0"><b>'+(buyer?linkU(o.seller):other)+'</b><div class="small mut">'+title(l)+' · '+usd(o.price)+' · <a href="#" data-o="'+o.id+'">order</a></div></div><span class="st">'+LABEL[o.state]+'</span></div>';
+ h+='<div class="lock '+(o.state==="dispute"?'dis':o.state==="issue"?'dis':'rel')+'" style="margin-bottom:10px">'+(o.state==="issue"?'<i class=i-pause></i> Money frozen while you sort it out':o.state==="dispute"?'<i class=i-shield></i> Sides is in the chat · money frozen':o.state==="released"?'<i class=i-ok></i> Seller paid':o.state==="refunded"?'<i class=i-undo></i> Refunded to buyer':'')+'</div>'+dispH(o);
+ h+='<div class="thread" id="thread">'+o.chat.map(m=>'<div class="msg '+(m[0]==="sys"?'sys':m[0]==="x"?'them':(m[0]===(buyer?'b':'s')?'me':'them'))+'">'+(m[0]==="x"?'<b class="small" style="color:var(--acc)">Sides</b><br>':'')+m[1]+'</div>').join("")+'</div>';
+ if(["issue","dispute"].includes(o.state)){
+  h+='<div class="chatbar"><input id="chatIn" placeholder="Message"><button class="btn" data-send="'+o.id+'">Send</button></div>';
+  h+='<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">';
+  if(buyer)h+='<button class="btn sec" data-act2="released"><i class=i-ok></i> Solved, it works now</button>';
+  if(o.state==="issue")h+='<button class="btn bad" data-askx="'+o.id+'"><i class=i-shield></i> Ask Sides to step in</button>';
+  if(o.state==="dispute")h+='<button class="btn demo" data-act2="refunded">Demo · Sides refunds buyer</button><button class="btn demo" data-act2="released">Demo · Sides pays seller</button>';
+  h+='</div>'}
+ $("chatsBody").innerHTML=h;$("chatsBody").dataset.o=o.id;const t=$("thread");t.scrollTop=t.scrollHeight;
+}
+function openAskSides(oid){let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Ask Sides to step in</h2><div class="small mut">Tell us what happened. Someone from Sides joins the chat and decides with both sides.</div><label>Reason</label><div class="opts">'+REASONS.map((r,i)=>'<div data-rs="'+i+'" class="'+(RS===i?'on':'')+'">'+r+'</div>').join("")+'</div><label>Details</label><textarea id="rsTxt" placeholder="What happened at the door?"></textarea><button class="btn" style="width:100%;margin-top:12px" data-rsgo="'+oid+'"'+(RS===null?' disabled':'')+'>Send request</button>';showM(h);$("mBody").dataset.o=oid}
+// --- Arbitration panel (#admin) · internal demo, not linked from the menus
+const ADM_SEED=[
+ {id:"D-1044",ev:"ethdenver27",item:"Robotics Demo Day · QR",price:25,buyer:"kai.sol",seller:"newuser42",reason:"Ticket was already used",h:79,
+  eb:["Photo: door screen says 'already checked in' (16:07)","Paid 10 min before the event"],es:["Says the QR was never shared","Luma approval screenshot (Mar 20)"],
+  chat:[["b","They told me this QR was already used at 15:58."],["s","I never sent it to anyone else, it must be a scanner problem."],["x","Lara from Sides: checking with the host. Payment frozen."]]},
+ {id:"D-1042",ev:"ethdenver27",item:"AI Agents Night · QR",price:45,buyer:"jules.eth",seller:"ana_k",reason:"QR rejected at the door",h:60,
+  eb:["Video at the door: 'not on the list'","Host checks names tonight; name differs"],es:["Luma shows the spot as approved","Offered to message the host"],
+  chat:[["b","Door says my name isn't on the list."],["s","My approval is valid, I can ask the host to add you."],["x","Lara from Sides: host contacted, waiting for a reply."]]},
+ {id:"D-1046",ev:"token27",item:"General Admission",price:520,buyer:"marta_k",seller:"tomeh",reason:"Wrong event or ticket type",h:31,
+  eb:["Received a 1-day pass, listing said 2 days"],es:["Listing said General Admission","Original receipt (2-day)"],
+  chat:[["b","It only lets me in on day 1."],["s","It was sold to me as 2 days, sharing the receipt."]]},
+ {id:"D-1047",ev:"ethdenver27",item:"Stablecoins & Payments Lunch · QR",price:35,buyer:"pablo.hl",seller:"tomeh",reason:"Seller isn't answering",h:4,
+  eb:["Seller silent for 3 h after 'Did it work? → No'"],es:[],chat:[["b","QR rejected and the seller doesn't answer."]]}
+];
+const ADM_HIST=[
+ {id:"D-1039",item:"RWA Founders Dinner · QR",price:120,to:"buyer",pct:0,by:"Lara",took:6,ago:30},
+ {id:"D-1036",item:"VIP · TOKEN2049",price:1180,to:"seller",pct:100,by:"Marc",took:19,ago:52},
+ {id:"D-1031",item:"Solana Builders Breakfast · QR",price:15,to:"split",pct:50,by:"Lara",took:41,ago:96}
+];
+function admState(){if(!S.adm){const n=Date.now();S.adm={q:ADM_SEED.map(x=>Object.assign({},x,{at:n-x.h*36e5})),hist:ADM_HIST.map(x=>Object.assign({},x,{at:n-x.ago*36e5}))};save()}
+ const mine=S.orders.filter(o=>o.state==="dispute").map(o=>{const l=S.listings.find(x=>x.id===o.listing);return {id:o.id,ord:1,ev:l.ev,item:title(l)+(l.kind==="qr"?' · QR':''),price:o.price,buyer:o.buyer===ME?"you":rep(o.buyer).n,seller:o.seller===ME?"you":rep(o.seller).n,reason:o.reason||"Other",at:o.dispAt||Date.now(),
+  eb:[o.det||"QR didn't work at the door"],es:[],chat:(o.chat||[]).filter(m=>m[0]!=="sys")}});
+ return {q:mine.concat(S.adm.q).sort((a,b)=>a.at-b.at),hist:S.adm.hist}}
+function semOf(at){const e=(Date.now()-at)/36e5;return e>=72?["r","Overdue"]:e>=48?["a","Due soon"]:["g","On track"]}
+function split(p,pct){const fb=p*FEE_B,fs=p*FEE_S,s=pct/100,toS=s*p-s*fs,toT=s*(fb+fs);return {toS,toT,toB:p+fb-toS-toT}}
+let ADMM={mode:null,pct:50};
+const admPrevH=sp=>'<div class="row"><span>To buyer</span><span class="m">'+usd(sp.toB)+'</span></div><div class="row"><span>To seller</span><span class="m">'+usd(sp.toS)+'</span></div><div class="row"><span>Sides fees</span><span class="m">'+usd(sp.toT)+'</span></div>';
+function admMsgs(c){return c.map(m=>'<div class="msg '+(m[0]==="x"?'me':'them')+'"><span class="amsg" style="color:'+(m[0]==="b"?'#93c5fd':m[0]==="s"?'#fcd34d':'#e9d5ff')+'">'+(m[0]==="b"?'Buyer':m[0]==="s"?'Seller':'Sides')+'</span>'+m[1]+'</div>').join("")}
+function renderAdmin(id){const A=admState();const B=$("admBody");
+ if(!id){const od=A.q.filter(x=>Date.now()-x.at>=H72).length,soon=A.q.filter(x=>{const e=Date.now()-x.at;return e>=48*36e5&&e<H72}).length;const avg=A.hist.length?Math.round(A.hist.reduce((a,x)=>a+x.took,0)/A.hist.length):0;
+  let h='<h1 style="margin-bottom:2px">Arbitration</h1><div class="small mut">Internal · demo data · not in the menu. Promise: answer within 72 h. Safety net: full refund to the buyer after 30 days, on-chain.</div>';
+  h+='<div class="kpis" style="margin-top:12px"><div><b>'+A.q.length+'</b><span>Open</span></div><div><b style="color:var(--warn)">'+soon+'</b><span>Due &lt; 24 h</span></div><div><b style="color:var(--neg)">'+od+'</b><span>Over 72 h</span></div><div><b>'+avg+' h</b><span>Avg answer</span></div></div>';
+  h+='<div class="legend"><span><i class="sem g"></i>&lt; 48 h</span><span><i class="sem a"></i>48–72 h</span><span><i class="sem r"></i>&gt; 72 h · overdue</span></div><h2 style="margin:6px 0 8px">Queue · oldest first</h2><div class="lst">';
+  h+=A.q.length?A.q.map(x=>{const sm=semOf(x.at);const el=Math.floor((Date.now()-x.at)/36e5);return '<div class="card aq" role="button" tabindex="0" data-adm="'+x.id+'" aria-label="'+x.id+', '+sm[1]+'"><i class="sem '+sm[0]+'" aria-hidden="true"></i><div class="inf"><b>'+x.item+'</b><div class="small mut">'+x.id+' · '+usd(x.price)+' · '+x.reason+'</div><div class="cd" data-cd="'+(x.at+H72)+'">'+cdTxt(x.at+H72)+'</div></div><div class="rt">opened '+(el<1?'just now':el+' h ago')+'<br>'+ev(x.ev).name.replace(" 2027","")+'<br>refund net in '+Math.max(0,Math.ceil((x.at+D30-Date.now())/864e5))+' d</div></div>'}).join(""):emptyH("ok","No open disputes","Nothing waiting for Sides.");
+  h+='</div><h2 style="margin:18px 0 8px">History</h2><div class="lst">'+A.hist.map(x=>'<div class="card aq" style="cursor:default"><i class="sem g" aria-hidden="true"></i><div class="inf"><b>'+x.item+'</b><div class="small mut">'+x.id+' · '+usd(x.price)+' · '+(x.to==="split"?'Split '+x.pct+'% to seller':RESL[x.to])+'</div></div><div class="rt">'+x.by+' · '+x.took+' h<br>'+fdt(x.at)+'</div></div>').join("")+'</div>';
+  B.innerHTML=h;tickCd();return}
+ const x=A.q.find(y=>y.id===id);if(!x){location.hash="#admin";return}const sm=semOf(x.at),p=x.price;
+ let h='<a href="#admin" class="back"><i class=i-left></i>Queue</a><h1 style="margin:14px 0 2px">'+x.item+'</h1><div class="small mut">'+x.id+' · '+ev(x.ev).name+' · '+usd(p)+' + fees · '+x.reason+'</div>';
+ h+='<div class="lock dis" style="margin-top:12px"><i class="sem '+sm[0]+'" aria-hidden="true"></i><span><b>'+sm[1]+'</b> · opened '+fdt(x.at)+' · <span class="cd" data-cd="'+(x.at+H72)+'">'+cdTxt(x.at+H72)+'</span><br><span class="small mut">On-chain safety net: full refund to the buyer from '+fdt(x.at+D30)+'</span></span></div>';
+ h+='<div class="row" style="margin-top:10px"><span>Buyer</span><span>'+x.buyer+'</span></div><div class="row"><span>Seller</span><span>'+x.seller+'</span></div><div class="row"><span>Escrowed</span><span class="m">'+usd(p*(1+FEE_B))+' USDC</span></div>';
+ h+='<h2>Evidence</h2><div class="evg"><div class="card"><b style="color:#93c5fd">Buyer</b><ul>'+(x.eb.length?x.eb.map(e=>'<li>'+e+'</li>').join(""):'<li class="mut">Nothing yet</li>')+'</ul></div><div class="card"><b style="color:#fcd34d">Seller</b><ul>'+(x.es.length?x.es.map(e=>'<li>'+e+'</li>').join(""):'<li class="mut">No answer yet</li>')+'</ul></div></div>';
+ h+='<h2>Chat</h2><div class="thread" style="min-height:0">'+(x.chat.length?admMsgs(x.chat):'<div class="msg sys">No messages</div>')+'</div><div class="chatbar" style="margin-top:8px"><input id="admIn" placeholder="Message both as Sides" aria-label="Message as Sides"><button class="btn" data-admsend="'+x.id+'">Send</button></div>';
+ const m=ADMM.mode,pct=m==="buyer"?0:m==="seller"?100:ADMM.pct,sp=split(p,pct);
+ h+='<h2>Decision</h2><div class="adm-res"><div class="seg3"><button class="btn sec'+(m==="buyer"?' on':'')+'" data-admm="buyer" aria-pressed="'+(m==="buyer")+'">To buyer</button><button class="btn sec'+(m==="seller"?' on':'')+'" data-admm="seller" aria-pressed="'+(m==="seller")+'">To seller</button><button class="btn sec'+(m==="split"?' on':'')+'" data-admm="split" aria-pressed="'+(m==="split")+'">Split %</button></div>';
+ if(m==="split")h+='<label for="admPct">Seller share · <b id="admPctV">'+ADMM.pct+'%</b></label><input type="range" id="admPct" min="0" max="100" step="5" value="'+ADMM.pct+'">';
+ if(m)h+='<div id="admPrev">'+admPrevH(sp)+'</div><button class="btn" data-admgo="'+x.id+'">Resolve · '+(m==="split"?pct+'% to seller':m==="buyer"?'refund buyer':'pay seller')+'</button>';
+ else h+='<div class="small mut">Pick an outcome. Fees are charged only on the part that goes to the seller (same rule as the on-chain escrow).</div>';
+ B.innerHTML=h+'</div>';tickCd()}
+document.addEventListener("input",e=>{if(e.target.id!=="admPct")return;ADMM.pct=+e.target.value;const x=admState().q.find(y=>y.id===location.hash.split("/")[1]);if(!x)return;$("admPctV").textContent=ADMM.pct+"%";$("admPrev").innerHTML=admPrevH(split(x.price,ADMM.pct));const b=document.querySelector("[data-admgo]");if(b)b.textContent="Resolve · "+ADMM.pct+"% to seller"});
+function admClick(d){
+ if(d.adm){ADMM={mode:null,pct:50};location.hash="#admin/"+d.adm;return true}
+ if(d.admm){ADMM.mode=d.admm;renderAdmin(location.hash.split("/")[1]);return true}
+ if(d.admsend){const v=($("admIn").value||"").trim();if(!v)return true;const x=admState().q.find(y=>y.id===d.admsend);if(x.ord){const o=S.orders.find(y=>y.id===x.id);o.chat.push(["x",v]);o.unread=1}else{S.adm.q.find(y=>y.id===x.id).chat.push(["x",v])}save();renderAdmin(x.id);return true}
+ if(d.admgo){const x=admState().q.find(y=>y.id===d.admgo);const m=ADMM.mode,pct=m==="buyer"?0:m==="seller"?100:ADMM.pct;const to=pct===0?"buyer":pct===100?"seller":"split";const now=Date.now();
+  if(x.ord){const o=S.orders.find(y=>y.id===x.id);o.res={to,pct,at:now};o.state=pct===0?"refunded":"released";o.chat.push(["x","Sides decision: "+(to==="split"?pct+"% to the seller, the rest back to the buyer.":to==="buyer"?"full refund to the buyer.":"the seller is paid.")]);o.chat.push(["sys","Dispute resolved"]);o.unread=1;if(pct>0)pay(o)}
+  else S.adm.q=S.adm.q.filter(y=>y.id!==x.id);
+  S.adm.hist.unshift({id:x.id,item:x.item,price:x.price,to,pct,by:"You",took:Math.max(1,Math.round((now-x.at)/36e5)),at:now});save();ADMM={mode:null,pct:50};toast("<i class=i-ok></i> Resolved · "+x.id);location.hash="#admin";return true}
+ return false}
+
+function pay(o){if(o.paid)return;o.paid=1;if(o.seller===ME&&S.user){S.user.bal+=o.price-o.feeS;renderTop()}}
+function simulateSale(l){setTimeout(()=>{if(l.sold)return;l.sold=true;S.orders.unshift(newOrder(l,"mia"));save();toast("<i class=i-ok></i> Sold! Check your sales");if(location.hash==="#orders")renderOrders()},4000)}
+document.addEventListener("click",e=>{
+ const t=e.target.closest(CLK);
+ if(e.target.id==="m")return closeM();if(!t)return;const d=t.dataset;
+ if(window.RealUI&&RealUI.click(d,t,e))return;
+ if(d.watch){const a=($("watchIn").value||"").trim();if(!isAddr(a))return toast("Paste a valid Solana address");S.user.watch=a;save();loadLive();return}
+ if(d.unwatch){delete S.user.watch;save();loadLive();return}
+ if(d.vtx){verifyTx();return}
+ if(admClick(d))return;
+ if(d.sfoc){S.focus=S.focus===d.sfoc?null:d.sfoc;save();renderMarket();return}
+ if(d.onb!==undefined){onbGo(d.onb);return}
+ if(d.inst!==undefined){instGo(d.inst);return}
+ if(d.r){S.role=d.r;save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r===d.r));if(location.hash.startsWith("#orders/"))location.hash="#orders";else route();return}
+ if(d.u){e.preventDefault();e.stopPropagation();closeM();location.hash="#u/"+d.u;return}
+ if(d.fav){S.fav[d.fav]=!S.fav[d.fav];save();toast(S.fav[d.fav]?"<i class=i-heartf></i> Saved":"Removed from saved");if($("m").classList.contains("on")&&$("mBody").dataset.lst)openListing(d.fav);route();return}
+ if(d.offer){OFF=0;if(needLogin(()=>openOffer(d.offer)))return;openOffer(d.offer);return}
+ if(d.oq){$("offIn").value=d.oq;return}
+ if(d.offgo){const l=S.listings.find(x=>x.id===d.offgo);const a=+$("offIn").value;if(!a||a<=0)return toast("Enter an amount");if(a>=l.price)return toast("That's the full price · just tap Buy");l.offer={by:ME,amt:a,st:"pending"};save();closeM();toast("Offer sent to "+rep(l.seller).n);route();
+  setTimeout(()=>{if(!l.offer||l.offer.st!=="pending")return;if(a>=l.price*.9){l.offer.st="accepted";toast("<i class=i-ok></i> "+rep(l.seller).n+" accepted your offer")}else{l.offer.st="countered";l.offer.ctr=Math.round((a+l.price)/2);toast("<i class=i-undo></i> "+rep(l.seller).n+" sent a counter offer")}save();if(!$("m").classList.contains("on"))route()},2500);return}
+ if(d.ctr){const l=S.listings.find(x=>x.id===d.ctr);l.offer.amt=l.offer.ctr;l.offer.st="accepted";save();route();toast("Counter accepted · buy at "+usd(l.offer.amt));return}
+ if(d.qr){e.stopPropagation();openQR(d.qr);return}
+ if(d.pass){toast("Prototype: pass added to your wallet app");return}
+ if(d.simme){const c=ev(S.ev).center;setMe([c[0]-0.004,c[1]+0.004],30,true);return}
+ if(d.unsim){ME_LL=null;ME_SIM=false;renderMap();return}
+ if(d.fx){S.f[d.fx]=!S.f[d.fx];save();renderMarket();return}
+ if(d.mv){S.f.view=d.mv;save();renderMarket();return}
+ if(d.fclear){Object.assign(S.f,{q:"",tier:"all",day:"all",max:"any",trusted:false,saved:false});S.kind="all";S.focus=null;save();renderMarket();return}
+ if(d.alert){if(needLogin(()=>openAlert()))return;openAlert();return}
+ if(d.an){AN[d.an]=!AN[d.an];document.querySelectorAll("[data-an]").forEach(x=>x.classList.toggle("on",!!AN[x.dataset.an]));return}
+ if(d.algo){if(!AN.mail&&!AN.tg)return toast("Pick email or Telegram");S.alerts.push({ev:S.ev,w:$("alW").value,p:+$("alP").value||0,mail:AN.mail,tg:AN.tg});save();closeM();toast("<i class=i-bell></i> Alert set");return}
+ if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
+ if(d.share){toast("Profile link copied");try{navigator.clipboard.writeText(location.href)}catch(_){}return}
+ if(d.report){toast("Thanks · Sides will review this profile");return}
+ if(d.lst){openListing(d.lst);return}
+ if(d.qrrep){e.stopPropagation();$("qrFile").click();return}
+ if(d.qrdel){e.stopPropagation();qrData=null;$("qrFile").value="";renderQrBox();return}
+ if(d.th){TH=d.th;document.querySelectorAll("#thumbs div").forEach(x=>x.classList.toggle("on",x.dataset.th===TH));$("rateGo").disabled=false;return}
+ if(d.rate){const o=S.orders.find(x=>x.id===CURO);if(!TH)return;o.rated=TH;S.rep=S.rep||{};S.rep[o.seller]=S.rep[o.seller]||{u:0,d:0};S.rep[o.seller][TH==="up"?"u":"d"]++;TH=null;save();openOrder(o.id);toast("Thanks for rating");return}
+ if(d.acct){S.user?openAccount():openLogin(null);return}
+ if(d.lg){if(d.lg==="privy")return realLogin();if(d.lg==="mail"||d.lg==="wallet")return openLogin(undefined,d.lg);if(d.lg==="code"){const m=$("lgMail").value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast("Enter a valid email");LG.mail=m;return openLogin(undefined,"code")}
+  if(d.lg==="pk")return finishPk();if(d.lg==="done-mail"){if(!/^\d{6}$/.test($("lgCode").value.trim()))return toast("Enter the 6-digit code");return finishLogin("email",LG.mail)}
+  const v=d.lg.slice(5);if(v!=="Apple"&&v!=="Google"){connectExt(v).then(a=>{if(!a)toast(v+" not found on this device · using a demo address");finishLogin(v,a||genAddr());if(a){S.user.watch=a;save()}});return}return finishLogin(v,v==="Apple"?"Apple ID":"Google")}
+ if(d.exp){toast("<i class=i-lock></i> Confirm with "+BIO+" to reveal your key (prototype)");return}
+ if(d.logout){if(S.user&&S.user.real)privyOut();S.user=null;save();closeM();route();toast("Signed out");return}
+ if(d.wd){toast("Prototype: withdrawal sent");return}
+ if(d.topup){S.user.bal+=500;save();renderTop();openBuy(d.topup,1);return}
+ if(d.nt){NT[d.nt]=!NT[d.nt];const [e1,s1]=$("mBody").dataset.s.split("|");openSide._same=1;openSide(e1,s1);openSide._same=0;return}
+ if(d.wantgo){const m=NT.mail?($("ntMail").value||"").trim():"",tg=NT.tg?($("ntTg").value||"").trim():"";if(NT.mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast("Enter a valid email");if(NT.tg&&!/^@?\w{4,}$/.test(tg))return toast("Enter your Telegram @");S.want[d.wantgo]={mail:m,tg};wantOpen=null;save();const [e1,s1]=$("mBody").dataset.s.split("|");openSide._same=1;openSide(e1,s1);openSide._same=0;toast("<i class=i-bell></i> You're on the list");return}
+ if(d.gochat){closeM();location.hash="#chats/"+d.gochat;return}
+ if(d.chat){location.hash="#chats/"+d.chat;return}
+ if(d.askx){RS=null;openAskSides(d.askx);return}
+ if(d.rs!==undefined){RS=+d.rs;document.querySelectorAll(".opts div").forEach(x=>x.classList.toggle("on",+x.dataset.rs===RS));document.querySelector("[data-rsgo]").disabled=false;return}
+ if(d.rsgo){const o=S.orders.find(x=>x.id===d.rsgo);const det=$("rsTxt").value.trim();o.state="dispute";o.dispAt=Date.now();o.det=det;o.reason=REASONS[RS];o.chat.push(["sys",(S.role==="buyer"?"Buyer":"Seller")+" asked Sides to step in · "+REASONS[RS]+(det?" — "+det:"")]);o.chat.push(["x","Hi both, I'm Lara from Sides. I've frozen the payment and I'm checking the ticket now. You'll have an answer within 72 h."]);save();closeM();renderChats(o.id);toast("Sides joined the chat");return}
+ if(d.act2){const o=S.orders.find(x=>x.id===$("chatsBody").dataset.o);if(o.dispAt&&!o.res)o.res={to:d.act2==="refunded"?"buyer":"seller",pct:d.act2==="refunded"?0:100,at:Date.now()};o.state=d.act2;o.chat.push(["sys",{released:"Marked as solved · seller paid",refunded:"Sides refunded the buyer"}[d.act2]]);if(d.act2==="released")pay(o);save();renderChats(o.id);toast(LABEL[d.act2]);return}
+ if(t.closest("#sKind")&&d.k){if(d.k==="transfer"&&ev($("sEvent").value).sideOnly){toast("ETHDenver admission is free · sell side event QRs");return}sKind=d.k;document.querySelectorAll("#sKind div").forEach(x=>x.classList.toggle("on",x.dataset.k===sKind));$("sSideWrap").style.display=sKind==="qr"?"":"none";$("sQrWrap").style.display=sKind==="qr"?"":"none";$("sTierWrap").style.display=sKind==="qr"?"none":"";return}
+ if(d.me){S.ev=d.me;mapDay=null;if(ME_SIM){ME_LL=null;ME_SIM=false}save();renderMap()}else if(d.day){mapDay=d.day;renderMap()}else if(d.side)openSide(S.ev,d.side);
+ else if(d.goqr){closeM();S.kind="qr";S.focus=d.goqr;save();location.hash="#market"}
+ else if(d.want){const [e1,s1]=$("mBody").dataset.s.split("|");if(needLogin(()=>{wantOpen=s1;openSide(e1,s1)}))return;wantOpen=d.want;openSide._same=1;openSide(e1,s1);openSide._same=0}
+ else if(d.unfocus){S.focus=null;save();renderMarket()}
+ else if(d.e){S.ev=d.e;S.focus=null;S.kind=ev(d.e).sideOnly?"qr":"all";S.f.tier="all";S.f.day="all";save();renderMarket()}else if(d.k){S.kind=d.k;S.focus=null;save();renderMarket()}
+ else if(d.buy){if(needLogin(()=>openBuy(d.buy)))return;openBuy(d.buy)}
+ else if(d.close!==undefined)closeM();
+ else if(d.pay)openBuy(d.pay,1);
+ else if(d.confirm)createOrder(d.confirm);
+ else if(d.o){e.preventDefault();openOrder(d.o)}
+ else if(d.lc)openCustody(d.lc);
+ else if(d.cust){const l=S.listings.find(x=>x.id===$("mBody").dataset.l);l.custody=d.cust;save();openCustody(l.id);renderOrders();if(d.cust==="held"){toast("Live on the market");simulateSale(l)}}
+ else if(d.act){const o=S.orders.find(x=>x.id===CURO);o.state=d.act;if(d.act==="released")pay(o);
+  if(d.act==="issue"){o.chat=[["sys","Chat opened · QR didn't work · money frozen"]];o.unread=1;save();closeM();location.hash="#chats/"+o.id;toast("Chat with the seller opened");return}
+  save();openOrder(o.id);renderOrders();toast(LABEL[d.act])}
+ else if(d.send){const o=S.orders.find(x=>x.id===d.send);const v=$("chatIn").value.trim();if(!v)return;const me=S.role==="buyer"?"b":"s";o.chat.push([me,v]);save();renderChats(o.id);
+  if(!o.replied){o.replied=1;setTimeout(()=>{o.chat.push([me==="b"?"s":"b",me==="b"?"Sorry! Can you try again? I just checked and it should be valid.":"Ok, trying again now."]);save();if(location.hash==="#chats/"+o.id)renderChats(o.id)},1800)}}
+});
+document.addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;S.f[f]=e.target.value;save();renderMarket()});
+$("mQ").oninput=e=>{clearTimeout($("mQ")._t);$("mQ")._t=setTimeout(()=>{S.f.q=e.target.value;save();renderMarket()},150)};
+$("sEvent").onchange=()=>{fillSides();sellGuard()};$("sPrice").oninput=netCalc;
+$("qrBox").onclick=e=>{if(e.target.id!=="qrFile"&&!qrData)$("qrFile").click()};
+$("qrFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{qrData=r.result;renderQrBox()};r.readAsDataURL(f)};
+$("sGo").onclick=()=>{if(S.real&&window.RealUI)return RealUI.publish();if(needLogin(()=>{closeM();renderSell()}))return;const p=+$("sPrice").value;if(!p)return toast("Set a price");if(sKind==="qr"&&!qrData)return toast("Upload your QR");
+ const l={id:"L"+Date.now(),ev:$("sEvent").value,kind:sKind,price:p,seller:ME,wallet:S.user.wallet,ts:Date.now()};
+ if(sKind==="qr"){l.side=$("sSide").value;l.qr=qrData}else{l.tier=$("sTier").value;l.custody="send"}
+ S.listings.unshift(l);if(S.user.real)syncListing(l);S.role="seller";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="seller"));
+ if(sKind==="transfer"){location.hash="#orders";openCustody(l.id)}else{toast("Published");simulateSale(l);S.ev=l.ev;S.kind="all";location.hash="#market"}};
+document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r===S.role));
+
+// ---- v9: real accounts (Privy login -> /api/me -> Supabase). Demo mode stays when signed out. ----
+const PRIVY_ON=!!window.SIDES_PRIVY_APP_ID;let PRV=null;
+function loadPrivy(){if(PRV)return PRV;PRV=new Promise((res,rej)=>{const sc=document.createElement("script");sc.type="module";sc.src="privy/main.js?v=12";sc.onload=()=>window.SidesPrivy?res(window.SidesPrivy):rej(new Error("privy_unavailable"));sc.onerror=()=>{PRV=null;rej(new Error("privy_unavailable"))};document.head.appendChild(sc)});return PRV}
+async function sapi(path,opt){const P=await loadPrivy();const t=await P.getAccessToken();if(!t)throw new Error("no_session");opt=opt||{};const r=await fetch(path,Object.assign({},opt,{headers:Object.assign({authorization:"Bearer "+t,"content-type":"application/json"},opt.headers||{})}));const j=await r.json().catch(()=>({}));if(!r.ok||j.ok===false)throw new Error(j.error||"http_"+r.status);return j}
+function applyProfile(p,wk,adm){if(window.RealUI)return RealUI.enter(p,wk,adm);const a=p.solana_address||"",old=S.user||{};S.user={via:"privy",real:1,did:p.privy_did,pid:p.id,email:p.email||"",ext:a,name:p.display_name||"you",wallet:a||old.wallet||genAddr(),walletKind:wk||old.walletKind||"",watch:a||old.watch,bal:old.real?old.bal:500,pk:1};save();renderTop()}
+async function pullMine(){try{const j=await sapi("/api/listings?mine=1");let n=0;for(const r of j.listings||[]){const cid=r.client_id||r.id;if(!ev(r.event_id)||S.listings.some(x=>x.id===cid))continue;const l={id:cid,ev:r.event_id,kind:r.kind,price:+r.price_usdc,seller:ME,wallet:r.payout_wallet||S.user.wallet,ts:Date.parse(r.created_at)||Date.now(),remote:r.id};if(r.kind==="qr"){if(!side(r.event_id,r.side_id))continue;l.side=r.side_id}else{l.tier=r.tier;l.custody=r.custody||"send"}S.listings.unshift(l);n++}if(n){save();route()}}catch(_){}}
+async function syncListing(l){try{const j=await sapi("/api/listings",{method:"POST",body:JSON.stringify({client_id:l.id,event_id:l.ev,kind:l.kind,side_id:l.side,tier:l.tier,price:l.price,custody:l.custody})});l.remote=j.listing&&j.listing.id;save()}catch(e){toast("Saved here only · "+e.message)}}
+function privyOut(){if(window.SidesPrivy)window.SidesPrivy.logout().catch(()=>{})}
+async function realLogin(){const then=LG.then;closeM();toast("Opening secure sign-in…");try{const P=await loadPrivy();const {token}=await P.login();const r=await fetch("/api/me",{method:"POST",headers:{authorization:"Bearer "+token}});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||"http_"+r.status);applyProfile(j.profile,j.wallet_kind,j.admin);LG={step:0};toast("<i class=i-ok></i> Signed in · "+(S.user.email||short(S.user.wallet)));if(then)then();else openAccount()}catch(e){const m=String(e&&e.message||e);if(!/exited|closed/i.test(m))toast("Sign-in failed · "+m)}}
+if(PRIVY_ON&&S.real&&S.user&&S.user.real)loadPrivy().then(P=>P.ready).then(async P=>{if(!P.state().authenticated){if(window.RealUI)return RealUI.leave("Session ended · sign in again");S.user=null;save();renderTop();route();return}const j=await sapi("/api/me");applyProfile(j.profile,j.wallet_kind,j.admin)}).catch(()=>{});
+window.onhashchange=route;route();
+;(()=>{let y0=null;const b=document.getElementById("mBody");b.addEventListener("touchstart",e=>{y0=b.scrollTop<=0?e.touches[0].clientY:null},{passive:true});b.addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(dy>0)b.style.transform="translateY("+dy+"px)"},{passive:true});b.addEventListener("touchend",e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;b.style.transform="";y0=null;if(dy>90)closeM()})})();
+
+// ---------- live Solana data via /api (Helius; the key stays on the server) ----------
+const API=location.protocol.startsWith("http")?"/api":null;
+const B58A="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58(bytes){let n=0n;for(const b of bytes)n=n*256n+BigInt(b);let o="";while(n>0n){o=B58A[Number(n%58n)]+o;n/=58n}for(const b of bytes){if(b)break;o="1"+o}return o}
+function genSig(){const a=new Uint8Array(64);crypto.getRandomValues(a);return b58(a)}
+const isAddr=a=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a||"");
+async function api(path){if(!API)throw new Error("offline");const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),9000);try{const r=await fetch(API+path,{signal:ctl.signal});const j=await r.json();if(!j.ok)throw new Error(j.error||"error");return j}finally{clearTimeout(tm)}}
+const fmt=(n,d)=>Number(n).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:Math.min(2,d)});
+const liveHead=a=>'<label>Live on Solana · <span class="m">'+short(a)+'</span></label>';
+async function loadLive(){const el=$("liveBal");if(!el||!S.user)return;const a=S.user.watch;
+ if(!a){el.innerHTML='<label for="watchIn">Live balance on Solana</label><div class="chatbar"><input id="watchIn" placeholder="Paste a Solana address" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn sec" data-watch="1">Check</button></div><div class="small mut" style="margin-top:6px">Prototype: the Sides wallet above holds demo money. Connect Phantom or Solflare, or paste any address, to read its real USDC and SOL.</div>';return}
+ el.innerHTML=liveHead(a)+'<div class="kpis k2" aria-busy="true"><div><b class="skel">0</b><span>USDC</span></div><div><b class="skel">0</b><span>SOL</span></div></div>';
+ try{const j=await api("/balance?address="+encodeURIComponent(a));if(!$("liveBal"))return;
+  $("liveBal").innerHTML=liveHead(a)+'<div class="kpis k2"><div><b>'+fmt(j.usdc,2)+'</b><span>USDC</span></div><div><b>'+fmt(j.sol,4)+'</b><span>SOL</span></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="live"><i class=i-dot></i>Live · Solana mainnet</span><a class="small" href="https://solscan.io/account/'+a+'" target="_blank" rel="noopener">Solscan <i class=i-ext></i></a></div><button class="btn demo" style="width:100%;margin-top:8px" data-unwatch="1">Use another address</button>'}
+ catch(_){if(!$("liveBal"))return;$("liveBal").innerHTML=liveHead(a)+'<div class="lock dis"><i class=i-alert></i><span>Couldn\'t reach Solana right now. Showing the demo balance.</span></div><button class="btn demo" style="width:100%;margin-top:8px" data-unwatch="1">Use another address</button>'}}
+const TXC={};
+async function checkTx(o){if(!$("txSt")||!o.tx)return;const sig=o.tx;
+ const show=r=>{const x=$("txSt");if(!x)return;x.className="txst "+r[0];x.innerHTML=r[1]};
+ if(TXC[sig])return show(TXC[sig]);
+ const demo=["demo",'<i class=i-info></i>Demo payment · not on chain'];
+ if(!API)return show(demo);
+ try{const j=await api("/tx?sig="+encodeURIComponent(sig));const r=!j.found?demo:j.success?["ok",'<i class=i-ok></i><a href="'+j.explorer+'" target="_blank" rel="noopener">Confirmed'+(j.confirmation?' · '+j.confirmation:'')+'</a>']:["bad",'<i class=i-alert></i>Failed on Solana'];TXC[sig]=r;show(r)}
+ catch(_){show(["demo",'<i class=i-info></i>Couldn\'t check right now'])}}
+async function verifyTx(){const v=($("vtxIn").value||"").trim();const out=$("vtxOut");if(!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(v))return toast("Paste a valid transaction signature");
+ out.innerHTML='<div class="txst demo"><i class="i-spin"></i>Checking on Solana…</div>';
+ try{const j=await api("/tx?sig="+encodeURIComponent(v));if(!j.found){out.innerHTML='<div class="txst demo"><i class=i-info></i>Not found on Solana</div>';return}
+  out.innerHTML='<div class="txst '+(j.success?'ok':'bad')+'">'+(j.success?'<i class=i-ok></i>Confirmed':'<i class=i-alert></i>Failed')+(j.confirmation?' · '+j.confirmation:'')+'</div>'+(j.blockTime?'<div class="row"><span>Time</span><span>'+new Date(j.blockTime*1000).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span></div>':'')+(j.usdcTransfers||[]).slice(0,4).map(x=>'<div class="row"><span class="m">'+short(x.owner)+'</span><span class="m" style="color:'+(x.delta>0?'var(--ok)':'var(--tx)')+'">'+(x.delta>0?'+':'')+fmt(x.delta,2)+' USDC</span></div>').join("")+'<a class="small" href="'+j.explorer+'" target="_blank" rel="noopener">Open in Solscan <i class=i-ext></i></a>'}
+ catch(_){out.innerHTML='<div class="txst bad"><i class=i-alert></i>Couldn\'t reach Solana right now</div>'}}
+async function connectExt(v){try{const p=v==="Phantom"?((window.phantom&&window.phantom.solana)||(window.solana&&window.solana.isPhantom&&window.solana)):v==="Solflare"?window.solflare:v==="Backpack"?((window.backpack&&window.backpack.solana)||window.backpack):null;if(!p||!p.connect)return null;const r=await p.connect();const pk=(r&&r.publicKey)||p.publicKey;return pk?pk.toString():null}catch(_){return null}}
+
+// ---------- first-visit onboarding (3 steps) ----------
+const ONB=[["map","Find today's side events on a map","See what\'s on near you \u00b7 time, host and place for each one."],["shield","Can\'t go? Pass your QR spot to someone who can","Share your side-event QR access safely through Sides, instead of letting it go to waste."],[IOS?"face":"finger","Seller paid only when it works at the door","Beta: no real money yet \u2014 payments run on a Solana test network (devnet) while we open things up."]];
+let OB=0;
+function showOnb(){const x=ONB[OB],last=OB===ONB.length-1;$("onbRoot").innerHTML='<div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Welcome to Sides"><button class="skip" data-onb="done">Skip</button><div class="sl"><div class="art" aria-hidden="true"><i class=i-'+x[0]+'></i></div><h2>'+x[1]+'</h2><p>'+x[2]+'</p></div><div class="dots" aria-hidden="true">'+ONB.map((_,i)=>'<span class="'+(i===OB?'on':'')+'"></span>').join("")+'</div><button class="btn" data-onb="'+(last?'done':'next')+'">'+(last?'Get started':'Continue')+'</button><div class="small mut" style="text-align:center;margin-top:12px">Step '+(OB+1)+' of '+ONB.length+'</div></div>';
+ const o=$("onb");let x0=null;o.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});o.addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx<-60&&OB<ONB.length-1){OB++;showOnb()}else if(dx>60&&OB>0){OB--;showOnb()}},{passive:true});
+ o.setAttribute("tabindex","-1");o.focus({preventScroll:true})}
+function onbGo(v){if(v==="next"){OB++;showOnb();return}$("onbRoot").innerHTML="";localStorage.setItem("sides_onb","1");setTimeout(maybeInstall,1500)}
+
+// ---------- installable app (PWA) ----------
+let DIP=null;const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();DIP=e;maybeInstall()});
+addEventListener("appinstalled",()=>{localStorage.setItem("sides_inst","yes");$("instRoot").innerHTML=""});
+const VISITS=+(localStorage.getItem("sides_visits")||0)+1;localStorage.setItem("sides_visits",VISITS);
+function maybeInstall(){const st=localStorage.getItem("sides_inst")||"";if(VISITS<2)return;if(STANDALONE||st==="yes"||(st.startsWith("no:")&&Date.now()-(+st.slice(3))<14*864e5)||!localStorage.getItem("sides_onb")||$("instRoot").innerHTML)return;
+ const iosSafari=IOS&&/Safari/.test(UA)&&!/CriOS|FxiOS|EdgiOS/.test(UA);if(!DIP&&!iosSafari)return;
+ $("instRoot").innerHTML='<div class="inst" role="region" aria-label="Install the app"><img src="icons/icon-192.png" alt=""><div class="t"><b>Get the Sides app</b>'+(DIP?'Add it to your home screen. Opens like an app.':'Tap <i class=i-share></i> then “Add to Home Screen”.')+'</div>'+(DIP?'<button class="btn" data-inst="go">Install</button>':'')+'<button class="x" style="margin:0;float:none" data-inst="no" aria-label="Not now"><i class=i-x></i></button></div>'}
+async function instGo(v){if(v==="go"&&DIP){DIP.prompt();try{const c=await DIP.userChoice;localStorage.setItem("sides_inst",c.outcome==="accepted"?"yes":"no:"+Date.now())}catch(_){}DIP=null}else localStorage.setItem("sides_inst","no:"+Date.now());$("instRoot").innerHTML=""}
+if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+// ---------- accessibility: keyboard for tappable divs, Escape closes ----------
+function A11Y(){document.querySelectorAll(CLK).forEach(el=>{if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName)||el.hasAttribute("tabindex"))return;el.setAttribute("tabindex","0");if(!el.hasAttribute("role"))el.setAttribute("role","button")})}
+new MutationObserver(()=>{clearTimeout(A11Y._t);A11Y._t=setTimeout(A11Y,40)}).observe(document.body,{childList:true,subtree:true});A11Y();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("onbRoot").innerHTML)return onbGo("done");if($("m").classList.contains("on"))return closeM()}
+ const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.getAttribute&&t.getAttribute("role")==="button"&&!/^(BUTTON|A)$/.test(t.tagName)){e.preventDefault();t.click()}});
+if(!localStorage.getItem("sides_onb"))showOnb();else setTimeout(maybeInstall,4000);

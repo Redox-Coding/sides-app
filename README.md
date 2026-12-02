@@ -1,9 +1,86 @@
 # Sides — pay for event tickets with any Solana token
 
-Sides is a mobile-first app for crypto-event attendees: resell your main ticket or hand over a side-event QR safely, with payment held in a Solana escrow until the buyer gets in.
+Sides is a mobile-first web app for people going to crypto events: hand over a side-event QR you can't use (or resell a main ticket),
+with the buyer's money held in a Solana escrow until they confirm they got in.
 
-**Long Tail hackathon (CoinGecko × Superteam), Consumer Apps track.** New feature built from 1 Dec 2026: **Pay with any token** — sellers price in their own currency (USD, EUR, AED…), buyers pay with whatever Solana token they hold. CoinGecko API provides live prices and liquidity checks; the payment is converted to USDC and locked in escrow.
+**Long Tail hackathon (CoinGecko × Superteam) · Consumer Apps track.**
+Live beta: https://sides-preview.vercel.app (sign in with "Sign in · real account (beta)").
 
-> Work in progress. Setup, "How CoinGecko API is used", "How Solana is used" and screenshots will be added before submission (15 Dec 2026).
+> Status, honestly: the **swap** in "Pay with any token" runs on **Solana mainnet** with the buyer's own wallet (small amounts, beta cap $50).
+> The **escrow** that receives the payment is still on **Solana devnet** (test USDC, no real money) because the escrow program has not been audited yet.
+> The app labels both steps clearly ("Real · Solana mainnet" / "Test · devnet").
 
-Market data by [CoinGecko](https://www.coingecko.com/).
+## What was built from 1 Dec 2026
+
+Everything below is new for the hackathon (the marketplace, escrow program, login and chats existed before 1 Dec):
+
+1. **Prices in your own currency** (issue #3). Sellers price in **USD, EUR, AED or GBP**. Buyers see the price in that currency plus the live
+   USDC equivalent, using CoinGecko's USDC rates. The amount locked in escrow is recomputed at the live rate when the order is created,
+   so a "€25" listing always costs €25 worth of USDC.
+2. **Pay with any token: checkout** (issue #1). At checkout Sides reads the buyer's Solana wallet, values every token with CoinGecko,
+   checks on-chain liquidity, and says in plain words which tokens can pay (e.g. *"You can pay with USDC, SOL"*) and why others can't
+   (*"Only $928 of liquidity. Swapping could lose you money."*, *"CoinGecko has no price for this token"*). Tapping a token shows a quote:
+   how many tokens, what you get, what it's worth according to CoinGecko, price impact and a 1% margin.
+3. **Swap to USDC on mainnet** (issue #2, in progress). One tap builds a Jupiter swap for the buyer's own wallet (Privy embedded wallet or
+   Phantom/Solflare/Backpack), **simulates it on mainnet first**, then asks the wallet to approve. The server only forwards the exact
+   transaction it built (HMAC ticket + message hash + ed25519 signature check). Then the buyer locks the payment in the escrow (devnet, beta).
+4. **CoinGecko attribution** wherever prices are shown (issue #6): market, listing, sell form, checkout.
+5. **Read-only wallet preview**: anyone can paste a Solana address at checkout and see which of its tokens could pay, without signing in a wallet.
+
+## How CoinGecko API is used
+
+CoinGecko is the source of every price, value and liquidity check in the feature. All calls are server-side (`api/_coingecko.js`), cached
+for 60 s, and the key never reaches the browser.
+
+| What the user sees | CoinGecko endpoint |
+|---|---|
+| "€25 ≈ 27.16 USDC", escrow amount for local-currency listings | `GET /simple/price?ids=usd-coin&vs_currencies=usd,eur,aed,gbp` |
+| Value of each token in the buyer's wallet, cross-check of DEX prices | `GET /simple/token_price/solana?contract_addresses=…` |
+| SOL value and network-fee hint | `GET /simple/price?ids=solana` |
+| Liquidity, 24 h volume, deepest pool, on-chain price, token logo | `GET /onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` |
+
+Safety rules applied with that data (`api/pay.js`): a token can pay only if CoinGecko prices it; DEX price and CoinGecko aggregated price
+differ by less than 10%; total liquidity ≥ $25k and some volume in the last 24 h; the payment is under 2% of the deepest pool; and Jupiter's
+quote costs at most 5% more than the CoinGecko value with price impact under 2%. Otherwise the token is blocked with a plain-language reason.
+
+API plans: set `COINGECKO_API_KEY` and `COINGECKO_PLAN=demo|pro` (header `x-cg-demo-api-key` or `x-cg-pro-api-key`). Without a key the app
+uses CoinGecko's public API for prices and GeckoTerminal's public API (CoinGecko's on-chain data, same schema) for pools.
+
+## How Solana is used
+
+- **Wallets**: Privy embedded Solana wallet (email login) or Phantom / Solflare / Backpack.
+- **Balances**: SPL Token and Token-2022 accounts + SOL read from mainnet RPC (Helius).
+- **Swap**: Jupiter Swap API (ExactOut to USDC), versioned transaction, simulated with `simulateTransaction` before the user signs, sent by the server only if it is byte-identical to what it built.
+- **Escrow**: Anchor program `programa/programs/sides_escrow` (devnet `5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2`): create order, mark delivered, confirm → pay seller, dispute → arbiter split, timeouts. Devnet only until audited.
+
+## Architecture
+
+```
+web/            vanilla JS PWA (index.html, app.js demo, real.js accounts, pay.js "Pay with any token")
+privy-login/    small React bundle for Privy login + signing (built to web/privy/)
+api/            Vercel serverless functions (Node): pay.js (CoinGecko + Jupiter), listings, orders (escrow), wallet, chat…
+programa/       Anchor escrow program + tests
+supabase/       SQL schema (RLS on, service role only)
+tools/          local dev server, API + mobile browser tests, secret scanner
+```
+
+## Run it
+
+```
+cp .env.example .env    # fill what you have; see comments in api/_coingecko.js and api/_chain.js
+npm ci && (cd privy-login && npm ci && npm run build)
+node tools/dev_server.js            # http://127.0.0.1:18795
+node tools/probar_api_v12.js        # API tests for this feature (real CoinGecko, Jupiter, mainnet simulation; nothing signed)
+python3 tools/probar_real_v12.py    # mobile browser E2E (Playwright), screenshots in referencia/
+```
+
+## Screenshots
+
+| Sell in EUR | Checkout: which tokens can pay | Quote before swapping |
+|---|---|---|
+| ![](docs/screenshots/80_vender_eur_iphone.png) | ![](docs/screenshots/80_checkout_tokens_iphone.png) | ![](docs/screenshots/80_cotizacion_iphone.png) |
+
+## Attribution
+
+Price data by [CoinGecko](https://www.coingecko.com/?utm_source=sides&utm_medium=referral) · On-chain data by
+[GeckoTerminal](https://www.geckoterminal.com/?utm_source=sides&utm_medium=referral) · Swap routes by [Jupiter](https://jup.ag).
