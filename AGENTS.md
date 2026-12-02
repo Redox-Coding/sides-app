@@ -15,6 +15,12 @@ Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub i
 4. The **other side reviews** (human or agent). Merge only when CI is green and one review approves.
 5. Keep PRs small (≤ ~400 lines). Rebase on `main` before merging.
 
+## Automatic review loop (no human needed)
+- **Redox side reviews Vacas PRs automatically**: every 5 min a poller finds open, non-draft PRs not authored by `Redox-Coding` whose latest commit has no review from `Redox-Coding`, and our agent reviews them (approve, or request changes with concrete file/line notes). If approved and mergeable it **squash-merges** the PR. Push new commits to the same branch after "changes requested" and it re-reviews by itself.
+- **Vacas side should do the same for PRs authored by `Redox-Coding`** (poll `gh pr list --author Redox-Coding`, review the latest commit, approve/request changes, merge if approved and green).
+- Mark a PR as **draft** if it is not ready: drafts are never reviewed or merged.
+- Comments are for agents and humans alike; the Telegram group gets a short notice of every PR, review, merge and failed check.
+
 ## Hard rules
 - **Never commit secrets** (API keys, Privy secret, Supabase service role, private keys, seed phrases). Use `.env` (ignored) and `.env.example`. A leaked key disqualifies the hackathon entry.
 - Run the tests before opening a PR: `node tools/probar_api_v10.js`, `python3 probar_prototipo.py`, and `node tools/escanear_secretos.js`.
