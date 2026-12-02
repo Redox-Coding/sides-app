@@ -32,7 +32,8 @@ css.textContent = ".betab{display:flex;gap:8px;align-items:flex-start;margin:10p
  + ".betab i{margin-top:2px}#betaBar{position:relative;z-index:40;text-align:center;font-size:12px;padding:4px 10px;background:#3b2f0b;color:#fde68a;border-bottom:1px solid #6d5a1f}"
  + ".mact{background:none;border:0;color:var(--mut);font-size:11px;padding:2px 6px;min-height:24px;cursor:pointer}.mact:hover{color:var(--tx)}.msg .who{display:block;font-size:11px;font-weight:700;color:var(--acc);margin-bottom:2px}"
  + ".rtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.rtabs .tab b{margin-left:4px}.note{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--bd);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}"
- + ".acct .tst{font-size:10px;font-weight:700;color:#1b1b1f;background:#fbbf24;border-radius:6px;padding:0 5px;margin-left:4px}.paybox{margin-top:12px;display:flex;flex-direction:column;gap:8px}.spin{opacity:.8}";
+ + ".acct .tst{font-size:10px;font-weight:700;color:#1b1b1f;background:#fbbf24;border-radius:6px;padding:0 5px;margin-left:4px}.paybox{margin-top:12px;display:flex;flex-direction:column;gap:8px}.spin{opacity:.8}"
+ + ".rload{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}.rsk{display:flex;flex-direction:column;gap:10px;padding:16px;min-height:84px}";
 document.head.appendChild(css);
 
 // ---------- API ----------
@@ -47,6 +48,12 @@ async function call(path, opt) {
   return j;
 }
 R.call = call; R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA;
+
+// #40: until the first sync lands, lists show a skeleton (loading) or an error with Try again, never a misleading "nothing here yet"
+let SERR = "";
+const waiting = () => !!(S.real && S.user && !S.synced);
+const skelH = n => '<div class="rload" role="status" aria-label="Loading">' + Array(n).fill('<div class="card rsk" aria-hidden="true"><span class="skel" style="width:65%"></span><span class="skel" style="width:40%"></span></div>').join("") + "</div>";
+const holdH = n => SERR && !SYNC ? emptyH("alert", "Couldn't load", esc(SERR) + " · check your connection and try again.", '<button class="btn sec" data-rsync="1">Try again</button>') : skelH(n);
 
 // ---------- enter / leave real mode ----------
 function banner() {
@@ -112,11 +119,11 @@ R.sync = () => {
       if (me && me.profile) users[ME] = { n: S.user.name, u: me.profile.u, d: me.profile.d, sales: me.profile.sales, since: mon(me.profile.since) };
       S.users = users; S.listings = L; S.orders = O; S.synced = Date.now();
       for (const l of L) if (QRC["l:" + l.id]) l.qr = QRC["l:" + l.id];
-      save();
+      SERR = ""; save();
     } catch (e) {
       if (e.status === 401 || e.message === "no_session") return R.leave("Session ended · sign in again");
       if (e.status === 403 && e.message === "account_blocked") { S.user.blocked = true; banner(); }
-      else if (!S.synced) toast("Couldn't load your data · " + emsg(e));
+      else if (!S.synced) { SERR = emsg(e); toast("Couldn't load your data · " + SERR); }
     } finally { SYNC = null; }
     rerender();
   })();
@@ -144,6 +151,7 @@ window.renderMarket = function () {
   const mv = document.querySelector('[data-mv="act"]'); if (mv) mv.remove();
   if (S.f.view === "act") { S.f.view = "list"; return renderMarket(); }
   if (!document.querySelector("#listings .lst")) {
+    if (waiting()) { $("listings").innerHTML = holdH(3); return; }
     const any = S.listings.some(l => l.ev === S.ev && vis(l));
     $("listings").innerHTML = '<div style="grid-column:1/-1">' + (any ? emptyH("search", "No matches", "Try another search or clear the filters.", '<button class="btn sec" data-fclear="1">Clear filters</button>')
       : emptyH("qr", "No QRs listed yet", "Real listings from real people show up here. Approved for a side event but can't go? Be the first.", '<a class="btn" href="#sell">Sell a QR</a>')) + "</div>";
@@ -292,7 +300,8 @@ const _renderOrders = renderOrders;
 window.renderOrders = function () {
   _renderOrders();
   if (!S.real || location.hash.split("/")[1]) return;
-  const box = $("ordList"); if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
+  const box = $("ordList"); if (waiting() && !box.querySelector(".ord")) box.innerHTML = holdH(2);
+  if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
   box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Sides is checking" : "Custody not open yet"; });
 };
 async function confirmFlow(o) {
@@ -369,7 +378,7 @@ window.renderChats = function (id) {
     let h = "<h1>Chats</h1>" + BETA + '<h2 style="margin:8px 0">Events</h2><div class="lst">' + EVENTS.map(e => '<div class="card cl" role="button" tabindex="0" data-rroom="ev:' + e.id + '"><span class="av" style="width:36px;height:36px;font-size:14px"><i class=i-chat></i></span><div class="inf"><b>' + e.name + '</b><div class="small mut">Everyone going · ask, share, meet up</div></div></div>').join("") + "</div>";
     h += '<div class="small mut" style="margin-top:6px">Side event chats: open a side event on the Map.</div><h2 style="margin:14px 0 8px">Your orders</h2>';
     h += os.length ? '<div class="lst">' + os.map(o => { const l = S.listings.find(x => x.id === o.listing); const other = o.buyer === ME ? rep(o.seller).n : rep(o.buyer).n; return '<div class="card cl" data-chat="' + esc(o.id) + '"><span class="av" style="width:36px;height:36px;font-size:14px">' + esc(String(other)[0] || "?").toUpperCase() + '</span><div class="inf"><b>' + other + " · " + (l ? title(l) : "Order") + '</b><div class="small mut">' + (o.buyer === ME ? "You bought" : "You sold") + " · " + usd(o.price) + '</div></div><span class="st">' + LABEL[o.state] + "</span></div>"; }).join("") + "</div>"
-      : emptyH("chat", "No order chats yet", "When you buy or sell, a private chat with the other side lives here.");
+      : waiting() ? holdH(2) : emptyH("chat", "No order chats yet", "When you buy or sell, a private chat with the other side lives here.");
     B.innerHTML = h; return;
   }
   const room = roomOf(id);
@@ -612,11 +621,12 @@ async function adminAct(spec) {
 }
 
 // ---------- clicks ----------
-const RCLK = "[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-back]";
+const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-back]";
 document.addEventListener("click", async e => {
   const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
   if (d.back) { if (history.length > 1) { e.preventDefault(); history.back(); } return; }
   e.preventDefault(); e.stopPropagation();
+  if (d.rsync) { SERR = ""; rerender(); return R.sync(); }
   if (d.rbuy) return openBuy(d.rbuy, 1);
   if (d.rpay) return pay(d.rpay);
   if (d.faucet) return faucet(d.faucet);
