@@ -238,9 +238,11 @@ function drawMe(){if(!MAP||!$("mapNote"))return;if(ME_L){ME_L.remove();ME_L=null
  $("mapNote").innerHTML=ME_SIM?'<div class="lock rel"><i class=i-pin></i> <span style="flex:1">Preview: pretending you\'re in '+e.city+'</span><button class="btn sec useqr" data-unsim="1">Stop</button></div>':'';
  ME_L=L.layerGroup().addTo(MAP);L.circle(ME_LL,{radius:Math.min(ME_ACC||40,300),color:"#4285f4",weight:1,fillOpacity:.12,interactive:false}).addTo(ME_L);L.marker(ME_LL,{icon:L.divIcon({className:"",html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false,zIndexOffset:1000}).addTo(ME_L)}
 const dayOf=sd=>sd.time.split(" · ")[0], hourOf=sd=>sd.time.split(" · ")[1];
+// Side events can start before the main event (ETHDenver: Mar 23 vs Mar 24-25), so the map header shows their own range
+function sideRange(e){const ds=[...new Set(e.sides.map(dayOf))];if(!ds.length)return e.dates;const p=ds.map(d=>d.split(" ")),f=p[0],l=p[p.length-1],r=ds.length<2?ds[0]:f[0]===l[0]?f[0]+" "+f[1]+"\u2013"+l[1]:ds[0]+" \u2013 "+ds[ds.length-1];return 'Side events '+r+' \u00b7 main '+e.dates.replace(/, \d{4}$/,"")}
 const qrFor=(e,sid)=>S.listings.filter(l=>l.ev===e&&l.kind==="qr"&&l.side===sid&&!l.sold);
 function renderMap(){
- const e=ev(S.ev);$("mapTitle").textContent=e.name+" · side events";$("mapMeta").innerHTML='<span><i class=i-cal></i>'+e.dates+'</span><span><i class=i-info></i>Demo side events · real ones from Luma coming</span>';
+ const e=ev(S.ev);$("mapTitle").textContent=e.name+" · side events";$("mapMeta").innerHTML='<span><i class=i-cal></i>'+sideRange(e)+'</span><span><i class=i-info></i>Demo side events · real ones from Luma coming</span>';
  $("mapEvTabs").innerHTML=EVENTS.map(x=>'<span class="tab'+(x.id===S.ev?' on':'')+'" data-me="'+x.id+'">'+x.name+'</span>').join("");
  const days=[...new Set(e.sides.map(dayOf))];if(!days.includes(mapDay))mapDay=days[0];
  $("dayTabs").innerHTML=days.map(d=>'<span class="tab'+(d===mapDay?' on':'')+'" data-day="'+d+'">'+d+'</span>').join("");
