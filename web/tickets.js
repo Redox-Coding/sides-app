@@ -20,6 +20,7 @@ CSS.textContent = ".tkq{display:flex;flex-direction:column;align-items:center;ga
  + ".tkcl{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.tkcl .who{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}"
  + ".tkcl img{max-width:100%;border-radius:8px;margin-top:6px}.tkopen{font-size:13px;color:var(--mut)}.tkopen li{margin:2px 0}.tkrep{display:flex;flex-direction:column;gap:6px}"
  + ".tkrep label.o{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;cursor:pointer}.tkrep label.o.on{border-color:var(--warn);background:rgba(251,191,36,.08)}"
+ + ".tkrep label.o input{width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;appearance:auto;-webkit-appearance:radio;accent-color:#f59e0b}.tkrep label.o{justify-content:flex-start;text-align:left;font-size:15px}"
  + ".tkph{max-width:120px;border-radius:8px;margin-top:6px}.tkwarn{border:1px solid #7f1d1d;background:rgba(239,68,68,.08);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}"
  + "details.tkd summary{cursor:pointer;color:var(--mut);margin:16px 0 6px}";
 document.head.appendChild(CSS);
@@ -154,7 +155,7 @@ function disputeBox(o, d, who) {
   let h = '<div class="card disp" style="margin-top:12px"><b><i class=i-shield></i> Problem reported</b><ul class="tl"><li class="done">Reported · ' + fdt(dAt) + (o.reason ? " · " + o.reason : "") + "</li>"
     + '<li class="' + (Date.now() > evDue ? "done" : "now") + '">Seller can send evidence until ' + fdt(evDue) + "</li>"
     + '<li class="' + (o.res ? "done" : "") + '">Sides decides by ' + fdt(rev) + ' <span class="cd" data-cd="' + rev + '">' + cdTxt(rev) + "</span></li></ul>"
-    + '<div class="net"><i class=i-lock></i><span>Safety net: if Sides hasn\'t decided within 30 days, you get a full refund automatically.</span></div>';
+    + '<div class="net"><i class=i-lock></i><span>Safety net: if Sides hasn\'t decided within 30 days, ' + (who === "buyer" ? "you get" : "the buyer gets") + ' a full refund automatically.</span></div>';
   if (d && d.claims.length) h += d.claims.map(c => '<div class="tkcl"><span class="who">' + (c.role === "buyer" ? (who === "buyer" ? "You" : "Buyer") : (who === "seller" ? "You" : "Seller")) + " · " + (c.kind === "report" ? "report" : "evidence") + " · " + fdt(Date.parse(c.at)) + "</span>" + esc(c.reason ? c.reason + (c.body ? " — " : "") : "") + esc(c.body || "") + (c.photo ? '<div class="small mut">📎 photo sent to Sides</div>' : "") + "</div>").join("");
   if (Date.now() < evDue && o.state === "dispute") h += '<button class="btn sec" style="width:100%;margin-top:10px" data-tkev="' + esc(o.id) + '">' + (who === "seller" ? "Add your evidence" : "Add more evidence") + "</button>";
   return h + "</div>";
@@ -237,6 +238,7 @@ R.afterOrder = (o, box) => {
   if (mine(o)) return;
   box.querySelectorAll(".mact").forEach(x => { if (/Report a problem with this order/.test(x.textContent)) x.innerHTML = "<i class=i-flag></i> Report this order to Sides"; });
   if (o.state !== "dispute" && o.state !== "issue") return;
+  box.querySelectorAll(".card.disp").forEach(x => { if (!x.closest(".tkseller")) x.remove(); }); // app.js dispute card: same info, ours has the evidence
   const put = () => { const old = box.querySelector(".tkseller"); const html = '<div class="tkseller">' + disputeBox(o, DET[o.id], "seller") + "</div>"; if (old) old.outerHTML = html; else { const lk = box.querySelector(".lock"); if (lk) lk.insertAdjacentHTML("afterend", html); else box.insertAdjacentHTML("beforeend", html); } };
   put(); if (!DET[o.id] || Date.now() - DET[o.id].at > 30e3) fetchDetail(o.id, false).then(() => { if (location.hash === "#orders/" + o.id) put(); }).catch(() => {});
 };
@@ -248,16 +250,18 @@ if (_rs) window.renderSell = function () { const r = _rs.apply(this, arguments);
 // ---------- Admin: one case with both sides ----------
 R.adminCase = async x => {
   const B = $("admBody"); if (!B) return;
-  B.insertAdjacentHTML("beforeend", '<div id="tkAdm"><div class="small mut" style="margin-top:12px"><i class="i-spin"></i> Loading evidence and QR log…</div></div>');
+  const dec = [...B.querySelectorAll("h2")].find(x => x.textContent === "Decision"); // evidence first, then the decision buttons
+  const ph = '<div id="tkAdm"><div class="small mut" style="margin-top:12px"><i class="i-spin"></i> Loading evidence and QR log…</div></div>';
+  if (dec) dec.insertAdjacentHTML("beforebegin", ph); else B.insertAdjacentHTML("beforeend", ph);
   let c; try { c = (await call("/api/admin?view=case&id=" + x.id, { auth: "need" })).case; } catch (e) { const z = $("tkAdm"); if (z) z.innerHTML = '<div class="small" style="color:var(--neg)">Couldn\'t load the evidence · ' + esc(emsg(e)) + "</div>"; return; }
   const z = $("tkAdm"); if (!z || location.hash !== "#admin/" + x.id) return;
-  const t = s => s ? fdt(Date.parse(s)) : "—", end = Date.parse(c.event_end || "");
+  const t = s => s ? fdt(Date.parse(s)) : "—", end = Date.parse(c.event_end || ""), rel = ms => ms >= 48 * H ? Math.round(ms / 864e5) + " days" : ms >= H ? Math.round(ms / H) + " h" : Math.round(ms / 6e4) + " min";
   let h = "";
   if (c.claim_flag) h += '<div class="tkwarn"><b>Repeat complainer.</b> This buyer lost ' + c.buyer.lost + " earlier complaints. The money is frozen as usual; decide on the evidence.</div>";
   h += '<h2>Deadlines</h2><div class="row"><span>Paid</span><span>' + t(c.paid_at) + '</span></div><div class="row"><span>Event ends</span><span>' + t(c.event_end) + '</span></div><div class="row"><span>Reported</span><span>' + t(c.dispute_at) + '</span></div><div class="row"><span>Seller evidence until</span><span>' + t(c.evidence_due) + '</span></div><div class="row"><span>Decide by (7 days)</span><span>' + t(c.review_due) + "</span></div>";
   h += "<h2>Evidence</h2>" + (c.claims.length ? c.claims.map(k => '<div class="tkcl"><span class="who">' + (k.role === "buyer" ? "Buyer" : "Seller") + " · " + k.kind + " · " + t(k.created_at) + "</span>" + esc((k.reason ? k.reason + (k.body ? " — " : "") : "") + (k.body || "")) + (k.photo ? '<img src="' + k.photo + '" alt="Evidence photo">' : "") + "</div>").join("") : '<div class="small mut">No written report (old "QR didn\'t work" flow).</div>');
   h += '<h2>QR the buyer bought</h2>' + (c.qr ? '<div class="tkq"><img src="' + c.qr + '" alt="Listing QR"></div>' : '<div class="small mut">No image</div>') + (c.note ? '<div class="note">' + esc(c.note) + "</div>" : "") + '<div class="small mut">Listed ' + t(c.listed_at) + "</div>";
-  h += "<h2>QR opened by the buyer (" + c.opens.length + ")</h2>" + (c.opens.length ? '<ul class="tkopen">' + c.opens.map(p => { const at = Date.parse(p.client_at || p.at); const late = p.client_at && Date.parse(p.at) - at > 90e3; return "<li>" + fdt(at) + " · " + esc(p.source === "full" ? "full screen" : "ticket page") + (p.source === "offline" || late ? " · offline, sent " + fdt(Date.parse(p.at)) : "") + (end ? " · " + (at < end ? Math.round((end - at) / H) + " h before the event ends" : Math.round((at - end) / H) + " h after the event ends") : "") + "</li>"; }).join("") + "</ul>" : '<div class="small mut">Never opened in the app.</div>');
+  h += "<h2>QR opened by the buyer (" + c.opens.length + ")</h2>" + (c.opens.length ? '<ul class="tkopen">' + c.opens.map(p => { const at = Date.parse(p.client_at || p.at); const late = p.client_at && Date.parse(p.at) - at > 90e3; return "<li>" + fdt(at) + " · " + esc(p.source === "full" ? "full screen" : "ticket page") + (p.source === "offline" || late ? " · offline, sent " + fdt(Date.parse(p.at)) : "") + (end ? " · " + rel(Math.abs(end - at)) + (at < end ? " before" : " after") + " the event ends" : "") + "</li>"; }).join("") + "</ul>" : '<div class="small mut">Never opened in the app.</div>');
   const bs = c.buyer.stats || {}, ss = c.seller.stats || {};
   h += '<h2>Buyer history</h2><div class="row"><span>Complaints before</span><span>' + c.buyer.complaints.length + " · lost " + c.buyer.lost + "</span></div>" + c.buyer.complaints.slice(0, 8).map(k => '<div class="row"><span>' + t(k.at) + " · " + esc(k.reason || "") + "</span><span>" + esc(k.outcome) + "</span></div>").join("") + '<div class="row"><span>Ratings</span><span>👍 ' + (bs.u || 0) + " · 👎 " + (bs.d || 0) + "</span></div>";
   h += '<h2>Seller history</h2><div class="row"><span>Completed sales</span><span>' + c.seller.sales + '</span></div><div class="row"><span>Disputes</span><span>' + c.seller.disputes + " · refunded to buyer " + c.seller.lost + '</span></div><div class="row"><span>Ratings</span><span>👍 ' + (ss.u || 0) + " · 👎 " + (ss.d || 0) + "</span></div>";
