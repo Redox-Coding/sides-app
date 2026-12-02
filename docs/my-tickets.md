@@ -1,0 +1,26 @@
+# Compra estilo TicketSwap · My tickets, quejas y cobro (2-dic-2026)
+
+Diseño pedido por Redox (`DISENO-COMPRA-TICKETSWAP.md` en las notas privadas). Código: `web/tickets.js` (UI), `api/orders.js` (`report`, `evidence`, `qr_open`), `api/admin.js` (`view=case`), `api/listings.js` (topes de vendedor nuevo), migración `supabase/schema_v13_tickets.sql`.
+
+## Flujo
+1. **Pagar.** El dinero queda bloqueado en el escrow (devnet) y la entrada aparece en **My tickets** (antes «Orders»). Ya no hay paso «¿funcionó el QR?».
+2. **My tickets.** Activas y pasadas. Cada entrada: QR grande y botón de pantalla completa, datos del evento con cómo llegar, estado del dinero en palabras sencillas («Seller gets paid 24 h after the event unless you report a problem») y, plegado, el detalle técnico.
+3. **Sin conexión.** El QR de cada entrada activa se guarda en el móvil (IndexedDB `sides-tickets`, clave perfil:pedido) en cuanto se sincroniza, sin contar como apertura. Al cerrar sesión se borra. La app (service worker) y la entrada se abren sin internet.
+4. **Registro de aperturas.** Cada vez que el QR se muestra (página de la entrada, como mucho 1 cada 2 min, y pantalla completa siempre) se manda `POST /api/orders?action=qr_open` con la hora del móvil. Sin conexión va a una cola (`localStorage.sides_qrq`) que se envía al volver; el servidor guarda su hora y la del móvil (Admin marca «offline, sent …» si llegó >90 s tarde).
+5. **Cobro.** Si nadie se queja, el escrow paga al vendedor al llegar `release_at` (fin del evento + 24 h, leído del contrato al pagar). Ejecutor: cron del servidor **cada hora** (`proyectos/sides/tools/sweep_horario.py`, minuto 25) + el cron diario de Vercel (06:10 UTC) de respaldo.
+6. **⚠️ Report a problem** (hasta `release_at`): motivo de lista + texto + foto opcional → el comprador firma `open_dispute` (una aprobación en su wallet de Sides) → dinero congelado en el contrato. `evidence_due` = +72 h (el vendedor aporta pruebas: texto + foto), `review_due` = +7 días (plazo de Sides). La red de seguridad del contrato (reembolso íntegro a los 30 días del congelado) sigue igual.
+7. **Admin** (`#admin/<pedido>`): plazos, pruebas de ambas partes con fotos, el QR vendido, todas las aperturas del QR (con horas relativas al fin del evento), historial de quejas del comprador (perdidas) e historial del vendedor. Decide con los botones de siempre: reembolso, pago o reparto (`resolve_dispute` firmado por el árbitro).
+
+## Anti-abuso (decisión)
+- Queja **perdida** = Sides paga el 100 % al vendedor (`resolution.complaint = "lost"`; `"won"` = reembolso, `"split"` = reparto). Retirar la queja uno mismo («ya funciona») no cuenta.
+- Con **2 o más perdidas**, la queja nueva **sigue congelando** el dinero pero **exige foto** y llega a Admin marcada «Repeat complainer».
+- Por qué no «sin congelar»: el programa solo deja congelar con la firma del comprador y `auto_release` lo puede lanzar cualquiera al vencer el plazo; si no se congela, Sides no puede devolver el dinero aunque el comprador tenga razón. Congelar + marcar protege al comprador honrado y el coste para el vendedor es esperar como mucho 7 días.
+- Límite extra: 6 quejas al día por cuenta.
+
+## Vendedores nuevos (cifras de prueba)
+Hasta 3 ventas completadas: máximo 150 USDC por anuncio y 3 anuncios activos (`new_seller_price_cap`, `new_seller_listing_cap`). Constante `NEW_SELLER` en `api/listings.js`.
+
+## Límites
+- Sin el organizador no se sabe si el QR entró por la puerta; las aperturas prueban que el comprador lo tuvo y cuándo lo miró, no que lo usara.
+- La hora del móvil (aperturas sin conexión) la pone el comprador: Admin ve también la hora de llegada al servidor.
+- La primera sincronización tras abrir la app sin conexión puede tardar; la entrada y el QR salen igualmente de la copia local. Las aperturas sin conexión se envían la siguiente vez que la app arranca con internet.
