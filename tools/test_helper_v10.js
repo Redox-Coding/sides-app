@@ -3,7 +3,7 @@
 //   node tools/test_helper_v10.js sign <who> (stdin: base64 tx)  -> signs with the devnet test key of buyer/seller
 //   node tools/test_helper_v10.js cleanup   -> deletes every row/file created by the seeded profiles
 const crypto = require("crypto"), fs = require("fs"), path = require("path");
-const KD = path.join(process.env.HOME, ".config/chain-detective/sides"), CTX = "/tmp/sides_v10_ctx.json";
+const KD = process.env.SIDES_KEYS_DIR || path.join(process.env.HOME, ".config/chain-detective/sides"), CTX = "/tmp/sides_v10_ctx.json";
 const ENV = {}; for (const f of ["supabase.env", "privy.env"]) for (const l of fs.readFileSync(path.join(KD, f), "utf8").split("\n")) { const m = /^([A-Z0-9_]+)=(.*)$/.exec(l.trim()); if (m) ENV[m[1]] = m[2].replace(/^"|"$/g, ""); }
 async function sb(p, init) { init = init || {}; const r = await fetch(ENV.SUPABASE_URL + "/rest/v1/" + p, { method: init.method || "GET", headers: { apikey: ENV.SUPABASE_SERVICE_ROLE_KEY, authorization: "Bearer " + ENV.SUPABASE_SERVICE_ROLE_KEY, "content-type": "application/json", prefer: "return=representation" }, body: init.body ? JSON.stringify(init.body) : undefined }); const t = await r.text(); if (!r.ok) throw new Error(p + " " + r.status + " " + t.slice(0, 200)); return t ? JSON.parse(t) : null; }
 const b64u = b => Buffer.from(b).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");

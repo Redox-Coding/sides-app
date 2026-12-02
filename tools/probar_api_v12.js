@@ -5,7 +5,7 @@
 //        -> referencia/80_api_resultado[_cg].json
 const crypto = require("crypto"), fs = require("fs"), path = require("path"), zlib = require("zlib"), { spawn } = require("child_process");
 const { Keypair, VersionedTransaction } = require("@solana/web3.js");
-const ROOT = path.join(__dirname, ".."), KD = path.join(process.env.HOME, ".config/chain-detective/sides");
+const ROOT = path.join(__dirname, ".."), KD = process.env.SIDES_KEYS_DIR || path.join(process.env.HOME, ".config/chain-detective/sides");
 const CGK = process.argv.includes("--cg");
 const ENV = {}; for (const f of ["supabase.env", "privy.env"]) for (const l of fs.readFileSync(path.join(KD, f), "utf8").split("\n")) { const m = /^([A-Z0-9_]+)=(.*)$/.exec(l.trim()); if (m) ENV[m[1]] = m[2].replace(/^"|"$/g, ""); }
 const PORT = +process.env.TEST_PORT || 18792, BASE = "http://127.0.0.1:" + PORT;

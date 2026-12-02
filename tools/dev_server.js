@@ -3,7 +3,7 @@
 // (never printed). TEST_VERIFICATION_KEY_FILE (optional): PEM public key used instead of Privy's JWKS, so tests
 // can mint their own tokens. Usage: PORT=8790 node tools/dev_server.js
 const http = require("http"), fs = require("fs"), path = require("path");
-const ROOT = path.join(__dirname, ".."), WEB = path.join(ROOT, "web"), KD = path.join(process.env.HOME, ".config/chain-detective/sides");
+const ROOT = path.join(__dirname, ".."), WEB = path.join(ROOT, "web"), KD = process.env.SIDES_KEYS_DIR || path.join(process.env.HOME, ".config/chain-detective/sides");
 const loadEnv = file => { try { for (const line of fs.readFileSync(file, "utf8").split("\n")) { const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim()); if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/\s+#.*$/, "").replace(/^"|"$/g, ""); } } catch (_) {} };
 loadEnv(path.join(ROOT, ".env")); // public repo: put your values in .env (see .env.example)
 for (const f of ["supabase.env", "privy.env"]) loadEnv(path.join(KD, f));

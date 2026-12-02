@@ -15,7 +15,7 @@ def helper(*a, inp=None):
     if p.returncode: raise RuntimeError(p.stderr[-400:])
     return p.stdout
 def sbpatch(path, body):
-    js = "const fs=require('fs');const E={};for(const l of fs.readFileSync(process.env.HOME+'/.config/chain-detective/sides/supabase.env','utf8').split('\\n')){const m=/^([A-Z0-9_]+)=(.*)$/.exec(l.trim());if(m)E[m[1]]=m[2].replace(/^\"|\"$/g,'')}fetch(E.SUPABASE_URL+'/rest/v1/'+process.argv[1],{method:'PATCH',headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'content-type':'application/json'},body:process.argv[2]}).then(r=>process.exit(r.ok?0:1))"
+    js = "const fs=require('fs');const E={};for(const l of fs.readFileSync((process.env.SIDES_KEYS_DIR||process.env.HOME+'/.config/chain-detective/sides')+'/supabase.env','utf8').split('\\n')){const m=/^([A-Z0-9_]+)=(.*)$/.exec(l.trim());if(m)E[m[1]]=m[2].replace(/^\"|\"$/g,'')}fetch(E.SUPABASE_URL+'/rest/v1/'+process.argv[1],{method:'PATCH',headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'content-type':'application/json'},body:process.argv[2]}).then(r=>process.exit(r.ok?0:1))"
     subprocess.run(["node", "-e", js, path, json.dumps(body)], check=True, env=ENV, timeout=30)
 FAKE = """const T=%s,W=%s;window.__signCalls=[];const api={login:async()=>({token:T,user:{id:'test'}}),logout:async()=>{},getAccessToken:async()=>T,state:()=>({ready:true,authenticated:true}),
 signTx:async(b64,addr,chain)=>{window.__signCalls.push(chain||'solana:devnet');if(chain==='solana:mainnet')throw new Error('User rejected the request');const r=await fetch('/__test/sign',{method:'POST',body:JSON.stringify({tx:b64,who:W})});const j=await r.json();if(!j.tx)throw new Error('sign_failed');return j.tx}};
