@@ -24,7 +24,7 @@ const BETA = '<div class="betab" role="note"><i class=i-info></i><span><b>Beta �
 const mon = t => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleString("en-US", { month: "short", year: "numeric" }); };
 const exTx = s => EXP + "tx/" + encodeURIComponent(s) + "?cluster=devnet", exAddr = a => EXP + "address/" + encodeURIComponent(a) + "?cluster=devnet";
 const R = window.RealUI = {};
-let SYNC = null, POLL = null, ROOM = null, LASTID = 0, MSGS = [], QRC = {}, WL = {}, AD = { tab: "disputes", data: {}, pct: 50, mode: null }, BUSY = false;
+let SYNC = null, POLL = null, ROOM = null, LASTID = 0, MSGS = [], THERR = false, QRC = {}, WL = {}, AD = { tab: "disputes", data: {}, pct: 50, mode: null }, BUSY = false;
 
 // ---------- styles for the new bits (CSP allows inline styles, not inline scripts) ----------
 const css = document.createElement("style");
@@ -357,14 +357,18 @@ async function pull(first) {
     if (room !== ROOM) return;
     const add = (j.messages || []).filter(m => !MSGS.some(x => x.id === m.id));
     if (first) MSGS = j.messages || []; else if (add.length) MSGS = MSGS.concat(add);
-    else return;
+    else if (!THERR) return;
+    THERR = false;
     LASTID = MSGS.reduce((a, m) => Math.max(a, m.id), LASTID);
     drawThread();
     if (!first && room.startsWith("order:") && add.some(m => m.kind !== "user")) R.sync();
-  } catch (e) { if (first) { const t = $("rthread"); if (t) t.innerHTML = '<div class="msg sys">' + esc(emsg(e)) + "</div>"; } }
+  } catch (e) {
+    // #40: show the error with Try again; the 4 s poll also clears it once the API answers (even in an empty room)
+    if ((first || THERR) && room === ROOM) { THERR = true; const t = $("rthread"); if (t && room === ROOM) t.innerHTML = '<div class="msg sys">Couldn\'t load messages · ' + esc(emsg(e)) + '<br><button class="btn sec" style="margin-top:8px" data-rpull="1">Try again</button></div>'; }
+  }
 }
 function startPoll(room) {
-  stopPoll(); ROOM = room; LASTID = 0; MSGS = [];
+  stopPoll(); ROOM = room; LASTID = 0; MSGS = []; THERR = false;
   pull(true);
   POLL = setInterval(() => { if (document.visibilityState === "visible" && location.hash === "#chats/" + (room.startsWith("order:") ? room.slice(6) : room)) pull(false); else if (!location.hash.startsWith("#chats/")) stopPoll(); }, 4000);
 }
@@ -525,14 +529,23 @@ window.openAccount = function () {
   const u = S.user;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Real account · Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Sides admin</a>' : "") + "</div>" + BETA;
   h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname"><button class="btn sec" data-rname="1">Save</button></div>';
-  h += '<label>Your Sides wallet · Solana devnet</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">test USDC</span></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
+  h += '<label>Your Sides wallet · Solana devnet</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">test USDC</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
   h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + " On the test network the tokens have no value.</div>";
   h += '<div class="acts" style="margin-top:10px"><button class="btn sec" data-faucet="acct">Get 100 test USDC</button>' + (u.wallet ? '<a class="btn sec" style="text-align:center" href="' + exAddr(u.wallet) + '" target="_blank" rel="noopener">Explorer <i class=i-ext></i></a>' : "") + "</div>";
   const r = rep(ME); h += '<div class="row" style="margin-top:10px"><span>Your reputation</span><span class="m"><i class=i-up></i> ' + r.u + " · <i class=i-down></i> " + r.d + "</span></div>";
   h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn sec" data-u="you"><i class=i-user></i> My profile</button><button class="btn bad" data-logout="1"><i class=i-out></i>Sign out</button></div>';
   showM(h);
-  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">test USDC</span>'; }).catch(() => {});
+  refreshBal();
 };
+// #40: the sheet first shows the last known balance; say so if the refresh fails instead of passing it off as current
+let BALSEQ = 0;
+function refreshBal() {
+  // #49 review: only the amount lives in #rBal (.price is nowrap + gradient text); status goes in #rBalNote, which wraps
+  const seq = ++BALSEQ, note = h => { const n = $("rBalNote"); if (n && seq === BALSEQ) n.innerHTML = h; };
+  note("updating…");
+  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">test USDC</span>'; note(""); })
+    .catch(e => note('<span style="color:var(--neg)">Couldn\'t refresh · last known balance · ' + esc(emsg(e)) + '</span><br><button class="btn sec" style="margin-top:6px" data-rbal="1">Try again</button>'));
+}
 const _renderTop = renderTop;
 window.renderTop = function () {
   _renderTop();
@@ -628,13 +641,15 @@ async function adminAct(spec) {
 }
 
 // ---------- clicks ----------
-const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-rprof],[data-back]";
+const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-rprof],[data-rpull],[data-rbal],[data-back]";
 document.addEventListener("click", async e => {
   const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
   if (d.back) { if (history.length > 1) { e.preventDefault(); history.back(); } return; }
   e.preventDefault(); e.stopPropagation();
   if (d.rsync) { SERR = ""; rerender(); return R.sync(); }
   if (d.rprof) return window.renderProfile(d.rprof);
+  if (d.rpull) { const t = $("rthread"); if (t) t.innerHTML = '<div class="msg sys"><i class="i-spin"></i> Loading…</div>'; return pull(true); }
+  if (d.rbal) return refreshBal();
   if (d.rbuy) return openBuy(d.rbuy, 1);
   if (d.rpay) return pay(d.rpay);
   if (d.faucet) return faucet(d.faucet);
