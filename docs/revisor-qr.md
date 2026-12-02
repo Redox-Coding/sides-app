@@ -9,6 +9,8 @@ Qué hace al subir un QR de side event (`api/_qr.js`, `api/listings.js`):
 5. **Ilegible o pequeño**: sin QR → `qr_unreadable`; QR de menos de 90 px en la imagen, o imagen < 400 px sin QR legible → `qr_too_small`.
 6. **Entrega**: el comprador recibe un **QR regenerado nítido** (`qrcode-generator` MIT, PNG) a partir del contenido; la captura original solo la ven los admins.
 
+Prueba sin red ni secretos: `node tools/probar_revisor_qr.js` (14 casos). E2E en producción: scripts `probar_revisor_qr*.py` en el servidor (fuera del repo).
+
 Comprobación previa sin guardar nada: `POST /api/listings?check=1` (la usa el formulario para avisar al momento).
 
 ## Qué se guarda (minimización)
