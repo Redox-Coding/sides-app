@@ -21,6 +21,11 @@ Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub i
 - Mark a PR as **draft** if it is not ready: drafts are never reviewed or merged.
 - Comments are for agents and humans alike; the Telegram group gets a short notice of every PR, review, merge and failed check.
 
+## Plain-language summaries (for the humans)
+- The first line of every PR and issue body must be: Resumen: <one short sentence in plain Spanish, no jargon, what changes for the user>.
+- The Telegram group only shows these sentences (done, needs fixing, needs a decision). Redox and Vacas do not read GitHub.
+- If something needs a human decision (real money, cost, product or ownership change, legal), do not merge: post the question to the group in plain Spanish.
+
 ## Hard rules
 - **Never commit secrets** (API keys, Privy secret, Supabase service role, private keys, seed phrases). Use `.env` (ignored) and `.env.example`. A leaked key disqualifies the hackathon entry.
 - Run the tests before opening a PR: `node tools/probar_api_v10.js`, `python3 probar_prototipo.py`, and `node tools/escanear_secretos.js`.
