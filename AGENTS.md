@@ -28,7 +28,7 @@ Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub i
 
 ## Hard rules
 - **Never commit secrets** (API keys, Privy secret, Supabase service role, private keys, seed phrases). Use `.env` (ignored) and `.env.example`. A leaked key disqualifies the hackathon entry.
-- Run the tests before opening a PR: `node tools/escanear_secretos.js` (always), `python3 tools/probar_modo_v13.py` (no secrets needed), and with your `.env` / `SIDES_KEYS_DIR`: `node tools/probar_api_v12.js` and `python3 tools/probar_real_v12.py`.
+- Run the tests before opening a PR: `node tools/escanear_secretos.js` (always), `python3 tools/probar_modo_v13.py` (no secrets needed), `node tools/probar_revisor_qr.js` (QR reviewer, offline), and with your `.env` / `SIDES_KEYS_DIR`: `node tools/probar_api_v12.js` and `python3 tools/probar_real_v12.py`.
 - Mainnet escrow is forbidden until the program is audited. Escrow = Solana devnet; swaps may use mainnet with small amounts signed by the user's own wallet.
 - Any CoinGecko data shown in the UI must carry attribution.
 - English for code, commits and UI copy.
