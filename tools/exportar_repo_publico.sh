@@ -20,12 +20,12 @@ for f in privy-login/build.mjs privy-login/package.json privy-login/package-lock
 for f in programa/Anchor.toml programa/Cargo.toml programa/Cargo.lock programa/package.json programa/package-lock.json programa/tsconfig.json programa/README.md programa/TECNICO.md \
          programa/programs/sides_escrow/Cargo.toml programa/programs/sides_escrow/src/lib.rs programa/tests/sides_escrow.ts programa/scripts/devnet_demo.cjs programa/.gitignore; do copy "$f"; done
 for f in "$SRC"/supabase/*.sql; do copy "supabase/$(basename "$f")"; done
-for f in tools/dev_server.js tools/escanear_secretos.js tools/probar_api_v12.js tools/probar_real_v12.py tools/test_helper_v10.js tools/probar_api_v10.js tools/exportar_repo_publico.sh; do copy "$f"; done
+for f in tools/dev_server.js tools/escanear_secretos.js tools/probar_api_v12.js tools/probar_real_v12.py tools/probar_modo_v13.py tools/test_helper_v10.js tools/probar_api_v10.js tools/exportar_repo_publico.sh; do copy "$f"; done
 copy .github/workflows/programa.yml
 for f in vercel.json package.json package-lock.json; do copy "$f"; done
 cp -p "$SRC/publico/README.md" "$DEST/README.md"; cp -p "$SRC/publico/.env.example" "$DEST/.env.example"
 mkdir -p "$DEST/docs/screenshots"
-for f in 80_vender_eur_iphone 80_market_eur_android 80_ficha_eur_android 80_checkout_tokens_iphone 80_cotizacion_iphone 80_checkout_vacio_android 80_checkout_preview_android 80_pedido_pagado_android; do
+for f in 80_vender_eur_iphone 80_market_eur_android 80_ficha_eur_android 80_checkout_tokens_iphone 80_cotizacion_iphone 80_checkout_vacio_android 80_checkout_preview_android 80_pedido_pagado_android 90_test_cotizacion_iphone 90_confirmar_real_iphone 90_real_checkout_iphone 91_modo_test 91_modo_real; do
   if [ -f "$SRC/referencia/$f.png" ]; then cp -p "$SRC/referencia/$f.png" "$DEST/docs/screenshots/"; fi; done
 cat > "$DEST/.gitignore" <<'EOF'
 .env

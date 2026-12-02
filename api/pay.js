@@ -7,9 +7,11 @@
 //                                       -> the wallet's Solana tokens, valued with CoinGecko, and which ones can pay   [public, read-only]
 // GET  ?quote=1&mint=<mint>&usdc=<amount>
 //                                       -> Jupiter quote (exact USDC out) checked against CoinGecko             [public, read-only]
-// POST {action:"build", mint, usdc, listing_id?}
+// v13: build and send are real-money actions. They need the client to declare mode:"real" (the "Real mode" switch in the
+// app) and the server flag SIDES_MAINNET_SWAP (unset or "1" = on, "0" = off). A client in Test mode never builds a swap.
+// POST {action:"build", mode:"real", mint, usdc, listing_id?}
 //                                       -> unsigned MAINNET swap tx for YOUR wallet + simulation result + signed ticket  [auth]
-// POST {action:"send", tx, ticket}      -> sends the swap you signed (must be exactly the tx we built)          [auth]
+// POST {action:"send", mode:"real", tx, ticket} -> sends the swap you signed (must be exactly the tx we built)          [auth]
 // GET  ?swap=<signature>                -> status of your swap + USDC received                                   [auth]
 const crypto = require("crypto");
 const { USDC, isAddr, isSig, rpc, send } = require("./_helius");
@@ -30,6 +32,7 @@ const RULES = {
   solReserve: 0.01,            // SOL kept for network fees when paying with SOL
   maxSwapUsd: Number(process.env.SIDES_SWAP_MAX_USD || 50), // beta: small amounts only
 };
+const SWAP_ON = () => String(process.env.SIDES_MAINNET_SWAP == null ? "1" : process.env.SIDES_MAINNET_SWAP).trim() !== "0";
 const JUP = () => process.env.JUPITER_API_KEY ? { base: "https://api.jup.ag/swap/v1", h: { "x-api-key": process.env.JUPITER_API_KEY } } : { base: "https://lite-api.jup.ag/swap/v1", h: {} };
 const ALLOWED_PROGRAMS = new Set(["ComputeBudget111111111111111111111111111111", "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", TOKEN, TOKEN22,
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", "11111111111111111111111111111111"]);
@@ -180,7 +183,7 @@ module.exports = async (req, res) => {
       if (A.q(req, "rates")) {
         await A.guard(req, "pay_rates", 120, 60);
         const r = await G.usdcRates();
-        return send(res, 200, { ok: true, usdc: { usd: r.usd, eur: r.eur, aed: r.aed, gbp: r.gbp }, updated_at: r.updated_at, source: "coingecko", plan: G.plan().name }, "public, s-maxage=30, stale-while-revalidate=60");
+        return send(res, 200, { ok: true, usdc: { usd: r.usd, eur: r.eur, aed: r.aed, gbp: r.gbp }, updated_at: r.updated_at, source: "coingecko", plan: G.plan().name, mainnet_swap: SWAP_ON(), max_swap_usd: RULES.maxSwapUsd }, "public, s-maxage=30, stale-while-revalidate=60");
       }
       if (A.q(req, "tokens")) {
         await A.guard(req, "pay_tokens", 20, 60);
@@ -217,6 +220,10 @@ module.exports = async (req, res) => {
     }
     if (req.method === "POST") {
       const b = A.body(req);
+      if (b.action === "build" || b.action === "send") {
+        if (!SWAP_ON()) return send(res, 503, { ok: false, error: "mainnet_swap_disabled", reason: "Real-money swaps are switched off right now. Test mode still works." });
+        if (b.mode !== "real") return send(res, 403, { ok: false, error: "real_mode_required", reason: "Switch to Real mode to pay with any token." });
+      }
       if (b.action === "build") {
         await A.guard(req, "pay_build", 30, 60);
         const { profile } = await A.requireUser(req);
@@ -266,4 +273,4 @@ module.exports = async (req, res) => {
     A.fail(res, e);
   }
 };
-module.exports._t = { judge, RULES, readTicket, ticket, inspectTx, verifyEd };
+module.exports._t = { SWAP_ON, judge, RULES, readTicket, ticket, inspectTx, verifyEd };

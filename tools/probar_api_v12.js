@@ -56,6 +56,7 @@ const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", SOL = "So1111111111
     let r = await api("GET", "/api/pay?rates=1");
     ok("rates: 200 from CoinGecko, 4 currencies", r.s === 200 && ["usd", "eur", "aed", "gbp"].every(c => r.j.usdc[c] > 0) && r.j.source === "coingecko", r.j);
     const rates = r.j.usdc; R.evidence.rates = r.j;
+    ok("v13 rates: server reports mainnet_swap on (SIDES_MAINNET_SWAP default) + beta max 50", r.j.mainnet_swap === true && r.j.max_swap_usd === 50, { mainnet_swap: r.j.mainnet_swap, max: r.j.max_swap_usd });
     r = await api("POST", "/api/listings", { event_id: "ethdenver27", kind: "qr", side_id: "s2", price: 25, currency: "EUR", qr: png(64, 64, 1), client_id: TAG + "a" }, T.seller);
     const exp = Math.round(25 / rates.eur * 100) / 100;
     ok("listing in EUR: stores price_fiat + currency, price_usdc = 25 EUR / CoinGecko rate", r.s === 201 && r.j.listing.currency === "EUR" && +r.j.listing.price_fiat === 25 && Math.abs(+r.j.listing.price_usdc - exp) <= 0.02, { got: r.j.listing, exp });
@@ -106,40 +107,68 @@ const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", SOL = "So1111111111
     if (illiq) { r = await api("GET", "/api/pay?quote=1&mint=" + illiq.mint + "&usdc=5"); ok("quote on an illiquid token is refused with reason", r.s === 409 && r.j.reason, r.j); }
 
     // ---- #2 swap build + simulation (mainnet, nothing signed with real money) ----
-    r = await api("POST", "/api/pay", { action: "build", mint: SOL, usdc: 5 });
+    r = await api("POST", "/api/pay", { action: "build", mode: "real", mint: SOL, usdc: 5 });
     ok("build without login -> 401", r.s === 401, r.j);
-    r = await api("POST", "/api/pay", { action: "build", mint: SOL, usdc: 500 }, T.whale);
+    // ---- v13 Test mode / Real mode: a client in Test mode can never build or send a real swap ----
+    r = await api("POST", "/api/pay", { action: "build", mint: SOL, usdc: 5 }, T.whale);
+    ok("v13 build without mode (Test mode client) -> 403 real_mode_required, no tx", r.s === 403 && r.j.error === "real_mode_required" && !r.j.tx && /Real mode/.test(r.j.reason || ""), r.j);
+    r = await api("POST", "/api/pay", { action: "build", mode: "test", mint: SOL, usdc: 5 }, T.whale);
+    ok("v13 build with mode:test -> 403, no tx", r.s === 403 && r.j.error === "real_mode_required" && !r.j.tx, r.j);
+    r = await api("POST", "/api/pay", { action: "build", mode: "REAL", mint: SOL, usdc: 5 }, T.whale);
+    ok("v13 build with mode:REAL (not exact) -> 403", r.s === 403, r.j);
+    r = await api("POST", "/api/pay", { action: "send", tx: "AAAA", ticket: "x" }, T.whale);
+    ok("v13 send without mode -> 403 real_mode_required", r.s === 403 && r.j.error === "real_mode_required", r.j);
+    r = await api("GET", "/api/pay?quote=1&mint=" + SOL + "&usdc=5");
+    ok("v13 quotes stay available in Test mode (read-only GET, no mode needed)", r.s === 200 && r.j.quote && r.j.quote.ok, r.j.quote || r.j);
+    r = await api("POST", "/api/pay", { action: "build", mode: "real", mint: SOL, usdc: 500 }, T.whale);
     ok("build over beta limit -> 400 with reason", r.s === 400 && r.j.error === "over_beta_limit" && r.j.reason, r.j);
-    r = await api("POST", "/api/pay", { action: "build", mint: SOL, usdc: 5, listing_id: L1.id }, T.whale);
+    r = await api("POST", "/api/pay", { action: "build", mode: "real", mint: SOL, usdc: 5, listing_id: L1.id }, T.whale);
     ok("build SOL->5 USDC for a funded wallet: Jupiter tx built and SIMULATION OK on mainnet", r.s === 200 && r.j.tx && r.j.simulation && r.j.simulation.ok === true && r.j.ticket, { s: r.s, sim: r.j.simulation, err: r.j.error });
     R.evidence.build_sol_whale = { simulation: r.j.simulation, quote: r.j.quote };
     const built = r.j;
     if (built.tx) {
       const tx = VersionedTransaction.deserialize(Buffer.from(built.tx, "base64"));
       ok("built tx: fee payer = buyer wallet, 1 signer, unsigned", tx.message.staticAccountKeys[0].toBase58() === WHALE && tx.message.header.numRequiredSignatures === 1 && tx.signatures[0].every(x => x === 0), null);
-      r = await api("POST", "/api/pay", { action: "send", tx: built.tx, ticket: built.ticket }, T.whale);
+      r = await api("POST", "/api/pay", { action: "send", mode: "real", tx: built.tx, ticket: built.ticket }, T.whale);
       ok("send unsigned -> not_signed", r.s === 400 && r.j.error === "not_signed", r.j);
       const forged = VersionedTransaction.deserialize(Buffer.from(built.tx, "base64")); forged.signatures[0] = Uint8Array.from(crypto.randomBytes(64));
-      r = await api("POST", "/api/pay", { action: "send", tx: Buffer.from(forged.serialize()).toString("base64"), ticket: built.ticket }, T.whale);
+      r = await api("POST", "/api/pay", { action: "send", mode: "real", tx: Buffer.from(forged.serialize()).toString("base64"), ticket: built.ticket }, T.whale);
       ok("send with a forged signature -> bad_signature (never reaches Solana)", r.s === 400 && r.j.error === "bad_signature", r.j);
-      r = await api("POST", "/api/pay", { action: "send", tx: built.tx, ticket: built.ticket }, T.buyer);
+      r = await api("POST", "/api/pay", { action: "send", mode: "real", tx: built.tx, ticket: built.ticket }, T.buyer);
       ok("send with someone else's ticket -> 403", r.s === 403, r.j);
-      r = await api("POST", "/api/pay", { action: "send", tx: built.tx, ticket: built.ticket.slice(0, -3) + "AAA" }, T.whale);
+      r = await api("POST", "/api/pay", { action: "send", mode: "real", tx: built.tx, ticket: built.ticket.slice(0, -3) + "AAA" }, T.whale);
       ok("send with tampered ticket -> bad_ticket", r.s === 400 && r.j.error === "bad_ticket", r.j);
     }
-    r = await api("POST", "/api/pay", { action: "build", mint: BONK, usdc: 5 }, T.thr);
+    r = await api("POST", "/api/pay", { action: "build", mode: "real", mint: BONK, usdc: 5 }, T.thr);
     ok("build for an empty wallet: built but simulation fails with a plain reason", r.s === 200 && r.j.simulation && r.j.simulation.ok === false && /SOL|token/.test(r.j.simulation.error || ""), { s: r.s, sim: r.j.simulation, err: r.j.error });
     const b2 = r.j;
     if (b2.tx) {
       const tx = VersionedTransaction.deserialize(Buffer.from(b2.tx, "base64")); tx.sign([THROW]);
-      r = await api("POST", "/api/pay", { action: "send", tx: Buffer.from(tx.serialize()).toString("base64"), ticket: b2.ticket }, T.thr);
+      r = await api("POST", "/api/pay", { action: "send", mode: "real", tx: Buffer.from(tx.serialize()).toString("base64"), ticket: b2.ticket }, T.thr);
       ok("send a correctly signed tx from a 0-SOL throwaway: Solana preflight rejects, nothing moves", r.s === 400 && r.j.error === "swap_rejected", r.j);
       const tx2 = VersionedTransaction.deserialize(Buffer.from(b2.tx, "base64")); tx2.message.recentBlockhash = "11111111111111111111111111111111"; tx2.sign([THROW]);
-      r = await api("POST", "/api/pay", { action: "send", tx: Buffer.from(tx2.serialize()).toString("base64"), ticket: b2.ticket }, T.thr);
+      r = await api("POST", "/api/pay", { action: "send", mode: "real", tx: Buffer.from(tx2.serialize()).toString("base64"), ticket: b2.ticket }, T.thr);
       ok("send a modified tx (other message) -> tx_mismatch", r.s === 400 && r.j.error === "tx_mismatch", r.j);
     }
     r = await api("GET", "/api/pay?swap=5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW", undefined, T.whale);
     ok("swap status for an unknown signature -> pending, no USDC invented", r.s === 200 && r.j.state === "pending" && r.j.usdc_received === null, r.j);
+    // ---- v13 server flag off: SIDES_MAINNET_SWAP=0 -> no real swap even in Real mode ----
+    {
+      const P2 = PORT + 7, B2 = "http://127.0.0.1:" + P2;
+      const s2 = spawn(process.execPath, [path.join(__dirname, "dev_server.js")], { env: Object.assign({}, env, { PORT: String(P2), SIDES_MAINNET_SWAP: "0", SIDES_DEV_CG_KEY: "1" /* this block tests the flag, not the price source: avoid keyless rate limits */ }), stdio: ["ignore", "ignore", "pipe"] });
+      try {
+        for (let i = 0; i < 40; i++) { await sleep(250); try { await fetch(B2 + "/api/health"); break; } catch (_) {} }
+        const a2 = async (m, p, body, tok) => { const h = { "content-type": "application/json" }; if (tok) h.authorization = "Bearer " + tok; const x = await fetch(B2 + p, { method: m, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }); let j = {}; try { j = await x.json(); } catch (_) {} return { s: x.status, j }; };
+        let q; for (let i = 0; i < 5; i++) { q = await a2("GET", "/api/pay?rates=1"); if (q.s === 200) break; await sleep(5000); } // fresh server, keyless CoinGecko may be busy
+        ok("v13 flag off: rates say mainnet_swap false", q.s === 200 && q.j.mainnet_swap === false, { s: q.s, m: q.j.mainnet_swap });
+        q = await a2("POST", "/api/pay", { action: "build", mode: "real", mint: SOL, usdc: 5 }, T.whale);
+        ok("v13 flag off: build in Real mode -> 503 mainnet_swap_disabled, no tx", q.s === 503 && q.j.error === "mainnet_swap_disabled" && !q.j.tx, q.j);
+        q = await a2("POST", "/api/pay", { action: "send", mode: "real", tx: "AAAA", ticket: "x" }, T.whale);
+        ok("v13 flag off: send -> 503", q.s === 503, q.j);
+        for (let i = 0; i < 4; i++) { q = await a2("GET", "/api/pay?quote=1&mint=" + SOL + "&usdc=5"); if (q.s === 200 || q.j.error !== "price_feed_busy") break; await sleep(4000); } // fresh server: public CoinGecko may be busy
+        ok("v13 flag off: read-only quote is not blocked by the flag", q.s === 200 ? !!q.j.quote : q.j.error === "price_feed_busy", { s: q.s, e: q.j.error });
+      } finally { s2.kill(); }
+    }
     r = await api("PUT", "/api/pay");
     ok("PUT -> 405", r.s === 405, r.j);
   } catch (e) { ok("no exception", false, String(e && e.stack || e).slice(0, 500)); }
