@@ -190,7 +190,7 @@ module.exports = async (req, res) => {
       const lid = String(b.listing_id || "");
       if (!A.UUID.test(lid)) return send(res, 400, { ok: false, error: "bad_listing" });
       const l = (await A.sb("listings?id=eq." + lid + "&select=" + LCOLS + ",seller_id,payout_wallet,reserved_until,seller:profiles(id,display_name,blocked_at,solana_address)"))[0];
-      if (!l || l.status === "removed" || l.status === "sold") return send(res, 404, { ok: false, error: "listing_unavailable" });
+      if (!l || l.status === "removed" || l.status === "sold" || l.status === "review") return send(res, 404, { ok: false, error: "listing_unavailable" }); // "review" = QR waiting for Sides
       if (l.seller_id === profile.id) return send(res, 400, { ok: false, error: "own_listing" });
       if (!l.seller || l.seller.blocked_at) return send(res, 404, { ok: false, error: "listing_unavailable" });
       if (l.kind === "transfer" && l.custody !== "held") return send(res, 409, { ok: false, error: "ticket_not_in_custody" });

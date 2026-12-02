@@ -14,7 +14,15 @@ const ERR = {
   insufficient_funds: "Not enough test USDC · get some free below", listing_unavailable: "Someone else is buying this one · try another", own_listing: "That's your own listing",
   rate_limited: "Too many requests · wait a moment and try again", account_blocked: "Your account is paused by Sides moderation", tx_expired: "Took too long to confirm · try again",
   tx_failed: "The network rejected the payment · nothing was charged", wallet_not_connected: "Your Sides wallet isn't ready on this device · sign in again", no_wallet: "Your account has no Solana wallet yet · sign out and in again",
-  bad_qr_image: "Upload a PNG, JPEG or WebP screenshot (max 1.2 MB)", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance", escrow_closed: "This order is already settled on-chain", dispute_window_closed: "Too late to freeze the payment · the window ends 24 h after the event", already_submitted: "Still confirming the last step · wait a few seconds",
+  bad_qr_image: "Upload a PNG, JPEG or WebP screenshot (max 1.2 MB)",
+  qr_unreadable: "We couldn't find a QR in this image · upload a screenshot where the whole QR is big and sharp",
+  qr_too_small: "The QR is too small to read safely · zoom in on your Luma ticket so the QR fills most of the screen, then screenshot again",
+  qr_not_luma: "This isn't a Luma check-in QR · Sides only accepts the QR from your Luma ticket (luma.com/check-in/…)",
+  qr_not_checkin: "This QR links to a Luma page, not to your ticket · open your ticket in Luma and screenshot its QR",
+  qr_wrong_event: "This QR is for a different Luma event · pick the side event that matches your ticket",
+  qr_duplicate: "This QR is already listed or sold on Sides · each ticket can only be sold once",
+  qr_duplicate_mine: "You already listed this QR · find it in Orders → Listed",
+  qr_mismatch: "The QR changed while uploading · pick the screenshot again", bad_side: "Pick a side event", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance", escrow_closed: "This order is already settled on-chain", dispute_window_closed: "Too late to freeze the payment · the window ends 24 h after the event", already_submitted: "Still confirming the last step · wait a few seconds",
   no_session: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Sides custody yet", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
   tickets_not_sold_for_this_event: "ETHDenver admission is free · sell side event QRs", bad_note: "Note: 280 characters max", bad_body: "Message: 1 to 1000 characters", not_found: "Not found", forbidden: "Not allowed",
   payments_not_configured: "Payments aren't configured", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
@@ -85,6 +93,8 @@ function mapL(r, k) {
   if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; }
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } // v12: priced in a local currency
   if (r.status === "sold") l.sold = true;
+  if (r.status === "review") l.review = true; // QR waiting for Sides: only the seller sees it
+  if (r.qr_verdict) l.qrv = r.qr_verdict;
   if (r.status === "reserved" && k === ME) l.reserved = true;
   return l;
 }
@@ -168,10 +178,19 @@ window.openListing = function (id) {
   const lab = [...b.querySelectorAll("label")].find(x => /Price history/.test(x.textContent)); if (lab) { const sv = lab.nextElementSibling; if (sv && sv.tagName === "svg") sv.remove(); lab.remove(); }
   [...b.querySelectorAll(".row")].forEach(r => { if (/Typical price/.test(r.textContent)) r.remove(); });
   const lk = b.querySelector(".lock");
+  if (lk && l.kind === "qr") lk.insertAdjacentHTML("beforebegin", qrBadgeH(l));
   if (lk) lk.insertAdjacentHTML("afterend", (l.note ? '<div class="note"><b class="small mut">Seller note</b><br>' + esc(l.note) + "</div>" : "") + BETA);
   if (l.seller !== ME) b.insertAdjacentHTML("beforeend", '<div style="margin-top:10px;text-align:center"><button class="mact" data-rrep="listing:' + esc(l.id) + '"><i class=i-flag></i> Report this listing</button></div>');
   else b.insertAdjacentHTML("beforeend", '<button class="btn bad" style="width:100%;margin-top:12px" data-rrml="' + esc(l.id) + '">Remove my listing</button>');
 };
+
+// QR reviewer badge (what Sides checked; it can't know whether the host still accepts the QR at the door)
+function qrBadgeH(l) {
+  const sn = esc((side(l.ev, l.side) || {}).name || "this side event");
+  if (l.review) return '<div class="lock" style="margin:12px 0"><i class=i-info></i> <span><b>In review · only you can see this listing.</b> Sides couldn\'t match this QR to ' + sn + ' automatically, so a person checks it first (usually within 24 h). Then it goes live.</span></div>';
+  if (l.qrv === "match" || l.qrv === "approved") return '<div class="lock rel" style="margin:12px 0"><i class=i-ok></i> <span><b>Luma QR · matches ' + sn + "</b><br><span class=\"small\">" + (l.qrv === "approved" ? "Checked by the Sides team. " : "Checked automatically when it was listed: it's a Luma check-in QR for this event and it isn't sold anywhere else on Sides. ") + "You get a clean copy of the QR. Only the host can tell if it still works at the door, so your money stays locked until 24 h after the event.</span></span></div>";
+  return "";
+}
 
 // ---------- buy + pay with the escrow (devnet) ----------
 const _openBuy = openBuy;
@@ -444,16 +463,86 @@ function shrink(dataUrl) {
   return new Promise((res, rej) => {
     const im = new Image();
     im.onload = () => {
-      const m = 1100, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      const m = 2000, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement("canvas"); // 2000: small QRs in phone screenshots stay readable
       c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
       const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-      let out = c.toDataURL("image/png"); if (out.length > 1.5e6) out = c.toDataURL("image/jpeg", .9); if (out.length > 1.5e6) out = c.toDataURL("image/jpeg", .75);
+      let out = c.toDataURL("image/png"); if (out.length > 1.5e6) out = c.toDataURL("image/jpeg", .92); if (out.length > 1.5e6) out = c.toDataURL("image/jpeg", .8); if (out.length > 1.5e6) out = c.toDataURL("image/jpeg", .65);
       out.length > 1.6e6 ? rej(new Error("bad_qr_image")) : res(out);
     };
     im.onerror = () => rej(new Error("bad_qr_image"));
     im.src = dataUrl;
   });
 }
+// ---------- QR reviewer in the Sell form: read the QR at once in the browser, then ask the server (the real check) ----------
+let QV = { key: "" }, JSQR = null;
+const qrKey = () => (qrData ? qrData.length + ":" + qrData.slice(-40) : "") + "|" + (($("sEvent") || {}).value || "") + "|" + (($("sSide") || {}).value || "");
+function loadJsQR() {
+  if (window.jsQR) return Promise.resolve(window.jsQR);
+  return JSQR || (JSQR = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "vendor/jsQR.js?v=1"; sc.onload = () => window.jsQR ? ok(window.jsQR) : ko(new Error("qr_reader")); sc.onerror = () => { JSQR = null; ko(new Error("qr_reader")); }; document.head.appendChild(sc); }));
+}
+function imgOf(url) { return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error("bad_qr_image")); im.src = url; }); }
+// -> { text, crop } | null  (decoded on the ORIGINAL image; crop = the QR area at full resolution)
+async function readQr(url) {
+  const im = await imgOf(url), k = Math.min(1, 2400 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+  const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+  let text = null, pts = null;
+  if ("BarcodeDetector" in window) { try { const r = (await new BarcodeDetector({ formats: ["qr_code"] }).detect(c))[0]; if (r && r.rawValue) { text = r.rawValue; pts = r.cornerPoints; } } catch (_) {} }
+  if (!text) { const J = await loadJsQR(), d = x.getImageData(0, 0, c.width, c.height), r = J(d.data, c.width, c.height, { inversionAttempts: "attemptBoth" }); if (r && r.data) { text = r.data; const L = r.location; pts = [L.topLeftCorner, L.topRightCorner, L.bottomRightCorner, L.bottomLeftCorner]; } }
+  if (!text) return null;
+  let crop = null;
+  if (pts && pts.length === 4) {
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), mg = Math.max(w, h) * .2;
+    const sx = Math.max(0, Math.min(...xs) - mg), sy = Math.max(0, Math.min(...ys) - mg), sw = Math.min(c.width - sx, w + 2 * mg), sh = Math.min(c.height - sy, h + 2 * mg);
+    const kk = Math.min(1, 1000 / Math.max(sw, sh)), cc = document.createElement("canvas"); cc.width = Math.max(1, Math.round(sw * kk)); cc.height = Math.max(1, Math.round(sh * kk));
+    const xx = cc.getContext("2d"); xx.fillStyle = "#fff"; xx.fillRect(0, 0, cc.width, cc.height); xx.drawImage(c, sx, sy, sw, sh, 0, 0, cc.width, cc.height);
+    crop = cc.toDataURL("image/png"); if (crop.length > 1.5e6) crop = null;
+  }
+  return { text: String(text).trim(), crop };
+}
+const lumaFmt = t => { try { const u = new URL(t); return /^(www\.)?(luma\.com|lu\.ma)$/i.test(u.hostname) ? (/^\/check-in\/evt-/.test(u.pathname) ? "ok" : "qr_not_checkin") : "qr_not_luma"; } catch (_) { return "qr_not_luma"; } };
+function qrVerdictH() {
+  const v = QV, sn = esc((side(($("sEvent") || {}).value, ($("sSide") || {}).value) || {}).name || "this side event");
+  if (!qrData || !v.st) return "";
+  const box = (cls, ic, msg) => '<div class="lock' + cls + '" id="qrVerdict" role="status" aria-live="polite" style="margin-top:8px;text-align:left"><i class=' + ic + '></i> <span>' + msg + "</span></div>";
+  if (v.st === "reading") return box("", "i-spin", "Reading the QR…");
+  if (v.st === "checking") return box("", "i-spin", "Luma check-in QR found · checking it matches " + sn + "…");
+  if (v.st === "match") return box(" rel", "i-ok", "<b>Luma QR · matches " + sn + "</b><br><span class=small>Buyers get a clean copy of the QR, never your screenshot.</span>");
+  if (v.st === "review") return box("", "i-info", "<b>Luma QR found.</b> We can't match it to " + sn + " automatically yet, so Sides will check it by hand before it goes live (usually within 24 h).");
+  if (v.st === "local") return box("", "i-info", "Luma check-in QR found. Sides checks it again when you publish.");
+  return box(" dis", "i-alert", esc(v.msg || "Couldn't check this QR"));
+}
+function paintVerdict() { const b = $("qrBox"); if (!b) return; const o = $("qrVerdict"); if (o) o.remove(); const h = qrVerdictH(); if (h) b.insertAdjacentHTML("afterend", h); }
+async function checkQr() {
+  if (!S.real || !qrData || sKind !== "qr") { QV = { key: "" }; paintVerdict(); return; }
+  const key = qrKey(); if (QV.key === key && QV.st) return paintVerdict();
+  const sameImg = QV.img === qrData && QV.text !== undefined;
+  QV = sameImg ? { key, img: qrData, text: QV.text, crop: QV.crop, st: "checking" } : { key, img: qrData, st: "reading" }; paintVerdict();
+  if (!sameImg) {
+    let r = null; try { r = await readQr(qrData); } catch (_) {}
+    if (QV.key !== key) return;
+    QV.text = r ? r.text : null; QV.crop = r ? r.crop : null;
+  }
+  if (!QV.text) { QV.st = "bad"; QV.msg = ERR.qr_unreadable; return paintVerdict(); }
+  const f = lumaFmt(QV.text); if (f !== "ok") { QV.st = "bad"; QV.msg = ERR[f]; return paintVerdict(); }
+  if (!S.user) { QV.st = "local"; return paintVerdict(); }
+  QV.st = "checking"; paintVerdict();
+  try {
+    const body = { event_id: $("sEvent").value, side_id: $("sSide").value, qr: await shrink(qrData), qr_text: QV.text }; if (QV.crop) body.qr_crop = QV.crop;
+    const j = await call("/api/listings?check=1", { method: "POST", body, auth: "need" });
+    if (QV.key !== key) return; QV.st = j.verdict === "match" ? "match" : "review";
+  } catch (e) { if (QV.key !== key) return; QV.st = e.message === "rate_limited" ? "local" : "bad"; QV.msg = qrErr(e); }
+  paintVerdict();
+}
+function qrErr(e) {
+  if (e && e.message === "qr_wrong_event") { const n = e.j && e.j.luma_name, sn = (side(($("sEvent") || {}).value, ($("sSide") || {}).value) || {}).name || "this side event"; return "This QR is for " + (n ? "“" + n + "”" : "a different Luma event") + ", not " + sn + " · pick the side event that matches your ticket"; }
+  return emsg(e);
+}
+const _renderQrBox = renderQrBox;
+window.renderQrBox = function () { _renderQrBox(); if (!qrData) QV = { key: "" }; if (S.real) { paintVerdict(); if (qrData) checkQr(); } };
+document.addEventListener("change", e => { if (S.real && qrData && (e.target.id === "sSide" || e.target.id === "sEvent")) setTimeout(checkQr, 0); });
+document.addEventListener("click", e => { if (S.real && e.target.closest && e.target.closest("#sKind")) setTimeout(() => { if (sKind === "qr" && qrData) checkQr(); else { const o = $("qrVerdict"); if (o) o.remove(); } }, 0); });
+
 const _renderSell = renderSell;
 window.renderSell = function () {
   _renderSell();
@@ -471,7 +560,10 @@ R.publish = async () => {
   if (cur) body.currency = cur;
   BUSY = true; const btn = $("sGo"); btn.disabled = true; btn.textContent = "Publishing…";
   try {
-    if (sKind === "qr") { if (!qrData) throw new Error("Upload your QR"); body.side_id = $("sSide").value; body.qr = await shrink(qrData); }
+    if (sKind === "qr") {
+      if (!qrData) throw new Error("Upload your QR"); body.side_id = $("sSide").value; body.qr = await shrink(qrData);
+      if (QV.img === qrData && QV.text) { body.qr_text = QV.text; if (QV.crop) body.qr_crop = QV.crop; } // helps the server read small QRs; it decodes again anyway
+    }
     else { if (ev(evid).sideOnly) throw new Error("tickets_not_sold_for_this_event"); body.tier = $("sTier").value; }
     const j = await call("/api/listings", { method: "POST", body, auth: "need" });
     if (sKind === "qr") { QRC["l:" + j.listing.id] = body.qr; }
@@ -479,8 +571,9 @@ R.publish = async () => {
     await R.sync();
     S.role = "seller"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "seller"));
     if (sKind === "transfer") { location.hash = "#orders"; openCustody(j.listing.id); }
-    else { toast("<i class=i-ok></i> Published · live for everyone"); S.ev = evid; S.kind = "all"; save(); location.hash = "#market"; }
-  } catch (e) { toast(emsg(e)); }
+    else if (j.review) { toast("<i class=i-info></i> Sent for review · Sides checks this QR before buyers can see it (usually within 24 h)"); location.hash = "#orders"; }
+    else { toast("<i class=i-ok></i> Published · Luma QR verified · live for everyone"); S.ev = evid; S.kind = "all"; save(); location.hash = "#market"; }
+  } catch (e) { if (/^qr_/.test(e.message)) { QV.st = "bad"; QV.msg = qrErr(e); QV.key = qrKey(); paintVerdict(); } toast(qrErr(e)); }
   finally { BUSY = false; btn.disabled = false; btn.textContent = "Publish"; }
 };
 const _openCustody = openCustody;
@@ -580,8 +673,8 @@ window.renderAdmin = function (id) {
   if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Sides team only", "This page is for Sides moderators."); return; }
   if (id) return adminDispute(id);
   B.innerHTML = '<h1 style="margin-bottom:2px">Sides admin</h1><div class="small mut">Real data · moderation and arbitration · payments on Solana devnet. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
-    + [["disputes", "Disputes"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
-  call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => { const k = $("admKpi"); if (k) k.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the counters · ' + esc(emsg(e)) + "</div>"; });
+    + [["disputes", "Disputes"], ["qr_review", "QR review"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
+  call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b style="color:var(--warn)">' + (s.qr_review || 0) + '</b><span>QR review</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => { const k = $("admKpi"); if (k) k.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the counters · ' + esc(emsg(e)) + "</div>"; });
   adminTab();
 };
 async function adminTab() {
@@ -592,6 +685,10 @@ async function adminTab() {
       L.innerHTML = (j.disputes.length ? '<div class="lst">' + j.disputes.map(x => { const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), sm = semOf(at); return '<div class="card aq" role="button" tabindex="0" data-radm="' + esc(x.id) + '"><i class="sem ' + (x.state === "dispute" ? sm[0] : "g") + '" aria-hidden="true"></i><div class="inf"><b>' + esc(x.item) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + (x.state === "dispute" ? esc(x.dispute_reason || "Dispute") : "Talking · no dispute yet") + "</div>" + (x.claim_flag ? ' <span class="st" style="color:var(--warn)">Repeat complainer</span>' : "") + (x.state === "dispute" ? '<div class="cd" data-cd="' + (Date.parse(x.review_due || "") || at + 7 * 864e5) + '">' + cdTxt(Date.parse(x.review_due || "") || at + 7 * 864e5) + "</div>" : "") + '</div><div class="rt">' + esc(x.buyer || "?") + " → " + esc(x.seller || "?") + "</div></div>"; }).join("") + "</div>" : emptyH("ok", "No open disputes", "Nothing waiting for Sides."))
         + '<h2 style="margin:18px 0 8px">History</h2>' + (j.history.length ? '<div class="lst">' + j.history.map(h => '<div class="card aq" style="cursor:default"><i class="sem g"></i><div class="inf"><b>' + esc(h.item) + '</b><div class="small mut">' + usd(h.price) + " · " + (h.res.to === "split" ? "Split " + h.res.pct + "% to seller" : RESL[h.res.to] || esc(h.res.to)) + '</div></div><div class="rt">' + esc(h.res.by || "") + "<br>" + (h.closed ? fdt(Date.parse(h.closed)) : "") + "</div></div>").join("") + "</div>" : '<div class="small mut">No decisions yet</div>');
       tickCd();
+    } else if (AD.tab === "qr_review") {
+      const j = await call("/api/admin?view=qr_review", { auth: "need" }); const RS = { side_without_luma_id: "This side event has no Luma id in Sides yet", odd_key: "Unusual check-in key", not_https: "Link isn't https", extra_params: "Link has extra parameters" };
+      L.innerHTML = '<div class="small mut" style="margin:10px 0">Side-event QRs the automatic check couldn\'t match. Look at the screenshot: right event and date, name on it, nothing pasted on top. Approve to put it live; reject to remove it. Nobody can see these listings until you approve.</div>'
+        + (j.listings.length ? '<div class="lst">' + j.listings.map(x => { const ck = x.qr_check || {}, lu = ck.luma, st = x.seller_stats || {}; return '<div class="card" style="padding:12px"><b>' + esc(x.item) + '</b> · ' + usd(+x.price_usdc) + '<div class="small mut">by ' + esc(x.seller || "?") + (x.seller_blocked ? ' (<b style="color:var(--neg)">blocked</b>)' : "") + " · " + (st.sales || 0) + " sales · " + (st.u || 0) + "👍 " + (st.d || 0) + "👎 · " + fdt(Date.parse(x.created_at)) + '</div><div class="note"><b class="small mut">Why it\'s here</b><br>' + esc(RS[ck.reason] || ck.reason || "—") + '<br><span class="small">QR event: <span class="m">' + esc(x.qr_luma_evt || "?") + "</span>" + (lu ? " · “" + esc(lu.name) + "”" + (lu.start_at ? " · " + esc(fdt(Date.parse(lu.start_at))) : "") + (lu.city ? " · " + esc(lu.city) : "") : " · not found on Luma") + (x.expected_evt ? '<br>Expected: <span class="m">' + esc(x.expected_evt) + "</span>" : "") + " · QR " + (ck.qr_px || "?") + " px</span></div>" + (x.note ? '<div class="small mut" style="margin-top:6px">Seller note: ' + esc(x.note) + "</div>" : "") + '<div id="radQr-' + esc(x.id) + '"></div><div class="acts" style="margin-top:8px"><button class="btn sec" data-radqr="' + esc(x.id) + '">Show screenshot</button><button class="btn" data-radact="approve_listing:' + esc(x.id) + '">Approve</button><button class="btn bad" data-radact="reject_listing:' + esc(x.id) + '">Reject</button></div></div>'; }).join("") + "</div>" : emptyH("ok", "No QRs waiting", "Every listed QR matched its side event automatically."));
     } else if (AD.tab === "reports") {
       const j = await call("/api/admin?view=reports", { auth: "need" });
       L.innerHTML = j.reports.length ? '<div class="lst">' + j.reports.map(r => '<div class="card" style="padding:12px"><b>' + esc(r.target_type) + "</b> · " + esc(r.target_name || r.target_text || r.target_id) + '<div class="small mut">by ' + esc(r.reporter) + " · " + fdt(Date.parse(r.created_at)) + '</div><div class="note">' + esc(r.reason) + '</div><div class="acts" style="margin-top:8px">'
@@ -640,7 +737,8 @@ document.addEventListener("input", e => {
 async function adminAct(spec) {
   const [a, id, extra] = spec.split(":");
   const body = { action: a };
-  if (a === "remove_listing" || a === "custody_held") body.listing_id = id;
+  if (a === "remove_listing" || a === "custody_held" || a === "approve_listing") body.listing_id = id;
+  else if (a === "reject_listing") { body.listing_id = id; const r = prompt("Why is this QR rejected? (admins only)", "not a valid ticket for this side event"); if (r === null) return; body.reason = r.slice(0, 200); }
   else if (a === "delete_message") body.message_id = id;
   else if (a === "block" || a === "unblock") { body.profile_id = id; if (a === "block") { const r = prompt("Reason for blocking (shown to admins only)", "spam / scam"); if (r === null) return; body.reason = r.slice(0, 200); } }
   else if (a === "report") { body.id = id; body.status = extra; }
@@ -649,7 +747,7 @@ async function adminAct(spec) {
 }
 
 // ---------- clicks ----------
-const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radcase],[data-radsay],[data-radmode],[data-radgo],[data-rprof],[data-rpull],[data-rbal],[data-back]";
+const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radcase],[data-radsay],[data-radmode],[data-radgo],[data-radqr],[data-rprof],[data-rpull],[data-rbal],[data-back]";
 document.addEventListener("click", async e => {
   const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
   if (d.back) { if (history.length > 1) { e.preventDefault(); history.back(); } return; }
@@ -658,6 +756,11 @@ document.addEventListener("click", async e => {
   if (d.rprof) return window.renderProfile(d.rprof);
   if (d.rpull) { const t = $("rthread"); if (t) t.innerHTML = '<div class="msg sys"><i class="i-spin"></i> Loading…</div>'; return pull(true); }
   if (d.rbal) return refreshBal();
+  if (d.radqr) { const box = $("radQr-" + d.radqr); if (!box) return; box.innerHTML = '<div class="small mut" style="margin-top:8px"><i class="i-spin"></i> Loading…</div>';
+    try { const j = await call("/api/admin?view=listing_qr&id=" + encodeURIComponent(d.radqr), { auth: "need" }); const ok = u => typeof u === "string" && IMGRE.test(u);
+      box.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">' + (ok(j.screenshot) ? '<figure style="margin:0;flex:1 1 180px"><img src="' + j.screenshot + '" alt="Seller screenshot" style="max-width:100%;border-radius:8px"><figcaption class="small mut">Seller screenshot</figcaption></figure>' : "") + (ok(j.clean) ? '<figure style="margin:0;flex:0 0 140px"><img src="' + j.clean + '" alt="Clean QR" style="width:140px;background:#fff;border-radius:8px"><figcaption class="small mut">What the buyer gets</figcaption></figure>' : "") + "</div>"; }
+    catch (er) { box.innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(er)) + "</div>"; }
+    return; }
   if (d.rbuy) return openBuy(d.rbuy, 1);
   if (d.rpay) return pay(d.rpay);
   if (d.faucet) return faucet(d.faucet);

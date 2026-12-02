@@ -1,8 +1,10 @@
 // /api/admin · Sides moderation + arbitration. Only Privy DIDs listed in the ADMIN_DIDS env var.
-// GET ?view=summary|reports|disputes|users|custody · ?view=case&id=<order> (v13: both sides' evidence, QR opens, histories)
+// GET ?view=summary|reports|disputes|users|custody|qr_review · ?view=case&id=<order> (v13: both sides' evidence, QR opens, histories)
+//     ?view=listing_qr&id=<listing> (QR review: seller screenshot + clean regenerated QR)
 // POST {action:"block", profile_id, reason} · {action:"unblock", profile_id}
 //      {action:"report", id, status:"actioned"|"dismissed"} · {action:"remove_listing", listing_id, reason?}
 //      {action:"delete_message", message_id} · {action:"custody_held", listing_id}
+//      {action:"approve_listing", listing_id} · {action:"reject_listing", listing_id, reason?}   (QR review queue)
 //      {action:"say", order_id, body}                              (message in the order chat as Sides)
 //      {action:"resolve", order_id, seller_pct: 0..100 step 5}     (arbiter decision, on-chain on devnet)
 const { send } = require("./_helius");
@@ -59,13 +61,27 @@ module.exports = async (req, res) => {
         const r = await A.sb("profiles?select=id,display_name,email,solana_address,created_at,last_login_at,blocked_at,blocked_reason" + filt + "&order=created_at.desc&limit=100");
         return send(res, 200, { ok: true, users: r || [] });
       }
+      if (v === "qr_review") { // listings the QR reviewer could not match automatically (oldest first)
+        const r = await A.sb("listings?status=eq.review&select=id,event_id,kind,side_id,price_usdc,note,created_at,seller_id,qr_luma_evt,qr_check&order=created_at.asc&limit=100");
+        const N = await names((r || []).map(x => x.seller_id)), st = await A.statsFor((r || []).map(x => x.seller_id));
+        for (const x of r || []) { x.item = C.itemName(x); const p = N[x.seller_id] || {}; x.seller = p.display_name; x.seller_blocked = !!p.blocked_at; x.seller_stats = st[x.seller_id] || { u: 0, d: 0, sales: 0 };
+          x.expected_evt = C.sideLuma(x.event_id, x.side_id); }
+        return send(res, 200, { ok: true, listings: r || [] });
+      }
+      if (v === "listing_qr") {
+        const id = A.q(req, "id"); if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
+        const l = (await A.sb("listings?id=eq." + id + "&kind=eq.qr&select=id,qr_path,qr_orig_path"))[0];
+        if (!l) return send(res, 404, { ok: false, error: "not_found" });
+        const Q = require("./_qr");
+        return send(res, 200, { ok: true, screenshot: l.qr_orig_path ? await Q.storageGet(l.qr_orig_path) : null, clean: l.qr_path ? await Q.storageGet(l.qr_path) : null });
+      }
       if (v === "custody") {
         const r = await A.sb("listings?kind=eq.transfer&custody=in.(send,check)&status=eq.active&select=id,event_id,tier,price_usdc,custody,created_at,seller_id&order=created_at.asc&limit=100");
         const N = await names((r || []).map(x => x.seller_id)); for (const x of r || []) x.seller = (N[x.seller_id] || {}).display_name;
         return send(res, 200, { ok: true, listings: r || [] });
       }
       const cnt = async p => { const r = await A.sb(p + "&select=id&limit=1000"); return (r || []).length; };
-      return send(res, 200, { ok: true, me: u.profile.display_name, summary: { open_reports: await cnt("reports?status=eq.open"), disputes: await cnt("orders?state=eq.dispute"), issues: await cnt("orders?state=eq.issue"), blocked: await cnt("profiles?blocked_at=not.is.null"), custody: await cnt("listings?kind=eq.transfer&custody=eq.check&status=eq.active") } });
+      return send(res, 200, { ok: true, me: u.profile.display_name, summary: { open_reports: await cnt("reports?status=eq.open"), disputes: await cnt("orders?state=eq.dispute"), issues: await cnt("orders?state=eq.issue"), blocked: await cnt("profiles?blocked_at=not.is.null"), custody: await cnt("listings?kind=eq.transfer&custody=eq.check&status=eq.active"), qr_review: await cnt("listings?status=eq.review") } });
     }
     if (req.method !== "POST") return send(res, 405, { ok: false, error: "method_not_allowed" });
     const b = A.body(req), act = b.action;
@@ -91,6 +107,18 @@ module.exports = async (req, res) => {
       if (!/^\d{1,15}$/.test(String(b.message_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
       const r = await A.sb("chat_messages?id=eq." + b.message_id + "&deleted_at=is.null&select=id", { method: "PATCH", body: { deleted_at: nowIso() }, headers: { prefer: "return=representation" } });
       return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
+    }
+    if (act === "approve_listing" || act === "reject_listing") {
+      if (!A.UUID.test(String(b.listing_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
+      const reason = act === "reject_listing" ? A.text(b.reason, 0, 200) : ""; if (reason === null) return send(res, 400, { ok: false, error: "bad_reason" });
+      const l = (await A.sb("listings?id=eq." + b.listing_id + "&status=eq.review&select=id,qr_check"))[0];
+      if (!l) return send(res, 404, { ok: false, error: "not_found" });
+      const chk = Object.assign({}, l.qr_check || {}, { review: { decision: act === "approve_listing" ? "approved" : "rejected", reason: reason || null, by: u.profile.display_name, at: nowIso() } });
+      const body = act === "approve_listing" ? { status: "active", qr_verdict: "approved" } : { status: "removed", removed_reason: "review_rejected" };
+      try {
+        const r = await A.sb("listings?id=eq." + l.id + "&status=eq.review&select=id,status", { method: "PATCH", body: Object.assign(body, { qr_check: chk, reviewed_at: nowIso(), reviewed_by: u.profile.id, updated_at: nowIso() }), headers: { prefer: "return=representation" } });
+        return r && r.length ? send(res, 200, { ok: true, listing: r[0] }) : send(res, 404, { ok: false, error: "not_found" });
+      } catch (e) { if (e.message === "conflict") return send(res, 409, { ok: false, error: "qr_duplicate" }); throw e; }
     }
     if (act === "custody_held") {
       if (!A.UUID.test(String(b.listing_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });

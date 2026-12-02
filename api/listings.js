@@ -4,13 +4,21 @@
 // POST {client_id,event_id,kind,side_id|tier,price,currency?,note?,qr?}  -> create (auth); idempotent per client_id.
 //      v12: currency = USD|EUR|AED|GBP -> price is in that currency (stored as price_fiat); price_usdc is the CoinGecko
 //      equivalent at publish time and is recomputed live when someone buys.
-//      qr = data URL (png/jpeg/webp, <= 1.2 MB) for side-event QRs: stored in a PRIVATE bucket, only the buyer gets it.
+//      qr = data URL (png/jpeg, <= 1.2 MB) for side-event QRs. QR reviewer (api/_qr.js): the server decodes it, requires a
+//      Luma check-in link for the chosen side event and rejects duplicates (hash of the decoded content). Optional
+//      qr_crop (the QR area at full resolution) and qr_text (what the browser decoded) help but are never trusted alone.
+//      Stored in the PRIVATE bucket: <id>.png = clean regenerated QR (what the buyer gets), <id>-orig.<ext> = the
+//      screenshot (evidence for Sides admins only). Side events without a known Luma id -> status "review" (Admin queue).
+//      In the database: qr_hash (one-way), qr_luma_evt (public event id), qr_verdict, qr_check (reason, QR size, Luma
+//      event name). The check-in key (pk) itself is never stored in a table.
+// POST ?check=1 {event_id, side_id, qr, qr_crop?, qr_text?} -> dry run of the QR reviewer (nothing is saved)
 // PATCH ?id= {custody:"check"} -> seller says the ticket was sent to Sides custody
 // DELETE ?id=<uuid>      -> remove your listing (only if not sold)
 const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
-const COLS = "id,client_id,event_id,kind,side_id,tier,price_usdc,currency,price_fiat,custody,status,note,created_at,reserved_until";
+const COLS = "id,client_id,event_id,kind,side_id,tier,price_usdc,currency,price_fiat,custody,status,note,created_at,reserved_until,qr_verdict";
+const Q = require("./_qr");
 const G = require("./_coingecko");
 const CURS = ["USD", "EUR", "AED", "GBP"];
 // v13 new-seller limits (exploration values, Redox reviews numbers later): until 3 completed sales, max 150 USDC per listing and 3 live listings.
@@ -25,6 +33,24 @@ function parseImage(dataUrl) {
   const sig = IMG[m[1]]; if (!sig.every((b, i) => buf[i] === b)) return null;
   if (m[1] === "image/webp" && buf.subarray(8, 12).toString("ascii") !== "WEBP") return null;
   return { mime: m[1], buf };
+}
+// QR reviewer for one upload. -> { status, body } to send back as an error, or { ok, verdict, reason, p, d, img }
+async function reviewQr(b, eventId, sideId, sellerId) {
+  const img = parseImage(b.qr); if (!img) return { status: 400, body: { ok: false, error: "bad_qr_image" } };
+  let d = Q.decode(img);
+  if (!d.text && b.qr_crop) { const c = parseImage(b.qr_crop); if (c) { const d2 = Q.decode(c); if (d2.text) d = d2; } }
+  if (!d.text) return { status: 422, body: { ok: false, error: d.error || "qr_unreadable" } };
+  if (typeof b.qr_text === "string" && b.qr_text.trim() && b.qr_text.trim() !== d.text) return { status: 422, body: { ok: false, error: "qr_mismatch" } };
+  const p = Q.parseLuma(d.text); if (!p.ok) return { status: 422, body: { ok: false, error: p.error } };
+  const want = C.sideLuma(eventId, sideId);
+  let verdict = "match", reason = null;
+  if (p.odd) { verdict = "review"; reason = p.odd; }
+  else if (!want) { verdict = "review"; reason = "side_without_luma_id"; }
+  else if (want !== p.evt) { const le = await Q.lumaEvent(p.evt); return { status: 422, body: { ok: false, error: "qr_wrong_event", luma_name: le ? le.name : null } }; }
+  // duplicates: same decoded QR live, in review or sold anywhere on Sides (or removed by a moderator)
+  const dup = await A.sb("listings?qr_hash=eq." + p.hash + "&or=(status.in.(active,reserved,review,sold),removed_reason.in.(moderation,review_rejected))&select=id,seller_id,status&limit=5");
+  if (dup && dup.length) return { status: 409, body: { ok: false, error: dup.some(x => x.seller_id === sellerId && x.status !== "sold") ? "qr_duplicate_mine" : "qr_duplicate" } };
+  return { ok: true, verdict, reason, p, d, img };
 }
 async function storagePut(path, img) {
   const url = process.env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/qr/" + path, k = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -54,6 +80,16 @@ module.exports = async (req, res) => {
       if (evq && !C.ev(evq)) return send(res, 400, { ok: false, error: "bad_event" });
       return send(res, 200, { ok: true, listings: await publicList(evq) }, "public, s-maxage=5, stale-while-revalidate=20");
     }
+    if (req.method === "POST" && A.q(req, "check")) { // dry run: instant feedback in the Sell form
+      await A.guard(req, "listings_check", 120, 3600);
+      const { profile } = await A.requireUser(req);
+      const b = A.body(req);
+      if (!C.hasSide(String(b.event_id || ""), String(b.side_id || ""))) return send(res, 400, { ok: false, error: "bad_side" });
+      await A.limit("u:" + profile.id + ":qrcheck", 60, 3600);
+      const r = await reviewQr(b, String(b.event_id), String(b.side_id), profile.id);
+      if (!r.ok) return send(res, r.status, r.body);
+      return send(res, 200, { ok: true, verdict: r.verdict, reason: r.reason, evt: r.p.evt });
+    }
     if (req.method === "POST") {
       await A.guard(req, "listings_post", 200, 3600);
       const { profile } = await A.requireUser(req);
@@ -70,11 +106,17 @@ module.exports = async (req, res) => {
       const note = A.text(b.note, 0, 280); if (note === null) return send(res, 400, { ok: false, error: "bad_note" });
       if (!profile.solana_address) return send(res, 409, { ok: false, error: "no_wallet" });
       const row = { seller_id: profile.id, client_id: b.client_id ? String(b.client_id) : null, event_id: String(b.event_id), kind, price_usdc: price, currency: cur, price_fiat: cur ? fiat : null, payout_wallet: profile.solana_address, note: note || null, updated_at: nowIso() };
-      let img = null;
+      let img = null, rq = null;
       if (kind === "qr") {
         if (!C.hasSide(row.event_id, String(b.side_id || ""))) return send(res, 400, { ok: false, error: "bad_side" });
         row.side_id = String(b.side_id);
-        img = parseImage(b.qr); if (!img) return send(res, 400, { ok: false, error: "bad_qr_image" });
+        if (row.client_id) { const ex = await A.sb("listings?seller_id=eq." + profile.id + "&client_id=eq." + row.client_id + "&select=" + COLS); if (ex && ex[0]) return send(res, 200, { ok: true, listing: ex[0], existing: true }); }
+        rq = await reviewQr(b, row.event_id, row.side_id, profile.id);
+        if (!rq.ok) return send(res, rq.status, rq.body);
+        img = rq.img;
+        row.qr_hash = rq.p.hash; row.qr_luma_evt = rq.p.evt; row.qr_verdict = rq.verdict;
+        row.qr_check = { v: 1, reason: rq.reason, qr_px: rq.d.px, at: nowIso() };
+        if (rq.verdict === "review") { row.status = "review"; const le = await Q.lumaEvent(rq.p.evt); if (le) row.qr_check.luma = le; }
       } else {
         if (e.sideOnly) return send(res, 400, { ok: false, error: "tickets_not_sold_for_this_event" });
         const t = String(b.tier || ""); if (!e.tiers.includes(t)) return send(res, 400, { ok: false, error: "bad_tier" });
@@ -82,7 +124,7 @@ module.exports = async (req, res) => {
       }
       await A.limit("u:" + profile.id + ":listings", 15, 3600); // counted only for valid requests
       // live listings cap per user (anti-spam)
-      const live = await A.sb("listings?seller_id=eq." + profile.id + "&status=in.(active,reserved)&select=id&limit=51");
+      const live = await A.sb("listings?seller_id=eq." + profile.id + "&status=in.(active,reserved,review)&select=id&limit=51");
       if ((live || []).length >= 50) return send(res, 429, { ok: false, error: "too_many_listings" });
       // v13: new sellers (fewer than NEW_SELLER.sales completed sales) have a price cap and few live listings, so a fake QR can't cost much
       const sales = ((await A.statsFor([profile.id]))[profile.id] || {}).sales || 0;
@@ -91,10 +133,18 @@ module.exports = async (req, res) => {
         if ((live || []).length >= NEW_SELLER.maxLive) return send(res, 409, { ok: false, error: "new_seller_listing_cap", max: NEW_SELLER.maxLive, sales_needed: NEW_SELLER.sales });
       }
       if (row.client_id) { const ex = await A.sb("listings?seller_id=eq." + profile.id + "&client_id=eq." + row.client_id + "&select=" + COLS); if (ex && ex[0]) return send(res, 200, { ok: true, listing: ex[0], existing: true }); }
-      const out = await A.sb("listings?select=" + COLS, { method: "POST", body: row, headers: { prefer: "return=representation" } });
+      let out;
+      try { out = await A.sb("listings?select=" + COLS, { method: "POST", body: row, headers: { prefer: "return=representation" } }); }
+      catch (e) { if (e.message === "conflict" && row.qr_hash) return send(res, 409, { ok: false, error: "qr_duplicate" }); throw e; } // unique index on live qr_hash (race)
       const l = out && out[0];
-      if (img) { const path = l.id + (img.mime === "image/png" ? ".png" : img.mime === "image/webp" ? ".webp" : ".jpg"); await storagePut(path, img); await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { qr_path: path } }); }
-      return send(res, 201, { ok: true, listing: l });
+      if (img) {
+        // the buyer only ever gets the clean regenerated QR; the screenshot stays private as evidence for Sides
+        const orig = l.id + "-orig" + (img.mime === "image/png" ? ".png" : ".jpg");
+        await storagePut(orig, img);
+        await storagePut(l.id + ".png", { mime: "image/png", buf: Q.regenPng(rq.p.canonical) });
+        await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { qr_path: l.id + ".png", qr_orig_path: orig } });
+      }
+      return send(res, 201, { ok: true, listing: l, review: !!(rq && rq.verdict === "review") });
     }
     if (req.method === "PATCH") {
       await A.guard(req, "listings_patch", 30, 60);
@@ -119,4 +169,5 @@ module.exports = async (req, res) => {
   } catch (e) { A.fail(res, e); }
 };
 module.exports.parseImage = parseImage;
+module.exports.reviewQr = reviewQr;
 module.exports.NEW_SELLER = NEW_SELLER;
