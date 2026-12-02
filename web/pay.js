@@ -354,14 +354,28 @@ async function swap(mint) {
   finally { SWBUSY = false; }
 }
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-anytk],[data-anyswap],[data-anyre],[data-anyro],[data-anyme]"); if (!t) return;
+  const t = e.target.closest("[data-anytk],[data-anyswap],[data-anyre],[data-anyro],[data-anyme],[data-anypaste],[data-anygo]"); if (!t) return;
   e.preventDefault(); e.stopPropagation(); const d = t.dataset;
   if (d.anytk) return pick(d.anytk);
   if (d.anyswap) return swap(d.anyswap);
   if (d.anyre) { $("anyList").innerHTML = '<div class="sub2" style="margin-top:8px"><i class="i-spin"></i> Reading your wallet…</div>'; return loadTokens(); }
   if (d.anyme) { ST.ro = false; ST.addr = S.user.wallet; ST.sel = null; return loadTokens(); }
-  if (d.anyro) { const a = (prompt("Paste any Solana wallet address to preview what it could pay with (read-only):") || "").trim(); if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) { if (a) toast("That isn't a Solana address"); return; } ST.ro = true; ST.addr = a; ST.sel = null; $("anyList").innerHTML = '<div class="sub2" style="margin-top:8px"><i class="i-spin"></i> Reading that wallet…</div>'; return loadTokens(); }
+  if (d.anyro) { // inline form instead of window.prompt (#5 item 9)
+    if ($("anyRoBox")) return $("anyRoIn").focus();
+    $("anyList").insertAdjacentHTML("afterbegin", '<div id="anyRoBox" style="margin:8px 0 12px"><label for="anyRoIn" class="sub2">Preview any Solana wallet (read-only, nothing is signed)</label>' +
+      '<input id="anyRoIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Solana wallet address" aria-describedby="anyRoErr" style="width:100%;font-size:16px;margin:6px 0">' +
+      '<div id="anyRoErr" class="sub2" role="alert" style="color:#f87171;min-height:1em"></div>' +
+      '<div style="display:flex;gap:8px"><button class="btn sec" data-anypaste="1" style="flex:1">Paste</button><button class="btn" data-anygo="1" style="flex:1">Preview</button></div></div>');
+    const i = $("anyRoIn"); i.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); roGo(); } }); i.addEventListener("input", () => { $("anyRoErr").textContent = ""; }); i.focus(); return;
+  }
+  if (d.anypaste) { if (!navigator.clipboard || !navigator.clipboard.readText) { $("anyRoErr").textContent = "Long-press the box and choose Paste"; return $("anyRoIn").focus(); }
+    navigator.clipboard.readText().then(t => { $("anyRoIn").value = (t || "").trim(); roGo(); }, () => { $("anyRoErr").textContent = "Long-press the box and choose Paste"; $("anyRoIn").focus(); }); return; }
+  if (d.anygo) return roGo();
 }, true);
+
+function roGo() { const a = ($("anyRoIn").value || "").trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) { $("anyRoErr").textContent = a ? "That isn't a Solana address (32–44 letters and numbers)" : "Paste a wallet address first"; return; }
+  ST.ro = true; ST.addr = a; ST.sel = null; $("anyList").innerHTML = '<div class="sub2" style="margin-top:8px"><i class="i-spin"></i> Reading that wallet…</div>'; return loadTokens(); }
 
 // ---------- orders: show the local price ----------
 const _renderMarket = window.renderMarket;
