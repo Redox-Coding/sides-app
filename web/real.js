@@ -499,16 +499,23 @@ window.renderProfile = function (k) {
   h += '<div class="kpis" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div><div><b>—</b><span>Replies in</span></div></div>';
   if (k === ME) h += '<div class="acts" style="margin-top:8px"><button class="btn sec" data-acct="1"><i class=i-user></i> Edit name & wallet</button></div>';
   const ls = S.listings.filter(l => l.seller === k && vis(l));
-  h += "<h2>For sale · " + ls.length + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : '<div class="small mut">Nothing listed right now</div>');
+  // #40: before the first sync an empty list means "not loaded yet", not "nothing for sale"
+  h += "<h2>For sale · " + (ls.length || S.synced ? ls.length : "…") + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : S.synced ? '<div class="small mut">Nothing listed right now</div>' : '<div class="small mut"><i class="i-spin"></i> Loading…</div>');
   h += '<h2>Ratings</h2><div id="rRatings"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>';
   h += '<div class="acts" style="margin-top:16px"><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button>' + (k === ME ? "" : '<button class="btn bad" data-rrep="user:' + esc(pid) + '"><i class=i-flag></i>Report</button>') + "</div>";
   $("uBody").innerHTML = h;
   const myHash = location.hash;
   call("/api/social?profile=" + pid, { auth: false }).then(j => {
     if (location.hash !== myHash) return;
+    // #40: a profile opened by link before we know this seller → fill the header from the public profile
+    if (!S.users[k] && j.profile) { S.users[k] = userOf(j.profile); return window.renderProfile(k); }
     const x = $("rRatings"); if (!x) return;
     x.innerHTML = (j.ratings || []).length ? j.ratings.map(r => '<div class="rt"><span style="font-size:20px">' + (r.thumbs === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + '</span><div style="flex:1">Bought ' + esc(r.item) + (r.comment ? '<div class="small mut">“' + esc(r.comment) + '”</div>' : "") + '</div><span class="small mut">' + esc(mon(r.at)) + "</span></div>").join("") : '<div class="small mut">No ratings yet</div>';
-  }).catch(e => { const x = $("rRatings"); if (x) x.innerHTML = '<div class="small mut">' + esc(emsg(e)) + "</div>"; });
+  }).catch(e => {
+    if (location.hash !== myHash) return;
+    if (e.status === 404 && k !== ME && !S.users[k]) { $("uBody").innerHTML = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a>' + emptyH("user", "Profile not available", "This seller doesn't exist or was paused by Sides moderation.", '<a class="btn sec" href="#market">Browse the market</a>'); return; }
+    const x = $("rRatings"); if (x) x.innerHTML = '<div class="small mut">Couldn\'t load ratings · ' + esc(emsg(e)) + '</div><button class="btn sec" style="margin-top:8px" data-rprof="' + esc(k) + '">Try again</button>';
+  });
 };
 
 // ---------- account sheet + top bar ----------
@@ -621,12 +628,13 @@ async function adminAct(spec) {
 }
 
 // ---------- clicks ----------
-const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-back]";
+const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radsay],[data-radmode],[data-radgo],[data-rprof],[data-back]";
 document.addEventListener("click", async e => {
   const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
   if (d.back) { if (history.length > 1) { e.preventDefault(); history.back(); } return; }
   e.preventDefault(); e.stopPropagation();
   if (d.rsync) { SERR = ""; rerender(); return R.sync(); }
+  if (d.rprof) return window.renderProfile(d.rprof);
   if (d.rbuy) return openBuy(d.rbuy, 1);
   if (d.rpay) return pay(d.rpay);
   if (d.faucet) return faucet(d.faucet);
