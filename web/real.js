@@ -594,7 +594,31 @@ window.simulateSale = function (l) { if (S.real || (l && l.real)) return; return
 
 // ---------- profiles ----------
 const _renderProfile = renderProfile;
+// #72: a shared profile link (#u/u:<uuid>) opened signed out → read-only public profile from the API, not the demo renderer
+const PUB = {};
+function renderPublicProfile(k) {
+  const pid = k.slice(2), P = PUB[k], myHash = location.hash, back = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a>';
+  if (P && P.gone) { $("uBody").innerHTML = back + emptyH("user", "Profile not available", "This seller doesn't exist or was paused by Sides moderation.", '<a class="btn sec" href="#market">Browse the market</a>', 1); return; }
+  if (P && P.err) { $("uBody").innerHTML = back + emptyH("alert", "Couldn't load this profile", esc(P.err) + " · check your connection and try again.", '<button class="btn sec" data-rprof="' + esc(k) + '">Try again</button>', 1); delete PUB[k]; return; }
+  if (!P) {
+    $("uBody").innerHTML = back + '<div class="prof" style="margin-top:14px" role="status" aria-label="Loading profile"><span class="av">…</span><div style="min-width:0;flex:1"><h1 style="margin:0">Seller profile</h1><span class="skel" style="width:50%;margin-top:6px"></span></div></div>' + skelH(2);
+    Promise.all([call("/api/social?profile=" + pid, { auth: false }), call("/api/listings", { auth: false }).catch(() => null)]).then(([j, pub]) => {
+      PUB[k] = { u: userOf(j.profile || {}), ratings: j.ratings || [], n: pub ? (pub.listings || []).filter(r => r.seller && r.seller.id === pid && okL(r) && vis(mapL(r, k))).length : null };
+    }).catch(e => { PUB[k] = e.status === 404 || e.status === 400 ? { gone: 1 } : { err: emsg(e) }; })
+      .then(() => { if (location.hash === myHash && !(S.real && S.user)) renderPublicProfile(k); });
+    return;
+  }
+  const u = P.u, tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
+  let h = back + '<div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (!u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
+  h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Email or wallet (Privy)</span></div>';
+  h += '<div class="kpis" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div><div><b>—</b><span>Replies in</span></div></div>';
+  h += "<h2>For sale · " + (P.n === null ? "—" : P.n) + '</h2><div class="small mut">' + (P.n ? "Sign in to see this seller's QRs and buy with escrow protection." : P.n === 0 ? "Nothing listed right now" : "Couldn't load listings right now") + "</div>";
+  h += "<h2>Ratings</h2>" + (P.ratings.length ? P.ratings.map(r => '<div class="rt"><span style="font-size:20px">' + (r.thumbs === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + '</span><div style="flex:1">Bought ' + esc(r.item) + (r.comment ? '<div class="small mut">“' + esc(r.comment) + '”</div>' : "") + '</div><span class="small mut">' + esc(mon(r.at)) + "</span></div>").join("") : '<div class="small mut">No ratings yet</div>');
+  h += '<div class="acts" style="margin-top:16px"><button class="btn" data-acct="1"><i class=i-user></i> Sign in to buy</button><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button></div>';
+  $("uBody").innerHTML = h;
+}
 window.renderProfile = function (k) {
+  if (!(S.real && S.user) && UUIDRE.test(String(k).slice(2)) && k.startsWith("u:")) return renderPublicProfile(k);
   if (!S.real || !S.user || !(k === ME || /^u:[0-9a-f-]{36}$/.test(k))) return _renderProfile(k);
   const pid = k === ME ? S.user.pid : k.slice(2), u = S.users[k] || { n: k === ME ? S.user.name : "…", u: 0, d: 0, sales: 0, since: "—" };
   const tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
@@ -823,4 +847,5 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 banner();
 if (S.real && S.user) { renderTop(); route(); R.sync(); }
 else if (S.real && !S.user) R.leave();
+else if (/^#u\/u:/.test(location.hash)) route(); // #72: app.js routed before this file loaded
 })();
