@@ -25,7 +25,9 @@ Everything below is new for the hackathon (the marketplace, escrow program, logi
    Phantom/Solflare/Backpack), **simulates it on mainnet first**, then asks the wallet to approve. The server only forwards the exact
    transaction it built (HMAC ticket + message hash + ed25519 signature check). Then the buyer locks the payment in the escrow (devnet, beta).
 4. **CoinGecko attribution** wherever prices are shown (issue #6): market, listing, sell form, checkout.
-5. **Read-only wallet preview**: anyone can paste a Solana address at checkout and see which of its tokens could pay, without signing in a wallet.
+5. **Wallet view** (issue #4). The account sheet shows the tokens in your Solana wallet (mainnet), each valued with CoinGecko in
+   USD, EUR, AED or GBP, the total, and in plain words which ones can pay ("You can pay with USDC, SOL"). Read-only, nothing is signed.
+6. **Read-only wallet preview**: anyone can paste a Solana address at checkout and see which of its tokens could pay, without signing in a wallet.
 
 ## How CoinGecko API is used
 
@@ -79,6 +81,10 @@ python3 tools/probar_real_v12.py    # mobile browser E2E (Playwright), screensho
 | Sell in EUR | Checkout: which tokens can pay | Quote before swapping |
 |---|---|---|
 | ![](docs/screenshots/80_vender_eur_iphone.png) | ![](docs/screenshots/80_checkout_tokens_iphone.png) | ![](docs/screenshots/80_cotizacion_iphone.png) |
+
+| Your tokens, valued by CoinGecko | Real mode switch | Demo video script |
+|---|---|---|
+| ![](docs/screenshots/92_wallet_view_iphone.png) | ![](docs/screenshots/91_modo_real.png) | [docs/demo-video-script.md](docs/demo-video-script.md) |
 
 ## Attribution
 
