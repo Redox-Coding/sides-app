@@ -71,7 +71,7 @@ async function flushOpens() {
   try { await call("/api/orders?action=qr_open", { method: "POST", body: { opens: q.slice(0, 20) }, auth: "need" }); const rest = JSON.parse(localStorage.getItem("sides_qrq") || "[]").slice(q.slice(0, 20).length); localStorage.setItem("sides_qrq", JSON.stringify(rest)); if (DET[q[0].id]) DET[q[0].id].at = 0; }
   catch (_) {} finally { FL = false; }
 }
-addEventListener("online", () => { flushOpens(); prefetch(); });
+addEventListener("online", () => { if (S.real && S.user) { flushOpens(); prefetch(); R.sync(); } });
 
 // ---------- texts ----------
 function money(o, l) {
@@ -128,7 +128,7 @@ async function draw(o, l) {
   const img = await qrLocal(o.id), d = DET[o.id], sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev), m = money(o, l), rel = relOf(o, l);
   let h = '<div><a href="#orders" class="back"><i class=i-left></i>My tickets</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + e.name + " · " + placeOf(l) + '</div>';
   if (o.state !== "refunded") h += '<div class="tkq">' + (img ? '<img src="' + img + '" alt="Your ticket QR" data-qr="' + esc(o.id) + '">' : '<div class="ph">' + (navigator.onLine ? '<span><i class="i-spin"></i> Loading your QR…</span>' : "Your QR isn't saved on this phone yet. Open this ticket once with internet.") + "</div>")
-    + (img ? '<button class="btn" data-qr="' + esc(o.id) + '"><i class=i-qr></i> Show QR full screen</button><div class="tkoff"><i class=i-ok></i>Saved on this phone · works offline</div>' : "") + "</div>";
+    + (img ? '<button class="btn" data-qr="' + esc(o.id) + '"><i class=i-qr></i> Show QR full screen</button>' + (o.state === "released" ? '<div class="tkoff">Event over · kept as your receipt</div>' : '<div class="tkoff"><i class=i-ok></i>Saved on this phone · works offline</div>') : "") + "</div>";
   h += '<div class="lock ' + m[0] + '">' + m[1] + "</div>";
   if (canReport(o, l)) h += '<button class="btn bad sec" style="width:100%;margin-top:12px" data-tkrep="' + esc(o.id) + '">⚠️ Report a problem</button><div class="small mut" style="margin-top:6px">QR rejected, already used, wrong event…? Report it until ' + fdt(rel) + '. We freeze the payment while Sides checks.</div>';
   if (o.state === "dispute" || o.state === "issue") h += disputeBox(o, d, "buyer");
@@ -257,7 +257,7 @@ R.adminCase = async x => {
   h += '<h2>Deadlines</h2><div class="row"><span>Paid</span><span>' + t(c.paid_at) + '</span></div><div class="row"><span>Event ends</span><span>' + t(c.event_end) + '</span></div><div class="row"><span>Reported</span><span>' + t(c.dispute_at) + '</span></div><div class="row"><span>Seller evidence until</span><span>' + t(c.evidence_due) + '</span></div><div class="row"><span>Decide by (7 days)</span><span>' + t(c.review_due) + "</span></div>";
   h += "<h2>Evidence</h2>" + (c.claims.length ? c.claims.map(k => '<div class="tkcl"><span class="who">' + (k.role === "buyer" ? "Buyer" : "Seller") + " · " + k.kind + " · " + t(k.created_at) + "</span>" + esc((k.reason ? k.reason + (k.body ? " — " : "") : "") + (k.body || "")) + (k.photo ? '<img src="' + k.photo + '" alt="Evidence photo">' : "") + "</div>").join("") : '<div class="small mut">No written report (old "QR didn\'t work" flow).</div>');
   h += '<h2>QR the buyer bought</h2>' + (c.qr ? '<div class="tkq"><img src="' + c.qr + '" alt="Listing QR"></div>' : '<div class="small mut">No image</div>') + (c.note ? '<div class="note">' + esc(c.note) + "</div>" : "") + '<div class="small mut">Listed ' + t(c.listed_at) + "</div>";
-  h += "<h2>QR opened by the buyer (" + c.opens.length + ")</h2>" + (c.opens.length ? '<ul class="tkopen">' + c.opens.map(p => { const at = Date.parse(p.client_at || p.at); return "<li>" + fdt(at) + " · " + esc(p.source === "full" ? "full screen" : p.source === "offline" ? "offline (sent later)" : "ticket page") + (end ? " · " + (at < end ? Math.round((end - at) / H) + " h before the event ends" : Math.round((at - end) / H) + " h after the event ends") : "") + "</li>"; }).join("") + "</ul>" : '<div class="small mut">Never opened in the app.</div>');
+  h += "<h2>QR opened by the buyer (" + c.opens.length + ")</h2>" + (c.opens.length ? '<ul class="tkopen">' + c.opens.map(p => { const at = Date.parse(p.client_at || p.at); const late = p.client_at && Date.parse(p.at) - at > 90e3; return "<li>" + fdt(at) + " · " + esc(p.source === "full" ? "full screen" : "ticket page") + (p.source === "offline" || late ? " · offline, sent " + fdt(Date.parse(p.at)) : "") + (end ? " · " + (at < end ? Math.round((end - at) / H) + " h before the event ends" : Math.round((at - end) / H) + " h after the event ends") : "") + "</li>"; }).join("") + "</ul>" : '<div class="small mut">Never opened in the app.</div>');
   const bs = c.buyer.stats || {}, ss = c.seller.stats || {};
   h += '<h2>Buyer history</h2><div class="row"><span>Complaints before</span><span>' + c.buyer.complaints.length + " · lost " + c.buyer.lost + "</span></div>" + c.buyer.complaints.slice(0, 8).map(k => '<div class="row"><span>' + t(k.at) + " · " + esc(k.reason || "") + "</span><span>" + esc(k.outcome) + "</span></div>").join("") + '<div class="row"><span>Ratings</span><span>👍 ' + (bs.u || 0) + " · 👎 " + (bs.d || 0) + "</span></div>";
   h += '<h2>Seller history</h2><div class="row"><span>Completed sales</span><span>' + c.seller.sales + '</span></div><div class="row"><span>Disputes</span><span>' + c.seller.disputes + " · refunded to buyer " + c.seller.lost + '</span></div><div class="row"><span>Ratings</span><span>👍 ' + (ss.u || 0) + " · 👎 " + (ss.d || 0) + "</span></div>";
@@ -266,4 +266,7 @@ R.adminCase = async x => {
 
 setInterval(() => { if (S.real && S.user && navigator.onLine) { flushOpens(); prefetch(); } }, 60e3);
 if (S.real && S.user) setTimeout(() => { flushOpens(); prefetch(); }, 3000);
+// real.js already routed before this file loaded: draw the ticket page with this file's views right away (matters offline,
+// where the first sync can hang for a while before it re-renders).
+if (S.real && S.user && /^#orders/.test(location.hash || "")) { try { route(); } catch (_) {} }
 })();
