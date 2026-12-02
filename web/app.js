@@ -49,7 +49,7 @@ function emptyH(ic,t,txt,btn){return '<div class="empty"><span class="eic" aria-
 function evMetaH(e){return '<span><i class=i-cal></i>'+e.dates+'</span><span><i class=i-pin></i>'+e.city+(e.venue?' \u00b7 '+e.venue:'')+'</span>'+(e.prov?'<span class="prov">'+e.prov+'</span>':'')+(e.free?'<span><i class=i-info></i>Official admission is free with registration</span>':'')}
 function title(l){return l.kind==="transfer"?l.tier:side(l.ev,l.side).name}
 function sellerHtml(k){const s=rep(k);return '<div class="seller" data-u="'+k+'" style="cursor:pointer"><span class="av">'+s.n[0].toUpperCase()+'</span>'+s.n+(s.u+s.d?' · <span class="rep"><i class=i-up></i> '+s.u+'</span> <span class="mut"><i class=i-down></i> '+s.d+'</span>':'')+'</div>'}
-const vis=l=>!l.sold&&(l.kind==="qr"||l.custody==="held")&&!(l.kind==="transfer"&&ev(l.ev).sideOnly);
+const vis=l=>!l.sold&&!l.review&&(l.kind==="qr"||l.custody==="held")&&!(l.kind==="transfer"&&ev(l.ev).sideOnly);
 const ep=l=>l.offer&&l.offer.st==="accepted"&&l.offer.by===ME?l.offer.amt:l.price;
 const gk=l=>l.kind==="transfer"?"t|"+l.tier:"q|"+l.side;
 const faceOf=l=>l.kind==="transfer"?((FACEV[l.ev]||{})[l.tier]||0):0;
@@ -197,7 +197,7 @@ function renderOrders(){
  const os=S.orders.filter(o=>buyer?o.buyer===ME:o.seller===ME);
  const mine=S.listings.filter(l=>l.seller===ME&&!l.sold);
  let h=os.map(o=>{const l=S.listings.find(x=>x.id===o.listing);return '<div class="card ord" data-o="'+o.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(o.price)+'</div><span class="st s-'+o.state+'" style="margin-top:6px">'+LABEL[o.state]+'</span> <span class="small mut">· step '+stepOf(o)+' of 4</span></div>'+(buyer&&o.state!=="refunded"?'<button class="btn sec useqr" data-qr="'+o.id+'" aria-label="Show QR"><i class=i-qr></i>QR</button>':'')+'</div>'}).join("");
- if(!buyer&&mine.length)h+='<h2>Listed</h2>'+mine.map(l=>'<div class="card ord" data-lc="'+l.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div></div><span class="st">'+(l.kind==="qr"||l.custody==="held"?"For sale":l.custody==="send"?"Send ticket":"Checking")+'</span></div>').join("");
+ if(!buyer&&mine.length)h+='<h2>Listed</h2>'+mine.map(l=>'<div class="card ord" data-lc="'+l.id+'"><span class="thumb '+(l.kind==="qr"?'q':'t')+'" aria-hidden="true"><i class=i-'+(l.kind==="qr"?'qr':'ticket')+'></i></span><div class="ttl"><b>'+title(l)+'</b><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div></div><span class="st">'+(l.review?"In review":l.kind==="qr"||l.custody==="held"?"For sale":l.custody==="send"?"Send ticket":"Checking")+'</span></div>').join("");
  $("ordList").innerHTML=h||(buyer?emptyH("receipt","No purchases yet","Tickets you buy show up here, with the QR ready for the door.",'<a class="btn" href="#market">Browse tickets</a>'):emptyH("ticket","No sales yet","List a ticket or a side event QR and follow it here.",'<a class="btn" href="#sell">Sell a ticket</a>'));
 }
 let sKind="transfer",qrData=null;
@@ -250,7 +250,7 @@ function drawMe(){if(!MAP||!$("mapNote"))return;if(ME_L){ME_L.remove();ME_L=null
 const dayOf=sd=>sd.time.split(" · ")[0], hourOf=sd=>sd.time.split(" · ")[1];
 // Side events can start before the main event (ETHDenver: Mar 23 vs Mar 24-25), so the map header shows their own range
 function sideRange(e){const ds=[...new Set(e.sides.map(dayOf))];if(!ds.length)return e.dates;const p=ds.map(d=>d.split(" ")),f=p[0],l=p[p.length-1],r=ds.length<2?ds[0]:f[0]===l[0]?f[0]+" "+f[1]+"\u2013"+l[1]:ds[0]+" \u2013 "+ds[ds.length-1];return 'Side events '+r+' \u00b7 main '+e.dates.replace(/, \d{4}$/,"")}
-const qrFor=(e,sid)=>S.listings.filter(l=>l.ev===e&&l.kind==="qr"&&l.side===sid&&!l.sold);
+const qrFor=(e,sid)=>S.listings.filter(l=>l.ev===e&&l.kind==="qr"&&l.side===sid&&!l.sold&&!l.review);
 function renderMap(){
  const e=ev(S.ev);$("mapTitle").textContent=e.name+" · side events";$("mapMeta").innerHTML='<span><i class=i-cal></i>'+sideRange(e)+'</span><span><i class=i-info></i>Demo side events · real ones from Luma coming</span>';
  $("mapEvTabs").innerHTML=EVENTS.map(x=>'<span class="tab'+(x.id===S.ev?' on':'')+'" data-me="'+x.id+'">'+x.name+'</span>').join("");

@@ -6,6 +6,15 @@ const EVENTS = {
   token27: { name: "TOKEN2049 Dubai", sideOnly: false, end: "2027-04-23T00:00:00Z", tiers: ["General Admission", "VIP", "Builder pass"],
     sides: { t1: "Stablecoin Summit Afterparty", t2: "Robotics x Crypto Brunch", t3: "Agents Hack Night", t4: "RWA Breakfast" } },
 };
+// Luma event id (evt-…) of each side event, when known. The QR reviewer checks that an uploaded check-in QR belongs to
+// that event; side events without an id here go to the Admin "QR review" queue instead of going live.
+// The current side events are SAMPLES until the official lists are out, so their ids are sample ids too (they don't
+// exist on Luma): replace them with the real evt-… of each event (luma.com/<slug> -> api.lu.ma/url?url=<slug>).
+const LUMA = {
+  ethdenver27: { s1: "evt-SidesSampleS1", s2: "evt-SidesSampleS2" },
+  token27: { t1: "evt-SidesSampleT1", t3: "evt-SidesSampleT3" },
+};
+const sideLuma = (e, s) => (LUMA[e] && Object.prototype.hasOwnProperty.call(LUMA[e], s) && LUMA[e][s]) || null;
 const ev = id => Object.prototype.hasOwnProperty.call(EVENTS, id) ? EVENTS[id] : null;
 const hasSide = (e, s) => { const x = ev(e); return !!(x && Object.prototype.hasOwnProperty.call(x.sides, s)); };
 function itemName(l) { const e = ev(l.event_id); if (!e) return "Listing"; return l.kind === "qr" ? (e.sides[l.side_id] || "Side event") + " · QR" : (l.tier || "Ticket") + " · " + e.name; }
@@ -17,4 +26,4 @@ function parseRoom(room) {
   m = /^order:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(s); if (m) return { type: "order", order: m[1] };
   return null;
 }
-module.exports = { EVENTS, ev, hasSide, itemName, parseRoom };
+module.exports = { EVENTS, LUMA, sideLuma, ev, hasSide, itemName, parseRoom };
