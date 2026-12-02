@@ -35,12 +35,12 @@ async function finalize(o, kind, sig) {
   if (kind === "create") {
     const u = await patchOrder(o.id, "pending", Object.assign(base, { state: "paid", paid_at: nowIso(), tx_sig: sig }));
     await A.sb("listings?id=eq." + o.listing_id, { method: "PATCH", body: { status: "sold", reserved_until: null, updated_at: nowIso() } });
-    await chatSys(room, "Paid · " + o.price_usdc + " test USDC locked in the escrow (devnet). QR unlocked for the buyer.");
+    if (u) await chatSys(room, "Paid · " + o.price_usdc + " test USDC locked in the escrow (devnet). QR unlocked for the buyer.");
     return u;
   }
   if (kind === "confirm") {
     const u = await patchOrder(o.id, ["paid", "issue", "dispute"], Object.assign(base, { state: "released", closed_at: nowIso(), resolution: o.state === "dispute" ? { to: "seller", pct: 100, by: "buyer", at: nowIso() } : o.resolution }));
-    await chatSys(room, o.state === "paid" ? "Buyer confirmed it worked · seller paid" : "Marked as solved · seller paid");
+    if (u) await chatSys(room, o.state === "paid" ? "Buyer confirmed it worked · seller paid" : "Marked as solved · seller paid");
     return u;
   }
   if (kind === "dispute") return escalate(o, base);
@@ -48,7 +48,7 @@ async function finalize(o, kind, sig) {
     // The open_dispute instruction is confirmed: the escrow is frozen on-chain. Nobody can release it to the seller after
     // the event any more; only the buyer ("it works now"), the seller (full refund) or the Sides arbiter can move it.
     const u = await patchOrder(o.id, "paid", Object.assign(base, { state: "issue", issue_at: nowIso(), dispute_reason: QR_FAILED }));
-    await chatSys(room, "Chat opened · the buyer says the QR didn't work · the payment is frozen on-chain: the seller can't be paid until you sort it out here or Sides decides");
+    if (u) await chatSys(room, "Chat opened · the buyer says the QR didn't work · the payment is frozen on-chain: the seller can't be paid until you sort it out here or Sides decides");
     return u;
   }
   return o;
@@ -57,6 +57,7 @@ async function finalize(o, kind, sig) {
 async function escalate(o, base) {
   const room = "order:" + o.id;
   const u = await patchOrder(o.id, ["paid", "issue"], Object.assign(base || {}, { state: "dispute", dispute_at: nowIso() }, base ? {} : { dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail }));
+  if (!u) return u; // already finalized by a parallel request (submit + order polling both confirm the same signature)
   await chatSys(room, "Buyer asked Sides to step in · " + (o.dispute_reason || "Other") + (o.dispute_detail ? " — " + o.dispute_detail : ""));
   await chatSys(room, "Hi both, Sides here. The payment is frozen in the escrow and we'll answer within 72 h. If we haven't decided within 30 days of the freeze, the buyer gets a full refund on-chain.", "sides");
   return u;
