@@ -11,7 +11,7 @@ import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-au
 import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy-io/react-auth/solana";
 
 const APP_ID = (window.SIDES_PRIVY_APP_ID || "").trim();
-let api = null, readyRes, pending = null;
+let api = null, readyRes, pending = null, leaving = null;
 const ready = new Promise(r => (readyRes = r));
 const emit = (type, detail) => window.dispatchEvent(new CustomEvent("sides-privy", { detail: Object.assign({ type }, detail || {}) }));
 
@@ -29,15 +29,26 @@ function Bridge() {
     },
     onError: (e) => { if (pending) { pending.reject(new Error(String(e || "exited"))); pending = null; } emit("error", { error: String(e) }); },
   });
+  // Privy's login()/logout() close over the user of the render they came from: a login() captured while signed in
+  // only warns "already logged in" after a logout, so the modal never reopens (#12). Always call the latest ones.
+  const loginRef = useRef(login); loginRef.current = login;
+  const logoutRef = useRef(logout); logoutRef.current = logout;
   useEffect(() => {
     api = {
-      login: () => new Promise((resolve, reject) => {
-        const c = ref.current;
-        if (c.authenticated) return c.getAccessToken().then(token => resolve({ token, user: c.user }), reject);
-        pending = { resolve, reject };
-        try { login(); } catch (e) { pending = null; reject(e); }
-      }),
-      logout: () => logout(),
+      login: async () => {
+        if (leaving) await leaving; // a sign-out still in flight: wait until Privy's state shows it
+        return new Promise((resolve, reject) => {
+          const c = ref.current;
+          if (c.authenticated) return c.getAccessToken().then(token => resolve({ token, user: c.user }), reject);
+          if (pending) pending.reject(new Error("exited"));
+          pending = { resolve, reject };
+          try { loginRef.current(); } catch (e) { pending = null; reject(e); }
+        });
+      },
+      logout: () => (leaving = leaving || Promise.resolve(logoutRef.current()).catch(() => {}).then(async () => {
+        for (let i = 0; i < 20 && ref.current.authenticated; i++) await new Promise(r => setTimeout(r, 100));
+        leaving = null;
+      })),
       getAccessToken: () => ref.current.getAccessToken(),
       state: () => ({ ready: ref.current.ready, authenticated: ref.current.authenticated, user: ref.current.user }),
       signTx: async (b64, address, chain) => {
@@ -53,7 +64,7 @@ function Bridge() {
         return btoa(bin);
       },
     };
-  }, [login, logout]);
+  }, []);
   useEffect(() => { if (p.ready && api) { readyRes(api); emit("ready", { authenticated: p.authenticated }); } }, [p.ready, p.authenticated]);
   return null;
 }
