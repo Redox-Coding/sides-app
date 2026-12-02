@@ -1,0 +1,269 @@
+/* Sides v13 · My tickets (TicketSwap-style purchase flow, design by Redox 2-Dec-2026). Loaded after real.js.
+   Buyer: list of active and past tickets, the QR always at hand (saved on this device in IndexedDB so it works offline),
+   every QR open logged on the server, "⚠️ Report a problem" until 24 h after the event (freezes the escrow on-chain).
+   Seller: plain money line and evidence for 72 h after a report. Admin: both sides' evidence, QR open log, histories.
+   No "did the QR work?" step any more: if nobody reports a problem, the escrow pays the seller 24 h after the event. */
+(() => {
+"use strict";
+const R = window.RealUI; if (!R) return;
+const esc = R.esc, call = R.call, emsg = R.emsg, H = 36e5;
+const REASONS = ["QR rejected at the door", "Ticket was already used", "QR is unreadable or looks fake", "Wrong event or ticket type", "Event cancelled or moved", "Seller isn't answering", "Other"];
+Object.assign(R.ERR, { photo_required: "Add a photo or screenshot · your last reports were rejected, so Sides needs proof", bad_reason: "Pick what happened",
+  evidence_window_closed: "The 72 h to add evidence are over", too_much_evidence: "You already sent 5 pieces of evidence", bad_photo: "Use a PNG, JPEG or WebP image",
+  new_seller_price_cap: "New sellers can list up to $150 until 3 completed sales", new_seller_listing_cap: "New sellers can have 3 live listings until 3 completed sales",
+  dispute_window_closed: "Too late to report · the window closed 24 h after the event" });
+const CSS = document.createElement("style");
+CSS.textContent = ".tkq{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0}.tkq img{width:min(260px,72vw);height:auto;background:#fff;border-radius:14px;padding:10px;image-rendering:pixelated}"
+ + ".tkq .ph{width:min(260px,72vw);aspect-ratio:1;border:1px dashed var(--bd);border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:13px;color:var(--mut)}"
+ + ".tkm{margin-top:4px}.tkm b{display:block;margin-bottom:2px}.tkoff{font-size:12px;color:var(--mut)}.tkoff i{margin-right:4px}"
+ + ".tksec{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.tkcard .tkline{font-size:13px;color:var(--mut);margin-top:4px}"
+ + ".tkcl{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.tkcl .who{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}"
+ + ".tkcl img{max-width:100%;border-radius:8px;margin-top:6px}.tkopen{font-size:13px;color:var(--mut)}.tkopen li{margin:2px 0}.tkrep{display:flex;flex-direction:column;gap:6px}"
+ + ".tkrep label.o{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;cursor:pointer}.tkrep label.o.on{border-color:var(--warn);background:rgba(251,191,36,.08)}"
+ + ".tkph{max-width:120px;border-radius:8px;margin-top:6px}.tkwarn{border:1px solid #7f1d1d;background:rgba(239,68,68,.08);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}"
+ + "details.tkd summary{cursor:pointer;color:var(--mut);margin:16px 0 6px}";
+document.head.appendChild(CSS);
+
+const real = o => S.real && o && o.real;
+const mine = o => o.buyer === ME;
+const evEnd = l => { const e = ev(l.ev); return e && e.end ? Date.parse(e.end) : 0; };
+const relOf = (o, l) => o.rel || (l && evEnd(l) ? evEnd(l) + 24 * H : 0);
+const canReport = (o, l) => o.state === "unlocked" && Date.now() < relOf(o, l) - 60e3;
+const DET = {}; // GET /api/orders?id= extras (opens, claims, lost) by order id
+const QM = {};  // QR images in memory
+
+// ---------- QR saved on this device (IndexedDB) so the ticket opens without internet ----------
+const DBP = new Promise(res => { try { const q = indexedDB.open("sides-tickets", 1); q.onupgradeneeded = () => q.result.createObjectStore("qr"); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (_) { res(null); } });
+async function idb(mode, fn) { const db = await DBP; if (!db) return null; return new Promise(res => { try { const t = db.transaction("qr", mode); const q = fn(t.objectStore("qr")); t.oncomplete = () => res(q && q.result); t.onerror = () => res(null); } catch (_) { res(null); } }); }
+const qkey = oid => (S.user && S.user.pid || "x") + ":" + oid;
+const IMGRE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+async function qrLocal(oid) { if (QM[oid]) return QM[oid]; const v = await idb("readonly", s => s.get(qkey(oid))); if (v && IMGRE.test(v.img || "")) { QM[oid] = v.img; return v.img; } return null; }
+async function fetchDetail(oid, withQr) {
+  const j = await call("/api/orders?id=" + oid + (withQr ? "&qr=1" : ""), { auth: "need" });
+  const o = j.order || {}; DET[oid] = { opens: o.opens || { n: 0, list: [] }, claims: o.claims || [], lost: o.lost || 0, at: Date.now() };
+  if (withQr && typeof o.qr === "string" && IMGRE.test(o.qr)) { QM[oid] = o.qr; await idb("readwrite", s => s.put({ img: o.qr, at: Date.now() }, qkey(oid))); }
+  return o;
+}
+// Keep every active ticket's QR on the device (fetching it is not an "open": nothing is logged)
+let PRE = false;
+async function prefetch() {
+  if (PRE || !S.real || !S.user || !navigator.onLine) return; PRE = true;
+  try { for (const o of S.orders.filter(x => x.real && mine(x) && ["unlocked", "issue", "dispute"].includes(x.state))) if (!(await qrLocal(o.id))) await fetchDetail(o.id, true).catch(() => {}); }
+  finally { PRE = false; }
+}
+async function wipeLocal() { for (const k in QM) delete QM[k]; await idb("readwrite", s => s.clear()); try { localStorage.removeItem("sides_qrq"); } catch (_) {} }
+const _leave = R.leave; R.leave = function (m, wipe) { wipeLocal(); return _leave.apply(this, arguments); };
+
+// ---------- QR open log (queued while offline, sent when back online) ----------
+const LASTV = {};
+function logOpen(oid, source) {
+  if (source === "view") { if (LASTV[oid] && Date.now() - LASTV[oid] < 120e3) return; LASTV[oid] = Date.now(); }
+  let q = []; try { q = JSON.parse(localStorage.getItem("sides_qrq") || "[]"); } catch (_) {}
+  q.push({ id: oid, source: navigator.onLine ? source : "offline", client_at: new Date().toISOString() });
+  try { localStorage.setItem("sides_qrq", JSON.stringify(q.slice(-60))); } catch (_) {}
+  flushOpens();
+}
+let FL = false;
+async function flushOpens() {
+  if (FL || !navigator.onLine || !S.real || !S.user) return; let q = [];
+  try { q = JSON.parse(localStorage.getItem("sides_qrq") || "[]"); } catch (_) {}
+  if (!q.length) return; FL = true;
+  try { await call("/api/orders?action=qr_open", { method: "POST", body: { opens: q.slice(0, 20) }, auth: "need" }); const rest = JSON.parse(localStorage.getItem("sides_qrq") || "[]").slice(q.slice(0, 20).length); localStorage.setItem("sides_qrq", JSON.stringify(rest)); if (DET[q[0].id]) DET[q[0].id].at = 0; }
+  catch (_) {} finally { FL = false; }
+}
+addEventListener("online", () => { flushOpens(); prefetch(); });
+
+// ---------- texts ----------
+function money(o, l) {
+  const rel = relOf(o, l), when = rel ? fdt(rel) : "24 h after the event";
+  if (o.state === "unlocked") return ['', '<i class=i-lock></i><span class="tkm"><b>Your money is safe with Sides</b>Seller gets paid 24 h after the event (' + when + ') unless you report a problem.</span>'];
+  if (o.state === "dispute" || o.state === "issue") return ['dis', '<i class=i-pause></i><span class="tkm"><b>Payment frozen · Sides is checking</b>Nobody can move the money until Sides decides' + (o.revDue ? ' (by ' + fdt(o.revDue) + ')' : ' (within 7 days)') + '.</span>'];
+  if (o.state === "released") return ['rel', '<i class=i-ok></i><span class="tkm"><b>Completed</b>' + (o.res && o.res.to === "split" ? "Sides split the payment: " + o.res.pct + "% to the seller, the rest back to you." : "The seller was paid.") + '</span>'];
+  if (o.state === "refunded") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Refunded</b>' + usd(o.price + o.feeB) + ' went back to your Sides balance.</span>'];
+  return ['', '<i class=i-clock></i><span>Payment not finished</span>'];
+}
+const CHIP = { unlocked: "Ready to use", issue: "⚠️ Problem reported", dispute: "⚠️ Problem reported", released: "Completed", refunded: "Refunded", pending: "Payment not finished" };
+const placeOf = l => { const sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev); return sd ? sd.time + " · " + sd.place : e.dates + " · " + e.city; };
+
+// ---------- My tickets (buyer list) ----------
+const _ro = window.renderOrders;
+window.renderOrders = function () {
+  _ro();
+  const seg = $("roleSeg"); if (seg) { const b = seg.querySelector('[data-r="buyer"]'); if (b) b.textContent = "My tickets"; }
+  if (!S.real || location.hash.split("/")[1]) return;
+  if (S.role !== "buyer") { $("ordTitle").textContent = "Sales"; return sellerChips(); }
+  $("ordTitle").textContent = "My tickets";
+  const box = $("ordList"); if (!S.synced && !S.orders.length) return; // real.js shows the skeleton / error
+  const os = S.orders.filter(o => o.real && mine(o) && S.listings.some(l => l.id === o.listing));
+  const act = os.filter(o => ["pending", "unlocked", "issue", "dispute"].includes(o.state)), past = os.filter(o => ["released", "refunded"].includes(o.state));
+  const card = o => { const l = S.listings.find(x => x.id === o.listing); const m = money(o, l);
+    return '<div class="card ord tkcard" data-o="' + esc(o.id) + '" role="button" tabindex="0"><span class="thumb ' + (l.kind === "qr" ? "q" : "t") + '" aria-hidden="true"><i class=i-' + (l.kind === "qr" ? "qr" : "ticket") + '></i></span><div class="ttl"><b>' + title(l) + '</b><div class="small mut">' + ev(l.ev).name + " · " + placeOf(l) + '</div><span class="st s-' + o.state + '" style="margin-top:6px">' + CHIP[o.state] + '</span>'
+      + (o.state === "unlocked" ? '<div class="tkline">Seller gets paid 24 h after the event unless you report a problem.</div>' : o.state === "dispute" || o.state === "issue" ? '<div class="tkline">Payment frozen while Sides checks</div>' : "") + "</div>"
+      + (o.state === "pending" || o.state === "refunded" ? "" : '<button class="btn sec useqr" data-qr="' + esc(o.id) + '" aria-label="Show QR"><i class=i-qr></i>QR</button>') + "</div>"; };
+  let h = R.BETA + '<div class="small mut">Tickets you bought. Your QR is saved on this phone, so it opens even without internet at the door.</div>';
+  h += '<div class="tksec">Active</div>' + (act.length ? '<div class="lst">' + act.map(card).join("") + "</div>" : emptyH("ticket", "No active tickets", "Tickets you buy show up here with their QR.", '<a class="btn sec" href="#market">Browse the market</a>'));
+  if (past.length) h += '<div class="tksec">Past</div><div class="lst">' + past.map(card).join("") + "</div>";
+  box.innerHTML = h;
+  prefetch(); flushOpens();
+};
+function sellerChips() {
+  document.querySelectorAll("#ordList .card.ord[data-o]").forEach(c => { const o = S.orders.find(x => x.id === c.dataset.o); if (!o || !o.real) return; const st = c.querySelector(".st");
+    if (st && o.state === "unlocked") st.textContent = "Sold · paid 24 h after the event";
+    if (st && (o.state === "dispute" || o.state === "issue")) st.textContent = "⚠️ Buyer reported a problem"; });
+}
+
+// ---------- one ticket (buyer) ----------
+const _oo = window.openOrder;
+window.openOrder = function (oid) {
+  const o = S.orders.find(x => x.id === oid);
+  if (!real(o) || !mine(o) || o.state === "pending") return _oo(oid);
+  if (location.hash !== "#orders/" + oid) { closeM(); location.hash = "#orders/" + oid; return; }
+  const l = S.listings.find(x => x.id === o.listing); if (!l) return _oo(oid);
+  S.role = "buyer"; CURO = oid; TH = null; draw(o, l);
+  const d = DET[oid];
+  if (!d || Date.now() - d.at > 30e3) fetchDetail(oid, !QM[oid]).then(() => { if (location.hash === "#orders/" + oid) draw(o, l); }).catch(() => {});
+};
+async function draw(o, l) {
+  const box = $("ordList"); $("ordTitle").style.display = "none"; $("roleSeg").style.display = "none";
+  const img = await qrLocal(o.id), d = DET[o.id], sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev), m = money(o, l), rel = relOf(o, l);
+  let h = '<div><a href="#orders" class="back"><i class=i-left></i>My tickets</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + e.name + " · " + placeOf(l) + '</div>';
+  if (o.state !== "refunded") h += '<div class="tkq">' + (img ? '<img src="' + img + '" alt="Your ticket QR" data-qr="' + esc(o.id) + '">' : '<div class="ph">' + (navigator.onLine ? '<span><i class="i-spin"></i> Loading your QR…</span>' : "Your QR isn't saved on this phone yet. Open this ticket once with internet.") + "</div>")
+    + (img ? '<button class="btn" data-qr="' + esc(o.id) + '"><i class=i-qr></i> Show QR full screen</button><div class="tkoff"><i class=i-ok></i>Saved on this phone · works offline</div>' : "") + "</div>";
+  h += '<div class="lock ' + m[0] + '">' + m[1] + "</div>";
+  if (canReport(o, l)) h += '<button class="btn bad sec" style="width:100%;margin-top:12px" data-tkrep="' + esc(o.id) + '">⚠️ Report a problem</button><div class="small mut" style="margin-top:6px">QR rejected, already used, wrong event…? Report it until ' + fdt(rel) + '. We freeze the payment while Sides checks.</div>';
+  if (o.state === "dispute" || o.state === "issue") h += disputeBox(o, d, "buyer");
+  if (o.state === "released" && !o.rated) h += '<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up"><i class=i-up></i></div><div data-th="down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>';
+  if (o.rated) h += '<div class="small mut" style="margin-top:8px">You rated ' + (o.rated === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + "</div>";
+  h += "<h2>Event</h2>" + (sd ? '<div class="row"><span>Side event</span><span style="text-align:right">' + sd.name + '</span></div><div class="row"><span>Host</span><span>' + sd.host + '</span></div><div class="row"><span>When</span><span class="m">' + sd.time + '</span></div><div class="row"><span>Where</span><span>' + sd.place + ' · <a href="' + dirUrl(sd.ll) + '" target="_blank" rel="noopener">Directions <i class=i-ext></i></a></span></div>' : '<div class="row"><span>Ticket</span><span>' + l.tier + '</span></div><div class="row"><span>When</span><span>' + e.dates + "</span></div>")
+    + '<div class="row"><span>Conference</span><span>' + e.name + " · " + e.city + "</span></div>";
+  h += '<div class="row"><span>Seller</span><span>' + linkU(o.seller) + '</span></div>';
+  if (d) h += '<div class="row"><span>QR opened</span><span>' + (d.opens.n ? d.opens.n + (d.opens.n === 1 ? " time" : " times") + " · last " + fdt(Date.parse(d.opens.list[0].client_at || d.opens.list[0].at)) : "not yet") + "</span></div>";
+  h += '<details class="tkd"><summary>Payment details</summary><div class="row"><span>Price</span><span class="m">' + usd(o.price) + '</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">' + usd(o.feeB) + '</span></div><div class="row t"><span>You paid</span><span class="m">' + usd(o.price + o.feeB) + ' test USDC</span></div><div class="row"><span>Date</span><span>' + fdt(o.at) + "</span></div>"
+    + (rel ? '<div class="row"><span>Seller paid from</span><span>' + fdt(rel) + "</span></div>" : "")
+    + '<div class="row"><span>Network</span><span>Solana devnet (test)</span></div>' + (o.escrow ? '<div class="row"><span>Escrow</span><a class="m" href="https://explorer.solana.com/address/' + esc(o.escrow) + '?cluster=devnet" target="_blank" rel="noopener">' + short(o.escrow) + " <i class=i-ext></i></a></div>" : "")
+    + (o.sigs.length ? '<div class="row"><span>Transactions</span><span>' + o.sigs.map(s => '<a href="https://explorer.solana.com/tx/' + esc(s.sig) + '?cluster=devnet" target="_blank" rel="noopener">' + esc({ create: "Paid", confirm: "Released", dispute: "Frozen", issue: "Frozen", resolve: "Decision", auto_released: "Auto payout" }[s.k] || s.k) + " <i class=i-ext></i></a>").join(" · ") + "</span></div>" : "")
+    + '<div class="row"><span>Order</span><span class="m">' + esc(o.id.slice(0, 8)) + "…</span></div></details>";
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sec" data-chat="' + esc(o.id) + '"><i class=i-chat></i> Chat with the seller</button></div></div>';
+  const wasOpen = !!box.querySelector("details.tkd[open]");
+  box.innerHTML = h; if (wasOpen) { const dd = box.querySelector("details.tkd"); if (dd) dd.open = true; }
+  if (img && o.state !== "refunded") logOpen(o.id, "view");
+  if (!img && navigator.onLine && !DET[o.id]) fetchDetail(o.id, true).then(() => { if (location.hash === "#orders/" + o.id) draw(o, l); }).catch(er => toast("Couldn't load the QR · " + emsg(er)));
+}
+function disputeBox(o, d, who) {
+  const dAt = o.dispAt || Date.now(), evDue = o.evDue || dAt + 72 * H, rev = o.revDue || dAt + 7 * 864e5;
+  let h = '<div class="card disp" style="margin-top:12px"><b><i class=i-shield></i> Problem reported</b><ul class="tl"><li class="done">Reported · ' + fdt(dAt) + (o.reason ? " · " + o.reason : "") + "</li>"
+    + '<li class="' + (Date.now() > evDue ? "done" : "now") + '">Seller can send evidence until ' + fdt(evDue) + "</li>"
+    + '<li class="' + (o.res ? "done" : "") + '">Sides decides by ' + fdt(rev) + ' <span class="cd" data-cd="' + rev + '">' + cdTxt(rev) + "</span></li></ul>"
+    + '<div class="net"><i class=i-lock></i><span>Safety net: if Sides hasn\'t decided within 30 days, you get a full refund automatically.</span></div>';
+  if (d && d.claims.length) h += d.claims.map(c => '<div class="tkcl"><span class="who">' + (c.role === "buyer" ? (who === "buyer" ? "You" : "Buyer") : (who === "seller" ? "You" : "Seller")) + " · " + (c.kind === "report" ? "report" : "evidence") + " · " + fdt(Date.parse(c.at)) + "</span>" + esc(c.reason ? c.reason + (c.body ? " — " : "") : "") + esc(c.body || "") + (c.photo ? '<div class="small mut">📎 photo sent to Sides</div>' : "") + "</div>").join("");
+  if (Date.now() < evDue && o.state === "dispute") h += '<button class="btn sec" style="width:100%;margin-top:10px" data-tkev="' + esc(o.id) + '">' + (who === "seller" ? "Add your evidence" : "Add more evidence") + "</button>";
+  return h + "</div>";
+}
+
+// ---------- full-screen QR ----------
+const _oq = window.openQR;
+window.openQR = async function (oid) {
+  const o = S.orders.find(x => x.id === oid);
+  if (!real(o) || !mine(o)) return _oq(oid);
+  const l = S.listings.find(x => x.id === o.listing); let img = await qrLocal(oid);
+  if (!img && navigator.onLine) { toast("Loading your QR…"); try { await fetchDetail(oid, true); img = QM[oid]; } catch (e) { return toast("Couldn't load the QR · " + emsg(e)); } }
+  if (!img) return toast("Your QR isn't saved on this phone yet · open it once with internet");
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><div style="text-align:center"><b style="font-size:18px">' + title(l) + '</b><div class="small mut">' + placeOf(l) + '</div><div class="qrbig" style="margin:16px 0"><img src="' + img + '" alt="Your ticket QR" style="background:#fff;padding:12px;border-radius:14px"></div><div class="small mut">' + (o.state === "released" ? "Event over · kept as your receipt" : "Turn your brightness up and show it at the door") + "</div></div>");
+  logOpen(oid, "full");
+};
+
+// ---------- ⚠️ Report a problem ----------
+let RP = { r: null, photo: null };
+async function shrinkPhoto(file) {
+  const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+  const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  for (const q of [0.85, 0.7, 0.55, 0.4]) { const d = c.toDataURL("image/jpeg", q); if (d.length < 1.5e6) return d; }
+  throw new Error("bad_photo");
+}
+function photoInput(id) { return '<label for="' + id + '">Photo or screenshot <span class="mut">(optional' + (id === "tkPh" && RP.need ? ", required for you" : "") + ')</span></label><input type="file" id="' + id + '" accept="image/*"><div id="' + id + 'P"></div>'; }
+async function openReportSheet(oid) {
+  const o = S.orders.find(x => x.id === oid); if (!o) return;
+  RP = { r: null, photo: null, need: false, oid };
+  if (!DET[oid] && navigator.onLine) await fetchDetail(oid, false).catch(() => {});
+  RP.need = !!(DET[oid] && DET[oid].lost >= 2);
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">⚠️ Report a problem</h2><div class="small mut">We freeze the payment right away, so the seller can\'t be paid while Sides checks. The seller can answer with evidence for 72 h and Sides decides within 7 days: refund, pay the seller, or split.</div>'
+    + (RP.need ? '<div class="tkwarn">Sides rejected 2 of your earlier reports. You can still report, but a photo is required and Sides will review it by hand.</div>' : "")
+    + '<label>What happened?</label><div class="tkrep" role="radiogroup">' + REASONS.map((r, i) => '<label class="o" data-tkr="' + i + '"><input type="radio" name="tkr" value="' + i + '"> ' + r + "</label>").join("") + "</div>"
+    + '<label for="tkTxt">Tell us more <span class="mut">(optional)</span></label><textarea id="tkTxt" maxlength="1000" placeholder="e.g. the scanner said Not valid at 21:05"></textarea>' + photoInput("tkPh")
+    + '<button class="btn bad" style="width:100%;margin-top:14px" data-tkgo="' + esc(oid) + '" disabled>Freeze payment and report</button><div class="small mut" style="margin-top:6px">You\'ll approve one step in your Sides wallet. False reports count against your account.</div>');
+}
+async function reportGo(oid) {
+  const o = S.orders.find(x => x.id === oid); if (!o || RP.r === null) return;
+  if (RP.need && !RP.photo) return toast(R.ERR.photo_required);
+  if (R.busy()) return; R.busy(true);
+  const btn = document.querySelector("[data-tkgo]"); if (btn) { btn.disabled = true; btn.textContent = "Freezing the payment…"; }
+  try {
+    const j = await call("/api/orders?action=report", { method: "POST", body: { id: oid, reason: REASONS[RP.r], detail: ($("tkTxt").value || "").trim().slice(0, 1000), photo: RP.photo || undefined }, auth: "need" });
+    let st = j.state;
+    if (j.tx) { toast("Approve in your Sides wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
+    closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Sides will check it" : "Sent · confirming…"); openOrder(oid);
+  } catch (e) { toast(emsg(e)); if (btn) { btn.disabled = false; btn.textContent = "Freeze payment and report"; } }
+  finally { R.busy(false); }
+}
+function openEvidence(oid) {
+  RP = { r: null, photo: null, oid };
+  const o = S.orders.find(x => x.id === oid);
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + (o && !mine(o) ? "Your side of the story" : "Add evidence") + '</h2><div class="small mut">Only Sides sees photos. ' + (o && !mine(o) ? "For example: a screenshot of the event page showing the ticket is valid and not checked in, or that it's in your name and the host allows transfers." : "For example: a photo of the scanner screen.") + '</div><label for="tkEv">What should Sides know?</label><textarea id="tkEv" maxlength="1000"></textarea>' + photoInput("tkEvPh") + '<button class="btn" style="width:100%;margin-top:14px" data-tkevgo="' + esc(oid) + '">Send to Sides</button>');
+}
+async function evidenceGo(oid) {
+  const body = ($("tkEv").value || "").trim(); if (!body && !RP.photo) return toast("Write something or add a photo");
+  const btn = document.querySelector("[data-tkevgo]"); if (btn) btn.disabled = true;
+  try { await call("/api/orders?action=evidence", { method: "POST", body: { id: oid, body, photo: RP.photo || undefined }, auth: "need" }); closeM(); delete DET[oid]; toast("<i class=i-ok></i> Sent to Sides"); openOrder(oid); }
+  catch (e) { toast(emsg(e)); if (btn) btn.disabled = false; }
+}
+document.addEventListener("change", async e => {
+  const t = e.target; if (!t || (t.id !== "tkPh" && t.id !== "tkEvPh") || !t.files || !t.files[0]) return;
+  try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; } catch (_) { RP.photo = null; toast(R.ERR.bad_photo); }
+});
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo]"); if (!t) return; const d = t.dataset;
+  if (d.tkr !== undefined) { RP.r = +d.tkr; document.querySelectorAll(".tkrep label.o").forEach(x => x.classList.toggle("on", +x.dataset.tkr === RP.r)); const b = document.querySelector("[data-tkgo]"); if (b) b.disabled = false; return; }
+  e.preventDefault(); e.stopPropagation();
+  if (d.tkrep) return openReportSheet(d.tkrep);
+  if (d.tkgo) return reportGo(d.tkgo);
+  if (d.tkev) return openEvidence(d.tkev);
+  if (d.tkevgo) return evidenceGo(d.tkevgo);
+}, true);
+
+// ---------- seller view of a sold order (real.js draws it, we add the dispute box) ----------
+R.afterOrder = (o, box) => {
+  if (mine(o)) return;
+  box.querySelectorAll(".mact").forEach(x => { if (/Report a problem with this order/.test(x.textContent)) x.innerHTML = "<i class=i-flag></i> Report this order to Sides"; });
+  if (o.state !== "dispute" && o.state !== "issue") return;
+  const put = () => { const old = box.querySelector(".tkseller"); const html = '<div class="tkseller">' + disputeBox(o, DET[o.id], "seller") + "</div>"; if (old) old.outerHTML = html; else { const lk = box.querySelector(".lock"); if (lk) lk.insertAdjacentHTML("afterend", html); else box.insertAdjacentHTML("beforeend", html); } };
+  put(); if (!DET[o.id] || Date.now() - DET[o.id].at > 30e3) fetchDetail(o.id, false).then(() => { if (location.hash === "#orders/" + o.id) put(); }).catch(() => {});
+};
+
+// ---------- Sell: say the new-seller limits up front ----------
+const _rs = window.renderSell;
+if (_rs) window.renderSell = function () { const r = _rs.apply(this, arguments); try { if (S.real && S.user) { const me = S.users && S.users[ME]; const sales = me ? me.sales || 0 : 0; const f = document.querySelector("#s-sell form, #s-sell .sellf, #s-sell"); if (sales < 3 && f && !f.querySelector(".tknew")) { const b = document.querySelector("#s-sell h1"); if (b) b.insertAdjacentHTML("afterend", '<div class="small mut tknew" style="margin:6px 0">New sellers: up to $150 per ticket and 3 live listings until 3 completed sales.</div>'); } } } catch (_) {} return r; };
+
+// ---------- Admin: one case with both sides ----------
+R.adminCase = async x => {
+  const B = $("admBody"); if (!B) return;
+  B.insertAdjacentHTML("beforeend", '<div id="tkAdm"><div class="small mut" style="margin-top:12px"><i class="i-spin"></i> Loading evidence and QR log…</div></div>');
+  let c; try { c = (await call("/api/admin?view=case&id=" + x.id, { auth: "need" })).case; } catch (e) { const z = $("tkAdm"); if (z) z.innerHTML = '<div class="small" style="color:var(--neg)">Couldn\'t load the evidence · ' + esc(emsg(e)) + "</div>"; return; }
+  const z = $("tkAdm"); if (!z || location.hash !== "#admin/" + x.id) return;
+  const t = s => s ? fdt(Date.parse(s)) : "—", end = Date.parse(c.event_end || "");
+  let h = "";
+  if (c.claim_flag) h += '<div class="tkwarn"><b>Repeat complainer.</b> This buyer lost ' + c.buyer.lost + " earlier complaints. The money is frozen as usual; decide on the evidence.</div>";
+  h += '<h2>Deadlines</h2><div class="row"><span>Paid</span><span>' + t(c.paid_at) + '</span></div><div class="row"><span>Event ends</span><span>' + t(c.event_end) + '</span></div><div class="row"><span>Reported</span><span>' + t(c.dispute_at) + '</span></div><div class="row"><span>Seller evidence until</span><span>' + t(c.evidence_due) + '</span></div><div class="row"><span>Decide by (7 days)</span><span>' + t(c.review_due) + "</span></div>";
+  h += "<h2>Evidence</h2>" + (c.claims.length ? c.claims.map(k => '<div class="tkcl"><span class="who">' + (k.role === "buyer" ? "Buyer" : "Seller") + " · " + k.kind + " · " + t(k.created_at) + "</span>" + esc((k.reason ? k.reason + (k.body ? " — " : "") : "") + (k.body || "")) + (k.photo ? '<img src="' + k.photo + '" alt="Evidence photo">' : "") + "</div>").join("") : '<div class="small mut">No written report (old "QR didn\'t work" flow).</div>');
+  h += '<h2>QR the buyer bought</h2>' + (c.qr ? '<div class="tkq"><img src="' + c.qr + '" alt="Listing QR"></div>' : '<div class="small mut">No image</div>') + (c.note ? '<div class="note">' + esc(c.note) + "</div>" : "") + '<div class="small mut">Listed ' + t(c.listed_at) + "</div>";
+  h += "<h2>QR opened by the buyer (" + c.opens.length + ")</h2>" + (c.opens.length ? '<ul class="tkopen">' + c.opens.map(p => { const at = Date.parse(p.client_at || p.at); return "<li>" + fdt(at) + " · " + esc(p.source === "full" ? "full screen" : p.source === "offline" ? "offline (sent later)" : "ticket page") + (end ? " · " + (at < end ? Math.round((end - at) / H) + " h before the event ends" : Math.round((at - end) / H) + " h after the event ends") : "") + "</li>"; }).join("") + "</ul>" : '<div class="small mut">Never opened in the app.</div>');
+  const bs = c.buyer.stats || {}, ss = c.seller.stats || {};
+  h += '<h2>Buyer history</h2><div class="row"><span>Complaints before</span><span>' + c.buyer.complaints.length + " · lost " + c.buyer.lost + "</span></div>" + c.buyer.complaints.slice(0, 8).map(k => '<div class="row"><span>' + t(k.at) + " · " + esc(k.reason || "") + "</span><span>" + esc(k.outcome) + "</span></div>").join("") + '<div class="row"><span>Ratings</span><span>👍 ' + (bs.u || 0) + " · 👎 " + (bs.d || 0) + "</span></div>";
+  h += '<h2>Seller history</h2><div class="row"><span>Completed sales</span><span>' + c.seller.sales + '</span></div><div class="row"><span>Disputes</span><span>' + c.seller.disputes + " · refunded to buyer " + c.seller.lost + '</span></div><div class="row"><span>Ratings</span><span>👍 ' + (ss.u || 0) + " · 👎 " + (ss.d || 0) + "</span></div>";
+  z.innerHTML = h;
+};
+
+setInterval(() => { if (S.real && S.user && navigator.onLine) { flushOpens(); prefetch(); } }, 60e3);
+if (S.real && S.user) setTimeout(() => { flushOpens(); prefetch(); }, 3000);
+})();
