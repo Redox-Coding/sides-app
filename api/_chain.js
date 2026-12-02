@@ -59,6 +59,7 @@ function ixSettle(c, name, caller, o, extra) {
     M(ata(o.mint, o.buyer_wallet), false, true), M(ata(o.mint, o.seller_wallet), false, true), M(o.treasury, false, true), M(o.rent_payer, false, true),
     M(spl().TOKEN_PROGRAM_ID, false, false)] });
 }
+const ixAtaFor = (payer, mint, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(pk(payer), ata(mint, owner), pk(owner), pk(mint));
 const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
 
 // Reads the on-chain order (mint/treasury/rent payer are fixed per order at creation).
@@ -137,5 +138,5 @@ async function faucet(owner, amount) {
   return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + "?cluster=devnet";
-module.exports = { PROGRAM_ID, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixMarkDelivered, ixOpenDispute, ixSettle, ixAta,
+module.exports = { PROGRAM_ID, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixMarkDelivered, ixOpenDispute, ixSettle, ixAta, ixAtaFor,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

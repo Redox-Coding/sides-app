@@ -7,6 +7,8 @@
 // POST ?action=issue {id}      -> buyer: "the QR didn't work" -> devnet tx (open_dispute) that freezes the escrow on-chain,
 //                                 then the order chat opens (sign it and send it with ?action=submit, like the payment)
 // POST ?action=cancel {id}     -> buyer abandons an unpaid order (listing goes back on sale)
+// GET  ?action=sweep[&dry=1]   -> escrow executor (Vercel Cron, Authorization: Bearer CRON_SECRET): runs the on-chain exits
+//                                 whose deadline passed (auto release / refunds) and syncs Supabase. See api/_escrow_sweep.js
 const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
@@ -100,6 +102,12 @@ async function mineOrder(req, id, opts) {
 module.exports = async (req, res) => {
   try {
     const action = A.q(req, "action");
+    if (action === "sweep" && (req.method === "GET" || req.method === "POST")) {
+      await A.guard(req, "orders_sweep", 20, 60);
+      const S = require("./_escrow_sweep");
+      if (!S.authorized(req)) return send(res, 401, { ok: false, error: "unauthorized" });
+      return send(res, 200, await S.sweep({ dry: A.q(req, "dry") === "1" }));
+    }
     if (req.method === "GET") {
       await A.guard(req, "orders_get", 300, 60);
       const id = A.q(req, "id");
