@@ -34,7 +34,7 @@ async function config() {
   const a = await conn().getAccountInfo(configPda());
   if (!a) throw err("escrow_unavailable", 503);
   const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
-  CFG = { operator: P(32), arbiter: P(64), mint: P(96), treasury: P(128), buyerFeeBps: d.readUInt16LE(160), sellerFeeBps: d.readUInt16LE(162), paused: d[172] === 1 };
+  CFG = { operator: P(32), arbiter: P(64), mint: P(96), treasury: P(128), buyerFeeBps: d.readUInt16LE(160), sellerFeeBps: d.readUInt16LE(162), releaseDelay: Number(d.readBigInt64LE(164)), paused: d[172] === 1 };
   CFG_AT = Date.now(); return CFG;
 }
 const units = usdc => BigInt(Math.round(Number(usdc) * 100)) * 10000n; // 2-decimal prices -> 6-decimal base units
