@@ -364,7 +364,7 @@ async function pull(first) {
     if (!first && room.startsWith("order:") && add.some(m => m.kind !== "user")) R.sync();
   } catch (e) {
     // #40: show the error with Try again; the 4 s poll also clears it once the API answers (even in an empty room)
-    if (first || THERR) { THERR = true; const t = $("rthread"); if (t && room === ROOM) t.innerHTML = '<div class="msg sys">Couldn\'t load messages · ' + esc(emsg(e)) + '<br><button class="btn sec" style="margin-top:8px" data-rpull="1">Try again</button></div>'; }
+    if ((first || THERR) && room === ROOM) { THERR = true; const t = $("rthread"); if (t && room === ROOM) t.innerHTML = '<div class="msg sys">Couldn\'t load messages · ' + esc(emsg(e)) + '<br><button class="btn sec" style="margin-top:8px" data-rpull="1">Try again</button></div>'; }
   }
 }
 function startPoll(room) {
@@ -529,7 +529,7 @@ window.openAccount = function () {
   const u = S.user;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Real account · Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Sides admin</a>' : "") + "</div>" + BETA;
   h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname"><button class="btn sec" data-rname="1">Save</button></div>';
-  h += '<label>Your Sides wallet · Solana devnet</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">test USDC</span></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
+  h += '<label>Your Sides wallet · Solana devnet</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">test USDC</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
   h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + " On the test network the tokens have no value.</div>";
   h += '<div class="acts" style="margin-top:10px"><button class="btn sec" data-faucet="acct">Get 100 test USDC</button>' + (u.wallet ? '<a class="btn sec" style="text-align:center" href="' + exAddr(u.wallet) + '" target="_blank" rel="noopener">Explorer <i class=i-ext></i></a>' : "") + "</div>";
   const r = rep(ME); h += '<div class="row" style="margin-top:10px"><span>Your reputation</span><span class="m"><i class=i-up></i> ' + r.u + " · <i class=i-down></i> " + r.d + "</span></div>";
@@ -538,10 +538,13 @@ window.openAccount = function () {
   refreshBal();
 };
 // #40: the sheet first shows the last known balance; say so if the refresh fails instead of passing it off as current
+let BALSEQ = 0;
 function refreshBal() {
-  const b0 = $("rBal"); if (b0) b0.innerHTML = usd(S.user.bal || 0) + ' <span class="small mut">test USDC · updating…</span>';
-  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">test USDC</span>'; })
-    .catch(e => { const b = $("rBal"); if (b) b.innerHTML = usd(S.user.bal || 0) + ' <span class="small mut">test USDC</span><div class="small" style="color:var(--neg);font-weight:400">Couldn\'t refresh · last known balance · ' + esc(emsg(e)) + ' <button class="btn sec" style="margin-top:6px" data-rbal="1">Try again</button></div>'; });
+  // #49 review: only the amount lives in #rBal (.price is nowrap + gradient text); status goes in #rBalNote, which wraps
+  const seq = ++BALSEQ, note = h => { const n = $("rBalNote"); if (n && seq === BALSEQ) n.innerHTML = h; };
+  note("updating…");
+  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">test USDC</span>'; note(""); })
+    .catch(e => note('<span style="color:var(--neg)">Couldn\'t refresh · last known balance · ' + esc(emsg(e)) + '</span><br><button class="btn sec" style="margin-top:6px" data-rbal="1">Try again</button>'));
 }
 const _renderTop = renderTop;
 window.renderTop = function () {
