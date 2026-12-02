@@ -56,6 +56,7 @@ function banner() {
     b.innerHTML = S.user.blocked ? "Your account is paused by Sides moderation · you can still read your orders" : "Beta · test network (Solana devnet) · no real money";
   } else if (b) b.remove();
   const db = document.querySelector(".logo .demo-b"); if (db) db.textContent = S.real ? "Beta" : "Demo";
+  if (window.PayAny && PayAny.applyMode) PayAny.applyMode(); // v13: Test / Real mode texts
 }
 R.enter = (p, wk, adm) => {
   if (!S.real) { save(); localStorage.setItem("sides_mode", "real"); S = loadS(true); }
