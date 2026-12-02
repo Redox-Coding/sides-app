@@ -73,7 +73,19 @@ function Bridge() {
         for (let i = 0; i < 20 && !w; i++) { w = (solRef.current.wallets || []).find(x => x.address === address) || null; if (!w) await new Promise(r => setTimeout(r, 250)); }
         if (!w) throw new Error("wallet_not_connected");
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-        const out = await signRef.current({ transaction: bytes, wallet: w, chain });
+        // v15.1: Privy keeps a "Transaction signed! · Close" sheet open and only resolves when it is closed, so the payment
+        // looked stuck after approving. Once that success sheet shows, close it for the user (only that sheet, only while signing).
+        let closer = null;
+        const autoClose = () => {
+          const btns = [...document.querySelectorAll("#privy-dialog button, [id^=privy] button")];
+          const ok = /Transaction signed|Continuing in Sides|You.re all set/i.test((document.getElementById("privy-dialog") || document.body).innerText || "");
+          const b = ok && btns.find(x => /^\s*Close\s*$/i.test(x.innerText || ""));
+          if (b) { clearInterval(closer); closer = null; setTimeout(() => b.click(), 700); }
+        };
+        closer = setInterval(autoClose, 300);
+        let out;
+        try { out = await signRef.current({ transaction: bytes, wallet: w, chain, options: { uiOptions: { successHeader: "Approved", successDescription: "Continuing in Sides…" } } }); }
+        finally { if (closer) clearInterval(closer); }
         let bin = ""; out.signedTransaction.forEach(b => { bin += String.fromCharCode(b); });
         return btoa(bin);
     };
