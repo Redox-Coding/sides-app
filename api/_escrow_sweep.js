@@ -1,0 +1,135 @@
+// Escrow executor ("sweep"). The Sides program has three exits that anyone may trigger once a deadline has passed:
+//   auto_release          delivered order, no dispute, event end + 24 h reached  -> seller paid (minus fees)
+//   refund_undelivered    seller never delivered before the deadline              -> buyer refunded in full (no fees)
+//   refund_stale_dispute  dispute not decided within 30 days of the freeze        -> buyer refunded in full (no fees)
+// Nobody ran them before: this module does, signing with the Sides operator key (fee payer only, it gets no money),
+// and keeps Supabase in sync with what really happened on-chain (also for orders settled outside the app).
+// Called by Vercel Cron once a day: GET /api/orders?action=sweep with "Authorization: Bearer $CRON_SECRET".
+const crypto = require("crypto");
+const A = require("./_auth");
+const X = require("./_chain");
+const nowIso = () => new Date().toISOString();
+const REASONS = ["buyer_confirmed", "arbiter_resolved", "auto_released", "refunded_undelivered", "cancelled_by_seller", "dispute_timed_out"];
+const BY = { buyer_confirmed: "buyer", arbiter_resolved: "Sides", auto_released: "auto", refunded_undelivered: "auto", cancelled_by_seller: "seller", dispute_timed_out: "auto" };
+const CHAT = {
+  auto_released: "24 h after the event nobody reported a problem · the escrow paid the seller automatically",
+  refunded_undelivered: "The ticket wasn't delivered in time · the buyer got a full refund on-chain (no fees)",
+  dispute_timed_out: "Sides didn't decide within 30 days · the buyer got a full refund on-chain (no fees)",
+  cancelled_by_seller: "The seller cancelled the sale · the buyer got a full refund on-chain (no fees)",
+  buyer_confirmed: "Buyer confirmed it worked · seller paid",
+  arbiter_resolved: "Sides decision settled on-chain",
+};
+const IX_FOR = { auto_release: "auto_released", refund_undelivered: "refunded_undelivered", refund_stale_dispute: "dispute_timed_out" };
+const ORDER_SIZE = 8 + 259;
+const EV_SETTLED = crypto.createHash("sha256").update("event:OrderSettled").digest().subarray(0, 8);
+
+// Which permissionless exit is due for an on-chain order at chain time `now` (seconds), if any.
+function due(on, now) {
+  if (on.status === "delivered" && now >= on.release_at) return "auto_release";
+  if (on.status === "funded" && now > on.delivery_deadline) return "refund_undelivered";
+  if (on.status === "disputed" && on.dispute_refund_at > 0 && now >= on.dispute_refund_at) return "refund_stale_dispute";
+  return null;
+}
+// OrderSettled event (Anchor "Program data:" log) -> reason and amounts in base units.
+function decodeSettled(logs, orderAddr) {
+  for (const l of logs || []) {
+    const m = /^Program data: ([A-Za-z0-9+/=]+)$/.exec(l); if (!m) continue;
+    const b = Buffer.from(m[1], "base64");
+    if (b.length < 8 + 32 + 8 + 1 + 24 || !b.subarray(0, 8).equals(EV_SETTLED)) continue;
+    const order = X.pk(b.subarray(8, 40)).toBase58(); if (orderAddr && order !== orderAddr) continue;
+    let o = 48; const ri = b[o++]; let share = null; if (ri === 1) { share = b.readUInt16LE(o); o += 2; }
+    if (b.length < o + 24) continue;
+    return { order, reason: REASONS[ri] || "unknown", seller_share_bps: share, to_seller: Number(b.readBigUInt64LE(o)), to_buyer: Number(b.readBigUInt64LE(o + 8)), to_treasury: Number(b.readBigUInt64LE(o + 16)) };
+  }
+  return null;
+}
+async function findSettlement(orderAddr) {
+  const c = X.conn();
+  const sigs = await c.getSignaturesForAddress(X.pk(orderAddr), { limit: 10 }, "confirmed");
+  for (const s of sigs) {
+    if (s.err) continue;
+    const tx = await c.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+    const ev = tx && tx.meta && decodeSettled(tx.meta.logMessages, orderAddr);
+    if (ev) return Object.assign(ev, { sig: s.signature, at: s.blockTime ? new Date(s.blockTime * 1000).toISOString() : nowIso() });
+  }
+  return null;
+}
+// Supabase patch for a settled order.
+function outcome(ev) {
+  const toSeller = ev.to_seller > 0, toBuyer = ev.to_buyer > 0;
+  const pct = ev.seller_share_bps !== null && ev.seller_share_bps !== undefined ? Math.round(ev.seller_share_bps / 100) : toSeller ? 100 : 0;
+  return { state: toSeller ? "released" : "refunded", resolution: { to: toSeller && toBuyer ? "split" : toSeller ? "seller" : "buyer", pct, by: BY[ev.reason] || "chain", reason: ev.reason, at: ev.at || nowIso(), sig: ev.sig } };
+}
+async function syncRow(row, ev) {
+  const out = outcome(ev);
+  const sigs = (row.sigs || []).filter(x => x.sig !== ev.sig).concat([{ k: ev.reason, sig: ev.sig, st: "confirmed", at: ev.at || nowIso() }]);
+  const r = await A.sb("orders?id=eq." + row.id + "&state=in.(paid,issue,dispute)&select=id,state", { method: "PATCH", headers: { prefer: "return=representation" },
+    body: { state: out.state, closed_at: ev.at || nowIso(), updated_at: nowIso(), resolution: out.resolution, sigs, pending_kind: null, pending_msg_hash: null, pending_until: null } });
+  if (r && r[0]) { try { await A.sb("chat_messages", { method: "POST", body: { room: "order:" + row.id, body: CHAT[ev.reason] || "Order settled on-chain", kind: "sys" } }); } catch (_) {} }
+  return r && r[0] ? out.state : null;
+}
+async function execute(name, addr, on) {
+  const op = X.key("SIDES_OPERATOR_KEY");
+  const o = { escrow_order: addr, mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer, buyer_wallet: on.buyer.toBase58(), seller_wallet: on.seller.toBase58() };
+  // Settle needs both token accounts to exist, even for refunds: create them if missing (idempotent, paid by the operator).
+  const ixs = [X.ixAtaFor(op.publicKey, on.mint, o.seller_wallet), X.ixAtaFor(op.publicKey, on.mint, o.buyer_wallet), X.ixSettle(null, name, op.publicKey, o)];
+  const sig = await X.serverTx(ixs);
+  return { sig, st: await X.waitSig(sig, 12000) };
+}
+
+// opts: { dry: bool, max: number of transactions per run, budgetMs }
+async function sweep(opts) {
+  opts = opts || {};
+  const t0 = Date.now(), budget = opts.budgetMs || 20000, max = Math.min(opts.max || 8, 20);
+  const c = X.conn(), pid = X.pk(X.PROGRAM_ID);
+  const slot = await c.getSlot("confirmed"); const now = await c.getBlockTime(slot); // chain clock: what the program checks
+  const accs = await c.getProgramAccounts(pid, { commitment: "confirmed", filters: [{ dataSize: ORDER_SIZE }] });
+  const onchain = new Map(accs.map(a => [a.pubkey.toBase58(), X.parseOrder(a.account.data)]));
+  const rows = (await A.sb("orders?state=in.(paid,issue,dispute)&escrow_order=not.is.null&select=id,state,escrow_order,sigs,pending_kind,updated_at&order=paid_at.asc.nullsfirst&limit=500")) || [];
+  const byAddr = new Map(rows.map(r => [r.escrow_order, r]));
+  const rep = { ok: true, dry: !!opts.dry, chain_time: new Date(now * 1000).toISOString(), onchain_open: onchain.size, db_open: rows.length, done: [], reconciled: [], held: [], skipped: [], errors: [] };
+  const inFlight = r => r && r.pending_kind && (r.sigs || []).some(x => x.st === "sent") && Date.parse(r.updated_at) > Date.now() - 600e3;
+
+  // 1. Supabase says open but the escrow account is gone: settled outside this run -> read the OrderSettled event.
+  for (const row of rows) {
+    if (onchain.has(row.escrow_order) || inFlight(row)) continue;
+    if (Date.now() - t0 > budget) { rep.skipped.push({ id: row.id, why: "time_budget" }); continue; }
+    try {
+      const ev = await findSettlement(row.escrow_order);
+      if (!ev) { rep.errors.push({ id: row.id, error: "closed_without_event" }); continue; }
+      rep.reconciled.push({ id: row.id, reason: ev.reason, sig: ev.sig, url: X.explorer(ev.sig), db: opts.dry ? "dry" : await syncRow(row, ev) });
+    } catch (e) { rep.errors.push({ id: row.id, error: String(e.message || e).slice(0, 120) }); }
+  }
+  // 2. Open escrows whose deadline has passed (also orders not in Supabase: the exits are permissionless anyway).
+  let sent = 0;
+  for (const [addr, on] of onchain) {
+    const name = due(on, now); if (!name) continue;
+    const row = byAddr.get(addr) || null;
+    if (row && inFlight(row)) { rep.skipped.push({ order: addr, id: row.id, why: "user_tx_in_flight" }); continue; }
+    // Never pay a seller while Supabase records a complaint that (legacy) did not freeze the escrow on-chain.
+    if (name === "auto_release" && row && row.state !== "paid") { rep.held.push({ order: addr, id: row.id, state: row.state, why: "buyer_reported_problem" }); continue; }
+    const item = { order: addr, id: row ? row.id : null, action: name, release_at: new Date(on.release_at * 1000).toISOString() };
+    if (opts.dry) { rep.done.push(Object.assign(item, { dry: true })); continue; }
+    if (sent >= max || Date.now() - t0 > budget) { rep.skipped.push(Object.assign(item, { why: "next_run" })); continue; }
+    sent++;
+    try {
+      const { sig, st } = await execute(name, addr, on);
+      Object.assign(item, { sig, url: X.explorer(sig), st });
+      if (st === "confirmed" && row) {
+        const toSeller = name === "auto_release" ? on.price - on.seller_fee : 0;
+        item.db = await syncRow(row, { reason: IX_FOR[name], seller_share_bps: null, to_seller: toSeller, to_buyer: name === "auto_release" ? 0 : on.price + on.buyer_fee, to_treasury: name === "auto_release" ? on.buyer_fee + on.seller_fee : 0, sig, at: nowIso() });
+      }
+      rep.done.push(item);
+    } catch (e) { rep.errors.push(Object.assign(item, { error: String(e.message || e).slice(0, 160), detail: e.detail ? String(e.detail).slice(0, 200) : undefined })); }
+  }
+  rep.ms = Date.now() - t0;
+  return rep;
+}
+// Vercel Cron sends "Authorization: Bearer <CRON_SECRET>".
+function authorized(req) {
+  const s = process.env.CRON_SECRET; if (!s || s.length < 16) return false;
+  const h = String((req.headers && req.headers.authorization) || "");
+  const a = Buffer.from(h), b = Buffer.from("Bearer " + s);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+module.exports = { sweep, due, decodeSettled, outcome, authorized, findSettlement };
