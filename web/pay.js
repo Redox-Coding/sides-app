@@ -122,7 +122,49 @@ window.openAccount = function () {
   const h2 = b.querySelector("h2"); const anchor = $("realAcct") || h2;
   if (anchor) anchor.insertAdjacentHTML("afterend", row);
   fixNotes();
+  if (S.user.real && S.user.wallet) walletView();
 };
+// ---------- wallet view (#4): what's in your Solana wallet, valued with CoinGecko, and what can pay ----------
+const WCUR_K = "sides_wcur";
+function wcur() { let c = null; try { c = localStorage.getItem(WCUR_K); } catch (_) {} return CUR[c] ? c : "USD"; }
+async function walletView() {
+  const b = $("mBody"); if (!b || $("wView")) return;
+  const anchor = $("acctMode") || b.querySelector("h2"); if (!anchor) return;
+  anchor.insertAdjacentHTML("afterend", '<div class="anyb" id="wView" aria-live="polite"><h3>Your tokens <span class="ntag real">Solana mainnet</span></h3><div class="sub2" style="margin-top:4px"><i class="i-spin"></i> Reading your wallet…</div></div>');
+  const addr = S.user.wallet;
+  try {
+    const [j] = await Promise.all([call("/api/pay?tokens=1&address=" + encodeURIComponent(addr) + "&need=1", { auth: false }), loadRates()]);
+    if (!$("wView") || S.user.wallet !== addr) return;
+    WV = j; drawWallet();
+  } catch (e) { const w = $("wView"); if (w) w.innerHTML = '<h3>Your tokens <span class="ntag real">Solana mainnet</span></h3><div class="sub2 bad" style="margin-top:6px">Couldn&#39;t read your wallet right now. ' + esc(e.j && e.j.reason || R.emsg(e)) + '</div><button class="btn sec" style="margin-top:8px" data-wre="1">Try again</button>'; }
+}
+let WV = null;
+function drawWallet() {
+  const w = $("wView"); if (!w || !WV) return;
+  const cur = wcur(), list = (WV.tokens || []).filter(t => t.amount > 0);
+  const val = t => t.value_usd !== null && t.value_usd !== undefined && RATES ? toFiat(t.value_usd, cur) : null;
+  const total = list.reduce((a, t) => a + (val(t) || 0), 0), priced = list.filter(t => val(t) !== null);
+  const pay = list.filter(t => t.status === "ok" || t.status === "usdc");
+  let h = '<h3>Your tokens <span class="ntag real">Solana mainnet</span></h3>';
+  h += '<div class="price" style="margin-top:6px">' + esc(RATES ? money(total, cur) : "—") + '</div><div class="sub2">' + (list.length ? "Total value of " + priced.length + " of " + list.length + " token" + (list.length === 1 ? "" : "s") + ", priced by CoinGecko." : "No tokens on Solana mainnet yet.") + "</div>";
+  h += '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap" role="group" aria-label="Currency">' + Object.keys(CUR).map(c => '<button class="btn sec" style="min-height:36px;padding:0 12px;' + (c === cur ? "border-color:var(--acc)" : "") + '" data-wcur="' + c + '" aria-pressed="' + (c === cur) + '">' + c + "</button>").join("") + "</div>";
+  if (list.length) h += '<div class="sub2" style="margin-top:8px">' + (pay.length ? "<b>You can pay with " + pay.slice(0, 3).map(t => esc(t.symbol || "?")).join(", ") + (pay.length > 3 ? " and " + (pay.length - 3) + " more" : "") + ".</b> At checkout Sides swaps it to USDC for you." : "None of these can pay right now (no price, too little liquidity or too small). USDC, SOL and other popular tokens work.") + "</div>";
+  const row = t => { const v = val(t), letter = esc((t.symbol || "?").slice(0, 1).toUpperCase()); const ic = t.image ? '<img src="' + esc(t.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-l="' + letter + '">' : letter;
+    const ok = t.status === "ok" || t.status === "usdc";
+    return '<div class="tk' + (ok ? "" : " off") + '"><span class="ic">' + ic + '</span><span class="bd"><b>' + esc(t.symbol || short(t.mint)) + " " + (ok ? '<span class="okc">✓ Can pay</span>' : '<span class="sub2">Can&#39;t pay</span>') + '</b><span class="small mut">' + esc(t.name || "") + '</span></span><span class="vl"><span class="m">' + esc(v === null ? "No price" : money(v, cur)) + '</span><br><span class="small mut">' + esc(amt(t.amount)) + "</span></span></div>"; };
+  const sorted = list.slice().sort((a, b) => (val(b) || -1) - (val(a) || -1));
+  h += sorted.slice(0, 8).map(row).join("");
+  if (sorted.length > 8 || WV.hidden) h += '<div class="sub2" style="margin-top:6px">+ ' + (Math.max(0, sorted.length - 8) + (WV.hidden || 0)) + " more without a usable price</div>";
+  h += '<div class="sub2" style="margin-top:8px">Read-only: Sides never moves these tokens unless you approve a payment.</div>' + ATTR2.replace(" · Swap route by Jupiter", "");
+  w.innerHTML = h;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-wcur],[data-wre]"); if (!t) return;
+  e.preventDefault();
+  if (t.dataset.wre) { const w = $("wView"); if (w) w.remove(); return walletView(); }
+  try { localStorage.setItem(WCUR_K, t.dataset.wcur); } catch (_) {}
+  drawWallet();
+});
 const _renderTop2 = window.renderTop;
 window.renderTop = function () { _renderTop2(); applyMode(); };
 if (R.enter) { const _enter = R.enter; R.enter = function () { const x = _enter.apply(this, arguments); applyMode(); return x; }; }
