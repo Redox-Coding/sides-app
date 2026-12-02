@@ -215,7 +215,8 @@ function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)retur
  const c=$("sCur"),cur=c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
 function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
 function route(){
- const h=(location.hash||"#market").slice(1).split("/")[0];
+ let h=(location.hash||"#market").slice(1).split("/")[0];
+ if(!document.getElementById("s-"+h))h="market"; // skip link (#main), old or mistyped links: show Market instead of a blank page
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+h));
  document.querySelectorAll("a[data-s]").forEach(a=>{const on=a.dataset.s===h||(h==="u"&&a.dataset.s==="market");a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
  window.scrollTo(0,0);
