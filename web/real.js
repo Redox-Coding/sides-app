@@ -166,7 +166,6 @@ window.openListing = function (id) {
   b.querySelectorAll("[data-offer]").forEach(x => x.remove());
   const lab = [...b.querySelectorAll("label")].find(x => /Price history/.test(x.textContent)); if (lab) { const sv = lab.nextElementSibling; if (sv && sv.tagName === "svg") sv.remove(); lab.remove(); }
   [...b.querySelectorAll(".row")].forEach(r => { if (/Typical price/.test(r.textContent)) r.remove(); });
-  const sel = b.querySelector(".card .small.mut"); if (sel && S.users[l.seller]) sel.textContent = S.users[l.seller].sales + " sales · member since " + S.users[l.seller].since;
   const lk = b.querySelector(".lock");
   if (lk) lk.insertAdjacentHTML("afterend", (l.note ? '<div class="note"><b class="small mut">Seller note</b><br>' + esc(l.note) + "</div>" : "") + BETA);
   if (l.seller !== ME) b.insertAdjacentHTML("beforeend", '<div style="margin-top:10px;text-align:center"><button class="mact" data-rrep="listing:' + esc(l.id) + '"><i class=i-flag></i> Report this listing</button></div>');
@@ -498,7 +497,7 @@ window.renderProfile = function (k) {
   if (!S.real || !S.user || !(k === ME || /^u:[0-9a-f-]{36}$/.test(k))) return _renderProfile(k);
   const pid = k === ME ? S.user.pid : k.slice(2), u = S.users[k] || { n: k === ME ? S.user.name : "…", u: 0, d: 0, sales: 0, since: "—" };
   const tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
-  let h = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a><div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div></div></div>";
+  let h = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a><div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (k !== ME && S.users[k] && !u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
   h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Email or wallet (Privy)</span></div>';
   h += '<div class="kpis" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div><div><b>—</b><span>Replies in</span></div></div>';
   if (k === ME) h += '<div class="acts" style="margin-top:8px"><button class="btn sec" data-acct="1"><i class=i-user></i> Edit name & wallet</button></div>';
