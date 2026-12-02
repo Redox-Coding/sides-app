@@ -9,6 +9,15 @@ import React, { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy-io/react-auth/solana";
+import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
+// v13.1: Privy needs an RPC per Solana chain to show/sign a transaction; without it the approval modal
+// opens and closes ("No RPC configuration found for chain solana:mainnet"). Public RPCs, no key in the browser.
+const RPCS = {
+  "solana:mainnet": { rpc: createSolanaRpc("https://api.mainnet-beta.solana.com"), rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.mainnet-beta.solana.com") },
+  "solana:devnet": { rpc: createSolanaRpc("https://api.devnet.solana.com"), rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.devnet.solana.com") },
+};
+// One approval at a time: a second request (e.g. escrow step while the swap is open) waits instead of replacing the modal.
+let signQueue = Promise.resolve();
 
 const APP_ID = (window.SIDES_PRIVY_APP_ID || "").trim();
 let api = null, readyRes, pending = null, leaving = null;
@@ -51,7 +60,9 @@ function Bridge() {
       })),
       getAccessToken: () => ref.current.getAccessToken(),
       state: () => ({ ready: ref.current.ready, authenticated: ref.current.authenticated, user: ref.current.user }),
-      signTx: async (b64, address, chain) => {
+      signTx: (b64, address, chain) => { const run = signQueue.then(() => signOne(b64, address, chain)); signQueue = run.catch(() => {}); return run; },
+    };
+    const signOne = async (b64, address, chain) => {
         if (typeof b64 !== "string" || b64.length > 3000) throw new Error("bad_tx");
         chain = chain || "solana:devnet";
         if (chain !== "solana:devnet" && chain !== "solana:mainnet") throw new Error("bad_chain");
@@ -62,7 +73,6 @@ function Bridge() {
         const out = await signRef.current({ transaction: bytes, wallet: w, chain });
         let bin = ""; out.signedTransaction.forEach(b => { bin += String.fromCharCode(b); });
         return btoa(bin);
-      },
     };
   }, []);
   useEffect(() => { if (p.ready && api) { readyRes(api); emit("ready", { authenticated: p.authenticated }); } }, [p.ready, p.authenticated]);
@@ -78,6 +88,7 @@ function mount() {
       appearance: { theme: "dark", accentColor: "#a78bfa", walletChainType: "solana-only", showWalletLoginFirst: false, landingHeader: "Sign in to Sides" },
       embeddedWallets: { solana: { createOnLogin: "users-without-wallets" }, ethereum: { createOnLogin: "off" } },
       externalWallets: { solana: { connectors: toSolanaWalletConnectors() } },
+      solana: { rpcs: RPCS },
     }}>
       <Bridge />
     </PrivyProvider>
