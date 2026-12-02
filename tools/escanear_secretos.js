@@ -2,11 +2,12 @@
 // plus generic secret patterns (private keys, 64-byte keypair arrays, JWT-looking service keys, API key assignments).
 // Usage: node tools/escanear_secretos.js [dir]   (default: current repo; exit 1 if any hit)
 const fs = require("fs"), cp = require("child_process"), path = require("path"), HOME = process.env.HOME;
-const KD = HOME + "/.config/chain-detective/sides/", S = [];
-const envFiles = [KD + "supabase.env", KD + "privy.env", HOME + "/.config/chain-detective/helius-dev.env", HOME + "/.config/chain-detective/helius.env", HOME + "/.config/chain-detective/coingecko.env"];
+// Secrets dir: SIDES_KEYS_DIR (default ~/.config/chain-detective/sides). Missing dir/files are skipped; the repo .env is always checked.
+const KD = (process.env.SIDES_KEYS_DIR || HOME + "/.config/chain-detective/sides").replace(/\/?$/, "/"), S = [];
+const envFiles = [path.join(__dirname, "..", ".env"), KD + "supabase.env", KD + "privy.env", HOME + "/.config/chain-detective/helius-dev.env", HOME + "/.config/chain-detective/helius.env", HOME + "/.config/chain-detective/coingecko.env"];
 for (const f of envFiles) { let t; try { t = fs.readFileSync(f, "utf8"); } catch (_) { continue; }
   for (const l of t.split("\n")) { const m = /^([A-Z0-9_]+)=(.*)$/.exec(l.trim()); if (m && !/URL|APP_ID|PROJECT_REF|EMAIL/.test(m[1]) && m[2].replace(/^"|"$/g, "").length > 8) S.push([path.basename(f) + ":" + m[1], m[2].replace(/^"|"$/g, "")]); } }
-for (const f of fs.readdirSync(KD).filter(f => f.endsWith(".json") && !/mint/.test(f))) { const a = JSON.parse(fs.readFileSync(KD + f)); if (Array.isArray(a)) S.push([f, a.slice(0, 10).join(","), Buffer.from(a).toString("base64").slice(0, 40), (() => { try { return require("bs58").encode(Buffer.from(a)).slice(0, 40); } catch (_) { return ""; } })()]); }
+for (const f of (fs.existsSync(KD) ? fs.readdirSync(KD) : []).filter(f => f.endsWith(".json") && !/mint/.test(f))) { const a = JSON.parse(fs.readFileSync(KD + f)); if (Array.isArray(a)) S.push([f, a.slice(0, 10).join(","), Buffer.from(a).toString("base64").slice(0, 40), (() => { try { return require("bs58").encode(Buffer.from(a)).slice(0, 40); } catch (_) { return ""; } })()]); }
 const PATTERNS = [["private_key_block", /-----BEGIN [A-Z ]*PRIVATE KEY-----/], ["keypair_array_64", /\[\s*(?:\d{1,3}\s*,\s*){63}\d{1,3}\s*\]/],
   ["supabase_service_jwt", /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{20,}/],
   ["api_key_assignment", /\b(?:COINGECKO_API_KEY|HELIUS_API_KEY|PRIVY_APP_SECRET|SUPABASE_SERVICE_ROLE_KEY|SIDES_OPERATOR_KEY|SIDES_ARBITER_KEY|SIDES_FAUCET_KEY|SIDES_SWAP_SECRET|JUPITER_API_KEY)[ \t]*=[ \t]*["']?[A-Za-z0-9_\-\[]{12,}/],
