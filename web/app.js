@@ -190,11 +190,17 @@ function renderOrders(){
  $("ordList").innerHTML=h||(buyer?emptyH("receipt","No purchases yet","Tickets you buy show up here, with the QR ready for the door.",'<a class="btn" href="#market">Browse tickets</a>'):emptyH("ticket","No sales yet","List a ticket or a side event QR and follow it here.",'<a class="btn" href="#sell">Sell a ticket</a>'));
 }
 let sKind="transfer",qrData=null;
-function renderSell(){$("sEvent").innerHTML=EVENTS.map(e=>'<option value="'+e.id+'">'+e.name+'</option>').join("");fillSides();setTimeout(sellGuard,0);netCalc();$("sPayTo").innerHTML=S.user?'<i class=i-wallet></i> <span>Paid to your wallet · <span class="m small">'+short(S.user.wallet)+'</span></span>':'<i class=i-lock></i> <span>Sign in to publish. Your account comes with a Sides wallet where you get paid.</span>';renderQrBox()}
+function renderSell(){$("sEvent").innerHTML=EVENTS.map(e=>'<option value="'+e.id+'">'+e.name+'</option>').join("");fillSides();setTimeout(sellGuard,0);netCalc();priceCheck();$("sPayTo").innerHTML=S.user?'<i class=i-wallet></i> <span>Paid to your wallet · <span class="m small">'+short(S.user.wallet)+'</span></span>':'<i class=i-lock></i> <span>Sign in to publish. Your account comes with a Sides wallet where you get paid.</span>';renderQrBox()}
 function renderQrBox(){$("qrBox").innerHTML=qrData?'<img src="'+qrData+'"><div class="small">Hidden until sold</div><div class="qrbtns"><button class="btn sec" data-qrrep="1">Replace</button><button class="btn bad" data-qrdel="1">Remove</button></div>':'Tap to upload screenshot';}
 function sellGuard(){const e=ev($("sEvent").value);const tr=document.querySelector('#sKind [data-k="transfer"]');tr.classList.toggle("off",!!e.sideOnly);tr.setAttribute("aria-disabled",e.sideOnly?"true":"false");tr.querySelector(".small").textContent=e.sideOnly?"Not on ETHDenver · admission is free":"Held by Sides until sold";if(e.sideOnly&&sKind==="transfer")document.querySelector('#sKind [data-k="qr"]').click()}
 function fillSides(){$("sSide").innerHTML=ev($("sEvent").value).sides.map(s=>'<option value="'+s.id+'">'+s.name+' · '+s.time+'</option>').join("")}
 function netCalc(){const p=+$("sPrice").value||0;$("sList").textContent=usd(p);$("sFee").textContent="−"+usd(p*FEE_S);$("sNet").textContent=usd(p*(1-FEE_S))}
+// Price check for the sell form (demo + real). Real mode may price in USD/EUR/AED/GBP: the 10,000 cap is in USDC, like api/listings.js.
+const PRICE_MAX=10000;
+function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "";const p=+v;
+ if(!Number.isFinite(p))return "Enter a number, like 25";if(p<1)return "The price must be at least 1";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";
+ const c=$("sCur"),cur=S.real&&c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
+function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
 function route(){
  const h=(location.hash||"#market").slice(1).split("/")[0];
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+h));
@@ -456,9 +462,11 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;S.f[f]=e.target.value;save();renderMarket()});
 $("mQ").oninput=e=>{clearTimeout($("mQ")._t);$("mQ")._t=setTimeout(()=>{S.f.q=e.target.value;save();renderMarket()},150)};
 $("sEvent").onchange=()=>{fillSides();sellGuard()};$("sPrice").oninput=netCalc;
+// Runs after every input listener on the field (incl. the currency picker in pay.js), so the check always has the last word.
+document.addEventListener("input",e=>{if(e.target.id==="sPrice")priceCheck()});document.addEventListener("change",e=>{if(e.target.id==="sCur")priceCheck()});
 $("qrBox").onclick=e=>{if(e.target.id!=="qrFile"&&!qrData)$("qrFile").click()};
 $("qrFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{qrData=r.result;renderQrBox()};r.readAsDataURL(f)};
-$("sGo").onclick=()=>{if(S.real&&window.RealUI)return RealUI.publish();if(needLogin(()=>{closeM();renderSell()}))return;const p=+$("sPrice").value;if(!p)return toast("Set a price");if(sKind==="qr"&&!qrData)return toast("Upload your QR");
+$("sGo").onclick=()=>{if(S.real&&window.RealUI)return RealUI.publish();if(needLogin(()=>{closeM();renderSell()}))return;if(!priceCheck())return;const p=+$("sPrice").value;if(!p)return toast("Set a price");if(sKind==="qr"&&!qrData)return toast("Upload your QR");
  const l={id:"L"+Date.now(),ev:$("sEvent").value,kind:sKind,price:p,seller:ME,wallet:S.user.wallet,ts:Date.now()};
  if(sKind==="qr"){l.side=$("sSide").value;l.qr=qrData}else{l.tier=$("sTier").value;l.custody="send"}
  S.listings.unshift(l);if(S.user.real)syncListing(l);S.role="seller";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="seller"));
