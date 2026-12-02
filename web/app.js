@@ -137,21 +137,21 @@ function createOrder(id){
  l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");location.hash="#orders/"+o.id;
 }
 // Order timeline (#39): the four escrow steps in plain words, shared by demo and real orders (real.js reuses openOrder).
-const STEPS=[["paid","Paid · money held by Sides","The seller can't touch it yet."],["unlocked","Ticket unlocked in the app","Your QR is ready below."],["door","Used at the door","Tell us if it worked. No answer within 24h after the event → seller paid automatically."],["released","Seller paid","Money released from the escrow."]];
+const STEPS=[["paid","Paid · money held by Sides","The seller can't touch it yet."],["unlocked","Ticket unlocked in the app","Your QR is ready below."],["door","Event day","Show the QR at the door. Something wrong? Tap ⚠️ Report a problem until 24 h after the event."],["released","Seller paid","Money released from the escrow."]];
 const STEP_IDX={unlocked:2,ask:2,issue:2,dispute:2,released:4,refunded:2};
 const stepOf=o=>Math.min(STEP_IDX[o.state]??1,3)+1;
 const txSig=o=>{const s=(o.sigs&&o.sigs[0]&&o.sigs[0].sig)||o.tx||"";return /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(s)?s:""};
 function timelineH(o,buyer){const idx=STEP_IDX[o.state]??1,bad=["issue","dispute","refunded"].includes(o.state),sig=txSig(o);
  let h='<ul class="tl" aria-label="Order progress">';
  STEPS.forEach((s,i)=>{let c=i<idx?'done':i===idx?(bad?'bad now':'now'):'';let sub=i===idx||(i===0&&S.real)?s[2]:'';
-  if(i===2&&!buyer&&i===idx&&!bad)sub="The buyer uses the QR at the door. You get paid when it works, or automatically 24h after the event.";
+  if(i===2&&!buyer&&i===idx&&!bad)sub="The buyer uses the QR at the door. You get paid automatically 24 h after the event, unless they report a problem.";
   if(i===0&&S.real)sub+=' <span class="tlb">Test · devnet</span>'+(sig?' <a href="https://explorer.solana.com/tx/'+sig+'?cluster=devnet" target="_blank" rel="noopener">See on explorer <i class=i-ext></i></a>':'');
   h+='<li class="'+c+'"'+(i===idx?' aria-current="step"':'')+'>'+s[1]+(sub?'<div class="tls">'+sub+'</div>':'')+'</li>'});
- if(o.state==="issue")h+='<li class="bad now">QR didn\'t work · solving with seller<div class="tls">Money stays frozen until it\'s sorted out.</div></li>';
+ if(o.state==="issue")h+='<li class="bad now">Problem reported · solving with seller<div class="tls">Money stays frozen until it\'s sorted out.</div></li>';
  if(o.state==="dispute")h+='<li class="bad now">Sides stepped in · see the dispute below</li>';
  if(o.state==="refunded")h+='<li class="bad done">Refunded to buyer</li>';
  return h+'</ul>'}
-const LABEL={unlocked:"Ready to use",ask:"Did it work?",issue:"Talking to seller",dispute:"Sides reviewing",released:"Completed",refunded:"Refunded"};
+const LABEL={unlocked:"Ready to use",issue:"Problem reported",dispute:"Problem reported · Sides reviewing",released:"Completed",refunded:"Refunded"};
 let CURO=null;
 const dirUrl=ll=>IOS?'https://maps.apple.com/?daddr='+ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+ll.join(",");
 const linkU=k=>'<a class="ul" href="#u/'+k+'">'+(k===ME?'you':rep(k).n)+'</a>';
@@ -162,11 +162,9 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  const lk={released:['rel','<i class=i-ok></i> '+usd(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Sides reviewing'],refunded:['dis','<i class=i-undo></i> '+usd(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Sides'];
  h+='<div class="lock '+lk[0]+'">'+lk[1]+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">';
  if(buyer&&o.state!=="refunded")h+='<div style="text-align:center"><div class="qrshow" data-qr="'+o.id+'" style="cursor:pointer">'+(l.qr?'<img src="'+l.qr+'" style="max-width:150px">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Used · kept here as your receipt':'Tap to show full screen at the door')+'</div><button class="btn sec useqr" style="margin-top:8px" data-qr="'+o.id+'">Show QR full screen</button></div>';
- if(o.state==="unlocked"&&buyer)h+='<button class="btn" data-act="ask">I\'ve scanned it</button>';
+ if(o.state==="unlocked"&&buyer)h+='<div class="small mut">Seller gets paid 24 h after the event unless you report a problem.</div><button class="btn bad sec" data-act="issue">⚠️ Report a problem</button>';
  if(o.state==="unlocked"&&!buyer)h+='<div class="small mut">Sold. You get '+usd(net)+' when the buyer\'s QR works.</div>';
- if(o.state==="ask"&&buyer)h+='<div class="ask"><b>Did the QR work?</b><div class="seg"><button class="btn" data-act="released"><i class=i-ok></i> Yes, I\'m in</button><button class="btn bad" data-act="issue"><i class=i-x></i> No</button></div></div>';
- if(o.state==="ask"&&!buyer)h+='<div class="small mut">Buyer is at the door…</div>';
- if(["unlocked","ask"].includes(o.state))h+='<button class="btn demo" data-act="released">Demo · 24h passed</button>';
+ if(o.state==="unlocked")h+='<button class="btn demo" data-act="released">Demo · 24h passed</button>';
  if(o.state==="issue"||o.state==="dispute"){
   h+='<button class="btn" data-gochat="'+o.id+'"><i class=i-chat></i> Open chat with '+(buyer?'seller':'buyer')+'</button>';
  }
@@ -316,10 +314,10 @@ function tickCd(){document.querySelectorAll("[data-cd]").forEach(el=>{const ms=+
 setInterval(tickCd,1000);
 const fdt=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
 const RESL={buyer:"Refunded to the buyer",seller:"Paid to the seller",split:"Split"};
-function dispH(o){if(!o.dispAt)return "";const r=o.res,due=o.dispAt+H72,net=o.dispAt+D30;
+function dispH(o){if(!o.dispAt)return "";const r=o.res,due=o.revDue||o.dispAt+7*864e5,net=o.dispAt+D30;
  let h='<div class="card disp" aria-label="Dispute status"><b><i class=i-shield></i> Dispute</b><ul class="tl">';
  h+='<li class="done">Dispute opened<div class="small mut">'+fdt(o.dispAt)+(o.reason?' · '+o.reason:'')+'</div></li>';
- h+='<li class="'+(r?'done':'now')+'">Sides reviews · answer within 72 h'+(r?'<div class="small mut">Answered in '+((r.at-o.dispAt)<36e5?'under 1 h':Math.round((r.at-o.dispAt)/36e5)+' h')+'</div>':'<div class="cd" data-cd="'+due+'">'+cdTxt(due)+'</div><div class="small mut">Due '+fdt(due)+'</div>')+'</li>';
+ h+='<li class="'+(r?'done':'now')+'">Sides reviews · decision within 7 days'+(r?'<div class="small mut">Answered in '+((r.at-o.dispAt)<36e5?'under 1 h':Math.round((r.at-o.dispAt)/36e5)+' h')+'</div>':'<div class="cd" data-cd="'+due+'">'+cdTxt(due)+'</div><div class="small mut">Due '+fdt(due)+'</div>')+'</li>';
  h+='<li class="'+(r?'done':'')+'">Resolved'+(r?'<div class="small mut">'+(r.to==="split"?'Split · '+r.pct+'% to seller':RESL[r.to])+' · '+fdt(r.at)+'</div>':'')+'</li></ul>';
  if(!r)h+='<div class="net"><i class=i-lock></i><span>If Sides hasn\'t resolved it within 30 days, the money goes back to the buyer automatically (by '+fdt(net)+').</span></div>';
  return h+'</div>'}

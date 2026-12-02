@@ -47,7 +47,7 @@ async function call(path, opt) {
   if (!r.ok || j.ok === false) { const e = new Error(j.error || ("http_" + r.status)); e.status = r.status; e.j = j; throw e; }
   return j;
 }
-R.call = call; R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA;
+R.call = call; R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA; R.ERR = ERR;
 
 // #40: until the first sync lands, lists show a skeleton (loading) or an error with Try again, never a misleading "nothing here yet"
 let SERR = "";
@@ -92,9 +92,10 @@ const okL = r => ev(r.event_id) && (r.kind !== "qr" || side(r.event_id, r.side_i
 function mapO(o, k, prev) {
   const st = ST[o.state] || o.state;
   return { id: o.id, real: 1, listing: o.listing && o.listing.id, buyer: o.role === "buyer" ? ME : k, seller: o.role === "seller" ? ME : k, price: o.price, feeB: o.fee_buyer, feeS: o.fee_seller,
-    state: prev.state === "ask" && st === "unlocked" ? "ask" : st, chat: prev.chat || [], at: Date.parse(o.paid_at || o.created_at) || Date.now(), tx: o.tx_sig || "",
+    state: st, chat: prev.chat || [], at: Date.parse(o.paid_at || o.created_at) || Date.now(), tx: o.tx_sig || "",
     dispAt: o.dispute_at ? Date.parse(o.dispute_at) : 0, reason: esc(o.dispute_reason || ""), det: esc(o.dispute_detail || ""),
     res: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, at: Date.parse(o.resolution.at) || Date.now() } : null,
+    rel: Date.parse(o.release_at || "") || 0, revDue: Date.parse(o.review_due || "") || 0, evDue: Date.parse(o.evidence_due || "") || 0, // v13 My tickets
     rated: o.rated || null, sigs: (o.sigs || []).filter(x => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(x.sig)), escrow: o.escrow_order, confirming: !!o.confirming, unread: 0 };
 }
 const userOf = s => ({ n: esc(s.name || "sides user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
@@ -263,15 +264,15 @@ window.openOrder = function (oid) {
   const sub = box.querySelector("h1 + .small.mut"); if (sub) sub.innerHTML = sub.innerHTML.replace(" · order " + o.id, " · order " + o.id.slice(0, 8));
   box.querySelectorAll(".row").forEach(r => { if (/^Order ID/.test(r.textContent)) { const v = r.querySelector(".m"); if (v) v.textContent = o.id.slice(0, 8) + "…"; } });
   const first = box.querySelector("h1"); if (first) first.insertAdjacentHTML("afterend", BETA);
-  if (o.state === "unlocked" && o.buyer !== ME) { const n = [...box.querySelectorAll(".small.mut")].find(x => /when the buyer/.test(x.textContent)); if (n) n.textContent = "Sold. The money is in the escrow; you get " + usd(o.price - o.feeS) + " when the buyer confirms the QR worked, or automatically from 24 h after the event (Sides runs the payouts once a day)."; }
-  if (["unlocked", "ask"].includes(o.state)) { const n = [...box.querySelectorAll(".small.mut")].find(x => /No answer within 24h/.test(x.textContent)); if (n) n.textContent = "No answer by 24 h after the event → the escrow pays the seller automatically (Sides runs the payouts once a day)."; }
+  if (o.state === "unlocked" && o.buyer !== ME) { const n = [...box.querySelectorAll(".small.mut")].find(x => /when the buyer/.test(x.textContent)); if (n) n.textContent = "Sold. The money is safe in the escrow. You get " + usd(o.price - o.feeS) + " automatically 24 h after the event" + (o.rel ? " (" + fdt(o.rel) + ")" : "") + ", unless the buyer reports a problem."; }
   if (o.chat && !o.chat.length && !["issue", "dispute"].includes(o.state)) { const acts = box.querySelector('[data-act],[data-gochat]'); const wrap = acts ? acts.parentElement : null; if (wrap) wrap.insertAdjacentHTML("beforeend", '<button class="btn sec" data-chat="' + esc(o.id) + '"><i class=i-chat></i> Chat with the ' + (o.buyer === ME ? "seller" : "buyer") + "</button>"); }
   const tx = box.querySelector("#txSt");
   if (tx) { tx.className = ""; tx.innerHTML = o.sigs.length ? o.sigs.map(s => '<a href="' + exTx(s.sig) + '" target="_blank" rel="noopener">' + ({ create: "Paid", confirm: "Released", dispute: "Dispute", resolve: "Decision" }[s.k] || s.k) + " <i class=i-ext></i></a>").join(" · ") : (o.confirming ? "Confirming…" : "—"); const lab = tx.previousElementSibling; if (lab) lab.textContent = "Solana devnet"; }
   if (o.escrow) box.insertAdjacentHTML("beforeend", '<div class="row"><span>Escrow</span><span><a class="m" href="' + exAddr(o.escrow) + '" target="_blank" rel="noopener">' + short(o.escrow) + " <i class=i-ext></i></a></span></div>");
   const other = o.buyer === ME ? o.seller : o.buyer;
   box.insertAdjacentHTML("beforeend", '<div style="margin-top:12px;text-align:center"><button class="mact" data-rrep="order:' + esc(o.id) + '"><i class=i-flag></i> Report a problem with this order</button>' + (other && other.startsWith("u:") ? ' · <button class="mact" data-rrep="user:' + esc(other.slice(2)) + '">Report user</button>' : "") + "</div>");
-  if (o.buyer === ME && !QRC[oid] && ["unlocked", "ask", "issue", "dispute", "released"].includes(o.state)) loadQr(oid);
+  if (o.buyer === ME && !QRC[oid] && ["unlocked", "issue", "dispute", "released"].includes(o.state)) loadQr(oid);
+  if (R.afterOrder) R.afterOrder(o, box); // v13 (tickets.js): seller evidence, money line
 };
 function pendingView(o, l) {
   $("ordTitle").style.display = "none"; $("roleSeg").style.display = "none";
@@ -303,6 +304,7 @@ window.renderOrders = function () {
   if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
   box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Sides is checking" : "Custody not open yet"; });
 };
+R.signTx = (b64, addr) => signTx(b64, addr); R.submit = (oid, signed) => submit(oid, signed); R.busy = v => { if (v === undefined) return BUSY; BUSY = v; };
 async function confirmFlow(o) {
   if (BUSY) return; BUSY = true;
   try {
@@ -587,7 +589,7 @@ async function adminTab() {
   try {
     if (AD.tab === "disputes") {
       const j = await call("/api/admin?view=disputes", { auth: "need" }); AD.data.disputes = j.disputes;
-      L.innerHTML = (j.disputes.length ? '<div class="lst">' + j.disputes.map(x => { const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), sm = semOf(at); return '<div class="card aq" role="button" tabindex="0" data-radm="' + esc(x.id) + '"><i class="sem ' + (x.state === "dispute" ? sm[0] : "g") + '" aria-hidden="true"></i><div class="inf"><b>' + esc(x.item) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + (x.state === "dispute" ? esc(x.dispute_reason || "Dispute") : "Talking · no dispute yet") + "</div>" + (x.state === "dispute" ? '<div class="cd" data-cd="' + (at + H72) + '">' + cdTxt(at + H72) + "</div>" : "") + '</div><div class="rt">' + esc(x.buyer || "?") + " → " + esc(x.seller || "?") + "</div></div>"; }).join("") + "</div>" : emptyH("ok", "No open disputes", "Nothing waiting for Sides."))
+      L.innerHTML = (j.disputes.length ? '<div class="lst">' + j.disputes.map(x => { const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), sm = semOf(at); return '<div class="card aq" role="button" tabindex="0" data-radm="' + esc(x.id) + '"><i class="sem ' + (x.state === "dispute" ? sm[0] : "g") + '" aria-hidden="true"></i><div class="inf"><b>' + esc(x.item) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + (x.state === "dispute" ? esc(x.dispute_reason || "Dispute") : "Talking · no dispute yet") + "</div>" + (x.claim_flag ? ' <span class="st" style="color:var(--warn)">Repeat complainer</span>' : "") + (x.state === "dispute" ? '<div class="cd" data-cd="' + (Date.parse(x.review_due || "") || at + 7 * 864e5) + '">' + cdTxt(Date.parse(x.review_due || "") || at + 7 * 864e5) + "</div>" : "") + '</div><div class="rt">' + esc(x.buyer || "?") + " → " + esc(x.seller || "?") + "</div></div>"; }).join("") + "</div>" : emptyH("ok", "No open disputes", "Nothing waiting for Sides."))
         + '<h2 style="margin:18px 0 8px">History</h2>' + (j.history.length ? '<div class="lst">' + j.history.map(h => '<div class="card aq" style="cursor:default"><i class="sem g"></i><div class="inf"><b>' + esc(h.item) + '</b><div class="small mut">' + usd(h.price) + " · " + (h.res.to === "split" ? "Split " + h.res.pct + "% to seller" : RESL[h.res.to] || esc(h.res.to)) + '</div></div><div class="rt">' + esc(h.res.by || "") + "<br>" + (h.closed ? fdt(Date.parse(h.closed)) : "") + "</div></div>").join("") + "</div>" : '<div class="small mut">No decisions yet</div>');
       tickCd();
     } else if (AD.tab === "reports") {
@@ -615,7 +617,7 @@ async function adminDispute(id) {
   const x = AD.data.disputes.find(d => d.id === id); if (!x) { B.innerHTML = '<a href="#admin" class="back"><i class=i-left></i>Queue</a>' + emptyH("ok", "Case not in the queue", "It was resolved or closed already.", '<a class="btn sec" href="#admin">Back to the queue</a>'); return; }
   const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), p = +x.price_usdc, sm = semOf(at);
   let h = '<a href="#admin" class="back"><i class=i-left></i>Queue</a><h1 style="margin:14px 0 2px">' + esc(x.item) + '</h1><div class="small mut">' + usd(p) + " + fees · " + esc(x.dispute_reason || "No dispute opened yet") + "</div>";
-  if (x.state === "dispute") h += '<div class="lock dis" style="margin-top:12px"><i class="sem ' + sm[0] + '"></i><span><b>' + sm[1] + "</b> · opened " + fdt(at) + ' · <span class="cd" data-cd="' + (at + H72) + '">' + cdTxt(at + H72) + '</span><br><span class="small mut">On-chain safety net: full refund to the buyer from ' + fdt((Date.parse(x.issue_at || x.dispute_at) || at) + D30) + "</span></span></div>"; // the 30 days run from the on-chain freeze ("QR didn't work")
+  if (x.state === "dispute") h += '<div class="lock dis" style="margin-top:12px"><i class="sem ' + sm[0] + '"></i><span><b>' + sm[1] + "</b> · opened " + fdt(at) + ' · decide by ' + fdt(Date.parse(x.review_due || "") || at + 7 * 864e5) + ' · <span class="cd" data-cd="' + (Date.parse(x.review_due || "") || at + 7 * 864e5) + '">' + cdTxt(Date.parse(x.review_due || "") || at + 7 * 864e5) + '</span><br><span class="small mut">On-chain safety net: full refund to the buyer from ' + fdt((Date.parse(x.issue_at || x.dispute_at) || at) + D30) + "</span></span></div>"; // the 30 days run from the on-chain freeze ("QR didn't work")
   h += '<div class="row" style="margin-top:10px"><span>Buyer</span><span>' + esc(x.buyer) + '</span></div><div class="row"><span>Seller</span><span>' + esc(x.seller) + '</span></div><div class="row"><span>Escrowed</span><span class="m">' + usd(p + (+x.fee_buyer_usdc || 0)) + ' test USDC</span></div>' + (x.escrow_order ? '<div class="row"><span>Escrow</span><a class="m" href="' + exAddr(x.escrow_order) + '" target="_blank" rel="noopener">' + short(x.escrow_order) + " <i class=i-ext></i></a></div>" : "");
   if (x.dispute_detail) h += '<div class="note"><b class="small mut">Buyer says</b><br>' + esc(x.dispute_detail) + "</div>";
   h += '<h2>Chat</h2><div class="thread" style="min-height:0">' + (x.chat.length ? x.chat.map(m => '<div class="msg ' + (m.who === "sides" ? "me" : m.who === "sys" ? "sys" : "them") + '">' + (m.who === "sys" ? "" : '<span class="amsg" style="color:' + (m.who === "b" ? "#93c5fd" : m.who === "s" ? "#fcd34d" : "#e9d5ff") + '">' + ({ b: "Buyer", s: "Seller", sides: "Sides" }[m.who] || "Other") + "</span>") + esc(m.body) + "</div>").join("") : '<div class="msg sys">No messages</div>') + "</div>";
@@ -629,6 +631,7 @@ async function adminDispute(id) {
     h += "</div>";
   } else h += '<div class="small mut" style="margin-top:10px">No on-chain dispute yet: only the buyer can freeze the escrow ("Ask Sides to step in"). You can talk to both here.</div>';
   B.innerHTML = h; tickCd();
+  if (R.adminCase) R.adminCase(x); // v13 (tickets.js): evidence from both sides, QR open log, histories
 }
 document.addEventListener("input", e => {
   if (e.target.id !== "radPct") return; AD.pct = +e.target.value; const x = (AD.data.disputes || []).find(d => d.id === location.hash.split("/")[1]); if (!x) return;
