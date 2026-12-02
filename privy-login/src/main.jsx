@@ -8,7 +8,7 @@
 import React, { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-auth";
-import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy-io/react-auth/solana";
+import { toSolanaWalletConnectors, useWallets, useSignTransaction, useCreateWallet } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 // v13.1: Privy needs an RPC per Solana chain to show/sign a transaction; without it the approval modal
 // opens and closes ("No RPC configuration found for chain solana:mainnet").
@@ -33,8 +33,19 @@ function Bridge() {
   const { logout } = useLogout({ onSuccess: () => emit("logout") });
   const sol = useWallets(); const solRef = useRef(sol); solRef.current = sol;
   const { signTransaction } = useSignTransaction(); const signRef = useRef(signTransaction); signRef.current = signTransaction;
+  // Accounts that signed in without getting a Solana wallet (Privy's createOnLogin skipped or interrupted) would be stuck
+  // with "no wallet": create the embedded wallet before handing the token to the app, which then re-reads the profile.
+  const { createWallet } = useCreateWallet(); const createRef = useRef(createWallet); createRef.current = createWallet;
+  const ensureWallet = async (user) => {
+    const has = ((user && user.linkedAccounts) || []).some(a => a.type === "wallet" && a.chainType === "solana");
+    if (has) return user;
+    try { await createRef.current(); emit("wallet", {}); for (let i = 0; i < 20; i++) { const u = ref.current.user; if (((u && u.linkedAccounts) || []).some(a => a.type === "wallet" && a.chainType === "solana")) return u; await new Promise(r => setTimeout(r, 250)); } }
+    catch (e) { emit("error", { error: "wallet_create: " + String(e && e.message || e) }); }
+    return ref.current.user || user;
+  };
   const { login } = useLogin({
     onComplete: async ({ user }) => {
+      user = await ensureWallet(user);
       const token = await ref.current.getAccessToken();
       if (pending) { pending.resolve({ token, user }); pending = null; }
       emit("login", { user });
@@ -51,7 +62,7 @@ function Bridge() {
         if (leaving) await leaving; // a sign-out still in flight: wait until Privy's state shows it
         return new Promise((resolve, reject) => {
           const c = ref.current;
-          if (c.authenticated) return c.getAccessToken().then(token => resolve({ token, user: c.user }), reject);
+          if (c.authenticated) return ensureWallet(c.user).then(user => c.getAccessToken().then(token => resolve({ token, user }))).catch(reject);
           if (pending) pending.reject(new Error("exited"));
           pending = { resolve, reject };
           try { loginRef.current(); } catch (e) { pending = null; reject(e); }
