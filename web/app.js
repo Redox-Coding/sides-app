@@ -505,6 +505,9 @@ async function syncListing(l){try{const j=await sapi("/api/listings",{method:"PO
 function privyOut(){if(window.SidesPrivy)window.SidesPrivy.logout().catch(()=>{})}
 async function realLogin(){const then=LG.then;closeM();toast("Opening secure sign-in…");try{const P=await loadPrivy();const {token}=await P.login();const r=await fetch("/api/me",{method:"POST",headers:{authorization:"Bearer "+token}});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||"http_"+r.status);applyProfile(j.profile,j.wallet_kind,j.admin);LG={step:0};toast("<i class=i-ok></i> Signed in · "+(S.user.email||short(S.user.wallet)));if(then)then();else openAccount()}catch(e){const m=String(e&&e.message||e);if(!/exited|closed/i.test(m))toast("Sign-in failed · "+m)}}
 if(PRIVY_ON&&S.real&&S.user&&S.user.real)loadPrivy().then(P=>P.ready).then(async P=>{if(!P.state().authenticated){if(window.RealUI)return RealUI.leave("Session ended · sign in again");S.user=null;save();renderTop();route();return}const j=await sapi("/api/me");applyProfile(j.profile,j.wallet_kind,j.admin)}).catch(()=>{});
+// declared before the first route(): opening a #orders/<id> link runs checkTx() right away, and a later const would throw (stuck on "Checking…")
+const API=location.protocol.startsWith("http")?"/api":null;
+const TXC={};
 window.onhashchange=route;route();
 // back gesture/button with the sheet open closes the sheet (showM pushes a history entry); a leftover entry from closeM()+navigate is skipped
 addEventListener("popstate",e=>{if($("m").classList.contains("on"))closeM(true);else if(e.state&&e.state.sheet)history.back()});
@@ -521,7 +524,6 @@ function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;con
 ;(()=>{let y0=null;const b=document.getElementById("mBody");b.addEventListener("touchstart",e=>{y0=b.scrollTop<=0?e.touches[0].clientY:null},{passive:true});b.addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(dy>0)b.style.transform="translateY("+dy+"px)"},{passive:true});b.addEventListener("touchend",e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;b.style.transform="";y0=null;if(dy>90)closeM()})})();
 
 // ---------- live Solana data via /api (Helius; the key stays on the server) ----------
-const API=location.protocol.startsWith("http")?"/api":null;
 const B58A="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function b58(bytes){let n=0n;for(const b of bytes)n=n*256n+BigInt(b);let o="";while(n>0n){o=B58A[Number(n%58n)]+o;n/=58n}for(const b of bytes){if(b)break;o="1"+o}return o}
 function genSig(){const a=new Uint8Array(64);crypto.getRandomValues(a);return b58(a)}
@@ -535,7 +537,6 @@ async function loadLive(){const el=$("liveBal");if(!el||!S.user)return;const a=S
  try{const j=await api("/balance?address="+encodeURIComponent(a));if(!$("liveBal"))return;
   $("liveBal").innerHTML=liveHead(a)+'<div class="kpis k2"><div><b>'+fmt(j.usdc,2)+'</b><span>USDC</span></div><div><b>'+fmt(j.sol,4)+'</b><span>SOL</span></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="live"><i class=i-dot></i>Live · Solana mainnet</span><a class="small" href="https://solscan.io/account/'+a+'" target="_blank" rel="noopener">Solscan <i class=i-ext></i></a></div><button class="btn demo" style="width:100%;margin-top:8px" data-unwatch="1">Use another address</button>'}
  catch(_){if(!$("liveBal"))return;$("liveBal").innerHTML=liveHead(a)+'<div class="lock dis"><i class=i-alert></i><span>Couldn\'t reach Solana right now. Showing the demo balance.</span></div><button class="btn demo" style="width:100%;margin-top:8px" data-unwatch="1">Use another address</button>'}}
-const TXC={};
 async function checkTx(o){if(!$("txSt")||!o.tx)return;const sig=o.tx;
  const show=r=>{const x=$("txSt");if(!x)return;x.className="txst "+r[0];x.innerHTML=r[1]};
  if(TXC[sig])return show(TXC[sig]);
