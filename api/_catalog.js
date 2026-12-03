@@ -6,6 +6,32 @@ const EVENTS = {
   token27: { name: "TOKEN2049 Dubai", sideOnly: false, end: "2027-04-23T00:00:00Z", tiers: ["General Admission", "VIP", "Builder pass"],
     sides: { t1: "Stablecoin Summit Afterparty", t2: "Robotics x Crypto Brunch", t3: "Agents Hack Night", t4: "RWA Breakfast" } },
 };
+// 3-dic (Redox) · reference date of a side event = ITS OWN day, not the main conference's. Each side event has a day and the
+// time zone where it happens; the escrow's event_end for a side-event QR is the END of that local day (23:59:59), so a time
+// change on the same day doesn't move the payout. Main-event tickets keep EVENTS[].end. Payout = event_end + 24 h (program
+// release_delay). Sample side events until the official lists are out; dates are plausible for the week (some days before
+// the main event, like the London side events before Breakpoint). Mirror: EVENTS[].sides[].day/tz in web/app.js.
+const SIDE_WHEN = {
+  ethdenver27: { tz: "America/Denver", s5: "2027-03-20", s1: "2027-03-21", s6: "2027-03-22", s7: "2027-03-22", s2: "2027-03-23", s8: "2027-03-24", s3: "2027-03-24", s4: "2027-03-25" },
+  token27: { tz: "Asia/Dubai", t4: "2027-04-19", t2: "2027-04-20", t3: "2027-04-21", t1: "2027-04-22" },
+};
+// ms offset of time zone tz at instant utcMs (local wall clock - UTC)
+function tzOffset(tz, utcMs) {
+  const p = {}; for (const x of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(utcMs))) p[x.type] = x.value;
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(utcMs / 1000) * 1000;
+}
+// UTC ms of 23:59:59 local time on day "YYYY-MM-DD" in tz
+function endOfDay(day, tz) {
+  const [y, m, d] = String(day).split("-").map(Number), wall = Date.UTC(y, m - 1, d, 23, 59, 59);
+  let t = wall - tzOffset(tz, wall); t = wall - tzOffset(tz, t); return t;
+}
+const sideWhen = (e, s) => { const w = Object.prototype.hasOwnProperty.call(SIDE_WHEN, e) ? SIDE_WHEN[e] : null; return w && s !== "tz" && Object.prototype.hasOwnProperty.call(w, s) ? { day: w[s], tz: w.tz } : null; };
+// Reference end (UTC ms) of what a listing sells: side-event QR -> end of the side event's local day; else the main event end.
+function refEnd(eventId, kind, sideId) {
+  const e = ev(eventId); if (!e) return null;
+  const w = kind === "qr" ? sideWhen(eventId, sideId) : null;
+  return w ? endOfDay(w.day, w.tz) : Date.parse(e.end);
+}
 // Luma event id (evt-…) of each side event, when known. The QR reviewer checks that an uploaded check-in QR belongs to
 // that event; side events without an id here go to the Admin "QR review" queue instead of going live.
 // The current side events are SAMPLES until the official lists are out, so their ids are sample ids too (they don't
@@ -26,4 +52,4 @@ function parseRoom(room) {
   m = /^order:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(s); if (m) return { type: "order", order: m[1] };
   return null;
 }
-module.exports = { EVENTS, LUMA, sideLuma, ev, hasSide, itemName, parseRoom };
+module.exports = { EVENTS, LUMA, SIDE_WHEN, sideLuma, ev, hasSide, itemName, parseRoom, sideWhen, endOfDay, refEnd };

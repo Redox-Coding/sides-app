@@ -24,3 +24,8 @@ Hasta 3 ventas completadas: máximo 150 USDC por anuncio y 3 anuncios activos (`
 - Sin el organizador no se sabe si el QR entró por la puerta; las aperturas prueban que el comprador lo tuvo y cuándo lo miró, no que lo usara.
 - La hora del móvil (aperturas sin conexión) la pone el comprador: Admin ve también la hora de llegada al servidor.
 - La primera sincronización tras abrir la app sin conexión puede tardar; la entrada y el QR salen igualmente de la copia local. Las aperturas sin conexión se envían la siguiente vez que la app arranca con internet.
+
+## Fecha de referencia de los side events (3-dic, Redox)
+- La entrada de un **side event** usa la fecha del propio side event, no la del evento principal: `api/_catalog.js` `SIDE_WHEN` (día + zona horaria; espejo `day`/`tz` en `web/app.js`). El `event_end` del escrow es el **final de ese día en hora local (23:59:59)**, así un cambio de hora el mismo día no mueve el cobro. Entradas del evento principal: fin del evento (`EVENTS[].end`).
+- Cobro del vendedor = `event_end` + 24 h (`release_delay` del programa, sin cambios). `orders.release_at` se rellena al crear el pedido y se relee de la cadena al pagarse. My tickets muestra la fecha y hora exactas («Seller gets paid on …», con zona horaria).
+- Prueba offline: `node tools/probar_fechas_side.js` (horario de verano, otras zonas, espejo web = servidor).
