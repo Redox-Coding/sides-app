@@ -260,7 +260,7 @@ window.openBuy = function (id, step) {
   if (!NET.escrow) return; // main app before its escrow exists: "Coming soon", no checkout at all
   const b = $("mBody");
   if (l.cur) { const row = [...b.querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (row) row.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; }
-  const tot = Math.round((l.price + Math.floor(l.price * FEE_B * 100) / 100) * 100) / 100;
+  const tot = buyCost(l.price).tot; // price + Sides fee + network charge (same total as the escrow payment)
   if (!step) { const c = b.querySelector("[data-rbuy]"); if (c) c.insertAdjacentHTML("beforebegin", '<div class="sub2" style="margin:-4px 0 10px">Next: pay with USDC or swap any token in your Solana wallet.</div>'); if (l.cur) b.insertAdjacentHTML("beforeend", ATTR.replace("Price data", "Live USDC rate")); return; }
   const pb = $("payBox"); if (!pb) return;
   const REAL = mode() === "real";

@@ -17,7 +17,7 @@ const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
 const X = require("./_chain");
-const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,currency,price_fiat,fee_buyer_usdc,fee_seller_usdc,state,tx_sig,created_at,updated_at,event_id,network,buyer_wallet,seller_wallet,escrow_order,pending_kind,pending_msg_hash,pending_until,paid_at,issue_at,dispute_at,dispute_reason,dispute_detail,resolution,closed_at,sigs,release_at,review_due,evidence_due,claim_flag";
+const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,currency,price_fiat,fee_buyer_usdc,fee_seller_usdc,fee_network_usdc,state,tx_sig,created_at,updated_at,event_id,network,buyer_wallet,seller_wallet,escrow_order,pending_kind,pending_msg_hash,pending_until,paid_at,issue_at,dispute_at,dispute_reason,dispute_detail,resolution,closed_at,sigs,release_at,review_due,evidence_due,claim_flag";
 const LCOLS = "id,event_id,kind,side_id,tier,price_usdc,currency,price_fiat,custody,note,qr_path,status";
 const G = require("./_coingecko");
 const QR_FAILED = "QR didn't work";
@@ -124,7 +124,7 @@ async function settleInFlight(o) {
 }
 function view(o, me, l, other, st, extra) {
   const role = o.buyer_id === me.id ? "buyer" : "seller";
-  const v = { id: o.id, role, state: o.state, price: +o.price_usdc, currency: o.currency || null, price_fiat: o.price_fiat === null || o.price_fiat === undefined ? null : +o.price_fiat, fee_buyer: +o.fee_buyer_usdc, fee_seller: +o.fee_seller_usdc, created_at: o.created_at, paid_at: o.paid_at,
+  const v = { id: o.id, role, state: o.state, price: +o.price_usdc, currency: o.currency || null, price_fiat: o.price_fiat === null || o.price_fiat === undefined ? null : +o.price_fiat, fee_buyer: +o.fee_buyer_usdc, fee_seller: +o.fee_seller_usdc, fee_network: +o.fee_network_usdc || 0, created_at: o.created_at, paid_at: o.paid_at,
     network: o.network, tx_sig: o.tx_sig, escrow_order: o.escrow_order, issue_at: o.issue_at, dispute_at: o.dispute_at, dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail,
     resolution: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, by: o.resolution.by, at: o.resolution.at, reason: o.resolution.reason } : null, closed_at: o.closed_at,
     release_at: releaseAt(o), review_due: o.review_due || null, evidence_due: o.evidence_due || null, confirming: !!(o.pending_kind && (o.sigs || []).some(x => x.st === "sent")),
@@ -229,10 +229,13 @@ module.exports = async (req, res) => {
         if (!(price >= 1 && price <= 10000)) return send(res, 409, { ok: false, error: "listing_unavailable" });
         if (price !== +l.price_usdc) await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { price_usdc: price } }).catch(() => {});
       }
-      const total = price + r2(price * cfg.buyerFeeBps / 10000);
+      // 3-dic (Redox): fixed network charge (SIDES_NETWORK_FEE_USDC, default 0.05) to the treasury in the same transaction; the
+      // price the buyer sees already includes it ("Total $X"). It is not escrowed, so the escrow caps below don't count it.
+      const feeB = r2(price * cfg.buyerFeeBps / 10000), feeN = X.net().networkFee;
+      const total = Math.round((price + feeB + feeN) * 100) / 100;
       const lim = LIMITS();
       if (price > lim.order) return send(res, 409, { ok: false, error: "over_order_limit", max: lim.order });
-      if (lim.open > 0 && (await openEscrowUsdc()) + total > lim.open) return send(res, 503, { ok: false, error: "escrow_cap_reached" });
+      if (lim.open > 0 && (await openEscrowUsdc()) + price + feeB > lim.open) return send(res, 503, { ok: false, error: "escrow_cap_reached" });
       const bal = await X.balances(buyerW);
       if (bal.usdc + 1e-9 < total) return send(res, 402, { ok: false, error: "insufficient_funds", need: total, have: bal.usdc });
       const pend = await A.sb("orders?buyer_id=eq." + profile.id + "&state=eq.pending&pending_kind=not.is.null&pending_until=gt." + nowIso() + "&select=id&limit=4");
@@ -249,15 +252,15 @@ module.exports = async (req, res) => {
       let o;
       try {
         o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: { listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, usdc_rate: rate,
-          fee_buyer_usdc: r2(price * cfg.buyerFeeBps / 10000), fee_seller_usdc: r2(price * cfg.sellerFeeBps / 10000), state: "pending", event_id: l.event_id, network: X.net().network,
+          fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: r2(price * cfg.sellerFeeBps / 10000), state: "pending", event_id: l.event_id, network: X.net().network,
           buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until } }))[0];
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
       const end = Math.floor(Date.parse(e.end) / 1000);
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
-      const t = await X.userTx([ix], buyerW);
+      const t = await X.userTx(feeN > 0 ? [ix, X.ixNetworkFee(cfg, buyerW, X.units(feeN))] : [ix], buyerW);
       await patchOrder(o.id, "pending", { escrow_order: order.toBase58(), pending_msg_hash: t.hash });
-      return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until }, tx: t.tx, sign_with: buyerW });
+      return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, fee_network: feeN, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until }, tx: t.tx, sign_with: buyerW });
     }
 
     if (action === "submit") {
@@ -268,7 +271,9 @@ module.exports = async (req, res) => {
       if ((o.sigs || []).some(x => x.st === "sent")) return send(res, 409, { ok: false, error: "already_submitted" });
       if (!o.pending_until || Date.parse(o.pending_until) < Date.now()) return send(res, 409, { ok: false, error: "tx_expired" });
       let sig;
-      try { sig = await X.submitUserTx(b.tx, o.pending_msg_hash, o.buyer_wallet); }
+      // purchase: besides being exactly the transaction we built, it must carry exactly this order's network charge to the treasury
+      const chk = o.pending_kind === "create" ? async tx => X.hasExactNetworkFee(tx, await X.config(), o.buyer_wallet, X.units(+o.fee_network_usdc || 0)) : null;
+      try { sig = await X.submitUserTx(b.tx, o.pending_msg_hash, o.buyer_wallet, chk); }
       catch (er) { if (er.code === 400 && o.pending_kind !== "create" && ["tx_expired", "tx_failed", "insufficient_funds"].includes(er.message)) await patchOrder(o.id, null, { pending_kind: null, pending_msg_hash: null, pending_until: null }); throw er; }
       const kind = o.pending_kind;
       const o2 = await patchOrder(o.id, null, { sigs: (o.sigs || []).concat([{ k: kind, sig, st: "sent", at: nowIso() }]) });

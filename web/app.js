@@ -1,8 +1,11 @@
 const FEE_B=0.025, FEE_S=0.025;
 // 3-dic · network of THIS deployment, from /api/config (window.SIDES_NET). Two separate apps, no switch: the test app
 // (sides-preview, devnet, test USDC) and the main app (mainnet, real USDC). Missing config = test app behaviour.
-const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return Object.freeze({main,test:!main,escrow:main?!!n.escrow:n.escrow!==false,faucet:!main&&n.faucet!==false,
+const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return Object.freeze({main,netFee:Math.max(0,+(n.network_fee==null?0.05:n.network_fee)||0),test:!main,escrow:main?!!n.escrow:n.escrow!==false,faucet:!main&&n.faucet!==false,
  chain:main?"solana:mainnet":"solana:devnet",q:main?"":"?cluster=devnet",name:main?"Solana":"Solana devnet",usdc:main?"USDC":"test USDC",label:main?(n.label||""):(n.label==null?"Test network":n.label),maxOrder:+n.max_order||0})})();
+// 3-dic (Redox) · what the buyer pays: price + Sides fee (2.5%) + fixed network charge (SIDES_NETWORK_FEE_USDC, 0.05 by
+// default, to the treasury in the same approval). The screen shows "Fees" (Sides fee + network) and the Total; Details explains.
+const buyCost=p=>{const f=Math.floor(p*FEE_B*100+1e-9)/100,n=NET.netFee;return {fee:f,net:n,fees:Math.round((f+n)*100)/100,tot:Math.round((p+f+n)*100)/100}};
 const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
@@ -132,10 +135,10 @@ function openAlert(){const e=ev(S.ev);const tiers=Object.keys(FACEV[S.ev]||{});c
  if(S.alerts.length)h+='<label>Your alerts</label>'+S.alerts.map((a,i)=>'<div class="row" style="align-items:center"><span>'+a.w+' · '+ev(a.ev).name+(alChan(a)?'<br><span class="small mut">'+alChan(a)+'</span>':'')+'</span><span><span class="m">< '+usd(a.p)+'</span> <button class="lnk" style="margin-left:8px" data-aldel="'+i+'" aria-label="Remove alert: '+a.w+' under '+usd(a.p)+'">Remove</button></span></div>').join("");
  showM(h)}
 function openBuy(id,step){
- const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const fee=ep(l)*FEE_B,tot=ep(l)+fee;
+ const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const bc=buyCost(ep(l)),fee=bc.fees,tot=bc.tot;
  let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+'</div>';
  if(!step){
-  h+='<div style="margin-top:14px"><div class="row"><span>Price</span><span class="m">'+usd(ep(l))+'</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">'+usd(fee)+'</span></div><div class="row t"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div></div>';
+  h+='<div style="margin-top:14px"><div class="row"><span>Price</span><span class="m">'+usd(ep(l))+'</span></div><div class="row"><span>Fees</span><span class="m">'+usd(fee)+'</span></div><div class="row t"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div></div><details class="small mut" style="margin-top:6px"><summary>Details</summary>Fees = Sides fee 2.5% ('+usd(bc.fee)+') + '+usd(bc.net)+' network. The total already includes them.</details>';
   h+='<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>'+(l.kind==="transfer"?'Ticket already held by Sides. Unlocks in the app when you pay.':'QR unlocks in the app when you pay.')+' Seller is paid only when the QR works.</span></div>';
   h+='<button class="btn" style="width:100%" data-pay="'+id+'">Continue</button>';
  } else {
@@ -539,7 +542,7 @@ document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.datas
 
 // ---- v9: real accounts (Privy login -> /api/me -> Supabase). Demo mode stays when signed out. ----
 const PRIVY_ON=!!window.SIDES_PRIVY_APP_ID;let PRV=null;
-function loadPrivy(){if(PRV)return PRV;PRV=new Promise((res,rej)=>{const sc=document.createElement("script");sc.type="module";sc.src="privy/main.js?v=18";sc.onload=()=>{if(window.SidesPrivy)res(window.SidesPrivy);else{PRV=null;rej(new Error("privy_unavailable"))}};sc.onerror=()=>{PRV=null;rej(new Error("privy_unavailable"))};document.head.appendChild(sc)});return PRV}
+function loadPrivy(){if(PRV)return PRV;PRV=new Promise((res,rej)=>{const sc=document.createElement("script");sc.type="module";sc.src="privy/main.js?v=19";sc.onload=()=>{if(window.SidesPrivy)res(window.SidesPrivy);else{PRV=null;rej(new Error("privy_unavailable"))}};sc.onerror=()=>{PRV=null;rej(new Error("privy_unavailable"))};document.head.appendChild(sc)});return PRV}
 async function sapi(path,opt){const P=await loadPrivy();const t=await P.getAccessToken();if(!t)throw new Error("no_session");opt=opt||{};const r=await fetch(path,Object.assign({},opt,{headers:Object.assign({authorization:"Bearer "+t,"content-type":"application/json"},opt.headers||{})}));const j=await r.json().catch(()=>({}));if(!r.ok||j.ok===false)throw new Error(j.error||"http_"+r.status);return j}
 function applyProfile(p,wk,adm){if(window.RealUI)return RealUI.enter(p,wk,adm);const a=p.solana_address||"",old=S.user||{};S.user={via:"privy",real:1,did:p.privy_did,pid:p.id,email:p.email||"",ext:a,name:p.display_name||"you",wallet:a||old.wallet||genAddr(),walletKind:wk||old.walletKind||"",watch:a||old.watch,bal:old.real?old.bal:500,pk:1};save();renderTop()}
 async function pullMine(){try{const j=await sapi("/api/listings?mine=1");let n=0;for(const r of j.listings||[]){const cid=r.client_id||r.id;if(!ev(r.event_id)||S.listings.some(x=>x.id===cid))continue;const l={id:cid,ev:r.event_id,kind:r.kind,price:+r.price_usdc,seller:ME,wallet:r.payout_wallet||S.user.wallet,ts:Date.parse(r.created_at)||Date.now(),remote:r.id};if(r.kind==="qr"){if(!side(r.event_id,r.side_id))continue;l.side=r.side_id}else{l.tier=r.tier;l.custody=r.custody||"send"}S.listings.unshift(l);n++}if(n){save();route()}}catch(_){}}

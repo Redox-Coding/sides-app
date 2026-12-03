@@ -19,7 +19,8 @@ Everything that differs comes from the project's env vars (`api/_net.js`):
 | `SIDES_PROGRAM_ID` | `3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH` (minimal escrow, 3-dic; same as the code default) | **unset until the mainnet program exists → "Coming soon"**, then the deployed id |
 | `SIDES_RPC` | unset (devnet RPC) | unset (Helius mainnet from `HELIUS_API_KEY`) |
 | `SIDES_USDC_MINT` | unset (= Sides test USDC `4fWt…`, fixed in the devnet build) | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (on-chain config must match) |
-| `SIDES_TREASURY` | unset | USDC account of the admin wallet (on-chain config must match) |
+| `SIDES_TREASURY` | devnet config treasury `BzuJ…` | USDC account of the admin wallet (on-chain config must match; also published to the wallet guard) |
+| `SIDES_NETWORK_FEE_USDC` | 0.05 | 0.05 · fixed network charge per purchase, paid to the treasury in the same transaction (not escrowed; DB column `orders.fee_network_usdc`, schema_v14) |
 | `SIDES_MAX_ORDER_USDC` / `SIDES_MAX_OPEN_USDC` | 10000 / no cap | 50 / 500 |
 | `SIDES_OPERATOR_KEY`, `SIDES_ARBITER_KEY` | devnet keys | mainnet keys from `programa/scripts/deploy_mainnet.cjs` |
 | `SIDES_FAUCET_KEY` | devnet mint authority | never |

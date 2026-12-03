@@ -9,12 +9,16 @@
 //   SIDES_RPC              Solana RPC. devnet default SIDES_DEVNET_RPC or the public devnet RPC; mainnet default Helius
 //   SIDES_USDC_MINT        the token the program was built for (fixed in the binary): mainnet default = Circle USDC,
 //                          devnet default = Sides test USDC 4fWt… (mint authority = SIDES_FAUCET_KEY).
-//   SIDES_TREASURY         expected fee account; if set, the on-chain config must match it.
+//   SIDES_TREASURY         expected fee account (USDC token account); the on-chain config must match it. devnet default = the
+//                          treasury of the devnet config (BzuJ…); mainnet has no default (set it with SIDES_PROGRAM_ID).
+//   SIDES_NETWORK_FEE_USDC fixed network charge per purchase (default 0.05): the buyer pays it to the treasury in the SAME
+//                          transaction as the escrow payment (plain USDC transfer, not part of the escrow). 0 = off.
 //   SIDES_MAX_ORDER_USDC / SIDES_MAX_OPEN_USDC   caps (mainnet defaults 50 / 500; devnet 10000 / no cap)
 //   SIDES_NETWORK_LABEL    small label in the UI ("Test network" on devnet, nothing on mainnet by default)
 const MAINNET_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const DEVNET_PROGRAM = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal escrow (3-dic); the old 5ZN2… is retired
 const DEVNET_USDC = "4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn";
+const DEVNET_TREASURY = "BzuJxxQiaJ9oN1TCPXiKnRovHMP1GnAmP2mo5e6nyEmj"; // USDC token account in the devnet config (3cUV…)
 // Devnet hot keys (public addresses): the main app refuses to sign with them (audit M-6: mainnet keys must be new).
 const DEVNET_KEYS = ["CLfufvH4Tj2CWL7Wbzv8x2Q9Ke2Dv7ZjmenPaZfVRDq9", "4xYQi2ntu1d9GyoVG5j6YrnBgziGmJP2ME626CuFjxbF", "84euotsMCZRhYJnWkBPSvvBAQVGJNr2SL3kpbfzNjEjZ", "EGKMP1Gro3zAaAj5PLi1MvzXTjh74QkATyxTAmTBYtwB"];
 const env = k => String(process.env[k] == null ? "" : process.env[k]).trim();
@@ -30,7 +34,8 @@ function net() {
   return {
     network: main ? "mainnet" : "devnet", main, test: !main,
     programId, escrow: !!programId && !!rpc && env("SIDES_ESCROW_ENABLED") !== "0",
-    rpc, usdcMint: env("SIDES_USDC_MINT") || (main ? MAINNET_USDC : DEVNET_USDC), treasury: env("SIDES_TREASURY"),
+    rpc, usdcMint: env("SIDES_USDC_MINT") || (main ? MAINNET_USDC : DEVNET_USDC), treasury: env("SIDES_TREASURY") || (main ? "" : DEVNET_TREASURY),
+    networkFee: Math.round(Math.min(1, Math.max(0, num("SIDES_NETWORK_FEE_USDC", 0.05))) * 100) / 100, // whole cents, 0..1 USDC
     faucet: !main, // the main app never mints anything
     label: process.env.SIDES_NETWORK_LABEL != null ? env("SIDES_NETWORK_LABEL") : (main ? "" : "Test network"),
     cluster: main ? "" : "devnet",
@@ -41,6 +46,8 @@ function net() {
 function publicNet() {
   const n = net();
   return { network: n.network, escrow: n.escrow, program_id: n.escrow ? n.programId : null, usdc_mint: n.usdcMint || null,
-    faucet: n.faucet, label: n.label, cluster: n.cluster, max_order: n.maxOrder };
+    faucet: n.faucet, label: n.label, cluster: n.cluster, max_order: n.maxOrder,
+    // the wallet guard (privy-login/src/txguard.js) only signs a token transfer if it is exactly this charge to this account
+    network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null };
 }
-module.exports = { net, publicNet, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_KEYS };
+module.exports = { net, publicNet, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };

@@ -20,8 +20,8 @@ function b58(bytes) {
   return s;
 }
 function shortvec(buf, o) { let len = 0, size = 0; for (;;) { const b = buf[o.i++]; if (b === undefined) throw new Error("bad_tx"); len |= (b & 0x7f) << (size * 7); size++; if (!(b & 0x80)) break; if (size > 3) throw new Error("bad_tx"); } return len; }
-// -> list of program ids (base58) of the top-level instructions. Throws "bad_tx" on anything malformed.
-export function programsOf(bytes) {
+// -> top-level instructions { program, accounts (base58, null if from a lookup table), data }. Throws "bad_tx" if malformed.
+export function instructionsOf(bytes) {
   const o = { i: 0 };
   const nsig = shortvec(bytes, o); o.i += 64 * nsig;
   if (bytes[o.i] === undefined) throw new Error("bad_tx");
@@ -30,26 +30,50 @@ export function programsOf(bytes) {
   const nkeys = shortvec(bytes, o); const keys = [];
   for (let k = 0; k < nkeys; k++) { const kb = bytes.subarray(o.i, o.i + 32); if (kb.length !== 32) throw new Error("bad_tx"); keys.push(b58(kb)); o.i += 32; }
   o.i += 32; // blockhash
-  const nix = shortvec(bytes, o); const progs = [];
+  const nix = shortvec(bytes, o); const ixs = [];
   for (let k = 0; k < nix; k++) {
     const p = bytes[o.i++]; if (p === undefined || p >= keys.length) throw new Error("bad_tx"); // programs can't come from lookup tables
-    progs.push(keys[p]);
-    const na = shortvec(bytes, o); o.i += na; const nd = shortvec(bytes, o); o.i += nd;
-    if (o.i > bytes.length) throw new Error("bad_tx");
+    const na = shortvec(bytes, o); const acc = Array.from(bytes.subarray(o.i, o.i + na), a => a < keys.length ? keys[a] : null); o.i += na;
+    const nd = shortvec(bytes, o); const data = bytes.subarray(o.i, o.i + nd); o.i += nd;
+    if (o.i > bytes.length || acc.length !== na || data.length !== nd) throw new Error("bad_tx");
+    ixs.push({ program: keys[p], accounts: acc, data });
   }
-  return progs;
+  return ixs;
 }
-// Throws "tx_not_allowed" unless every instruction calls an allowed program for that chain.
+// -> list of program ids (base58) of the top-level instructions.
+export const programsOf = bytes => instructionsOf(bytes).map(x => x.program);
+// 3-dic · network charge: a purchase carries ONE extra SPL TransferChecked of exactly network_fee USDC to the treasury,
+// both published by /api/config (window.SIDES_NET). rule = { units: BigInt base units (6 decimals), treasury: base58 }.
+const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const isAddr = a => typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+export function feeRule() {
+  const n = typeof window !== "undefined" && window.SIDES_NET; const fee = n && +n.network_fee;
+  if (!n || !(fee > 0) || !isAddr(n.treasury)) return null;
+  return { units: BigInt(Math.round(fee * 100)) * 10000n, treasury: n.treasury };
+}
+function isNetworkFee(ix, rule) {
+  const d = ix.data;
+  if (!rule || ix.program !== TOKEN || d.length !== 10 || d[0] !== 12 || d[9] !== 6 || ix.accounts.length !== 4) return false;
+  let amt = 0n; for (let k = 8; k >= 1; k--) amt = amt * 256n + BigInt(d[k]);
+  return amt === rule.units && ix.accounts[2] === rule.treasury;
+}
+// Throws "tx_not_allowed" unless every instruction calls an allowed program for that chain. In a transaction that calls the
+// escrow, SPL token instructions are refused except exactly one network charge to the treasury (devnet: no other use).
 // 3-dic: a deployment may run its escrow under another program id (main app on mainnet): /api/config publishes it.
 function extraEscrow(chain) {
   const n = typeof window !== "undefined" && window.SIDES_NET; const id = n && n.escrow && n.program_id;
   if (!id || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(id)) return [];
   return (n.network === "mainnet" ? chain === "solana:mainnet" : chain === "solana:devnet") ? [id] : [];
 }
-export function assertAllowed(bytes, chain) {
+export function assertAllowed(bytes, chain, rule) {
   const base = ALLOW[chain]; if (!base) throw new Error("bad_chain");
-  const allow = base.concat(extraEscrow(chain));
-  const progs = programsOf(bytes);
-  if (!progs.length || progs.some(p => !allow.includes(p))) throw new Error("tx_not_allowed");
+  const escrows = [ESCROW].concat(extraEscrow(chain)), allow = base.concat(escrows);
+  const ixs = instructionsOf(bytes), progs = ixs.map(x => x.program);
+  if (!progs.length || progs.some(p => !allow.includes(p) && p !== TOKEN)) throw new Error("tx_not_allowed");
+  const tok = ixs.filter(x => x.program === TOKEN);
+  if (tok.length) {
+    if (progs.some(p => escrows.includes(p))) { if (tok.length !== 1 || !isNetworkFee(tok[0], rule === undefined ? feeRule() : rule)) throw new Error("tx_not_allowed"); }
+    else if (!base.includes(TOKEN)) throw new Error("tx_not_allowed"); // devnet: token instructions only as the network charge
+  }
   return progs;
 }
