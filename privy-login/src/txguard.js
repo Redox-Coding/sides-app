@@ -3,10 +3,10 @@
 // arrives: every top-level instruction has to call a program on the allowlist of its chain. A bug or a compromised API
 // can then at most build an escrow / swap transaction, never e.g. a plain token transfer out of the user's wallet on
 // devnet. Pure JS (no dependencies): parses the Solana wire format (legacy and v0 messages).
-const ESCROW = "5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2";
+const ESCROW = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal devnet escrow (3-dic); mainnet id comes from /api/config
 const ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", CB = "ComputeBudget111111111111111111111111111111";
 export const ALLOW = {
-  // escrow payment, confirm, report: create_order + mark_delivered, ATA (idempotent) + settle, open_dispute
+  // escrow payment, report, "it works now": create_order, open_dispute, ATA (idempotent) + resolve_dispute
   "solana:devnet": [ESCROW, ATA, CB],
   // "Pay with any token" (Jupiter swap, same list as api/pay.js ALLOWED_PROGRAMS) + the escrow once it runs on mainnet
   "solana:mainnet": [ESCROW, ATA, CB, "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
