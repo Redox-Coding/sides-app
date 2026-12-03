@@ -168,7 +168,7 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  if(o.state==="issue"||o.state==="dispute"){
   h+='<button class="btn" data-gochat="'+o.id+'"><i class=i-chat></i> Open chat with '+(buyer?'seller':'buyer')+'</button>';
  }
- if(o.state==="released"&&buyer&&!o.rated){h+='<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up"><i class=i-up></i></div><div data-th="down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>'}
+ if(o.state==="released"&&buyer&&!o.rated){h+='<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up" aria-label="Thumbs up"><i class=i-up></i></div><div data-th="down" aria-label="Thumbs down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>'}
  if(o.rated)h+='<div class="small mut">You rated '+(o.rated==="up"?'<i class=i-up></i>':'<i class=i-down></i>')+'</div>';
  if(o.chat&&o.chat.length&&!["issue","dispute"].includes(o.state))h+='<button class="btn sec" data-chat="'+o.id+'"><i class=i-chat></i> See chat</button>';
  h+='</div>';
@@ -569,9 +569,13 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127
 
 // ---------- accessibility: keyboard for tappable divs, Escape closes ----------
 // #41: listing cards (<article>) hold their own buttons, so they get tabindex + Enter but no role=button (not allowed on article)
-function A11Y(){document.querySelectorAll(CLK).forEach(el=>{if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName)||el.hasAttribute("tabindex"))return;el.setAttribute("tabindex","0");if(!el.hasAttribute("role")&&el.tagName!=="ARTICLE")el.setAttribute("role","button")})}
+function A11Y(){document.querySelectorAll(CLK).forEach(el=>{if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName)||el.hasAttribute("tabindex"))return;el.setAttribute("tabindex","0");if(!el.hasAttribute("role")&&el.tagName!=="ARTICLE")el.setAttribute("role","button")});
+ // tabs, chips and segments show the picked one with .on only: tell screen readers too (aria-selected for role=tab, aria-pressed for the rest)
+ document.querySelectorAll(TOG).forEach(el=>{const t=el.getAttribute("role")==="tab",a=t?"aria-selected":"aria-pressed",v=el.classList.contains("on")?"true":"false";if(el.getAttribute(a)!==v)el.setAttribute(a,v);
+  if(t&&el.parentElement&&!el.parentElement.hasAttribute("role"))el.parentElement.setAttribute("role","tablist")})}
+const TOG=".tab,[role=tab],.role>[data-r],.seg>[data-k],.chip[data-fx],#thumbs>[data-th],.opts>[data-rs],[data-an]";
 document.querySelectorAll("link[data-font]").forEach(l=>l.media="all");
-new MutationObserver(()=>{clearTimeout(A11Y._t);A11Y._t=setTimeout(A11Y,40)}).observe(document.body,{childList:true,subtree:true});A11Y();
+new MutationObserver(ms=>{if(ms.some(m=>m.type==="childList"||m.target.matches(TOG))){clearTimeout(A11Y._t);A11Y._t=setTimeout(A11Y,40)}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});A11Y();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("onbRoot").innerHTML)return onbGo("done");if($("m").classList.contains("on"))return closeM()}
  if(e.key==="Tab"&&$("m").classList.contains("on")&&!$("m").classList.contains("lite")){const f=[...$("mBody").querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);if(!f.length){e.preventDefault();return}const a=document.activeElement,i=f.indexOf(a);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}return}
  const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.getAttribute&&t.getAttribute("role")==="button"&&!/^(BUTTON|A)$/.test(t.tagName)){e.preventDefault();t.click()}
