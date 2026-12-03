@@ -108,7 +108,7 @@ function mapL(r, k) {
 const okL = r => ev(r.event_id) && (r.kind !== "qr" || side(r.event_id, r.side_id));
 function mapO(o, k, prev) {
   const st = ST[o.state] || o.state;
-  return { id: o.id, real: 1, listing: o.listing && o.listing.id, buyer: o.role === "buyer" ? ME : k, seller: o.role === "seller" ? ME : k, price: o.price, feeB: o.fee_buyer, feeS: o.fee_seller,
+  return { id: o.id, real: 1, listing: o.listing && o.listing.id, buyer: o.role === "buyer" ? ME : k, seller: o.role === "seller" ? ME : k, price: o.price, feeB: o.fee_buyer, feeN: +o.fee_network || 0, feeS: o.fee_seller,
     state: st, chat: prev.chat || [], at: Date.parse(o.paid_at || o.created_at) || Date.now(), tx: o.tx_sig || "",
     dispAt: o.dispute_at ? Date.parse(o.dispute_at) : 0, reason: esc(o.dispute_reason || ""), det: esc(o.dispute_detail || ""),
     res: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, at: Date.parse(o.resolution.at) || Date.now() } : null,
@@ -205,25 +205,27 @@ window.openBuy = function (id, step) {
   const l = S.listings.find(x => x.id === id);
   if (!S.real || !l || !l.real) return _openBuy(id, step);
   if (S.user.blocked) return toast(ERR.account_blocked);
-  const fee = Math.floor(l.price * FEE_B * 100) / 100, tot = Math.round((l.price + fee) * 100) / 100;
+  const bc = buyCost(l.price), tot = bc.tot;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + "</div>" + BETA;
   // #35 · one-tap confirmation: price breakdown in plain words, no "escrow/devnet/USDC" on the main screen (moved to
   // a collapsed <details>). "Continue" below is just this breakdown, not a Privy sign; the one real confirmation before
   // signing is payBox's single "Pay $X · you'll get the ticket instantly" button.
-  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">' + usd(fee) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + "</span></div></div>";
+  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Fees</span><span class="m">' + usd(bc.fees) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + "</span></div></div>";
   if (!step) {
     h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "You get the ticket the moment you pay." : "You get the QR the moment you pay.") + " The seller is paid once you confirm it worked, or automatically a day after the event if you don't report a problem.</span></div>";
     h += SOON ? '<button class="btn" style="width:100%" disabled aria-disabled="true" id="soonBtn">Coming soon</button><div class="small mut" style="margin-top:8px">Payments are not open yet. Nothing can be bought here for now.</div>'
       : '<button class="btn" style="width:100%" data-rbuy="' + esc(id) + '">Continue</button>';
-    h += '<details class="small mut" style="margin-top:10px"><summary>Details</summary>Your payment is held in an on-chain escrow until the event is over. ' + (NET.test ? "Right now this runs on a test network (Solana devnet, test USDC) while the escrow is being audited — no real money moves yet." : "It runs on Solana with real USDC.") + "</details>";
+    h += '<details class="small mut" style="margin-top:10px"><summary>Details</summary>' + feeLine(l) + ' Your payment is held in an on-chain escrow until the event is over. ' + (NET.test ? "Right now this runs on a test network (Solana devnet, test USDC) while the escrow is being audited — no real money moves yet." : "It runs on Solana with real USDC.") + "</details>";
   } else h += '<div class="paybox" id="payBox" aria-live="polite"><div class="small mut"><i class="i-spin"></i> Getting ready…</div></div>';
   showM(h); $("mBody").dataset.l = id;
   if (step && SOON) { const b = $("payBox"); if (b) b.innerHTML = '<button class="btn" style="width:100%" disabled aria-disabled="true">Coming soon</button>'; return; }
   if (step) payBox(l, tot);
 };
+// 3-dic · the total already includes the fixed network charge; Details says so in plain words.
+function feeLine(l) { const c = buyCost(l.price); return "The total " + usd(c.tot) + " includes the Sides fee of 2.5% (" + usd(c.fee) + ")" + (c.net > 0 ? " and " + usd(c.net) + " for the network" : "") + "."; }
 async function payBox(l, tot) {
   const box = () => $("payBox");
-  const details = '<details class="small mut" style="margin-top:8px"><summary>Details</summary>You approve this once with your Sides wallet; Sides pays the network fee. ' + (NET.test ? "Test network for now (Solana devnet, test USDC) — no real money moves yet." : "Real USDC on Solana.") + "</details>";
+  const details = '<details class="small mut" style="margin-top:8px"><summary>Details</summary>' + feeLine(l) + ' You approve it once with your Sides wallet, in a single step. ' + (NET.test ? "Test network for now (Solana devnet, test USDC) — no real money moves yet." : "Real USDC on Solana.") + "</details>";
   if (SOON) { if (box()) box().innerHTML = '<button class="btn" style="width:100%" disabled aria-disabled="true">Coming soon</button>'; return; }
   try {
     const w = await call("/api/wallet", { auth: "need" });
@@ -264,7 +266,7 @@ async function pay(id) {
   } catch (e) {
     toast(emsg(e));
     const l = S.listings.find(x => x.id === id);
-    if (l && $("payBox")) { const fee = Math.floor(l.price * FEE_B * 100) / 100; payBox(l, Math.round((l.price + fee) * 100) / 100); }
+    if (l && $("payBox")) payBox(l, buyCost(l.price).tot);
     if (e.status === 404 || e.message === "listing_unavailable") R.sync();
   } finally { BUSY = false; }
 }
