@@ -16,7 +16,11 @@ if (process.env.TEST_VERIFICATION_KEY_FILE) process.env.PRIVY_VERIFICATION_KEY =
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
 const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
 http.createServer(async (req, res) => {
-  const U = new URL(req.url, "http://x"); const u = { pathname: U.pathname, query: Object.fromEntries(U.searchParams) };
+  let U = new URL(req.url, "http://x");
+  // vercel.json rewrites into /api (e.g. /api/config -> /api/health?config=1), so local tests hit the same handler
+  const rw = (vercel.rewrites || []).find(r => r.source === U.pathname && r.destination.startsWith("/api/"));
+  if (rw) { const D = new URL(rw.destination, "http://x"); for (const [k, v] of U.searchParams) D.searchParams.set(k, v); U = D; req.url = D.pathname + D.search; }
+  const u = { pathname: U.pathname, query: Object.fromEntries(U.searchParams) };
   for (const h of vercel.headers || []) if (h.source === "/(.*)" || h.source === u.pathname || (h.source === "/(app|real|pay|config).js" && /^\/(app|real|pay|config)\.js$/.test(u.pathname))) for (const x of h.headers) if (!/Strict-Transport/.test(x.key)) res.setHeader(x.key, x.key === "Content-Security-Policy" ? x.value.replace(/; upgrade-insecure-requests/, "") : x.value);
   if (u.pathname.startsWith("/api/")) {
     const name = u.pathname.slice(5).replace(/\/$/, "");
