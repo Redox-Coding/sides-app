@@ -22,11 +22,14 @@ declare_id!("3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH");
 #[cfg(feature = "mainnet")]
 declare_id!("D6xpwqfm3hgZ6ZKNy5BqiLN4Co4LACB5bPYZcvtEKFk5");
 
-/// The only token this program accepts. Devnet: Sides test USDC (mint authority = the test app's faucet).
-#[cfg(not(feature = "mainnet"))]
-pub const USDC: Pubkey = anchor_lang::solana_program::pubkey!("4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn");
-#[cfg(feature = "mainnet")]
-pub const USDC: Pubkey = anchor_lang::solana_program::pubkey!("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+/// The only token this program accepts (usdc::ID). Devnet: Sides test USDC (mint authority = the test app's faucet).
+pub mod usdc {
+    use super::*;
+    #[cfg(not(feature = "mainnet"))]
+    declare_id!("4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn");
+    #[cfg(feature = "mainnet")]
+    declare_id!("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+}
 
 const ALL: u16 = 10_000; // basis points
 const MAX_FEE_BPS: u16 = 1_000; // 10 % per side
@@ -202,7 +205,7 @@ pub struct Configure<'info> {
     // A single config can exist (PDA "config"); the other instructions read it by type (owner + discriminator).
     #[account(init_if_needed, payer = authority, space = 8 + Config::INIT_SPACE, seeds = [b"config"], bump)]
     pub config: Account<'info, Config>,
-    #[account(address = args.treasury @ SidesError::InvalidArgs, constraint = treasury.mint == USDC @ SidesError::WrongMint)]
+    #[account(address = args.treasury @ SidesError::InvalidArgs, constraint = treasury.mint == usdc::ID @ SidesError::WrongMint)]
     pub treasury: Account<'info, TokenAccount>,
     #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ SidesError::Unauthorized)]
     pub program: Program<'info, SidesEscrow>,
@@ -218,7 +221,7 @@ pub struct CreateOrder<'info> {
     #[account(mut, address = config.operator @ SidesError::Unauthorized)]
     pub operator: Signer<'info>,
     pub config: Account<'info, Config>,
-    #[account(address = USDC @ SidesError::WrongMint)]
+    #[account(address = usdc::ID @ SidesError::WrongMint)]
     pub mint: Account<'info, Mint>,
     /// CHECK: the buyer's USDC account. The token program debits it only with the buyer's signature and only into a
     /// vault of the same mint (USDC), so nothing else needs checking here.
