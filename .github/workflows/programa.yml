@@ -119,6 +119,38 @@ jobs:
             programa/target/idl/
             programa/target/types/
 
+  # Audit 2026-12-03: static analysis of the program (report only, never blocks build/test/deploy).
+  # Clippy lints + RustSec advisories for the exact Cargo.lock. Results in the "static-analysis" artifact.
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: programa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: programa -> target
+      - name: Clippy (host target)
+        run: cargo clippy --all-targets -- -W clippy::all -W clippy::arithmetic_side_effects -W clippy::cast_possible_truncation 2>&1 | tee clippy.txt || true
+      - name: cargo audit (RustSec)
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit 2>&1 | tee audit.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: static-analysis
+          path: |
+            programa/clippy.txt
+            programa/audit.txt
+
   deploy-devnet:
     needs: build-test
     if: github.event_name == 'workflow_dispatch' && inputs.deploy_devnet
