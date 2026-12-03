@@ -10,7 +10,7 @@ const esc = R.esc, call = R.call, emsg = R.emsg, H = 36e5;
 const REASONS = ["QR rejected at the door", "Ticket was already used", "QR is unreadable or looks fake", "Wrong event or ticket type", "Event cancelled or moved", "Seller isn't answering", "Other"];
 Object.assign(R.ERR, { photo_required: "Add a photo or screenshot · your last reports were rejected, so Sides needs proof", bad_reason: "Pick what happened",
   evidence_window_closed: "The 72 h to add evidence are over", too_much_evidence: "You already sent 5 pieces of evidence", bad_photo: "Use a PNG, JPEG or WebP image",
-  new_seller_price_cap: "New sellers can list up to $150 until 3 completed sales", new_seller_listing_cap: "New sellers can have 3 live listings until 3 completed sales",
+  new_seller_price_cap: "New sellers can list up to $150 until 3 completed sales", over_order_limit: "Beta limit: tickets up to the maximum price for now", escrow_cap_reached: "Sides is at its beta payment limit right now · try again later", new_seller_listing_cap: "New sellers can have 3 live listings until 3 completed sales",
   dispute_window_closed: "Too late to report · the window closed 24 h after the event" });
 const CSS = document.createElement("style");
 CSS.textContent = ".tkq{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0}.tkq img{width:min(260px,72vw);height:auto;background:#fff;border-radius:14px;padding:10px;image-rendering:pixelated}"

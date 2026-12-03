@@ -28,6 +28,15 @@ const H = 36e5, REVIEW_MS = 7 * 24 * H, EVIDENCE_MS = 72 * H, LOST_LIMIT = 2;
 const OPEN_SOURCES = ["view", "full", "offline"];
 const nowIso = () => new Date().toISOString();
 const r2 = n => Math.floor(n * 100 + 1e-9) / 100;
+// Audit 2026-12-03 · escrow limits for the move to real money (Vercel env; defaults keep today's devnet behaviour):
+//   SIDES_MAX_ORDER_USDC  max price of one purchase (recommended 50 on mainnet at launch)
+//   SIDES_MAX_OPEN_USDC   max USDC (price + buyer fee) held in open escrows at once, all users (0 = no cap; e.g. 500)
+// The operator key co-signs every create_order, so these server checks are binding on-chain while that key is safe.
+const LIMITS = () => ({ order: Number(process.env.SIDES_MAX_ORDER_USDC || 10000), open: Number(process.env.SIDES_MAX_OPEN_USDC || 0) });
+async function openEscrowUsdc() {
+  const rows = (await A.sb("orders?state=in.(pending,paid,issue,dispute)&select=state,price_usdc,fee_buyer_usdc,pending_until&limit=5000")) || [];
+  return rows.filter(o => o.state !== "pending" || (o.pending_until && Date.parse(o.pending_until) > Date.now())).reduce((s, o) => s + (+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0), 0);
+}
 
 async function chatSys(room, body, kind) { try { await A.sb("chat_messages", { method: "POST", body: { room, body: body.slice(0, 1000), kind: kind || "sys" } }); } catch (_) {} }
 async function getOrder(id) { const o = await A.sb("orders?id=eq." + id + "&select=" + OCOLS + "&limit=1"); return o && o[0] || null; }
@@ -209,6 +218,9 @@ module.exports = async (req, res) => {
         if (price !== +l.price_usdc) await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { price_usdc: price } }).catch(() => {});
       }
       const total = price + r2(price * cfg.buyerFeeBps / 10000);
+      const lim = LIMITS();
+      if (price > lim.order) return send(res, 409, { ok: false, error: "over_order_limit", max: lim.order });
+      if (lim.open > 0 && (await openEscrowUsdc()) + total > lim.open) return send(res, 503, { ok: false, error: "escrow_cap_reached" });
       const bal = await X.balances(buyerW);
       if (bal.usdc + 1e-9 < total) return send(res, 402, { ok: false, error: "insufficient_funds", need: total, have: bal.usdc });
       const pend = await A.sb("orders?buyer_id=eq." + profile.id + "&state=eq.pending&pending_until=gt." + nowIso() + "&select=id&limit=4");
