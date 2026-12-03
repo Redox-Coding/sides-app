@@ -6,7 +6,7 @@ const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return O
 // 3-dic (Redox) · what the buyer pays: price + Sides fee (2.5%) + fixed network charge (SIDES_NETWORK_FEE_USDC, 0.05 by
 // default, to the treasury in the same approval). The screen shows "Fees" (Sides fee + network) and the Total; Details explains.
 const buyCost=p=>{const f=Math.floor(p*FEE_B*100+1e-9)/100,n=NET.netFee;return {fee:f,net:n,fees:Math.round((f+n)*100)/100,tot:Math.round((p+f+n)*100)/100}};
-const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
+const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-repgo],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
  {id:"ethdenver27",name:"ETHDenver 2027",city:"Denver",tz:"America/Denver",end:"2027-03-26T07:00:00Z",start:"2027-03-24",dates:"Mar 24–25, 2027",venue:"Venue TBA",free:true,sideOnly:true,prov:"Official dates · venue not announced yet",
@@ -277,7 +277,7 @@ function renderProfile(k){const me=k===ME;if(me&&!S.user){$("uBody").innerHTML=e
  const rt=S.orders.filter(o=>o.seller===k&&o.rated).map(o=>[o.rated,title(S.listings.find(x=>x.id===o.listing)),"just now"]);const W=["VIP","General Admission","Side event QR","Builder pass"],D=[2,5,9,14,21,30];
  if(SELLERS[k])for(let i=0;i<Math.min(6,SELLERS[k].u+SELLERS[k].d);i++)rt.push([SELLERS[k].d&&i===3?"down":"up",W[i%4]+(p.evs.length?' · '+p.evs[i%p.evs.length]:''),D[i]+' days ago']);
  h+='<h2>Ratings</h2>'+(rt.length?rt.map(x=>'<div class="rt"><span style="font-size:20px">'+(x[0]==="up"?'<i class=i-up></i>':'<i class=i-down></i>')+'</span><div style="flex:1">Bought '+x[1]+'</div><span class="small mut">'+x[2]+'</span></div>').join(""):'<div class="small mut">No ratings yet</div>');
- h+='<div class="acts" style="margin-top:16px"><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button>'+(me?'':'<button class="btn bad" data-report="1"><i class=i-flag></i>Report</button>')+'</div>';
+ h+='<div class="acts" style="margin-top:16px"><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button>'+(me?'':S.reported&&S.reported[k]?'<button class="btn bad" disabled><i class=i-ok></i>Reported</button>':'<button class="btn bad" data-report="1"><i class=i-flag></i>Report</button>')+'</div>';
  $("uBody").innerHTML=h}
 let ME_LL=null,ME_SIM=false,ME_L=null,ME_ACC=0;
 const km=(a,b)=>{const R=6371,t=Math.PI/180,dA=(b[0]-a[0])*t,dO=(b[1]-a[1])*t,x=Math.sin(dA/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dO/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
@@ -489,7 +489,8 @@ document.addEventListener("click",e=>{
  if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
  if(d.lshare){shareListing(d.lshare);return}
  if(d.share){shareProfile();return}
- if(d.report){toast("Thanks · Sides will review this profile");return}
+ if(d.report){openReportU(decodeURIComponent(location.hash.split("/")[1]||""));return}
+ if(d.repgo){const t=$("repTxt"),why=(t.value||"").trim();if(why.length<3){t.setAttribute("aria-invalid","true");t.focus();return toast("Tell us a bit more (3+ characters)")}S.reported=S.reported||{};S.reported[d.repgo]=why;save();closeM();renderProfile(d.repgo);toast("<i class=i-ok></i> Thanks · Sides will review it");return}
  if(d.lst){openListing(d.lst);return}
  if(d.qrrep){e.stopPropagation();$("qrFile").click();return}
  if(d.qrdel){e.stopPropagation();qrData=null;$("qrFile").value="";renderQrBox();return}
@@ -536,7 +537,7 @@ document.addEventListener("change",e=>{const f=e.target.dataset&&e.target.datase
 $("mQ").oninput=e=>{clearTimeout($("mQ")._t);$("mQ")._t=setTimeout(()=>{S.f.q=e.target.value;save();renderMarket()},150)};
 $("sEvent").onchange=()=>{fillSides();sellGuard()};$("sPrice").oninput=netCalc;
 // Runs after every input listener on the field (incl. the currency picker in pay.js), so the check always has the last word.
-document.addEventListener("input",e=>{if(e.target.id==="sPrice")priceCheck()});document.addEventListener("change",e=>{if(e.target.id!=="alW")return;const a=alMatch(e.target.value),b=document.querySelector("[data-algo]");if(a){$("alP").value=a.p;AN={mail:!!a.mail,tg:!!a.tg};document.querySelectorAll("[data-an]").forEach(x=>x.classList.toggle("on",!!AN[x.dataset.an]));$("alTgW").hidden=!AN.tg;if(a.tgh)$("alTg").value=a.tgh}if(b)b.textContent=a?"Update alert":"Set alert"});document.addEventListener("change",e=>{if(e.target.id==="sCur")priceCheck()});
+document.addEventListener("input",e=>{if(e.target.id==="sPrice")priceCheck();if(e.target.id==="repTxt")e.target.removeAttribute("aria-invalid")});document.addEventListener("change",e=>{if(e.target.id!=="alW")return;const a=alMatch(e.target.value),b=document.querySelector("[data-algo]");if(a){$("alP").value=a.p;AN={mail:!!a.mail,tg:!!a.tg};document.querySelectorAll("[data-an]").forEach(x=>x.classList.toggle("on",!!AN[x.dataset.an]));$("alTgW").hidden=!AN.tg;if(a.tgh)$("alTg").value=a.tgh}if(b)b.textContent=a?"Update alert":"Set alert"});document.addEventListener("change",e=>{if(e.target.id==="sCur")priceCheck()});
 $("qrBox").onclick=e=>{if(e.target.id!=="qrFile"&&!qrData)$("qrFile").click()};
 $("qrFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{qrData=r.result;renderQrBox()};r.readAsDataURL(f)};
 $("sGo").onclick=()=>{if(S.real&&window.RealUI)return RealUI.publish();if(needLogin(()=>{closeM();renderSell()}))return;if(!priceCheck())return;const p=+$("sPrice").value;if(!p)return toast("Set a price");if(sKind==="qr"&&!qrData)return toast("Upload your QR");
@@ -566,6 +567,9 @@ addEventListener("popstate",e=>{if($("m").classList.contains("on"))closeM(true);
 // Share a listing: ?l=<id> opens its sheet (#38). Real listings load async, so retry for a few seconds.
 function listingUrl(id){return location.origin+location.pathname+"?l="+encodeURIComponent(id)}
 // Share a profile: your own is #u/you locally, so share your public id (#u/u:<id>) or the receiver just sees their own profile; native sheet first, toast only when the copy really worked
+// demo: Report asks what happened (as Real mode does) instead of thanking you on a single tap; reported profiles say so
+function openReportU(k){if(!k||k===ME)return;
+ showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Report '+escH(rep(k).n)+'</h2><div class="small mut">Sides reviews every report. Fake QRs, scams, harassment or spam.</div><label for="repTxt">What happened?</label><textarea id="repTxt" maxlength="500" placeholder="A few words help us act faster"></textarea><button class="btn bad" style="width:100%;margin-top:12px" data-repgo="'+escH(k)+'">Send report</button>');setTimeout(()=>{const t=$("repTxt");if(t)t.focus()},50)}
 function shareProfile(){const k=decodeURIComponent(location.hash.split("/")[1]||ME),own=k===ME;
  if(own&&!(S.real&&S.user&&S.user.pid))return toast("Demo profiles live on this phone only · sign in with Real mode to share yours");
  const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Sides";
