@@ -84,8 +84,13 @@ function Bridge() {
         for (let i = 0; i < 20 && !w; i++) { w = (solRef.current.wallets || []).find(x => x.address === address) || null; if (!w) await new Promise(r => setTimeout(r, 250)); }
         if (!w) throw new Error("wallet_not_connected");
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-        // v15.1: Privy keeps a "Transaction signed! · Close" sheet open and only resolves when it is closed, so the payment
-        // looked stuck after approving. Once that success sheet shows, close it for the user (only that sheet, only while signing).
+        // #34 · chain-abstracted payment: @privy-io/react-auth 3.52.0 (installed) ships `options.uiOptions.showWalletUIs`
+        // on useSignTransaction (SendTransactionModalUIOptions, see dist/dts/solana.d.ts) — it skips the whole Approve /
+        // "Transaction signed!" sheet for an embedded wallet when set to false, so the user never sees it. We tried the
+        // app-wide `embeddedWallets: { showWalletUIs: false }` PrivyProvider setting first, but it is scoped per call here
+        // instead so it only silences OUR escrow/swap signs, not e.g. a future export-wallet flow that still needs its UI.
+        // Keep the #33 auto-closer as a safety net: if a future Privy version, a slow network, or an edge case still shows
+        // a sheet (e.g. while the embedded wallet itself is still loading), the payment doesn't look stuck.
         let closer = null;
         const autoClose = () => {
           const btns = [...document.querySelectorAll("#privy-dialog button, [id^=privy] button")];
@@ -95,7 +100,7 @@ function Bridge() {
         };
         closer = setInterval(autoClose, 300);
         let out;
-        try { out = await signRef.current({ transaction: bytes, wallet: w, chain, options: { uiOptions: { successHeader: "Approved", successDescription: "Continuing in Sides…" } } }); }
+        try { out = await signRef.current({ transaction: bytes, wallet: w, chain, options: { uiOptions: { showWalletUIs: false, successHeader: "Approved", successDescription: "Continuing in Sides…" } } }); }
         finally { if (closer) clearInterval(closer); }
         let bin = ""; out.signedTransaction.forEach(b => { bin += String.fromCharCode(b); });
         return btoa(bin);
