@@ -449,7 +449,7 @@ document.addEventListener("click",e=>{
  if(d.aldel!==undefined){S.alerts.splice(+d.aldel,1);save();openAlert();toast("Alert removed");return}
  if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
  if(d.lshare){shareListing(d.lshare);return}
- if(d.share){toast("Profile link copied");try{navigator.clipboard.writeText(location.href)}catch(_){}return}
+ if(d.share){shareProfile();return}
  if(d.report){toast("Thanks · Sides will review this profile");return}
  if(d.lst){openListing(d.lst);return}
  if(d.qrrep){e.stopPropagation();$("qrFile").click();return}
@@ -524,6 +524,12 @@ window.onhashchange=route;route();
 addEventListener("popstate",e=>{if($("m").classList.contains("on"))closeM(true);else if(e.state&&e.state.sheet)history.back()});
 // Share a listing: ?l=<id> opens its sheet (#38). Real listings load async, so retry for a few seconds.
 function listingUrl(id){return location.origin+location.pathname+"?l="+encodeURIComponent(id)}
+// Share a profile: your own is #u/you locally, so share your public id (#u/u:<id>) or the receiver just sees their own profile; native sheet first, toast only when the copy really worked
+function shareProfile(){const k=decodeURIComponent(location.hash.split("/")[1]||ME),own=k===ME;
+ if(own&&!(S.real&&S.user&&S.user.pid))return toast("Demo profiles live on this phone only · sign in with Real mode to share yours");
+ const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Sides";
+ if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
+ try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> Profile link copied"),()=>toast("Copy this link: "+url))}catch(_){toast("Copy this link: "+url)}}
 function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Sides";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
  try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> Link copied"),()=>toast("Copy this link: "+url))}catch(_){toast("Copy this link: "+url)}}
