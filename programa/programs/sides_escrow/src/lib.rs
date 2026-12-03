@@ -1,693 +1,292 @@
-//! Sides escrow: USDC escrow for ticket / side-event QR sales.
+//! Sides escrow (minimal version, 3 Dec 2026). USDC escrow for ticket sales.
 //!
-//! Flow: buyer deposits price + buyer fee into a vault PDA -> ticket is delivered
-//! -> buyer confirms ("it worked") or, if nobody complains, anyone can release the
-//! funds after event end + release delay. A dispute freezes the funds until the
-//! Sides arbiter splits them. Undelivered orders can be refunded after the
-//! delivery deadline. Every terminal instruction closes the vault and the order
-//! and returns their rent to whoever paid it.
+//! 1. create_order: the buyer pays price + buyer fee into a vault owned by the order. The Sides operator co-signs
+//!    (it vouches for seller, price and event end) and pays the rent, which it gets back when the order closes.
+//! 2. Nobody complains -> after event end + release delay ANYONE can run auto_release: seller gets price - seller
+//!    fee, the treasury gets both fees.
+//! 3. The buyer complains (open_dispute, only before the release time) -> the money is frozen. The arbiter splits it
+//!    (resolve_dispute), or the buyer withdraws the complaint (resolve_dispute at 100 % to the seller). If nobody
+//!    decided within dispute_timeout, ANYONE can refund the buyer in full (refund_stale_dispute).
 //!
-//! Disputes never hang: opening one records an arbitration target (SLA, e.g.
-//! 72 h) and a hard deadline (dispute_timeout_secs, default 30 days). If the
-//! arbiter has not resolved the dispute by then, anyone can refund the buyer
-//! in full (refund_stale_dispute) and the arbiter can no longer decide.
-//!
-//! NOT AUDITED. Do not use on mainnet before an external audit.
+//! Money only ever leaves a vault to the buyer, the seller or the treasury recorded in that order. The token is fixed
+//! at compile time (USDC; the "mainnet" feature picks mainnet USDC and the mainnet program id). The admin is the
+//! program upgrade authority: there is no separate admin key to lose or rotate.
 
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, TransferChecked};
+use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer};
 
 use crate::program::SidesEscrow;
 
-declare_id!("5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2");
+#[cfg(not(feature = "mainnet"))]
+declare_id!("3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH");
+#[cfg(feature = "mainnet")]
+declare_id!("D6xpwqfm3hgZ6ZKNy5BqiLN4Co4LACB5bPYZcvtEKFk5");
 
-pub const CONFIG_SEED: &[u8] = b"config";
-pub const ORDER_SEED: &[u8] = b"order";
-pub const VAULT_SEED: &[u8] = b"vault";
+/// The only token this program accepts (usdc::ID). Devnet: Sides test USDC (mint authority = the test app's faucet).
+pub mod usdc {
+    use super::*;
+    #[cfg(not(feature = "mainnet"))]
+    declare_id!("4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn");
+    #[cfg(feature = "mainnet")]
+    declare_id!("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+}
 
-pub const BPS_DENOMINATOR: u64 = 10_000;
-/// Hard cap per side (10 %), whatever the admin configures.
-pub const MAX_FEE_BPS: u16 = 1_000;
-/// Hard cap for the auto-release delay after the event ends (30 days).
-pub const MAX_RELEASE_DELAY_SECS: i64 = 30 * 24 * 60 * 60;
-/// Hard cap for the dispute safety net (90 days). Default in production: 30 days.
-pub const MAX_DISPUTE_TIMEOUT_SECS: i64 = 90 * 24 * 60 * 60;
-/// Orders cannot point to events more than ~400 days in the future.
-pub const MAX_ORDER_HORIZON_SECS: i64 = 400 * 24 * 60 * 60;
-/// Sanity cap on a single order, in base units (1,000,000 USDC with 6 decimals).
-pub const MAX_PRICE: u64 = 1_000_000_000_000;
+const ALL: u16 = 10_000; // basis points
+const MAX_FEE_BPS: u16 = 1_000; // 10 % per side
+const MAX_RELEASE_DELAY: i64 = 30 * 86_400;
+const MAX_DISPUTE_TIMEOUT: i64 = 90 * 86_400;
+const MAX_HORIZON: i64 = 400 * 86_400; // event end at most ~400 days ahead
+const MAX_PRICE: u64 = 1_000_000_000_000; // 1,000,000 USDC
+
+// Settled.reason (same numbers as the previous program, so the off-chain reader keeps their meaning).
+const BY_BUYER: u8 = 0;
+const BY_ARBITER: u8 = 1;
+const AUTO_RELEASED: u8 = 2;
+const DISPUTE_TIMED_OUT: u8 = 5;
 
 #[program]
 pub mod sides_escrow {
     use super::*;
 
-    /// One-time setup. Only the program upgrade authority can call it, so nobody
-    /// can front-run the deployment and take the admin role.
-    pub fn initialize_config(ctx: Context<InitializeConfig>, args: ConfigArgs) -> Result<()> {
-        args.validate()?;
-        let config = &mut ctx.accounts.config;
-        config.admin = ctx.accounts.admin.key();
-        config.mint = ctx.accounts.mint.key();
-        config.treasury = ctx.accounts.treasury.key();
-        config.paused = false;
-        config.bump = ctx.bumps.config;
-        config.apply(&args);
-        emit_config(config);
+    /// Creates or replaces the config. Only the program upgrade authority may call it.
+    /// Open orders keep the price, fees, treasury, rent payer and release time they were created with.
+    pub fn configure(ctx: Context<Configure>, args: Config) -> Result<()> {
+        require!(
+            args.operator != Pubkey::default()
+                && args.arbiter != Pubkey::default()
+                && args.buyer_fee_bps <= MAX_FEE_BPS
+                && args.seller_fee_bps <= MAX_FEE_BPS
+                && (0..=MAX_RELEASE_DELAY).contains(&args.release_delay)
+                && (1..=MAX_DISPUTE_TIMEOUT).contains(&args.dispute_timeout),
+            SidesError::InvalidArgs
+        );
+        ctx.accounts.config.set_inner(args);
         Ok(())
     }
 
-    /// Admin changes roles, fees, delay, mint/treasury or pauses new orders.
-    /// Existing orders keep the fees, mint, treasury and deadlines they were created with.
-    pub fn update_config(
-        ctx: Context<UpdateConfig>,
-        args: ConfigArgs,
-        new_admin: Pubkey,
-        paused: bool,
-    ) -> Result<()> {
-        args.validate()?;
-        require!(new_admin != Pubkey::default(), SidesError::InvalidConfig);
-        let config = &mut ctx.accounts.config;
-        config.admin = new_admin;
-        config.mint = ctx.accounts.mint.key();
-        config.treasury = ctx.accounts.treasury.key();
-        config.paused = paused;
-        config.apply(&args);
-        emit_config(config);
-        Ok(())
-    }
-
-    /// Buyer pays price + buyer fee into the order vault. The Sides operator
-    /// co-signs to attest that price, seller and deadlines match the listing.
     pub fn create_order(
         ctx: Context<CreateOrder>,
         order_id: u64,
         seller: Pubkey,
         price: u64,
-        delivery_deadline: i64,
         event_end: i64,
     ) -> Result<()> {
-        let config = &ctx.accounts.config;
-        require!(!config.paused, SidesError::Paused);
-        require!(price > 0 && price <= MAX_PRICE, SidesError::InvalidPrice);
+        let cfg = &ctx.accounts.config;
         let buyer = ctx.accounts.buyer.key();
-        require!(
-            seller != Pubkey::default() && seller != buyer,
-            SidesError::InvalidSeller
-        );
-
         let now = Clock::get()?.unix_timestamp;
-        let horizon = now
-            .checked_add(MAX_ORDER_HORIZON_SECS)
-            .ok_or(SidesError::MathOverflow)?;
-        require!(delivery_deadline > now, SidesError::InvalidDeadline);
-        require!(event_end >= delivery_deadline, SidesError::InvalidDeadline);
-        require!(event_end <= horizon, SidesError::InvalidDeadline);
-        let release_at = event_end
-            .checked_add(config.release_delay_secs)
-            .ok_or(SidesError::MathOverflow)?;
-
-        let buyer_fee = mul_bps(price, config.buyer_fee_bps)?;
-        let seller_fee = mul_bps(price, config.seller_fee_bps)?;
-        let total = price
-            .checked_add(buyer_fee)
-            .ok_or(SidesError::MathOverflow)?;
+        require!(!cfg.paused, SidesError::Paused);
         require!(
-            ctx.accounts.buyer_token.amount >= total,
-            SidesError::InsufficientFunds
+            price > 0
+                && price <= MAX_PRICE
+                && seller != buyer
+                && seller != Pubkey::default()
+                && event_end > now
+                && event_end <= now + MAX_HORIZON,
+            SidesError::InvalidArgs
         );
-
-        token::transfer_checked(
+        let buyer_fee = bps(price, cfg.buyer_fee_bps);
+        token::transfer(
             CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
-                TransferChecked {
+                Transfer {
                     from: ctx.accounts.buyer_token.to_account_info(),
-                    mint: ctx.accounts.mint.to_account_info(),
                     to: ctx.accounts.vault.to_account_info(),
                     authority: ctx.accounts.buyer.to_account_info(),
                 },
             ),
-            total,
-            ctx.accounts.mint.decimals,
+            price + buyer_fee,
         )?;
-
-        let treasury = config.treasury;
-        let order = &mut ctx.accounts.order;
-        order.order_id = order_id;
-        order.buyer = buyer;
-        order.seller = seller;
-        order.mint = ctx.accounts.mint.key();
-        order.treasury = treasury;
-        order.rent_payer = ctx.accounts.payer.key();
-        order.price = price;
-        order.buyer_fee = buyer_fee;
-        order.seller_fee = seller_fee;
-        order.created_at = now;
-        order.delivery_deadline = delivery_deadline;
-        order.event_end = event_end;
-        order.release_at = release_at;
-        order.delivered_at = 0;
-        order.disputed_at = 0;
-        order.dispute_sla_at = 0;
-        order.dispute_refund_at = 0;
-        order.status = OrderStatus::Funded;
-        order.bump = ctx.bumps.order;
-        order.vault_bump = ctx.bumps.vault;
-
-        emit!(OrderCreated {
-            order: order.key(),
+        ctx.accounts.order.set_inner(Order {
             order_id,
             buyer,
             seller,
+            treasury: cfg.treasury,
+            rent_payer: ctx.accounts.operator.key(),
             price,
             buyer_fee,
-            seller_fee,
-            delivery_deadline,
-            event_end,
-            release_at,
+            seller_fee: bps(price, cfg.seller_fee_bps),
+            release_at: event_end + cfg.release_delay,
+            refund_at: 0,
+            bump: ctx.bumps.order,
+            vault_bump: ctx.bumps.vault,
         });
         Ok(())
     }
 
-    /// Seller (or the Sides operator, for tickets held in custody) marks the
-    /// ticket as delivered. Only possible before the delivery deadline.
-    pub fn mark_delivered(ctx: Context<MarkDelivered>) -> Result<()> {
-        let authority = ctx.accounts.authority.key();
-        let operator = ctx.accounts.config.operator;
-        let order = &mut ctx.accounts.order;
-        require!(
-            authority == order.seller || authority == operator,
-            SidesError::Unauthorized
-        );
-        require!(
-            order.status == OrderStatus::Funded,
-            SidesError::InvalidStatus
-        );
-        let now = Clock::get()?.unix_timestamp;
-        require!(
-            now <= order.delivery_deadline,
-            SidesError::DeliveryDeadlinePassed
-        );
-        order.status = OrderStatus::Delivered;
-        order.delivered_at = now;
-        emit!(OrderDelivered {
-            order: order.key(),
-            order_id: order.order_id,
-            by: authority,
-        });
-        Ok(())
-    }
-
-    /// Buyer answers "it worked": seller gets price - seller fee, Sides gets both fees.
-    /// Also valid from a dispute ("it works now").
-    pub fn confirm_received(ctx: Context<Settle>) -> Result<()> {
-        let a = &ctx.accounts;
-        require_keys_eq!(a.caller.key(), a.order.buyer, SidesError::Unauthorized);
-        let (to_seller, to_treasury) = full_payout(&a.order)?;
-        settle(a, to_seller, to_treasury, SettleReason::BuyerConfirmed)
-    }
-
-    /// Buyer answers "it did not work": funds are frozen until the arbiter decides.
-    /// Records the arbitration target (sla_at) and the safety-net deadline
-    /// (refund_at) using the config in force when the dispute is opened.
+    /// Buyer reports a problem before the release time: the money is frozen until the arbiter decides or,
+    /// after dispute_timeout, anyone refunds the buyer.
     pub fn open_dispute(ctx: Context<OpenDispute>) -> Result<()> {
-        let config = &ctx.accounts.config;
-        let order = &mut ctx.accounts.order;
-        require!(
-            order.status == OrderStatus::Funded || order.status == OrderStatus::Delivered,
-            SidesError::InvalidStatus
-        );
         let now = Clock::get()?.unix_timestamp;
-        require!(now < order.release_at, SidesError::DisputeWindowClosed);
-        let sla_at = now
-            .checked_add(config.dispute_sla_secs)
-            .ok_or(SidesError::MathOverflow)?;
-        let refund_at = now
-            .checked_add(config.dispute_timeout_secs)
-            .ok_or(SidesError::MathOverflow)?;
-        order.status = OrderStatus::Disputed;
-        order.disputed_at = now;
-        order.dispute_sla_at = sla_at;
-        order.dispute_refund_at = refund_at;
-        msg!(
-            "SIDES_DISPUTE_OPENED order={} id={} opened_at={} sla_at={} refund_at={}",
-            order.key(),
-            order.order_id,
-            now,
-            sla_at,
-            refund_at
-        );
-        emit!(DisputeOpened {
-            order: order.key(),
-            order_id: order.order_id,
-            buyer: order.buyer,
-            seller: order.seller,
-            opened_at: now,
-            sla_at,
-            refund_at,
-        });
+        let order = &mut ctx.accounts.order;
+        require!(order.refund_at == 0, SidesError::Disputed);
+        require!(now < order.release_at, SidesError::TooLate);
+        order.refund_at = now + ctx.accounts.config.dispute_timeout;
         Ok(())
     }
 
-    /// Sides arbiter splits a disputed order. seller_share_bps = 0 refunds the
-    /// buyer in full (no fees), 10_000 pays the seller exactly like a confirmation.
-    /// Fees are charged pro rata to the share that goes to the seller.
+    /// Arbiter splits a disputed order (0 = full refund, no fees; 10000 = seller paid like a release).
+    /// The buyer may also sign it, only with 10000: withdrawing their own complaint ("it works now").
     pub fn resolve_dispute(ctx: Context<Settle>, seller_share_bps: u16) -> Result<()> {
         let a = &ctx.accounts;
-        require_keys_eq!(a.caller.key(), a.config.arbiter, SidesError::Unauthorized);
-        require!(
-            a.order.status == OrderStatus::Disputed,
-            SidesError::NotDisputed
-        );
-        // Past the safety-net deadline only the full refund to the buyer is possible.
-        let now = Clock::get()?.unix_timestamp;
-        require!(now < a.order.dispute_refund_at, SidesError::DisputeTimedOut);
-        require!(
-            (seller_share_bps as u64) <= BPS_DENOMINATOR,
-            SidesError::InvalidShare
-        );
-        let order = &a.order;
-        let seller_gross = mul_bps(order.price, seller_share_bps)?;
-        let seller_fee_part = mul_bps(order.seller_fee, seller_share_bps)?;
-        let buyer_fee_part = mul_bps(order.buyer_fee, seller_share_bps)?;
-        let to_seller = seller_gross
-            .checked_sub(seller_fee_part)
-            .ok_or(SidesError::MathOverflow)?;
-        let to_treasury = seller_fee_part
-            .checked_add(buyer_fee_part)
-            .ok_or(SidesError::MathOverflow)?;
-        settle(
-            a,
-            to_seller,
-            to_treasury,
-            SettleReason::ArbiterResolved { seller_share_bps },
-        )
+        let caller = a.caller.key();
+        require!(a.order.refund_at != 0, SidesError::NotDisputed);
+        require!(Clock::get()?.unix_timestamp < a.order.refund_at, SidesError::TooLate);
+        require!(seller_share_bps <= ALL, SidesError::InvalidArgs);
+        let reason = if caller == a.config.arbiter {
+            BY_ARBITER
+        } else if caller == a.order.buyer && seller_share_bps == ALL {
+            BY_BUYER
+        } else {
+            return err!(SidesError::Unauthorized);
+        };
+        settle(a, seller_share_bps, reason)
     }
 
-    /// Permissionless: once release_at has passed and there is no dispute, a
-    /// delivered order pays the seller.
+    /// Anyone, once the release time has passed and there is no dispute: the seller is paid.
     pub fn auto_release(ctx: Context<Settle>) -> Result<()> {
-        let a = &ctx.accounts;
-        match a.order.status {
-            OrderStatus::Delivered => {}
-            OrderStatus::Disputed => return err!(SidesError::OrderDisputed),
-            OrderStatus::Funded => return err!(SidesError::NotDelivered),
-        }
-        let now = Clock::get()?.unix_timestamp;
-        require!(now >= a.order.release_at, SidesError::ReleaseNotReached);
-        let (to_seller, to_treasury) = full_payout(&a.order)?;
-        settle(a, to_seller, to_treasury, SettleReason::AutoReleased)
+        require!(ctx.accounts.order.refund_at == 0, SidesError::Disputed);
+        require!(Clock::get()?.unix_timestamp >= ctx.accounts.order.release_at, SidesError::TooEarly);
+        settle(&ctx.accounts, ALL, AUTO_RELEASED)
     }
 
-    /// Permissionless: if the seller never delivered before the deadline, the
-    /// buyer gets everything back (no fees).
-    pub fn refund_undelivered(ctx: Context<Settle>) -> Result<()> {
-        let a = &ctx.accounts;
-        require!(
-            a.order.status == OrderStatus::Funded,
-            SidesError::InvalidStatus
-        );
-        let now = Clock::get()?.unix_timestamp;
-        require!(
-            now > a.order.delivery_deadline,
-            SidesError::DeliveryWindowOpen
-        );
-        settle(a, 0, 0, SettleReason::RefundedUndelivered)
-    }
-
-    /// Permissionless safety net: a dispute the arbiter did not resolve within
-    /// dispute_timeout_secs (default 30 days) refunds the buyer in full (no fees).
+    /// Anyone, once a dispute is older than dispute_timeout: the buyer gets everything back (no fees).
     pub fn refund_stale_dispute(ctx: Context<Settle>) -> Result<()> {
-        let a = &ctx.accounts;
-        require!(
-            a.order.status == OrderStatus::Disputed,
-            SidesError::NotDisputed
-        );
-        let now = Clock::get()?.unix_timestamp;
-        require!(
-            now >= a.order.dispute_refund_at,
-            SidesError::DisputeTimeoutNotReached
-        );
-        settle(a, 0, 0, SettleReason::DisputeTimedOut)
-    }
-
-    /// Seller gives up the sale at any time: full refund to the buyer (no fees).
-    pub fn cancel_by_seller(ctx: Context<Settle>) -> Result<()> {
-        let a = &ctx.accounts;
-        require_keys_eq!(a.caller.key(), a.order.seller, SidesError::Unauthorized);
-        settle(a, 0, 0, SettleReason::CancelledBySeller)
+        require!(ctx.accounts.order.refund_at != 0, SidesError::NotDisputed);
+        require!(Clock::get()?.unix_timestamp >= ctx.accounts.order.refund_at, SidesError::TooEarly);
+        settle(&ctx.accounts, 0, DISPUTE_TIMED_OUT)
     }
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-fn emit_config(config: &Config) {
-    emit!(ConfigUpdated {
-        admin: config.admin,
-        mint: config.mint,
-        treasury: config.treasury,
-        operator: config.operator,
-        arbiter: config.arbiter,
-        buyer_fee_bps: config.buyer_fee_bps,
-        seller_fee_bps: config.seller_fee_bps,
-        release_delay_secs: config.release_delay_secs,
-        dispute_sla_secs: config.dispute_sla_secs,
-        dispute_timeout_secs: config.dispute_timeout_secs,
-        paused: config.paused,
-    });
+/// amount * bps / 10000, rounded down. bps <= 10000, so the result never exceeds amount.
+fn bps(amount: u64, bps: u16) -> u64 {
+    (amount as u128 * bps as u128 / ALL as u128) as u64
 }
 
-fn mul_bps(amount: u64, bps: u16) -> Result<u64> {
-    let v = (amount as u128)
-        .checked_mul(bps as u128)
-        .ok_or(SidesError::MathOverflow)?
-        / (BPS_DENOMINATOR as u128);
-    u64::try_from(v).map_err(|_| error!(SidesError::MathOverflow))
-}
+/// Pays share of the price to the seller (fees pro rata to that share) and everything else in the vault, including
+/// any dust donated by third parties, to the buyer. Then closes the vault and the order (rent back to the rent payer).
+fn settle(a: &Settle, share: u16, reason: u8) -> Result<()> {
+    let o = &a.order;
+    let seller_fee = bps(o.seller_fee, share);
+    let to_seller = bps(o.price, share) - seller_fee;
+    let to_treasury = seller_fee + bps(o.buyer_fee, share);
+    let to_buyer = a.vault.amount - to_seller - to_treasury; // overflow-checks: the vault never holds less than escrowed
 
-/// (to_seller, to_treasury) when the seller is paid in full.
-fn full_payout(order: &Order) -> Result<(u64, u64)> {
-    let to_seller = order
-        .price
-        .checked_sub(order.seller_fee)
-        .ok_or(SidesError::MathOverflow)?;
-    let to_treasury = order
-        .buyer_fee
-        .checked_add(order.seller_fee)
-        .ok_or(SidesError::MathOverflow)?;
-    Ok((to_seller, to_treasury))
-}
-
-/// Pays seller and treasury the given amounts, sends whatever remains in the
-/// vault (including any dust donated by third parties) to the buyer, closes the
-/// vault and lets Anchor close the order (rent back to the original payer).
-fn settle(a: &Settle, to_seller: u64, to_treasury: u64, reason: SettleReason) -> Result<()> {
-    let order = &a.order;
-    let vault_amount = a.vault.amount;
-    let paid = to_seller
-        .checked_add(to_treasury)
-        .ok_or(SidesError::MathOverflow)?;
-    let escrowed = order
-        .price
-        .checked_add(order.buyer_fee)
-        .ok_or(SidesError::MathOverflow)?;
-    require!(paid <= escrowed, SidesError::MathOverflow);
-    require!(vault_amount >= escrowed, SidesError::VaultUnderfunded);
-    let to_buyer = vault_amount - paid;
-
-    let order_id_bytes = order.order_id.to_le_bytes();
-    let bump = [order.bump];
-    let seeds: &[&[u8]] = &[ORDER_SEED, order.buyer.as_ref(), &order_id_bytes, &bump];
-    let signer: &[&[&[u8]]] = &[seeds];
-
-    pay(a, a.seller_token.to_account_info(), to_seller, signer)?;
-    pay(a, a.treasury_token.to_account_info(), to_treasury, signer)?;
-    pay(a, a.buyer_token.to_account_info(), to_buyer, signer)?;
-
-    token::close_account(CpiContext::new_with_signer(
-        a.token_program.to_account_info(),
-        CloseAccount {
-            account: a.vault.to_account_info(),
-            destination: a.rent_payer.to_account_info(),
-            authority: a.order.to_account_info(),
-        },
-        signer,
-    ))?;
-
-    if order.status == OrderStatus::Disputed {
-        let now = Clock::get()?.unix_timestamp;
-        msg!(
-            "SIDES_DISPUTE_RESOLVED order={} id={} reason={:?} to_seller={} to_buyer={} to_treasury={}",
-            order.key(),
-            order.order_id,
-            reason,
-            to_seller,
-            to_buyer,
-            to_treasury
-        );
-        emit!(DisputeResolved {
-            order: order.key(),
-            order_id: order.order_id,
-            reason,
-            by: a.caller.key(),
-            opened_at: order.disputed_at,
-            resolved_at: now,
-            to_seller,
-            to_buyer,
-            to_treasury,
-        });
+    let id = o.order_id.to_le_bytes();
+    let bump = [o.bump];
+    let seeds: &[&[&[u8]]] = &[&[b"order", o.buyer.as_ref(), &id, &bump]];
+    let program = a.token_program.to_account_info();
+    for (to, amount) in [
+        (a.seller_token.to_account_info(), to_seller),
+        (a.treasury.to_account_info(), to_treasury),
+        (a.buyer_token.to_account_info(), to_buyer),
+    ] {
+        if amount > 0 {
+            let accounts = Transfer { from: a.vault.to_account_info(), to, authority: o.to_account_info() };
+            token::transfer(CpiContext::new_with_signer(program.clone(), accounts, seeds), amount)?;
+        }
     }
-
-    emit!(OrderSettled {
-        order: order.key(),
-        order_id: order.order_id,
-        reason,
-        to_seller,
-        to_buyer,
-        to_treasury,
-    });
+    let accounts = CloseAccount {
+        account: a.vault.to_account_info(),
+        destination: a.rent_payer.to_account_info(),
+        authority: o.to_account_info(),
+    };
+    token::close_account(CpiContext::new_with_signer(program, accounts, seeds))?;
+    emit!(Settled { order: o.key(), reason, share_bps: share, to_seller, to_buyer, to_treasury });
     Ok(())
 }
 
-fn pay<'info>(
-    a: &Settle<'info>,
-    to: AccountInfo<'info>,
-    amount: u64,
-    signer: &[&[&[u8]]],
-) -> Result<()> {
-    if amount == 0 {
-        return Ok(());
-    }
-    token::transfer_checked(
-        CpiContext::new_with_signer(
-            a.token_program.to_account_info(),
-            TransferChecked {
-                from: a.vault.to_account_info(),
-                mint: a.mint.to_account_info(),
-                to,
-                authority: a.order.to_account_info(),
-            },
-            signer,
-        ),
-        amount,
-        a.mint.decimals,
-    )
-}
-
-// ---------------------------------------------------------------------------
-// Accounts
-// ---------------------------------------------------------------------------
+// --------------------------------------------------------------------------------------------------------- accounts
 
 #[derive(Accounts)]
-pub struct InitializeConfig<'info> {
+#[instruction(args: Config)]
+pub struct Configure<'info> {
     #[account(mut)]
-    pub admin: Signer<'info>,
-    #[account(
-        init,
-        payer = admin,
-        space = 8 + Config::INIT_SPACE,
-        seeds = [CONFIG_SEED],
-        bump
-    )]
+    pub authority: Signer<'info>,
+    // A single config can exist (PDA "config"); the other instructions read it by type (owner + discriminator).
+    #[account(init_if_needed, payer = authority, space = 8 + Config::INIT_SPACE, seeds = [b"config"], bump)]
     pub config: Account<'info, Config>,
-    pub mint: Account<'info, Mint>,
-    #[account(constraint = treasury.mint == mint.key() @ SidesError::WrongMint)]
+    #[account(address = args.treasury @ SidesError::InvalidArgs, constraint = treasury.mint == usdc::ID @ SidesError::WrongMint)]
     pub treasury: Account<'info, TokenAccount>,
     #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ SidesError::Unauthorized)]
     pub program: Program<'info, SidesEscrow>,
-    #[account(constraint = program_data.upgrade_authority_address == Some(admin.key()) @ SidesError::Unauthorized)]
+    #[account(constraint = program_data.upgrade_authority_address == Some(authority.key()) @ SidesError::Unauthorized)]
     pub program_data: Account<'info, ProgramData>,
     pub system_program: Program<'info, System>,
-}
-
-#[derive(Accounts)]
-pub struct UpdateConfig<'info> {
-    pub admin: Signer<'info>,
-    #[account(mut, seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ SidesError::Unauthorized)]
-    pub config: Account<'info, Config>,
-    pub mint: Account<'info, Mint>,
-    #[account(constraint = treasury.mint == mint.key() @ SidesError::WrongMint)]
-    pub treasury: Account<'info, TokenAccount>,
 }
 
 #[derive(Accounts)]
 #[instruction(order_id: u64)]
 pub struct CreateOrder<'info> {
     pub buyer: Signer<'info>,
-    #[account(address = config.operator @ SidesError::Unauthorized)]
+    #[account(mut, address = config.operator @ SidesError::Unauthorized)]
     pub operator: Signer<'info>,
-    /// Pays the rent of order + vault; gets it back when the order closes.
-    #[account(mut)]
-    pub payer: Signer<'info>,
-    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, Config>,
-    #[account(address = config.mint @ SidesError::WrongMint)]
+    #[account(address = usdc::ID @ SidesError::WrongMint)]
     pub mint: Account<'info, Mint>,
-    #[account(
-        mut,
-        constraint = buyer_token.mint == mint.key() @ SidesError::WrongMint,
-        constraint = buyer_token.owner == buyer.key() @ SidesError::WrongOwner
-    )]
-    pub buyer_token: Account<'info, TokenAccount>,
-    #[account(
-        init,
-        payer = payer,
-        space = 8 + Order::INIT_SPACE,
-        seeds = [ORDER_SEED, buyer.key().as_ref(), order_id.to_le_bytes().as_ref()],
-        bump
-    )]
+    /// CHECK: the buyer's USDC account. The token program debits it only with the buyer's signature and only into a
+    /// vault of the same mint (USDC), so nothing else needs checking here.
+    #[account(mut)]
+    pub buyer_token: UncheckedAccount<'info>,
+    #[account(init, payer = operator, space = 8 + Order::INIT_SPACE,
+        seeds = [b"order", buyer.key().as_ref(), &order_id.to_le_bytes()], bump)]
     pub order: Account<'info, Order>,
-    #[account(
-        init,
-        payer = payer,
-        seeds = [VAULT_SEED, order.key().as_ref()],
-        bump,
-        token::mint = mint,
-        token::authority = order
-    )]
+    #[account(init, payer = operator, seeds = [b"vault", order.key().as_ref()], bump,
+        token::mint = mint, token::authority = order)]
     pub vault: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]
-pub struct MarkDelivered<'info> {
-    pub authority: Signer<'info>,
-    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
-    #[account(
-        mut,
-        seeds = [ORDER_SEED, order.buyer.as_ref(), order.order_id.to_le_bytes().as_ref()],
-        bump = order.bump
-    )]
-    pub order: Account<'info, Order>,
-}
-
-#[derive(Accounts)]
 pub struct OpenDispute<'info> {
     pub buyer: Signer<'info>,
-    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, Config>,
-    #[account(
-        mut,
-        seeds = [ORDER_SEED, order.buyer.as_ref(), order.order_id.to_le_bytes().as_ref()],
-        bump = order.bump,
-        has_one = buyer @ SidesError::Unauthorized
-    )]
+    #[account(mut, has_one = buyer @ SidesError::Unauthorized)]
     pub order: Account<'info, Order>,
 }
 
-/// Shared by every instruction that pays out and closes an order.
-/// Who may sign (the caller) is checked in each handler.
+/// Shared by the three instructions that pay out and close an order. Who may sign is checked in each handler.
 #[derive(Accounts)]
 pub struct Settle<'info> {
     pub caller: Signer<'info>,
-    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, Config>,
-    #[account(
-        mut,
-        seeds = [ORDER_SEED, order.buyer.as_ref(), order.order_id.to_le_bytes().as_ref()],
-        bump = order.bump,
-        close = rent_payer
-    )]
+    #[account(mut, close = rent_payer,
+        has_one = treasury @ SidesError::WrongAccount, has_one = rent_payer @ SidesError::WrongAccount)]
     pub order: Account<'info, Order>,
-    #[account(mut, seeds = [VAULT_SEED, order.key().as_ref()], bump = order.vault_bump)]
+    #[account(mut, seeds = [b"vault", order.key().as_ref()], bump = order.vault_bump)]
     pub vault: Account<'info, TokenAccount>,
-    #[account(address = order.mint @ SidesError::WrongMint)]
-    pub mint: Account<'info, Mint>,
-    #[account(
-        mut,
-        constraint = buyer_token.mint == order.mint @ SidesError::WrongMint,
-        constraint = buyer_token.owner == order.buyer @ SidesError::WrongOwner
-    )]
+    #[account(mut, constraint = buyer_token.owner == order.buyer @ SidesError::WrongOwner)]
     pub buyer_token: Account<'info, TokenAccount>,
-    #[account(
-        mut,
-        constraint = seller_token.mint == order.mint @ SidesError::WrongMint,
-        constraint = seller_token.owner == order.seller @ SidesError::WrongOwner
-    )]
+    #[account(mut, constraint = seller_token.owner == order.seller @ SidesError::WrongOwner)]
     pub seller_token: Account<'info, TokenAccount>,
-    #[account(mut, address = order.treasury @ SidesError::WrongTreasury)]
-    pub treasury_token: Account<'info, TokenAccount>,
-    /// CHECK: only receives lamports; must be the account that paid the rent.
-    #[account(mut, address = order.rent_payer @ SidesError::WrongRentPayer)]
+    /// CHECK: must be the order's treasury (has_one); the token program checks it holds the vault's mint.
+    #[account(mut)]
+    pub treasury: UncheckedAccount<'info>,
+    /// CHECK: only receives the rent back; must be the order's rent payer (has_one).
+    #[account(mut)]
     pub rent_payer: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
 }
 
-// ---------------------------------------------------------------------------
-// State
-// ---------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------------------ state
 
 #[account]
 #[derive(InitSpace)]
 pub struct Config {
-    pub admin: Pubkey,
-    /// Backend key that co-signs new orders and can mark custody tickets delivered.
+    /// Backend key: co-signs new orders and pays their rent.
     pub operator: Pubkey,
-    /// Key that resolves disputes (ideally a multisig).
+    /// Decides disputes.
     pub arbiter: Pubkey,
-    pub mint: Pubkey,
-    /// Token account (of the configured mint) that receives the fees.
+    /// USDC token account that receives the fees of new orders.
     pub treasury: Pubkey,
     pub buyer_fee_bps: u16,
     pub seller_fee_bps: u16,
-    pub release_delay_secs: i64,
+    /// Seconds after the event end before anyone can release the money to the seller.
+    pub release_delay: i64,
+    /// Seconds a dispute can stay open before anyone can refund the buyer.
+    pub dispute_timeout: i64,
+    /// Stops new orders only; open orders keep working.
     pub paused: bool,
-    pub bump: u8,
-    /// Arbitration target after a dispute opens (Sides promises 72 h). Informative.
-    pub dispute_sla_secs: i64,
-    /// Safety net: after this, anyone can refund the buyer (default 30 days).
-    pub dispute_timeout_secs: i64,
-}
-
-impl Config {
-    fn apply(&mut self, args: &ConfigArgs) {
-        self.operator = args.operator;
-        self.arbiter = args.arbiter;
-        self.buyer_fee_bps = args.buyer_fee_bps;
-        self.seller_fee_bps = args.seller_fee_bps;
-        self.release_delay_secs = args.release_delay_secs;
-        self.dispute_sla_secs = args.dispute_sla_secs;
-        self.dispute_timeout_secs = args.dispute_timeout_secs;
-    }
-}
-
-#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
-pub struct ConfigArgs {
-    pub operator: Pubkey,
-    pub arbiter: Pubkey,
-    pub buyer_fee_bps: u16,
-    pub seller_fee_bps: u16,
-    pub release_delay_secs: i64,
-    pub dispute_sla_secs: i64,
-    pub dispute_timeout_secs: i64,
-}
-
-impl ConfigArgs {
-    fn validate(&self) -> Result<()> {
-        require!(
-            self.operator != Pubkey::default() && self.arbiter != Pubkey::default(),
-            SidesError::InvalidConfig
-        );
-        require!(
-            self.buyer_fee_bps <= MAX_FEE_BPS && self.seller_fee_bps <= MAX_FEE_BPS,
-            SidesError::InvalidFee
-        );
-        require!(
-            self.release_delay_secs >= 0 && self.release_delay_secs <= MAX_RELEASE_DELAY_SECS,
-            SidesError::InvalidConfig
-        );
-        require!(
-            self.dispute_timeout_secs >= 1
-                && self.dispute_timeout_secs <= MAX_DISPUTE_TIMEOUT_SECS
-                && self.dispute_sla_secs >= 1
-                && self.dispute_sla_secs <= self.dispute_timeout_secs,
-            SidesError::InvalidDisputeTimeout
-        );
-        Ok(())
-    }
 }
 
 #[account]
@@ -696,177 +295,38 @@ pub struct Order {
     pub order_id: u64,
     pub buyer: Pubkey,
     pub seller: Pubkey,
-    pub mint: Pubkey,
     pub treasury: Pubkey,
     pub rent_payer: Pubkey,
     pub price: u64,
     pub buyer_fee: u64,
     pub seller_fee: u64,
-    pub created_at: i64,
-    pub delivery_deadline: i64,
-    pub event_end: i64,
     pub release_at: i64,
-    pub delivered_at: i64,
-    pub status: OrderStatus,
+    /// 0 = no dispute. Otherwise the time from which anyone can refund the buyer.
+    pub refund_at: i64,
     pub bump: u8,
     pub vault_bump: u8,
-    /// 0 until a dispute is opened.
-    pub disputed_at: i64,
-    /// Arbitration target (disputed_at + dispute_sla_secs).
-    pub dispute_sla_at: i64,
-    /// Safety net: from here anyone can refund the buyer; the arbiter can no longer decide.
-    pub dispute_refund_at: i64,
-}
-
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
-pub enum OrderStatus {
-    Funded,
-    Delivered,
-    Disputed,
-}
-
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug)]
-pub enum SettleReason {
-    BuyerConfirmed,
-    ArbiterResolved { seller_share_bps: u16 },
-    AutoReleased,
-    RefundedUndelivered,
-    CancelledBySeller,
-    DisputeTimedOut,
-}
-
-// ---------------------------------------------------------------------------
-// Events
-// ---------------------------------------------------------------------------
-
-#[event]
-pub struct ConfigUpdated {
-    pub admin: Pubkey,
-    pub mint: Pubkey,
-    pub treasury: Pubkey,
-    pub operator: Pubkey,
-    pub arbiter: Pubkey,
-    pub buyer_fee_bps: u16,
-    pub seller_fee_bps: u16,
-    pub release_delay_secs: i64,
-    pub dispute_sla_secs: i64,
-    pub dispute_timeout_secs: i64,
-    pub paused: bool,
 }
 
 #[event]
-pub struct OrderCreated {
+pub struct Settled {
     pub order: Pubkey,
-    pub order_id: u64,
-    pub buyer: Pubkey,
-    pub seller: Pubkey,
-    pub price: u64,
-    pub buyer_fee: u64,
-    pub seller_fee: u64,
-    pub delivery_deadline: i64,
-    pub event_end: i64,
-    pub release_at: i64,
-}
-
-#[event]
-pub struct OrderDelivered {
-    pub order: Pubkey,
-    pub order_id: u64,
-    pub by: Pubkey,
-}
-
-#[event]
-pub struct DisputeOpened {
-    pub order: Pubkey,
-    pub order_id: u64,
-    pub buyer: Pubkey,
-    pub seller: Pubkey,
-    pub opened_at: i64,
-    /// Arbitration target (72 h by default).
-    pub sla_at: i64,
-    /// From here anyone can refund the buyer in full.
-    pub refund_at: i64,
-}
-
-#[event]
-pub struct DisputeResolved {
-    pub order: Pubkey,
-    pub order_id: u64,
-    pub reason: SettleReason,
-    pub by: Pubkey,
-    pub opened_at: i64,
-    pub resolved_at: i64,
+    pub reason: u8,
+    pub share_bps: u16,
     pub to_seller: u64,
     pub to_buyer: u64,
     pub to_treasury: u64,
 }
-
-#[event]
-pub struct OrderSettled {
-    pub order: Pubkey,
-    pub order_id: u64,
-    pub reason: SettleReason,
-    pub to_seller: u64,
-    pub to_buyer: u64,
-    pub to_treasury: u64,
-}
-
-// ---------------------------------------------------------------------------
-// Errors
-// ---------------------------------------------------------------------------
 
 #[error_code]
 pub enum SidesError {
-    #[msg("Signer is not allowed to do this")]
     Unauthorized,
-    #[msg("New orders are paused")]
     Paused,
-    #[msg("Invalid price")]
-    InvalidPrice,
-    #[msg("Invalid seller")]
-    InvalidSeller,
-    #[msg("Invalid deadline")]
-    InvalidDeadline,
-    #[msg("Invalid fee")]
-    InvalidFee,
-    #[msg("Invalid config")]
-    InvalidConfig,
-    #[msg("Not enough USDC")]
-    InsufficientFunds,
-    #[msg("Wrong token mint")]
+    InvalidArgs,
     WrongMint,
-    #[msg("Wrong token account owner")]
     WrongOwner,
-    #[msg("Wrong treasury account")]
-    WrongTreasury,
-    #[msg("Wrong rent payer")]
-    WrongRentPayer,
-    #[msg("Order is not in the right status")]
-    InvalidStatus,
-    #[msg("Order is not disputed")]
+    WrongAccount,
     NotDisputed,
-    #[msg("Order is disputed: funds are frozen until the arbiter decides")]
-    OrderDisputed,
-    #[msg("Order was never delivered")]
-    NotDelivered,
-    #[msg("Release time not reached yet")]
-    ReleaseNotReached,
-    #[msg("Delivery deadline has passed")]
-    DeliveryDeadlinePassed,
-    #[msg("Delivery window is still open")]
-    DeliveryWindowOpen,
-    #[msg("Dispute window is closed")]
-    DisputeWindowClosed,
-    #[msg("Seller share must be between 0 and 10000 bps")]
-    InvalidShare,
-    #[msg("Vault holds less than the escrowed amount")]
-    VaultUnderfunded,
-    #[msg("Math overflow")]
-    MathOverflow,
-    #[msg("Dispute timeout must be 1 s..90 days and the SLA between 1 s and the timeout")]
-    InvalidDisputeTimeout,
-    #[msg("Dispute safety-net deadline not reached yet")]
-    DisputeTimeoutNotReached,
-    #[msg("Dispute passed its deadline: only the full refund to the buyer is possible")]
-    DisputeTimedOut,
+    Disputed,
+    TooEarly,
+    TooLate,
 }

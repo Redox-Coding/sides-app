@@ -2,31 +2,36 @@
 // Sides escrow · despliegue en MAINNET (o ensayo en devnet) sin solana CLI ni anchor (Chain Detective, 2026-12-03).
 //
 // Qué hace, en orden (cada paso se salta si ya está hecho, así que se puede relanzar tras un corte):
-//   1. Binario: baja el .so desplegado en devnet (ProgramData 8TqvXM…) o usa --so, lo recorta por la cabecera ELF
-//      (e_shoff + e_shnum*e_shentsize) y comprueba su sha256 (= artefacto CI run 44923469096) y que contiene el program id.
+//   1. Binario: --so (artefacto CI "sides-escrow-build": sides_escrow_mainnet.so para mainnet, sides_escrow_devnet.so para
+//      devnet), lo recorta por la cabecera ELF (e_shoff + e_shnum*e_shentsize), comprueba su sha256 (--sha256, el de
+//      out/sha256.txt del mismo run de CI), que contiene el program id y que lleva fijado el mint USDC de esa red.
 //   2. Claves: crea (si faltan, 600, nunca se sobrescriben) operator y arbiter nuevas; imprime solo direcciones públicas.
 //   3. BPF Upgradeable Loader a mano: buffer (createAccount 37+len + InitializeBuffer), Write en trozos en paralelo
 //      moderado con reintentos, verificación byte a byte del buffer, cuenta del programa (36 B) + DeployWithMaxDataLen.
 //      El loader vacía el buffer al desplegar: su renta vuelve al pagador.
 //   4. Tesorería: ATA de USDC de ADMIN_WALLET (o --treasury-owner), creada idempotente (vale para un vault de Squads).
-//   5. initialize_config (admin temporal = pagador = upgrade authority): comisiones 250/250, liberación 86400 s,
-//      SLA 259200 s, red de seguridad 2592000 s.
+//   5. configure (firma el pagador = upgrade authority temporal): comisiones 250/250, liberación 86400 s, red de
+//      seguridad 2592000 s. En el escrow mínimo el admin ES la upgrade authority: no hay clave de admin aparte.
 //   6. Fondea al operator hasta --sol-operador (0,1 SOL).
-//   7. update_config(new_admin = ADMIN_WALLET) y SetAuthority (ix 4) de la upgrade authority → ADMIN_WALLET. IRREVERSIBLE.
-//   8. Comprobaciones finales (ProgramData: autoridad y bytes; config: admin/operator/arbiter/mint/treasury/fees/plazos)
-//      e imprime las variables de entorno para Vercel (rutas de las claves, nunca su contenido).
+//   7. SetAuthority (ix 4) de la upgrade authority → ADMIN_WALLET (desde aquí solo ADMIN_WALLET puede pausar, rotar
+//      operator/arbiter/tesorería o actualizar el programa). IRREVERSIBLE.
+//   8. 10 comprobaciones finales (ProgramData: autoridad y bytes; mint fijado en el binario; config: operator/arbiter/
+//      tesorería/comisiones/plazos/pausa; el pagador ya NO puede configurar) e imprime las variables para Vercel
+//      (rutas de las claves, nunca su contenido).
 //
 // Uso (NODE_PATH = node_modules con @solana/web3.js 1.98 y @solana/spl-token):
-//   node deploy_mainnet.cjs --red mainnet --admin <ADMIN_WALLET> --confirmar-admin <ADMIN_WALLET> --rpc <url> [--dry-run | --si-mainnet]
+//   node deploy_mainnet.cjs --red mainnet --so sides_escrow_mainnet.so --sha256 <hex> --program-keypair <ruta>
+//     --admin <ADMIN_WALLET> --confirmar-admin <ADMIN_WALLET> --rpc <url> [--dry-run | --si-mainnet]
 //   Sin --confirmar-admin pide teclear la dirección otra vez (solo en terminal interactiva).
 //   --dry-run: no envía nada (sí crea las claves locales que falten): costes de renta, saldo y simulación.
 //   Mainnet real exige --si-mainnet.
-// Ensayo devnet (program id nuevo; el declare_id se parchea SOLO en una copia en memoria del binario):
-//   node deploy_mainnet.cjs --red devnet --prefijo ensayo-devnet- --program-keypair <ruta> --crear-program-keypair \
-//     --parchear-declare-id --admin <A> --confirmar-admin <A>
+// Devnet con el id del build (3cUV…): --red devnet --so sides_escrow_devnet.so --program-keypair devnet-minimo-program.json
+// Ensayo devnet (program id nuevo; el declare_id se parchea SOLO en una copia en memoria del binario devnet):
+//   node deploy_mainnet.cjs --red devnet --so sides_escrow_devnet.so --sha256 <hex> --prefijo ensayo-devnet- \
+//     --program-keypair <ruta> --crear-program-keypair --parchear-declare-id --admin <A> --confirmar-admin <A>
 // Otras opciones: --payer <ruta> --keydir <dir> --so <ruta> --sha256 <hex> --mint <addr> --treasury-owner <addr>
 //   --margen-max-len <pct> --sol-operador <SOL> --prioridad <microlamports/CU> --concurrencia <n> --trozo <bytes>
-//   --log <ruta.json> --comisiones 250/250 --liberacion 86400 --sla 259200 --timeout 2592000 --ayuda
+//   --log <ruta.json> --comisiones 250/250 --liberacion 86400 --timeout 2592000 --declared-id <addr> --ayuda
 // Nunca imprime claves privadas.
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), readline = require("readline");
@@ -38,8 +43,8 @@ const { Connection, Keypair, PublicKey, SystemProgram, Transaction, TransactionI
 const argv = process.argv.slice(2);
 const A = {};
 const FLAGS = ["dry-run", "si-mainnet", "parchear-declare-id", "crear-program-keypair", "ayuda"];
-const OPTS = ["red", "admin", "confirmar-admin", "treasury-owner", "rpc", "rpc-binario", "payer", "program-keypair", "keydir", "prefijo", "so", "sha256",
-  "mint", "margen-max-len", "sol-operador", "prioridad", "concurrencia", "trozo", "log", "comisiones", "liberacion", "sla", "timeout"];
+const OPTS = ["red", "admin", "confirmar-admin", "treasury-owner", "rpc", "payer", "program-keypair", "keydir", "prefijo", "so", "sha256",
+  "mint", "margen-max-len", "sol-operador", "prioridad", "concurrencia", "trozo", "log", "comisiones", "liberacion", "timeout", "declared-id"];
 function die(m) { console.error("ERROR: " + m); process.exit(1); }
 for (let i = 0; i < argv.length; i++) {
   const k = argv[i].replace(/^--/, "");
@@ -63,18 +68,19 @@ const exp = p => p && p.startsWith("~") ? path.join(HOME, p.slice(1)) : p;
 const KEYDIR = exp(A.keydir || "~/.config/chain-detective/sides");
 const PREFIJO = A.prefijo || (MAIN ? "mainnet-" : "ensayo-devnet-");
 const RPC = A.rpc || process.env.SIDES_RPC || (MAIN ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com");
-const RPC_BINARIO = A["rpc-binario"] || "https://api.devnet.solana.com";
 const PAYER_PATH = exp(A.payer || (MAIN ? "~/.config/chain-detective/sides/mainnet-pruebas.json" : "~/.config/chain-detective/sides/devnet-deployer.json"));
-const PROGRAM_KP_PATH = exp(A["program-keypair"] || "~/.config/chain-detective/sides/program-keypair.json");
-const USDC = MAIN ? "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" : "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+const PROGRAM_KP_PATH = exp(A["program-keypair"] || (MAIN ? "~/.config/chain-detective/sides/mainnet-program.json" : "~/.config/chain-detective/sides/devnet-minimo-program.json"));
+// El mint va fijado en el binario (lib.rs USDC): mainnet = USDC de Circle; devnet = USDC de prueba de Sides (faucet).
+const USDC = MAIN ? "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" : "4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn";
 const MINT = new PublicKey(A.mint || USDC);
 if (MAIN && MINT.toBase58() !== USDC) die("en mainnet el mint debe ser USDC " + USDC);
-const DECLARED_ID = "5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2"; // declare_id! del lib.rs compilado
-const DEVNET_PROGRAMDATA = "8TqvXM766vGgjH1W3SrNVrB2k1Q8m83PuX1eyTrHZQxb";
-// sha256 del .so del artefacto CI run 44923469096 (sides-escrow-build/deploy/sides_escrow.so) = el desplegado en devnet
-const SHA_ESPERADO = (A.sha256 || "35ffcf5dabf9ff9491c47e90b45ee4e5a313fcc47591358015cef35efc9b7888").toLowerCase();
+// declare_id! del lib.rs compilado: build normal = devnet 3cUV…, build --features mainnet = D6xp…
+const DECLARED_ID = A["declared-id"] || (MAIN ? "D6xpwqfm3hgZ6ZKNy5BqiLN4Co4LACB5bPYZcvtEKFk5" : "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH");
+if (!A.so) die("falta --so <ruta del .so del artefacto CI>");
+if (!/^[0-9a-f]{64}$/i.test(A.sha256 || "")) die("falta --sha256 <hex> (out/sha256.txt del mismo run de CI)");
+const SHA_ESPERADO = A.sha256.toLowerCase();
 const [FEE_B, FEE_S] = (A.comisiones || "250/250").split("/").map(Number);
-const RELEASE = Number(A.liberacion || 86400), SLA = Number(A.sla || 259200), TIMEOUT = Number(A.timeout || 2592000);
+const RELEASE = Number(A.liberacion ?? 86400), TIMEOUT = Number(A.timeout || 2592000);
 const SOL_OPERADOR = Number(A["sol-operador"] ?? 0.1);
 const MARGEN_MAXLEN = Number(A["margen-max-len"] || 0);
 const PRIO = Number(A.prioridad ?? (MAIN ? 20000 : 0)); // microlamports por CU
@@ -82,7 +88,7 @@ const CONC = Number(A.concurrencia || 6);
 const TROZO = Number(A.trozo || 900);
 const LOG = exp(A.log || path.join(process.cwd(), "sides-deploy-" + RED + "-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json"));
 if (![FEE_B, FEE_S].every(x => Number.isInteger(x) && x >= 0 && x <= 1000)) die("comisiones fuera de rango (0–1000 bps)");
-if (!(RELEASE >= 0 && RELEASE <= 30 * 86400 && TIMEOUT >= 1 && TIMEOUT <= 90 * 86400 && SLA >= 1 && SLA <= TIMEOUT)) die("plazos fuera de rango");
+if (!(RELEASE >= 0 && RELEASE <= 30 * 86400 && TIMEOUT >= 1 && TIMEOUT <= 90 * 86400)) die("plazos fuera de rango");
 if (!(SOL_OPERADOR >= 0 && SOL_OPERADOR <= 1)) die("--sol-operador entre 0 y 1 SOL");
 if (!(MARGEN_MAXLEN >= 0 && MARGEN_MAXLEN <= 100)) die("--margen-max-len entre 0 y 100 %");
 
@@ -167,13 +173,15 @@ const ixSetAuthority = (programData, current, next) => new TransactionInstructio
 
 // ------------------------------------------------------------------------------------------------------------ anchor
 const disc = n => crypto.createHash("sha256").update("global:" + n).digest().subarray(0, 8);
-const encArgs = a => Buffer.concat([a.operator.toBuffer(), a.arbiter.toBuffer(), u16(a.buyerFeeBps), u16(a.sellerFeeBps),
-  i64(a.releaseDelaySecs), i64(a.disputeSlaSecs), i64(a.disputeTimeoutSecs)]);
+// configure(args: Config) = operator, arbiter, treasury, buyer_fee_bps u16, seller_fee_bps u16, release_delay i64, dispute_timeout i64, paused bool
+const encArgs = a => Buffer.concat([a.operator.toBuffer(), a.arbiter.toBuffer(), a.treasury.toBuffer(), u16(a.buyerFeeBps), u16(a.sellerFeeBps),
+  i64(a.releaseDelaySecs), i64(a.disputeTimeoutSecs), Buffer.from([a.paused ? 1 : 0])]);
+const CONFIG_SIZE = 8 + 117;
 function decodeConfig(d) {
   if (!d.subarray(0, 8).equals(crypto.createHash("sha256").update("account:Config").digest().subarray(0, 8))) throw new Error("la cuenta config no tiene el discriminador de Config");
   const c = d.subarray(8), P = o => new PublicKey(c.subarray(o, o + 32)).toBase58();
-  return { admin: P(0), operator: P(32), arbiter: P(64), mint: P(96), treasury: P(128), buyerFeeBps: c.readUInt16LE(160), sellerFeeBps: c.readUInt16LE(162),
-    releaseDelaySecs: Number(c.readBigInt64LE(164)), paused: c[172] === 1, bump: c[173], disputeSlaSecs: Number(c.readBigInt64LE(174)), disputeTimeoutSecs: Number(c.readBigInt64LE(182)) };
+  return { operator: P(0), arbiter: P(32), treasury: P(64), buyerFeeBps: c.readUInt16LE(96), sellerFeeBps: c.readUInt16LE(98),
+    releaseDelaySecs: Number(c.readBigInt64LE(100)), disputeTimeoutSecs: Number(c.readBigInt64LE(108)), paused: c[116] === 1 };
 }
 function decodeProgramData(d) {
   if (d.readUInt32LE(0) !== 3) throw new Error("no es una cuenta ProgramData");
@@ -221,18 +229,21 @@ function decodeProgramData(d) {
   save();
 
   // --- binario
-  let so;
-  if (A.so) { so = trimElf(fs.readFileSync(exp(A.so))); out.binario = { origen: A.so }; }
-  else {
-    const a = await new Connection(RPC_BINARIO, "confirmed").getAccountInfo(new PublicKey(DEVNET_PROGRAMDATA));
-    if (!a || !a.owner.equals(BPF)) die("no pude leer el ProgramData de devnet " + DEVNET_PROGRAMDATA);
-    so = trimElf(Buffer.from(a.data.subarray(45)));
-    out.binario = { origen: "devnet ProgramData " + DEVNET_PROGRAMDATA, tamanoCuenta: a.data.length };
-  }
+  const so = trimElf(fs.readFileSync(exp(A.so)));
+  // Formato SBPF (3-dic-2026): devnet ya no acepta desplegar v0 ("sbpf_version ... not enabled") → build devnet con --arch v3
+  // (e_flags 3). Mainnet: formato por defecto (e_machine 263, e_flags 0), el que Jupiter desplegó en el slot 475.802.870.
+  const elf = { e_machine: so.readUInt16LE(0x12), e_flags: so.readUInt32LE(0x30) };
+  out.binario = { origen: A.so, elf };
+  if (MAIN && elf.e_flags !== 0) die("binario con e_flags " + elf.e_flags + ": para mainnet usa sides_escrow_mainnet.so (formato por defecto)");
+  if (!MAIN && elf.e_flags !== 3) die("binario con e_flags " + elf.e_flags + ": devnet solo acepta SBPF v3 (sides_escrow_devnet.so)");
   const hash = sha(so);
   Object.assign(out.binario, { bytes: so.length, sha256: hash, sha256Esperado: SHA_ESPERADO });
   if (hash !== SHA_ESPERADO) die("sha256 del binario " + hash + " ≠ esperado " + SHA_ESPERADO);
   console.log("binario: " + so.length + " B · sha256 " + hash + " (= artefacto CI)");
+  // El mint USDC es una constante del programa: tiene que estar en el binario (bytes o inmediatos lddw).
+  const mintFijado = occurrences(so, MINT.toBuffer()).length > 0 || [0, 1, 2, 3].every(w => lddwHits(so, MINT.toBuffer()).some(h => h[1] === w));
+  out.binario.mintFijado = mintFijado;
+  if (!mintFijado) die("el binario no lleva fijado el mint " + MINT.toBase58() + ": ¿build de otra red?");
   const occ = occurrences(so, new PublicKey(DECLARED_ID).toBuffer());
   if (A["parchear-declare-id"]) {
     if (PID.toBase58() === DECLARED_ID) die("--parchear-declare-id no tiene sentido con el program id original");
@@ -272,7 +283,7 @@ function decodeProgramData(d) {
 
   // --- costes
   const bufSize = 37 + so.length, pdSize = 45 + maxLen;
-  const [rBuf, rPd, rProg, rCfg, rAta] = await Promise.all([bufSize, pdSize, 36, 198, 165].map(s => conn.getMinimumBalanceForRentExemption(s)));
+  const [rBuf, rPd, rProg, rCfg, rAta] = await Promise.all([bufSize, pdSize, 36, CONFIG_SIZE, 165].map(s => conn.getMinimumBalanceForRentExemption(s)));
   const nWrites = Math.ceil(so.length / TROZO);
   const feeWrite = 5000 + Math.ceil(PRIO * 20000 / 1e6);
   const feeOther = 2 * 5000 + Math.ceil(PRIO * 400000 / 1e6);
@@ -427,14 +438,14 @@ function decodeProgramData(d) {
   if (!(await conn.getAccountInfo(treasury)))
     await sendOne("crear ATA de tesorería (USDC de " + TREASURY_OWNER.toBase58() + ")", [spl.createAssociatedTokenAccountIdempotentInstruction(payer.publicKey, treasury, TREASURY_OWNER, MINT)], [], 60000);
 
-  // --- 5. initialize_config
-  const args = { operator: operator.publicKey, arbiter: arbiter.publicKey, buyerFeeBps: FEE_B, sellerFeeBps: FEE_S, releaseDelaySecs: RELEASE, disputeSlaSecs: SLA, disputeTimeoutSecs: TIMEOUT };
+  // --- 5. configure (firma la upgrade authority, que todavía es el pagador)
+  const args = { operator: operator.publicKey, arbiter: arbiter.publicKey, treasury, buyerFeeBps: FEE_B, sellerFeeBps: FEE_S, releaseDelaySecs: RELEASE, disputeTimeoutSecs: TIMEOUT, paused: false };
+  const ixConfigure = signer => new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("configure"), encArgs(args)]),
+    keys: [acc(signer, true, true), acc(config, false, true), acc(treasury, false, false), acc(PID, false, false), acc(programData, false, false), acc(SystemProgram.programId, false, false)] });
   const readCfg = async () => { const a = await conn.getAccountInfo(config, "confirmed"); return a ? decodeConfig(a.data) : null; };
   let cfg = await readCfg();
   if (!cfg) {
-    await sendOne("initialize_config (admin temporal = pagador)", [new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("initialize_config"), encArgs(args)]),
-      keys: [acc(payer.publicKey, true, true), acc(config, false, true), acc(MINT, false, false), acc(treasury, false, false), acc(PID, false, false),
-        acc(programData, false, false), acc(SystemProgram.programId, false, false)] })], [], 200000);
+    await sendOne("configure (firma la upgrade authority temporal = pagador)", [ixConfigure(payer.publicKey)], [], 200000);
     cfg = await readCfg();
   } else paso("config ya existía", null, cfg);
 
@@ -442,12 +453,7 @@ function decodeProgramData(d) {
   const opNow = await conn.getBalance(operator.publicKey);
   if (opNow < opTarget) await sendOne("fondear operator con " + sol(opTarget - opNow) + " SOL", [SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: operator.publicKey, lamports: opTarget - opNow })], [], 10000);
 
-  // --- 7. admin y upgrade authority → ADMIN_WALLET
-  if (cfg.admin === payer.publicKey.toBase58()) {
-    await sendOne("update_config(new_admin = ADMIN_WALLET, paused = false)", [new TransactionInstruction({ programId: PID,
-      data: Buffer.concat([disc("update_config"), encArgs(args), ADMIN.toBuffer(), Buffer.from([0])]),
-      keys: [acc(payer.publicKey, true, false), acc(config, false, true), acc(MINT, false, false), acc(treasury, false, false)] })], [], 100000);
-  } else if (cfg.admin !== ADMIN.toBase58()) die("el admin de la config es " + cfg.admin + ": ni el pagador ni ADMIN_WALLET");
+  // --- 7. upgrade authority (= admin del escrow) → ADMIN_WALLET
   let pd = decodeProgramData((await conn.getAccountInfo(programData, "confirmed")).data);
   if (pd.authority === payer.publicKey.toBase58()) {
     await sendOne("SetAuthority: upgrade authority → ADMIN_WALLET", [ixSetAuthority(programData, payer.publicKey, ADMIN)], [], 20000);
@@ -456,17 +462,21 @@ function decodeProgramData(d) {
 
   // --- 8. comprobaciones
   cfg = await readCfg();
+  // El pagador ya no es upgrade authority: configure firmado por él debe fallar con Unauthorized (6000) en simulación.
+  let pagadorBloqueado = false;
+  try { const t = await build([ixConfigure(payer.publicKey)], [], 200000); const sim = await conn.simulateTransaction(t);
+    pagadorBloqueado = !!sim.value.err && JSON.stringify(sim.value.err).includes('{"Custom":6000}'); } catch (_) {}
   const checks = {
     "ProgramData.autoridad = ADMIN_WALLET": pd.authority === ADMIN.toBase58(),
     "ProgramData.bytes = binario": pd.bytes.subarray(0, so.length).equals(so) && pd.bytes.subarray(so.length).every(b => b === 0),
-    "config.admin = ADMIN_WALLET": cfg.admin === ADMIN.toBase58(),
+    "binario: mint USDC fijado": out.binario.mintFijado === true,
     "config.operator": cfg.operator === operator.publicKey.toBase58(),
     "config.arbiter": cfg.arbiter === arbiter.publicKey.toBase58(),
-    "config.mint": cfg.mint === MINT.toBase58(),
     "config.treasury": cfg.treasury === treasury.toBase58(),
     "config.comisiones": cfg.buyerFeeBps === FEE_B && cfg.sellerFeeBps === FEE_S,
-    "config.plazos": cfg.releaseDelaySecs === RELEASE && cfg.disputeSlaSecs === SLA && cfg.disputeTimeoutSecs === TIMEOUT,
+    "config.plazos": cfg.releaseDelaySecs === RELEASE && cfg.disputeTimeoutSecs === TIMEOUT,
     "config.paused = false": cfg.paused === false,
+    "el pagador ya no puede configurar (Unauthorized)": pagadorBloqueado,
   };
   const payerEnd = await conn.getBalance(payer.publicKey, "confirmed");
   out.final = { config: cfg, upgradeAuthority: pd.authority, checks, saldoPagadorFinal: sol(payerEnd), costeMedidoSOL: sol(payerBal - payerEnd),
