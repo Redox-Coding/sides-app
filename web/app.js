@@ -1,5 +1,5 @@
 const FEE_B=0.025, FEE_S=0.025;
-const CLK="[data-e],[data-lshare],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
+const CLK="[data-e],[data-lshare],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
  {id:"ethdenver27",name:"ETHDenver 2027",city:"Denver",start:"2027-03-24",dates:"Mar 24–25, 2027",venue:"Venue TBA",free:true,sideOnly:true,prov:"Official dates · venue not announced yet",
@@ -114,7 +114,7 @@ function openOffer(id){const l=S.listings.find(x=>x.id===id);OFF=OFF||Math.round
 let AN={mail:true,tg:false};
 function openAlert(){const e=ev(S.ev);const tiers=Object.keys(FACEV[S.ev]||{});
  let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Price alert</h2><div class="small mut">'+e.name+'</div><label for="alW">Ticket</label><select id="alW"><option>Any ticket</option>'+tiers.map(t=>'<option>'+t+'</option>').join("")+'<option>Any side event QR</option></select><label for="alP">Tell me when one is listed under (USD)</label><input id="alP" type="number" min="0.01" step="0.01" inputmode="decimal" value="200"><label>Notify me by</label><div class="seg"><div data-an="mail" class="'+(AN.mail?'on':'')+'"><b><i class=i-mail></i> Email</b></div><div data-an="tg" class="'+(AN.tg?'on':'')+'"><b><i class=i-send></i> Telegram</b></div></div><button class="btn" style="width:100%;margin-top:12px" data-algo="1">Set alert</button>';
- if(S.alerts.length)h+='<label>Your alerts</label>'+S.alerts.map(a=>'<div class="row"><span>'+a.w+' · '+ev(a.ev).name+'</span><span class="m">< '+usd(a.p)+'</span></div>').join("");
+ if(S.alerts.length)h+='<label>Your alerts</label>'+S.alerts.map((a,i)=>'<div class="row" style="align-items:center"><span>'+a.w+' · '+ev(a.ev).name+'</span><span><span class="m">< '+usd(a.p)+'</span> <button class="lnk" style="margin-left:8px" data-aldel="'+i+'" aria-label="Remove alert: '+a.w+' under '+usd(a.p)+'">Remove</button></span></div>').join("");
  showM(h)}
 function openBuy(id,step){
  const l=S.listings.find(x=>x.id===id);const fee=ep(l)*FEE_B,tot=ep(l)+fee;
@@ -443,7 +443,10 @@ document.addEventListener("click",e=>{
  if(d.fclear){Object.assign(S.f,{q:"",tier:"all",day:"all",max:"any",trusted:false,saved:false});S.kind="all";S.focus=null;save();renderMarket();return}
  if(d.alert){if(needLogin(()=>openAlert()))return;openAlert();return}
  if(d.an){AN[d.an]=!AN[d.an];document.querySelectorAll("[data-an]").forEach(x=>x.classList.toggle("on",!!AN[x.dataset.an]));return}
- if(d.algo){if(!AN.mail&&!AN.tg)return toast("Pick email or Telegram");const er=amtErr($("alP"));if(er)return toast(er);S.alerts.push({ev:S.ev,w:$("alW").value,p:+$("alP").value||0,mail:AN.mail,tg:AN.tg});save();closeM();toast("<i class=i-bell></i> Alert set");return}
+ if(d.algo){if(!AN.mail&&!AN.tg)return toast("Pick email or Telegram");const er=amtErr($("alP"));if(er)return toast(er);const na={ev:S.ev,w:$("alW").value,p:+$("alP").value||0,mail:AN.mail,tg:AN.tg},ix=S.alerts.findIndex(a=>a.ev===na.ev&&a.w===na.w);if(ix>=0)S.alerts[ix]=na;else S.alerts.push(na);save();closeM(); // same ticket again updates the alert instead of stacking a copy
+  const n=S.listings.filter(l=>l.ev===na.ev&&vis(l)&&l.seller!==ME&&ep(l)<na.p&&(na.w==="Any ticket"||(na.w==="Any side event QR"?l.kind==="qr":l.kind==="transfer"&&l.tier===na.w))).length;
+  toast("<i class=i-bell></i> Alert "+(ix>=0?"updated":"set")+(n?" · "+n+" already listed under "+usd(na.p):""));return}
+ if(d.aldel!==undefined){S.alerts.splice(+d.aldel,1);save();openAlert();toast("Alert removed");return}
  if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
  if(d.lshare){shareListing(d.lshare);return}
  if(d.share){toast("Profile link copied");try{navigator.clipboard.writeText(location.href)}catch(_){}return}
