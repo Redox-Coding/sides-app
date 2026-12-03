@@ -209,7 +209,7 @@ function openCustody(lid){
  let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div><ul class="tl">';
  const st=[["send","Send the ticket to Sides"],["check","Sides checks it's real"],["held","Listed · held by Sides"]];const i={send:0,check:1,held:2}[l.custody];
  st.forEach((s,j)=>h+='<li class="'+(j<i||l.custody==="held"?'done':j===i?'now':'')+'">'+s[1]+'</li>');h+='</ul>';
- if(l.custody==="send")h+='<div class="small mut">Transfer the ticket from the event\'s site to:</div><input readonly value="'+custodyMail(l)+'"><div class="small mut" style="margin-top:6px">Sides keeps it safe until someone buys. If it doesn\'t sell, we send it back.</div><button class="btn" style="margin-top:10px;width:100%" data-cust="check">I\'ve sent it</button>';
+ if(l.custody==="send")h+='<label for="custMail">Transfer the ticket from the event\'s site to:</label><div class="chatbar" style="margin-top:0"><input id="custMail" readonly value="'+custodyMail(l)+'" autocomplete="off" spellcheck="false"><button class="btn sec" data-cpw="custMail" aria-label="Copy Sides custody email">Copy</button></div><div class="small mut" style="margin-top:6px">Sides keeps it safe until someone buys. If it doesn\'t sell, we send it back.</div><button class="btn" style="margin-top:10px;width:100%" data-cust="check">I\'ve sent it</button>';
  if(l.custody==="check")h+='<div class="lock"><i class=i-search></i> Checking the ticket…</div><button class="btn demo" style="margin-top:10px;width:100%" data-cust="held">Demo · Sides confirms</button>';
  if(l.sold)h+=soldH(l);else if(l.custody==="held")h+='<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
  h+=rmH(l);showM(h);$("mBody").dataset.l=lid;
@@ -491,7 +491,7 @@ document.addEventListener("click",e=>{
   const v=d.lg.slice(5);if(v!=="Apple"&&v!=="Google"){connectExt(v).then(a=>{if(!a)toast(v+" not found on this device · using a demo address");finishLogin(v,a||genAddr());if(a){S.user.watch=a;save()}});return}return finishLogin(v,v==="Apple"?"Apple ID":"Google")}
  if(d.exp){toast("<i class=i-lock></i> Confirm with "+BIO+" to reveal your key (prototype)");return}
  if(d.logout){if(S.user&&S.user.real)privyOut();S.user=null;save();closeM();route();toast("Signed out");return}
- if(d.cpw){const a=$("wAddr").value;try{navigator.clipboard.writeText(a).then(()=>toast("<i class=i-ok></i> Address copied"),()=>{$("wAddr").select();toast("Couldn't copy · address selected, copy it by hand")})}catch(_){$("wAddr").select();toast("Couldn't copy · address selected, copy it by hand")}return}
+ if(d.cpw){const f=$(d.cpw==="1"?"wAddr":d.cpw),w=f.id==="custMail"?["Email","email"]:["Address","address"],no=()=>{f.focus();f.select();toast("Couldn't copy · "+w[1]+" selected, copy it by hand")};try{navigator.clipboard.writeText(f.value).then(()=>toast("<i class=i-ok></i> "+w[0]+" copied"),no)}catch(_){no()}return}
  if(d.wd){toast("Prototype: withdrawal sent");return}
  if(d.topup){S.user.bal+=500;save();renderTop();openBuy(d.topup,1);return}
  if(d.nt){const im=$("ntMail"),it=$("ntTg");if(im)NT.mv=im.value;if(it)NT.tv=it.value;NT[d.nt]=!NT[d.nt];const [e1,s1]=$("mBody").dataset.s.split("|");openSide._same=1;openSide(e1,s1);openSide._same=0;const nb=document.querySelector('#ntf [data-nt="'+d.nt+'"]');if(nb)nb.focus();return}
