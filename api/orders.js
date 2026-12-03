@@ -89,6 +89,14 @@ async function savePhoto(orderId, dataUrl) {
   const path = "claims/" + orderId + "/" + require("crypto").randomUUID() + (img.mime === "image/png" ? ".png" : img.mime === "image/webp" ? ".webp" : ".jpg");
   await storagePut(path, img); return path;
 }
+// Audit 2026-12-03: is the escrow of this purchase already on-chain? (the buyer's payment landed even if Supabase never
+// saw the signature: sent outside the app, or confirmed after a cancel). true / false; throws if the chain can't be read,
+// so callers never free a listing on a guess.
+async function paidOnChain(o) {
+  if (!o || !o.escrow_order) return false;
+  const on = await X.readOrder(o.escrow_order);
+  return !!(on && on.buyer.toBase58() === o.buyer_wallet && String(on.order_id) === String(o.order_seq));
+}
 // Fallback for orders created before v13 stored release_at: event end + 24 h (the on-chain default).
 const releaseAt = o => o.release_at || (C.ev(o.event_id) ? new Date(Date.parse(C.ev(o.event_id).end) + 24 * H).toISOString() : null);
 // Finishes a transaction that was still confirming when the user left.
@@ -98,6 +106,7 @@ async function settleInFlight(o) {
   const st = await X.sigStatus(s.sig).catch(() => "pending");
   if (st === "confirmed") return (await finalize(o, s.k, s.sig)) || await getOrder(o.id);
   if (st === "failed" || (o.pending_until && Date.parse(o.pending_until) < Date.now() - 120e3)) {
+    if (o.pending_kind === "create") { let landed; try { landed = await paidOnChain(o); } catch (_) { return o; } if (landed) return (await finalize(o, "create", s.sig)) || await getOrder(o.id); }
     const sigs = o.sigs.map(x => x.sig === s.sig ? Object.assign({}, x, { st: st === "failed" ? "failed" : "dropped" }) : x);
     return (await patchOrder(o.id, null, { sigs, pending_kind: null, pending_msg_hash: null, pending_until: null, state: o.pending_kind === "create" ? "expired" : o.state })) || o;
   }
@@ -169,6 +178,7 @@ module.exports = async (req, res) => {
         if (o.state === "pending" && o.buyer_id !== profile.id) continue;
         if (o.pending_kind && (o.sigs || []).some(x => x.st === "sent")) o = await settleInFlight(o);
         if (o.state === "pending" && o.pending_until && Date.parse(o.pending_until) < Date.now()) continue;
+        if (o.state === "pending" && !o.pending_kind) continue; // abandoned by the buyer, held until its payment can no longer land
         if (o.state === "expired") continue;
         os.push(o);
       }
@@ -211,8 +221,15 @@ module.exports = async (req, res) => {
       const total = price + r2(price * cfg.buyerFeeBps / 10000);
       const bal = await X.balances(buyerW);
       if (bal.usdc + 1e-9 < total) return send(res, 402, { ok: false, error: "insufficient_funds", need: total, have: bal.usdc });
-      const pend = await A.sb("orders?buyer_id=eq." + profile.id + "&state=eq.pending&pending_until=gt." + nowIso() + "&select=id&limit=4");
+      const pend = await A.sb("orders?buyer_id=eq." + profile.id + "&state=eq.pending&pending_kind=not.is.null&pending_until=gt." + nowIso() + "&select=id&limit=4");
       if ((pend || []).length >= 3) return send(res, 429, { ok: false, error: "too_many_pending" });
+      // Audit 2026-12-03: before freeing the listing from a stale purchase, make sure that purchase's payment did not land
+      // on-chain (it would otherwise be sold twice, and the first buyer's money would sit in an escrow nobody tracks).
+      const stale = (await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=" + OCOLS)) || [];
+      for (const so of stale) {
+        let landed; try { landed = await paidOnChain(so); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
+        if (landed) { await finalize(so, "create", null); return send(res, 409, { ok: false, error: "listing_unavailable" }); }
+      }
       await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
       const until = new Date(Date.now() + 150e3).toISOString();
       let o;
@@ -363,9 +380,17 @@ module.exports = async (req, res) => {
       const { u, o } = await mineOrder(req, b.id);
       if (o.buyer_id !== u.profile.id) return send(res, 403, { ok: false, error: "forbidden" });
       if ((o.sigs || []).some(x => x.st === "sent")) return send(res, 409, { ok: false, error: "already_submitted" });
-      const x = await patchOrder(o.id, "pending", { state: "expired", pending_kind: null, pending_msg_hash: null, pending_until: null });
+      if (o.state !== "pending") return send(res, 409, { ok: false, error: "bad_state" });
+      // Audit 2026-12-03: the buyer already holds a transaction signed by Sides; if it reached Solana anyway, the purchase is paid.
+      let landed; try { landed = await paidOnChain(o); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
+      if (landed) { const f = await finalize(o, "create", null); return send(res, 200, { ok: true, state: f ? f.state : "paid" }); }
+      // While that transaction could still land (its blockhash lives ~1-2 min; we keep it until pending_until), the purchase
+      // can't be submitted through Sides any more but the listing stays held; it is freed (after another on-chain check)
+      // by the next buyer once pending_until has passed.
+      const stillValid = o.pending_until && Date.parse(o.pending_until) > Date.now();
+      const x = await patchOrder(o.id, "pending", stillValid ? { pending_kind: null, pending_msg_hash: null } : { state: "expired", pending_kind: null, pending_msg_hash: null, pending_until: null });
       if (!x) return send(res, 409, { ok: false, error: "bad_state" });
-      await A.sb("listings?id=eq." + o.listing_id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });
+      if (!stillValid) await A.sb("listings?id=eq." + o.listing_id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });
       return send(res, 200, { ok: true, state: "expired" });
     }
     send(res, 400, { ok: false, error: "bad_action" });
