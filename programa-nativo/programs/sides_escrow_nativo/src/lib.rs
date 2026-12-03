@@ -22,7 +22,7 @@ const ALL: u64 = 10_000;
 const CFG_LEN: usize = 1 + 117;
 const ORD_LEN: usize = 1 + 178;
 const E_UNAUTH: u32 = 0; const E_PAUSED: u32 = 1; const E_ARGS: u32 = 2; const E_MINT: u32 = 3; const E_OWNER: u32 = 4;
-const E_ACC: u32 = 5; const E_NOTDISP: u32 = 6; const E_DISP: u32 = 7; const E_EARLY: u32 = 8; const E_LATE: u32 = 9;
+const E_ACC: u32 = 5; const E_PROG: u32 = 10; const E_NOTDISP: u32 = 6; const E_DISP: u32 = 7; const E_EARLY: u32 = 8; const E_LATE: u32 = 9;
 fn e(c: u32) -> ProgramError { ProgramError::Custom(c) }
 fn req(c: bool, code: u32) -> ProgramResult { if c { Ok(()) } else { Err(e(code)) } }
 fn u64at(d: &[u8], o: usize) -> u64 { u64::from_le_bytes(d[o..o + 8].try_into().unwrap()) }
@@ -85,7 +85,7 @@ fn create_order(acc: &[AccountInfo], args: &[u8]) -> ProgramResult {
     let c = read_cfg(cfg)?;
     req(buyer.is_signer() && operator.is_signer() && operator.key() == &key32(&c, 1), E_UNAUTH)?;
     req(mint.key() == &USDC, E_MINT)?;
-    req(token_prog.key() == &TOKEN, ProgramError::IncorrectProgramId as u32)?;
+    req(token_prog.key() == &TOKEN, E_PROG)?;
     req(c[117] == 0, E_PAUSED)?;
     let (id, seller, price, end) = (u64at(args, 0), key32(args, 8), u64at(args, 40), i64at(args, 48));
     let t = now()?;
@@ -142,7 +142,7 @@ fn refund_stale(acc: &[AccountInfo]) -> ProgramResult {
 }
 fn settle(acc: &[AccountInfo], o: &[u8; ORD_LEN], share: u64, reason: u8) -> ProgramResult {
     let [_caller, _cfg, order, vault, buyer_token, seller_token, treasury, rent_payer, token_prog] = acc else { return Err(ProgramError::NotEnoughAccountKeys) };
-    req(token_prog.key() == &TOKEN, ProgramError::IncorrectProgramId as u32)?;
+    req(token_prog.key() == &TOKEN, E_PROG)?;
     let (ob, vb) = (o[177], o[178]);
     let vk = create_program_address(&[b"vault", order.key().as_ref(), &[vb]], &ID)?;
     req(vault.key() == &vk, E_ACC)?;
