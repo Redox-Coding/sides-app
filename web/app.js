@@ -156,7 +156,10 @@ let CURO=null;
 const dirUrl=ll=>IOS?'https://maps.apple.com/?daddr='+ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+ll.join(",");
 const linkU=k=>'<a class="ul" href="#u/'+k+'">'+(k===ME?'you':rep(k).n)+'</a>';
 function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.hash="#orders/"+oid;return}TH=null;CURO=oid;
- const o=S.orders.find(x=>x.id===oid);if(!o){location.hash="#orders";return}const l=S.listings.find(x=>x.id===o.listing);const buyer=S.role==="buyer";
+ const o=S.orders.find(x=>x.id===oid);if(!o){location.hash="#orders";return}
+ // the order decides the view, not the last tab: Back after switching to My tickets must not show your own sale as a purchase
+ const own=o.seller===ME?"seller":o.buyer===ME?"buyer":null;if(own&&S.role!==own){S.role=own;save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r===own))}
+ const l=S.listings.find(x=>x.id===o.listing);const buyer=S.role==="buyer";
  let h='<a href="#orders" class="back"><i class=i-left></i>'+(buyer?'Purchases':'Sales')+'</a><h1 style="margin:14px 0 2px">'+title(l)+'</h1><div class="small mut">'+ev(l.ev).name+' · order '+o.id+' · <b style="color:var(--tx)">'+LABEL[o.state]+'</b> · step '+stepOf(o)+' of 4</div>'+timelineH(o,buyer)+dispH(o);
  const net=o.price-o.feeS;
  const lk={released:['rel','<i class=i-ok></i> '+usd(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Sides reviewing'],refunded:['dis','<i class=i-undo></i> '+usd(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Sides'];
