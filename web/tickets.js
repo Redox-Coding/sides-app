@@ -22,7 +22,7 @@ CSS.textContent = ".tkq{display:flex;flex-direction:column;align-items:center;ga
  + ".tkrep label.o{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;cursor:pointer}.tkrep label.o.on{border-color:var(--warn);background:rgba(251,191,36,.08)}"
  + ".tkrep label.o input{width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;appearance:auto;-webkit-appearance:radio;accent-color:#f59e0b}.tkrep label.o{justify-content:flex-start;text-align:left;font-size:15px}"
  + ".tkph{max-width:120px;border-radius:8px;margin-top:6px}.tkwarn{border:1px solid #7f1d1d;background:rgba(239,68,68,.08);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}"
- + "details.tkd summary{cursor:pointer;color:var(--mut);margin:16px 0 6px}";
+ + "details.tkd summary{cursor:pointer;color:var(--mut);margin:16px 0 6px}.tkq img.orig{image-rendering:auto}.tkorig{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}";
 document.head.appendChild(CSS);
 
 const real = o => S.real && o && o.real;
@@ -36,27 +36,35 @@ const afterWhat = l => l && l.kind === "qr" ? "24 h after the side event's day e
 const canReport = (o, l) => o.state === "unlocked" && Date.now() < relOf(o, l) - 60e3;
 const DET = {}; // GET /api/orders?id= extras (opens, claims, lost) by order id
 const QM = {};  // QR images in memory
+const QO = {}, OT = {}, SHOWO = {}; // 3-dic: crop of the original QR (memory), "already asked the server for it", shown on screen
 
 // ---------- QR saved on this device (IndexedDB) so the ticket opens without internet ----------
 const DBP = new Promise(res => { try { const q = indexedDB.open("sides-tickets", 1); q.onupgradeneeded = () => q.result.createObjectStore("qr"); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (_) { res(null); } });
 async function idb(mode, fn) { const db = await DBP; if (!db) return null; return new Promise(res => { try { const t = db.transaction("qr", mode); const q = fn(t.objectStore("qr")); t.oncomplete = () => res(q && q.result); t.onerror = () => res(null); } catch (_) { res(null); } }); }
 const qkey = oid => (S.user && S.user.pid || "x") + ":" + oid;
 const IMGRE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
-async function qrLocal(oid) { if (QM[oid]) return QM[oid]; const v = await idb("readonly", s => s.get(qkey(oid))); if (v && IMGRE.test(v.img || "")) { QM[oid] = v.img; return v.img; } return null; }
+async function qrLocal(oid) {
+  if (QM[oid]) return QM[oid]; const v = await idb("readonly", s => s.get(qkey(oid)));
+  if (v && IMGRE.test(v.img || "")) { QM[oid] = v.img; if (IMGRE.test(v.orig || "")) QO[oid] = v.orig; OT[oid] = !!v.ot; return v.img; } return null;
+}
+// withQr: also the crop of the original QR (3-dic, "Show original QR"), saved on the device next to the clean QR (offline)
 async function fetchDetail(oid, withQr) {
-  const j = await call("/api/orders?id=" + oid + (withQr ? "&qr=1" : ""), { auth: "need" });
+  const j = await call("/api/orders?id=" + oid + (withQr ? "&qr=1&orig=1" : ""), { auth: "need" });
   const o = j.order || {}; DET[oid] = { opens: o.opens || { n: 0, list: [] }, claims: o.claims || [], lost: o.lost || 0, at: Date.now() };
-  if (withQr && typeof o.qr === "string" && IMGRE.test(o.qr)) { QM[oid] = o.qr; await idb("readwrite", s => s.put({ img: o.qr, at: Date.now() }, qkey(oid))); }
+  if (withQr && typeof o.qr === "string" && IMGRE.test(o.qr)) {
+    QM[oid] = o.qr; OT[oid] = true; if (typeof o.qr_orig === "string" && IMGRE.test(o.qr_orig)) QO[oid] = o.qr_orig;
+    await idb("readwrite", s => s.put({ img: o.qr, orig: QO[oid] || null, ot: 1, at: Date.now() }, qkey(oid)));
+  }
   return o;
 }
 // Keep every active ticket's QR on the device (fetching it is not an "open": nothing is logged)
 let PRE = false;
 async function prefetch() {
   if (PRE || !S.real || !S.user || !navigator.onLine) return; PRE = true;
-  try { for (const o of S.orders.filter(x => x.real && mine(x) && ["unlocked", "issue", "dispute"].includes(x.state))) if (!(await qrLocal(o.id))) await fetchDetail(o.id, true).catch(() => {}); }
+  try { for (const o of S.orders.filter(x => x.real && mine(x) && ["unlocked", "issue", "dispute"].includes(x.state))) if (!(await qrLocal(o.id)) || !OT[o.id]) await fetchDetail(o.id, true).catch(() => {}); }
   finally { PRE = false; }
 }
-async function wipeLocal() { for (const k in QM) delete QM[k]; await idb("readwrite", s => s.clear()); try { localStorage.removeItem("sides_qrq"); } catch (_) {} }
+async function wipeLocal() { for (const k in QM) delete QM[k]; for (const k in QO) delete QO[k]; for (const k in OT) delete OT[k]; await idb("readwrite", s => s.clear()); try { localStorage.removeItem("sides_qrq"); } catch (_) {} }
 const _leave = R.leave; R.leave = function (m, wipe) { wipeLocal(); return _leave.apply(this, arguments); };
 
 // ---------- QR open log (queued while offline, sent when back online) ----------
@@ -133,7 +141,10 @@ async function draw(o, l) {
   const img = await qrLocal(o.id), d = DET[o.id], sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev), m = money(o, l), rel = relOf(o, l);
   let h = '<div><a href="#orders" class="back"><i class=i-left></i>My tickets</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + e.name + " · " + placeOf(l) + '</div>';
   if (o.state !== "refunded") h += '<div class="tkq">' + (img ? '<img src="' + img + '" alt="Your ticket QR" data-qr="' + esc(o.id) + '">' : '<div class="ph">' + (navigator.onLine ? '<span><i class="i-spin"></i> Loading your QR…</span>' : "Your QR isn't saved on this phone yet. Open this ticket once with internet.") + "</div>")
-    + (img ? '<button class="btn" data-qr="' + esc(o.id) + '"><i class=i-qr></i> Show QR full screen</button>' + (o.state === "released" ? '<div class="tkoff">Event over · kept as your receipt</div>' : '<div class="tkoff"><i class=i-ok></i>Saved on this phone · works offline</div>') : "") + "</div>";
+    + (img ? '<button class="btn" data-qr="' + esc(o.id) + '"><i class=i-qr></i> Show QR full screen</button>' + (o.state === "released" ? '<div class="tkoff">Event over · kept as your receipt</div>' : '<div class="tkoff"><i class=i-ok></i>Saved on this phone · works offline</div>') : "")
+    // 3-dic: the clean QR above is the default; the crop of the seller's original QR is one tap away (same content)
+    + (img && (QO[o.id] || (!OT[o.id] && navigator.onLine)) ? '<button class="btn sec" data-tkorig="' + esc(o.id) + '" aria-expanded="' + !!(SHOWO[o.id] && QO[o.id]) + '">' + (SHOWO[o.id] && QO[o.id] ? "Hide original QR" : "Show original QR") + "</button>" : "")
+    + (img && SHOWO[o.id] && QO[o.id] ? '<div class="tkorig"><img class="orig" src="' + QO[o.id] + '" alt="Original QR, cut from the seller\'s screenshot"><div class="tkoff">Original QR, cut from the seller\'s screenshot (same content as the clean one). Use it if the clean QR doesn\'t scan.</div></div>' : "") + "</div>";
   h += '<div class="lock ' + m[0] + '">' + m[1] + "</div>";
   if (canReport(o, l)) h += '<button class="btn bad sec" style="width:100%;margin-top:12px" data-tkrep="' + esc(o.id) + '">⚠️ Report a problem</button><div class="small mut" style="margin-top:6px">QR rejected, already used, wrong event…? Report it until ' + fdt(rel) + '. We freeze the payment while Sides checks.</div>';
   if (o.state === "dispute" || o.state === "issue") h += disputeBox(o, d, "buyer");
@@ -228,14 +239,22 @@ document.addEventListener("change", async e => {
   try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; } catch (_) { RP.photo = null; toast(R.ERR.bad_photo); }
 });
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
   if (d.tkr !== undefined) { RP.r = +d.tkr; document.querySelectorAll(".tkrep label.o").forEach(x => x.classList.toggle("on", +x.dataset.tkr === RP.r)); const b = document.querySelector("[data-tkgo]"); if (b) b.disabled = false; return; }
   e.preventDefault(); e.stopPropagation();
   if (d.tkrep) return openReportSheet(d.tkrep);
   if (d.tkgo) return reportGo(d.tkgo);
   if (d.tkev) return openEvidence(d.tkev);
   if (d.tkevgo) return evidenceGo(d.tkevgo);
+  if (d.tkorig) return toggleOrig(d.tkorig);
 }, true);
+async function toggleOrig(oid) {
+  const o = S.orders.find(x => x.id === oid), l = o && S.listings.find(x => x.id === o.listing); if (!o || !l) return;
+  if (SHOWO[oid]) { SHOWO[oid] = false; return draw(o, l); }
+  if (!QO[oid] && navigator.onLine) { toast("Loading the original QR…"); try { await fetchDetail(oid, true); } catch (e) { return toast("Couldn't load it · " + emsg(e)); } }
+  if (!QO[oid]) { draw(o, l); return toast(navigator.onLine ? "The original QR isn't available for this ticket · use the clean one" : "Open this ticket once with internet to save the original QR"); }
+  SHOWO[oid] = true; logOpen(oid, "view"); draw(o, l);
+}
 
 // ---------- seller view of a sold order (real.js draws it, we add the dispute box) ----------
 R.afterOrder = (o, box) => {
@@ -264,7 +283,8 @@ R.adminCase = async x => {
   if (c.claim_flag) h += '<div class="tkwarn"><b>Repeat complainer.</b> This buyer lost ' + c.buyer.lost + " earlier complaints. The money is frozen as usual; decide on the evidence.</div>";
   h += '<h2>Deadlines</h2><div class="row"><span>Paid</span><span>' + t(c.paid_at) + '</span></div><div class="row"><span>Event ends</span><span>' + t(c.event_end) + '</span></div><div class="row"><span>Reported</span><span>' + t(c.dispute_at) + '</span></div><div class="row"><span>Seller evidence until</span><span>' + t(c.evidence_due) + '</span></div><div class="row"><span>Decide by (7 days)</span><span>' + t(c.review_due) + "</span></div>";
   h += "<h2>Evidence</h2>" + (c.claims.length ? c.claims.map(k => '<div class="tkcl"><span class="who">' + (k.role === "buyer" ? "Buyer" : "Seller") + " · " + k.kind + " · " + t(k.created_at) + "</span>" + esc((k.reason ? k.reason + (k.body ? " — " : "") : "") + (k.body || "")) + (k.photo ? '<img src="' + k.photo + '" alt="Evidence photo">' : "") + "</div>").join("") : '<div class="small mut">No written report (old "QR didn\'t work" flow).</div>');
-  h += '<h2>QR the buyer bought</h2>' + (c.qr ? '<div class="tkq"><img src="' + c.qr + '" alt="Listing QR"></div>' : '<div class="small mut">No image</div>') + (c.note ? '<div class="note">' + esc(c.note) + "</div>" : "") + '<div class="small mut">Listed ' + t(c.listed_at) + "</div>";
+  h += '<h2>QR the buyer bought</h2>' + (c.qr ? '<div class="tkq"><img src="' + c.qr + '" alt="Listing QR"></div>' : '<div class="small mut">No image</div>')
+    + (typeof c.qr_crop === "string" && IMGRE.test(c.qr_crop) ? '<div class="small mut">Original QR (crop of the seller\'s screenshot, what the buyer sees under "Show original QR")</div><div class="tkq"><img class="orig" src="' + c.qr_crop + '" alt="Original QR crop"></div>' : "") + (c.note ? '<div class="note">' + esc(c.note) + "</div>" : "") + '<div class="small mut">Listed ' + t(c.listed_at) + "</div>";
   h += "<h2>QR opened by the buyer (" + c.opens.length + ")</h2>" + (c.opens.length ? '<ul class="tkopen">' + c.opens.map(p => { const at = Date.parse(p.client_at || p.at); const late = p.client_at && Date.parse(p.at) - at > 90e3; return "<li>" + fdt(at) + " · " + esc(p.source === "full" ? "full screen" : "ticket page") + (p.source === "offline" || late ? " · offline, sent " + fdt(Date.parse(p.at)) : "") + (end ? " · " + rel(Math.abs(end - at)) + (at < end ? " before" : " after") + " the event ends" : "") + "</li>"; }).join("") + "</ul>" : '<div class="small mut">Never opened in the app.</div>');
   const bs = c.buyer.stats || {}, ss = c.seller.stats || {};
   h += '<h2>Buyer history</h2><div class="row"><span>Complaints before</span><span>' + c.buyer.complaints.length + " · lost " + c.buyer.lost + "</span></div>" + c.buyer.complaints.slice(0, 8).map(k => '<div class="row"><span>' + t(k.at) + " · " + esc(k.reason || "") + "</span><span>" + esc(k.outcome) + "</span></div>").join("") + '<div class="row"><span>Ratings</span><span>👍 ' + (bs.u || 0) + " · 👎 " + (bs.d || 0) + "</span></div>";

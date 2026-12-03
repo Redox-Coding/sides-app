@@ -171,6 +171,11 @@ module.exports = async (req, res) => {
         const extra = {};
         const isBuyer = o.buyer_id === u.profile.id;
         if (A.q(req, "qr") && l && l.qr_path && ((isBuyer && ["paid", "issue", "dispute", "released"].includes(o.state)) || !isBuyer)) extra.qr = await loadQr(l.qr_path);
+        // 3-dic: crop of the original QR (only the QR area of the seller's screenshot): this order's buyer only (Admin: /api/admin)
+        if (A.q(req, "orig") && l && l.qr_path && isBuyer && ["paid", "issue", "dispute", "released"].includes(o.state)) {
+          const lo = ((await A.sb("listings?id=eq." + l.id + "&select=qr_orig_path")) || [])[0];
+          extra.qr_orig = await require("./_qr").cropFor(l.id, lo && lo.qr_orig_path).catch(() => null);
+        }
         const rv = await A.sb("reviews?order_id=eq." + o.id + "&reviewer_id=eq." + u.profile.id + "&select=thumbs");
         extra.rated = rv && rv[0] ? rv[0].thumbs : null;
         // v13: QR open log and the complaint / evidence (text only; photos are for Sides)

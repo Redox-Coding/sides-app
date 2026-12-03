@@ -37,7 +37,7 @@ module.exports = async (req, res) => {
       }
       if (v === "case") { // v13: everything Sides needs to decide one dispute
         const id = A.q(req, "id"); if (!A.UUID.test(String(id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
-        const o = (await A.sb("orders?id=eq." + id + "&select=id,listing_id,buyer_id,seller_id,state,paid_at,dispute_at,release_at,review_due,evidence_due,claim_flag,event_id,listing:listings(qr_path,note,created_at,event_id,kind,side_id,tier)"))[0];
+        const o = (await A.sb("orders?id=eq." + id + "&select=id,listing_id,buyer_id,seller_id,state,paid_at,dispute_at,release_at,review_due,evidence_due,claim_flag,event_id,listing:listings(id,qr_path,qr_orig_path,note,created_at,event_id,kind,side_id,tier)"))[0];
         if (!o) return send(res, 404, { ok: false, error: "not_found" });
         const img = async p => { if (!p) return null; const k = process.env.SUPABASE_SERVICE_ROLE_KEY; const rr = await fetch(process.env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/qr/" + p.split("/").map(encodeURIComponent).join("/"), { headers: { apikey: k, authorization: "Bearer " + k } });
           if (!rr.ok) return null; const mime = (rr.headers.get("content-type") || "").split(";")[0]; if (!/^image\/(png|jpeg|webp)$/.test(mime)) return null; return "data:" + mime + ";base64," + Buffer.from(await rr.arrayBuffer()).toString("base64"); };
@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
         const st = await A.statsFor([o.buyer_id, o.seller_id]);
         const outc = h => h.resolution ? (h.resolution.complaint || (h.resolution.to === "seller" && h.resolution.by !== "buyer" ? "lost" : h.resolution.to === "buyer" ? "won" : h.resolution.by === "buyer" ? "withdrawn" : "split")) : "open";
         return send(res, 200, { ok: true, case: { id: o.id, state: o.state, paid_at: o.paid_at, dispute_at: o.dispute_at, release_at: o.release_at, review_due: o.review_due, evidence_due: o.evidence_due, claim_flag: o.claim_flag,
-          event_end: (t => t ? new Date(t).toISOString() : null)(C.refEnd(o.event_id, o.listing && o.listing.kind, o.listing && o.listing.side_id)), // side event: end of its day qr: await img(o.listing && o.listing.qr_path), note: o.listing && o.listing.note, listed_at: o.listing && o.listing.created_at,
+          event_end: (t => t ? new Date(t).toISOString() : null)(C.refEnd(o.event_id, o.listing && o.listing.kind, o.listing && o.listing.side_id)), // side event: end of its day qr: await img(o.listing && o.listing.qr_path), qr_crop: o.listing && o.listing.qr_path ? await require("./_qr").cropFor(o.listing.id, o.listing.qr_orig_path).catch(() => null) : null, note: o.listing && o.listing.note, listed_at: o.listing && o.listing.created_at,
           claims, opens,
           buyer: { complaints: bh.map(h => ({ id: h.id, at: h.dispute_at, reason: h.dispute_reason, outcome: outc(h) })), lost: bh.filter(h => outc(h) === "lost").length, stats: st[o.buyer_id] || null },
           seller: { sales: sh.filter(h => h.state === "released").length, disputes: sh.filter(h => h.dispute_at).length, lost: sh.filter(h => h.dispute_at && h.resolution && h.resolution.to === "buyer").length, stats: st[o.seller_id] || null } } });
