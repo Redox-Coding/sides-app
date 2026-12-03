@@ -40,8 +40,15 @@ export function programsOf(bytes) {
   return progs;
 }
 // Throws "tx_not_allowed" unless every instruction calls an allowed program for that chain.
+// 3-dic: a deployment may run its escrow under another program id (main app on mainnet): /api/config publishes it.
+function extraEscrow(chain) {
+  const n = typeof window !== "undefined" && window.SIDES_NET; const id = n && n.escrow && n.program_id;
+  if (!id || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(id)) return [];
+  return (n.network === "mainnet" ? chain === "solana:mainnet" : chain === "solana:devnet") ? [id] : [];
+}
 export function assertAllowed(bytes, chain) {
-  const allow = ALLOW[chain]; if (!allow) throw new Error("bad_chain");
+  const base = ALLOW[chain]; if (!base) throw new Error("bad_chain");
+  const allow = base.concat(extraEscrow(chain));
   const progs = programsOf(bytes);
   if (!progs.length || progs.some(p => !allow.includes(p))) throw new Error("tx_not_allowed");
   return progs;

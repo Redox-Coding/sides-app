@@ -1,6 +1,6 @@
 // /api/pay · "Pay with any token" (hackathon feature, built from 1 Dec 2026).
 // Prices and liquidity come from CoinGecko (api/_coingecko.js); swaps are routed by Jupiter on Solana MAINNET.
-// The escrow payment itself stays on Solana DEVNET (beta) and lives in /api/orders.
+// The escrow payment itself lives in /api/orders, on the network of this deployment (test app devnet, main app mainnet).
 //
 // GET  ?rates=1                         -> value of 1 USDC in USD/EUR/AED/GBP (CoinGecko simple/price)       [public]
 // GET  ?tokens=1&address=<wallet>&need=<usdc>

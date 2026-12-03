@@ -1,12 +1,12 @@
-// /api/orders · purchases with the Sides escrow on Solana DEVNET (test money only).
+// /api/orders · purchases with the Sides escrow on Solana (network of this deployment: api/_net.js; test app = devnet).
 // GET                          -> your orders (as buyer and seller)
 // GET ?id=<uuid>               -> one order (+ the QR image for the buyer once paid; finishes confirmations in flight)
-// POST {listing_id}            -> reserve the listing, create the order, return a devnet tx for the buyer to sign
+// POST {listing_id}            -> reserve the listing, create the order, return a tx for the buyer to sign
 // POST ?action=submit {id,tx}  -> send the transaction the user signed (must be exactly the one we built)
 // POST ?action=prepare {id,op:"confirm"|"dispute",reason?,detail?} -> tx for "it worked" / "ask Sides to step in"
-// POST ?action=issue {id}      -> buyer: "the QR didn't work" -> devnet tx (open_dispute) that freezes the escrow on-chain,
+// POST ?action=issue {id}      -> buyer: "the QR didn't work" -> tx (open_dispute) that freezes the escrow on-chain,
 //                                 then the order chat opens (sign it and send it with ?action=submit, like the payment)
-// POST ?action=report {id,reason,detail?,photo?} -> buyer: "Report a problem" (until 24 h after the event): devnet tx (open_dispute)
+// POST ?action=report {id,reason,detail?,photo?} -> buyer: "Report a problem" (until 24 h after the event): tx (open_dispute)
 //                                 that freezes the escrow on-chain; Sides reviews within 7 days, the seller can answer with evidence for 72 h
 // POST ?action=evidence {id,body,photo?} -> seller (or buyer) adds evidence to an open dispute (seller: within 72 h of the report)
 // POST ?action=qr_open {opens:[{id,source,client_at?}]} -> buyer: log that the QR was shown (proof for disputes; offline opens sent later)
@@ -32,7 +32,8 @@ const r2 = n => Math.floor(n * 100 + 1e-9) / 100;
 //   SIDES_MAX_ORDER_USDC  max price of one purchase (recommended 50 on mainnet at launch)
 //   SIDES_MAX_OPEN_USDC   max USDC (price + buyer fee) held in open escrows at once, all users (0 = no cap; e.g. 500)
 // The operator key co-signs every create_order, so these server checks are binding on-chain while that key is safe.
-const LIMITS = () => ({ order: Number(process.env.SIDES_MAX_ORDER_USDC || 10000), open: Number(process.env.SIDES_MAX_OPEN_USDC || 0) });
+// 3-dic: defaults per network in api/_net.js (main app 50 / 500 if unset; test app 10000 / no cap).
+const LIMITS = () => { const n = X.net(); return { order: n.maxOrder, open: n.maxOpen }; };
 async function openEscrowUsdc() {
   const rows = (await A.sb("orders?state=in.(pending,paid,issue,dispute)&select=state,price_usdc,fee_buyer_usdc,pending_until&limit=5000")) || [];
   return rows.filter(o => o.state !== "pending" || (o.pending_until && Date.parse(o.pending_until) > Date.now())).reduce((s, o) => s + (+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0), 0);
@@ -44,7 +45,7 @@ async function patchOrder(id, expectState, body) {
   const out = await A.sb("orders?id=eq." + id + (expectState ? "&state=in.(" + [].concat(expectState).join(",") + ")" : "") + "&select=" + OCOLS, { method: "PATCH", body: Object.assign({ updated_at: nowIso() }, body), headers: { prefer: "return=representation" } });
   return out && out[0] || null;
 }
-// Called once a user transaction is confirmed on devnet.
+// Called once a user transaction is confirmed on-chain.
 async function finalize(o, kind, sig) {
   const sigs = (o.sigs || []).map(s => s.sig === sig ? Object.assign({}, s, { st: "confirmed" }) : s);
   const base = { pending_kind: null, pending_msg_hash: null, pending_until: null, sigs };
@@ -54,7 +55,7 @@ async function finalize(o, kind, sig) {
     const rel = on && on.release_at ? { release_at: new Date(on.release_at * 1000).toISOString() } : {};
     const u = await patchOrder(o.id, "pending", Object.assign(base, { state: "paid", paid_at: nowIso(), tx_sig: sig }, rel));
     await A.sb("listings?id=eq." + o.listing_id, { method: "PATCH", body: { status: "sold", reserved_until: null, updated_at: nowIso() } });
-    if (u) await chatSys(room, "Paid · " + o.price_usdc + " test USDC locked in the escrow (devnet). The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
+    if (u) await chatSys(room, "Paid · " + o.price_usdc + (X.net().test ? " test USDC locked in the escrow (devnet)." : " USDC locked in the escrow.") + " The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
     return u;
   }
   if (kind === "confirm") {
@@ -206,6 +207,7 @@ module.exports = async (req, res) => {
       await A.guard(req, "orders_post", 300, 3600);
       const { profile } = await A.requireUser(req);
       await A.limit("u:" + profile.id + ":orders", 20, 3600);
+      if (!X.net().escrow) return send(res, 503, { ok: false, error: "escrow_coming_soon" }); // main app before the mainnet program exists
       const lid = String(b.listing_id || "");
       if (!A.UUID.test(lid)) return send(res, 400, { ok: false, error: "bad_listing" });
       const l = (await A.sb("listings?id=eq." + lid + "&select=" + LCOLS + ",seller_id,payout_wallet,reserved_until,seller:profiles!listings_seller_id_fkey(id,display_name,blocked_at,solana_address)"))[0];
@@ -247,7 +249,7 @@ module.exports = async (req, res) => {
       let o;
       try {
         o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: { listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, usdc_rate: rate,
-          fee_buyer_usdc: r2(price * cfg.buyerFeeBps / 10000), fee_seller_usdc: r2(price * cfg.sellerFeeBps / 10000), state: "pending", event_id: l.event_id, network: "devnet",
+          fee_buyer_usdc: r2(price * cfg.buyerFeeBps / 10000), fee_seller_usdc: r2(price * cfg.sellerFeeBps / 10000), state: "pending", event_id: l.event_id, network: X.net().network,
           buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until } }))[0];
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
@@ -255,7 +257,7 @@ module.exports = async (req, res) => {
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end, end);
       const t = await X.userTx([ix, X.ixMarkDelivered(cfg, order)], buyerW);
       await patchOrder(o.id, "pending", { escrow_order: order.toBase58(), pending_msg_hash: t.hash });
-      return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: "devnet", escrow_order: order.toBase58(), expires_at: until }, tx: t.tx, sign_with: buyerW });
+      return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until }, tx: t.tx, sign_with: buyerW });
     }
 
     if (action === "submit") {

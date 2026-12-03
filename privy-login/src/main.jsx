@@ -79,8 +79,11 @@ function Bridge() {
     };
     const signOne = async (b64, address, chain) => {
         if (typeof b64 !== "string" || b64.length > 3000) throw new Error("bad_tx");
-        chain = chain || "solana:devnet";
+        // 3-dic: the network comes from /api/config (window.SIDES_NET). The main app (mainnet) never signs for devnet.
+        const mainApp = !!(window.SIDES_NET && window.SIDES_NET.network === "mainnet");
+        chain = chain || (mainApp ? "solana:mainnet" : "solana:devnet");
         if (chain !== "solana:devnet" && chain !== "solana:mainnet") throw new Error("bad_chain");
+        if (mainApp && chain !== "solana:mainnet") throw new Error("bad_chain");
         let w = null;
         for (let i = 0; i < 20 && !w; i++) { w = (solRef.current.wallets || []).find(x => x.address === address) || null; if (!w) await new Promise(r => setTimeout(r, 250)); }
         if (!w) throw new Error("wallet_not_connected");

@@ -10,6 +10,8 @@ const A = require("./_auth");
 const ORIGIN_OK = [/^https:\/\/sides-preview\.vercel\.app$/, /^https:\/\/sides-preview-[a-z0-9-]+-alwaysredox-8329s-projects\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 function fromSidesWeb(req) {
   const h = req.headers || {}, extra = String(process.env.SIDES_ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+  // 3-dic: each Vercel project also accepts its own production domain (main app sides-app.vercel.app) and deployment URL.
+  for (const v of [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) if (v) extra.push("https://" + String(v).trim());
   const origin = String(h.origin || "");
   if (origin) return ORIGIN_OK.some(r => r.test(origin)) || extra.includes(origin);
   return String(h["sec-fetch-site"] || "") === "same-origin"; // some browsers omit Origin on same-origin requests
@@ -34,6 +36,7 @@ module.exports = async (req, res) => {
     if (!fromSidesWeb(req)) return out(res, 403, { jsonrpc: "2.0", id: null, error: { code: -32003, message: "forbidden_origin" } });
     await A.guard(req, "rpc", 60, 60);
     const net = String((req.query && req.query.net) || "mainnet") === "devnet" ? "devnet" : "mainnet";
+    if (net === "devnet" && require("./_net").net().main) return out(res, 403, { jsonrpc: "2.0", id: null, error: { code: -32003, message: "devnet_not_served" } }); // main app: no route to devnet
     const url = upstream(net); if (!url) return out(res, 503, { jsonrpc: "2.0", id: null, error: { code: -32000, message: "not_configured" } });
     let body = req.body; if (typeof body === "string") { try { body = JSON.parse(body); } catch (_) { body = null; } }
     const list = Array.isArray(body) ? body : [body];

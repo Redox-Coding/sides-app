@@ -1,4 +1,8 @@
 const FEE_B=0.025, FEE_S=0.025;
+// 3-dic · network of THIS deployment, from /api/config (window.SIDES_NET). Two separate apps, no switch: the test app
+// (sides-preview, devnet, test USDC) and the main app (mainnet, real USDC). Missing config = test app behaviour.
+const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return Object.freeze({main,test:!main,escrow:main?!!n.escrow:n.escrow!==false,faucet:!main&&n.faucet!==false,
+ chain:main?"solana:mainnet":"solana:devnet",q:main?"":"?cluster=devnet",name:main?"Solana":"Solana devnet",usdc:main?"USDC":"test USDC",label:main?(n.label||""):(n.label==null?"Test network":n.label),maxOrder:+n.max_order||0})})();
 const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
@@ -145,7 +149,7 @@ function timelineH(o,buyer){const idx=STEP_IDX[o.state]??1,bad=["issue","dispute
  let h='<ul class="tl" aria-label="Order progress">';
  STEPS.forEach((s,i)=>{let c=i<idx?'done':i===idx?(bad?'bad now':'now'):'';let sub=i===idx||(i===0&&S.real)?s[2]:'';
   if(i===2&&!buyer&&i===idx&&!bad)sub="The buyer uses the QR at the door. You get paid automatically 24 h after the event, unless they report a problem.";
-  if(i===0&&S.real)sub+=' <span class="tlb">Test · devnet</span>'+(sig?' <a href="https://explorer.solana.com/tx/'+sig+'?cluster=devnet" target="_blank" rel="noopener">See on explorer <i class=i-ext></i></a>':'');
+  if(i===0&&S.real)sub+=(NET.test?' <span class="tlb">Test · devnet</span>':'')+(sig?' <a href="https://explorer.solana.com/tx/'+sig+NET.q+'" target="_blank" rel="noopener">See on explorer <i class=i-ext></i></a>':'');
   h+='<li class="'+c+'"'+(i===idx?' aria-current="step"':'')+'>'+s[1]+(sub?'<div class="tls">'+sub+'</div>':'')+'</li>'});
  if(o.state==="issue")h+='<li class="bad now">Problem reported · solving with seller<div class="tls">Money stays frozen until it\'s sorted out.</div></li>';
  if(o.state==="dispute")h+='<li class="bad now">Sides stepped in · see the dispute below</li>';

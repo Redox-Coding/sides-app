@@ -1,4 +1,5 @@
-/* Sides v10 · real accounts (Privy) with server data (Supabase via /api) and payments on Solana DEVNET.
+/* Sides v10 · real accounts (Privy) with server data (Supabase via /api) and payments on Solana (NET from app.js:
+   test app = devnet test USDC, main app = mainnet USDC; main app shows "Coming soon" until its escrow exists).
    Loaded after app.js. Demo mode (signed out) is untouched: every wrapper falls back to the original function.
    Server strings are always escaped before they reach innerHTML. QR images are kept in memory only. */
 (() => {
@@ -27,10 +28,16 @@ const ERR = {
   tickets_not_sold_for_this_event: "ETHDenver admission is free · sell side event QRs", bad_note: "Note: 280 characters max", bad_body: "Message: 1 to 1000 characters", not_found: "Not found", forbidden: "Not allowed",
   payments_not_configured: "Payments aren't configured", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
 };
+// main app (3-dic): real USDC, no faucet
+if (NET.main) Object.assign(ERR, { insufficient_funds: "Not enough USDC in your Sides wallet", enough_test_funds: "Not available here" });
+Object.assign(ERR, { escrow_coming_soon: "Payments are coming soon", faucet_unavailable: "Not available here", payments_misconfigured: "Payments are paused for maintenance", over_order_limit: "This is above the maximum per purchase during the beta", escrow_cap_reached: "Sides is at its payment limit right now · try again later" });
 const emsg = e => { const m = String(e && e.message || e); return ERR[m] || (/reject|cancel|denied|closed/i.test(m) ? "Cancelled" : m.replace(/_/g, " ")); };
-const BETA = '<div class="betab" role="note"><i class=i-info></i><span><b>Beta · test network.</b> Payments use Solana devnet test USDC. No real money.</span></div>';
+const BETA = NET.test ? '<div class="betab" role="note"><i class=i-info></i><span><b>Beta · test network.</b> Payments use Solana devnet test USDC. No real money.</span></div>'
+  : !NET.escrow ? '<div class="betab" role="note"><i class=i-info></i><span><b>Coming soon.</b> Payments open soon. You can already browse, list and chat.</span></div>'
+  : '<div class="betab" role="note"><i class=i-info></i><span><b>Beta · real money.</b> Payments in USDC on Solana' + (NET.maxOrder ? ", up to $" + NET.maxOrder + " per purchase" : "") + '.</span></div>';
+const SOON = !NET.escrow; // main app before its escrow exists: nothing can be bought
 const mon = t => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleString("en-US", { month: "short", year: "numeric" }); };
-const exTx = s => EXP + "tx/" + encodeURIComponent(s) + "?cluster=devnet", exAddr = a => EXP + "address/" + encodeURIComponent(a) + "?cluster=devnet";
+const exTx = s => EXP + "tx/" + encodeURIComponent(s) + NET.q, exAddr = a => EXP + "address/" + encodeURIComponent(a) + NET.q;
 const R = window.RealUI = {};
 let SYNC = null, POLL = null, ROOM = null, LASTID = 0, MSGS = [], THERR = false, QRC = {}, WL = {}, AD = { tab: "disputes", data: {}, pct: 50, mode: null }, BUSY = false;
 
@@ -68,7 +75,7 @@ function banner() {
   let b = $("betaBar");
   if (S.real && S.user) {
     if (!b) { b = document.createElement("div"); b.id = "betaBar"; b.setAttribute("role", "note"); document.body.insertBefore(b, document.body.firstChild); }
-    b.innerHTML = S.user.blocked ? "Your account is paused by Sides moderation · you can still read your orders" : "Beta · test network (Solana devnet) · no real money";
+    b.innerHTML = S.user.blocked ? "Your account is paused by Sides moderation · you can still read your orders" : (NET.test ? "Beta · test network (Solana devnet) · no real money" : SOON ? "Beta · payments coming soon" : "Beta · real money · USDC on Solana");
   } else if (b) b.remove();
   const db = document.querySelector(".logo .demo-b"); if (db) db.textContent = S.real ? "Beta" : "Demo";
   if (window.PayAny && PayAny.applyMode) PayAny.applyMode(); // v13: Test / Real mode texts
@@ -206,26 +213,30 @@ window.openBuy = function (id, step) {
   h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">' + usd(fee) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + "</span></div></div>";
   if (!step) {
     h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "You get the ticket the moment you pay." : "You get the QR the moment you pay.") + " The seller is paid once you confirm it worked, or automatically a day after the event if you don't report a problem.</span></div>";
-    h += '<button class="btn" style="width:100%" data-rbuy="' + esc(id) + '">Continue</button>';
-    h += '<details class="small mut" style="margin-top:10px"><summary>Details</summary>Your payment is held in an on-chain escrow until the event is over. Right now this runs on a test network (Solana devnet, test USDC) while the escrow is being audited — no real money moves yet.</details>';
+    h += SOON ? '<button class="btn" style="width:100%" disabled aria-disabled="true" id="soonBtn">Coming soon</button><div class="small mut" style="margin-top:8px">Payments are not open yet. Nothing can be bought here for now.</div>'
+      : '<button class="btn" style="width:100%" data-rbuy="' + esc(id) + '">Continue</button>';
+    h += '<details class="small mut" style="margin-top:10px"><summary>Details</summary>Your payment is held in an on-chain escrow until the event is over. ' + (NET.test ? "Right now this runs on a test network (Solana devnet, test USDC) while the escrow is being audited — no real money moves yet." : "It runs on Solana with real USDC.") + "</details>";
   } else h += '<div class="paybox" id="payBox" aria-live="polite"><div class="small mut"><i class="i-spin"></i> Getting ready…</div></div>';
   showM(h); $("mBody").dataset.l = id;
+  if (step && SOON) { const b = $("payBox"); if (b) b.innerHTML = '<button class="btn" style="width:100%" disabled aria-disabled="true">Coming soon</button>'; return; }
   if (step) payBox(l, tot);
 };
 async function payBox(l, tot) {
   const box = () => $("payBox");
-  const details = '<details class="small mut" style="margin-top:8px"><summary>Details</summary>You approve this once with your Sides wallet; Sides pays the network fee. Test network for now (Solana devnet, test USDC) — no real money moves yet.</details>';
+  const details = '<details class="small mut" style="margin-top:8px"><summary>Details</summary>You approve this once with your Sides wallet; Sides pays the network fee. ' + (NET.test ? "Test network for now (Solana devnet, test USDC) — no real money moves yet." : "Real USDC on Solana.") + "</details>";
+  if (SOON) { if (box()) box().innerHTML = '<button class="btn" style="width:100%" disabled aria-disabled="true">Coming soon</button>'; return; }
   try {
     const w = await call("/api/wallet", { auth: "need" });
     S.user.bal = w.usdc; save(); renderTop();
     if (!box()) return;
     let h = "";
     if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + " · you'll get the ticket instantly</button>" + details;
+    else if (!NET.faucet) h = '<button class="btn" style="width:100%" disabled aria-disabled="true">Add ' + usd(Math.max(0, tot - w.usdc)) + ' USDC to pay</button><div class="small mut" style="margin-top:6px;overflow-wrap:anywhere">Send USDC on Solana to your Sides wallet <span class="m">' + esc(w.address || "") + "</span>, or pay with another token below.</div>" + details;
     else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + " · you'll get the ticket instantly</button>" + details;
     box().innerHTML = h;
   } catch (e) { if (box()) box().innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + '</div><button class="btn sec" data-rbuy="' + esc(l.id) + '">Try again</button>'; }
 }
-async function signTx(b64, addr) { const P = await loadPrivy(); if (!P.signTx) throw new Error("wallet_not_connected"); return P.signTx(b64, addr); }
+async function signTx(b64, addr) { const P = await loadPrivy(); if (!P.signTx) throw new Error("wallet_not_connected"); return P.signTx(b64, addr, NET.chain); }
 function status(t) { const b = $("payBox"); if (b) b.innerHTML = '<div class="lock"><i class="i-spin"></i> <span>' + t + "</span></div>"; }
 async function submit(oid, signed) {
   const r = await call("/api/orders?action=submit", { method: "POST", body: { id: oid, tx: signed }, auth: "need" });
@@ -244,10 +255,10 @@ async function pay(id) {
     let signed;
     try { signed = await signTx(j.tx, j.sign_with); }
     catch (e) { await call("/api/orders?action=cancel", { method: "POST", body: { id: oid }, auth: "need" }).catch(() => {}); throw e; }
-    status("Locking the test USDC in the escrow (Solana devnet)…");
+    status(NET.test ? "Locking the test USDC in the escrow (Solana devnet)…" : "Locking the USDC in the escrow…");
     const st = await submit(oid, signed);
     if (st === "failed") throw new Error("tx_failed");
-    closeM(); toast(st === "confirming" ? "Payment sent · confirming on devnet" : "<i class=i-ok></i> Paid · QR unlocked");
+    closeM(); toast(st === "confirming" ? (NET.test ? "Payment sent · confirming on devnet" : "Payment sent · confirming") : "<i class=i-ok></i> Paid · QR unlocked");
     S.role = "buyer"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "buyer"));
     await R.sync(); location.hash = "#orders/" + oid;
   } catch (e) {
@@ -258,6 +269,7 @@ async function pay(id) {
   } finally { BUSY = false; }
 }
 async function faucet(ctx) {
+  if (!NET.faucet) return toast(ERR.faucet_unavailable);
   if (BUSY) return; BUSY = true;
   try {
     if ($("payBox")) status("Minting 100 test USDC to your wallet…");
@@ -283,15 +295,15 @@ window.openOrder = function (oid) {
   _openOrder(oid);
   const box = $("ordList");
   box.querySelectorAll(".demo").forEach(x => x.remove());
-  box.querySelectorAll(".lock").forEach(x => { x.innerHTML = x.innerHTML.replace("locked by Sides", "test USDC in the on-chain escrow"); });
-  box.querySelectorAll(".row .m").forEach(x => { if (/ USDC$/.test(x.textContent) && !/test USDC/.test(x.textContent)) x.textContent = x.textContent.replace(/ USDC$/, " test USDC"); });
+  box.querySelectorAll(".lock").forEach(x => { x.innerHTML = x.innerHTML.replace("locked by Sides", NET.usdc + " in the on-chain escrow"); });
+  if (NET.test) box.querySelectorAll(".row .m").forEach(x => { if (/ USDC$/.test(x.textContent) && !/test USDC/.test(x.textContent)) x.textContent = x.textContent.replace(/ USDC$/, " test USDC"); });
   const sub = box.querySelector("h1 + .small.mut"); if (sub) sub.innerHTML = sub.innerHTML.replace(" · order " + o.id, " · order " + o.id.slice(0, 8));
   box.querySelectorAll(".row").forEach(r => { if (/^Order ID/.test(r.textContent)) { const v = r.querySelector(".m"); if (v) v.textContent = o.id.slice(0, 8) + "…"; } });
   const first = box.querySelector("h1"); if (first) first.insertAdjacentHTML("afterend", BETA);
   if (o.state === "unlocked" && o.buyer !== ME) { const n = [...box.querySelectorAll(".small.mut")].find(x => /when the buyer/.test(x.textContent)); if (n) n.textContent = "Sold. The money is safe in the escrow. You get " + usd(o.price - o.feeS) + " automatically 24 h after the event" + (o.rel ? " (" + fdt(o.rel) + ")" : "") + ", unless the buyer reports a problem."; }
   if (o.chat && !o.chat.length && !["issue", "dispute"].includes(o.state)) { const acts = box.querySelector('[data-act],[data-gochat]'); const wrap = acts ? acts.parentElement : null; if (wrap) wrap.insertAdjacentHTML("beforeend", '<button class="btn sec" data-chat="' + esc(o.id) + '"><i class=i-chat></i> Chat with the ' + (o.buyer === ME ? "seller" : "buyer") + "</button>"); }
   const tx = box.querySelector("#txSt");
-  if (tx) { tx.className = ""; tx.innerHTML = o.sigs.length ? o.sigs.map(s => '<a href="' + exTx(s.sig) + '" target="_blank" rel="noopener">' + ({ create: "Paid", confirm: "Released", dispute: "Dispute", resolve: "Decision" }[s.k] || s.k) + " <i class=i-ext></i></a>").join(" · ") : (o.confirming ? "Confirming…" : "—"); const lab = tx.previousElementSibling; if (lab) lab.textContent = "Solana devnet"; }
+  if (tx) { tx.className = ""; tx.innerHTML = o.sigs.length ? o.sigs.map(s => '<a href="' + exTx(s.sig) + '" target="_blank" rel="noopener">' + ({ create: "Paid", confirm: "Released", dispute: "Dispute", resolve: "Decision" }[s.k] || s.k) + " <i class=i-ext></i></a>").join(" · ") : (o.confirming ? "Confirming…" : "—"); const lab = tx.previousElementSibling; if (lab) lab.textContent = NET.name; }
   if (o.escrow) box.insertAdjacentHTML("beforeend", '<div class="row"><span>Escrow</span><span><a class="m" href="' + exAddr(o.escrow) + '" target="_blank" rel="noopener">' + short(o.escrow) + " <i class=i-ext></i></a></span></div>");
   const other = o.buyer === ME ? o.seller : o.buyer;
   box.insertAdjacentHTML("beforeend", '<div style="margin-top:12px;text-align:center"><button class="mact" data-rrep="order:' + esc(o.id) + '"><i class=i-flag></i> Report a problem with this order</button>' + (other && other.startsWith("u:") ? ' · <button class="mact" data-rrep="user:' + esc(other.slice(2)) + '">Report user</button>' : "") + "</div>");
@@ -301,7 +313,7 @@ window.openOrder = function (oid) {
 function pendingView(o, l) {
   $("ordTitle").style.display = "none"; $("roleSeg").style.display = "none";
   $("ordList").innerHTML = '<div><a href="#orders" class="back"><i class=i-left></i>Purchases</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + ev(l.ev).name + " · " + usd(o.price) + "</div>" + BETA
-    + '<div class="lock"><i class=i-clock></i> <span>' + (o.confirming ? "Your payment is confirming on Solana devnet…" : "Payment not finished. The listing is held for you for a couple of minutes.") + "</span></div>"
+    + '<div class="lock"><i class=i-clock></i> <span>' + (o.confirming ? "Your payment is confirming on " + NET.name + "…" : "Payment not finished. The listing is held for you for a couple of minutes.") + "</span></div>"
     + (o.confirming ? "" : '<div class="acts" style="margin-top:12px"><button class="btn" data-rbuy="' + esc(l.id) + '">Pay now</button><button class="btn sec" data-rcancel="' + esc(o.id) + '">Cancel</button></div>') + "</div>";
   if (o.confirming) setTimeout(() => { if (location.hash === "#orders/" + o.id) R.sync(); }, 3000);
 }
@@ -336,7 +348,7 @@ async function confirmFlow(o) {
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "confirm" }, auth: "need" });
     toast("Approve in your Sides wallet…");
     const st = await submit(o.id, await signTx(j.tx, j.sign_with));
-    toast(st === "released" ? "<i class=i-ok></i> Done · seller paid from the escrow" : "Sent · confirming on devnet");
+    toast(st === "released" ? "<i class=i-ok></i> Done · seller paid from the escrow" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
 }
@@ -357,7 +369,7 @@ async function disputeFlow(o, reason, detail) {
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "dispute", reason, detail }, auth: "need" });
     let st = j.state; // already frozen on-chain by "QR didn't work": nothing to sign
     if (j.tx) { toast("Approve in your Sides wallet (freezes the escrow)…"); st = await submit(o.id, await signTx(j.tx, j.sign_with)); }
-    closeM(); toast(st === "dispute" ? "Sides joined the chat · money frozen" : "Sent · confirming on devnet");
+    closeM(); toast(st === "dispute" ? "Sides joined the chat · money frozen" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); renderChats(o.id);
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
 }
@@ -553,7 +565,7 @@ window.renderSell = function () {
   _renderSell();
   if (!S.real || !S.user) { const n = $("sNoteWrap"); if (n) n.remove(); return; }
   if (!$("sNoteWrap")) $("sPayTo").insertAdjacentHTML("beforebegin", '<div id="sNoteWrap"><label for="sNote">Note for buyers (optional)</label><textarea id="sNote" maxlength="280" placeholder="e.g. Luma approval for 1 person · name check at the door"></textarea></div>');
-  $("sPayTo").innerHTML = '<i class=i-wallet></i> <span>Paid to your Sides wallet · <span class="m small">' + esc(short(S.user.wallet || "—")) + "</span> · Solana devnet test USDC (beta)</span>";
+  $("sPayTo").innerHTML = '<i class=i-wallet></i> <span>Paid to your Sides wallet · <span class="m small">' + esc(short(S.user.wallet || "—")) + "</span> · " + (NET.test ? "Solana devnet test USDC (beta)" : "USDC on Solana") + "</span>";
   $("sGo").textContent = "Publish";
 };
 R.publish = async () => {
@@ -658,9 +670,9 @@ window.openAccount = function () {
   const u = S.user;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Real account · Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Sides admin</a>' : "") + "</div>" + BETA;
   h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname"><button class="btn sec" data-rname="1">Save</button></div>';
-  h += '<label>Your Sides wallet · Solana devnet</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">test USDC</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
-  h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + " On the test network the tokens have no value.</div>";
-  h += '<div class="acts" style="margin-top:10px"><button class="btn sec" data-faucet="acct">Get 100 test USDC</button>' + (u.wallet ? '<a class="btn sec" style="text-align:center" href="' + exAddr(u.wallet) + '" target="_blank" rel="noopener">Explorer <i class=i-ext></i></a>' : "") + "</div>";
+  h += '<label>Your Sides wallet · ' + NET.name + '</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">' + NET.usdc + '</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
+  h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + (NET.test ? " On the test network the tokens have no value." : " Only send USDC on Solana to this address.") + "</div>";
+  h += '<div class="acts" style="margin-top:10px">' + (NET.faucet ? '<button class="btn sec" data-faucet="acct">Get 100 test USDC</button>' : "") + (u.wallet ? '<a class="btn sec" style="text-align:center" href="' + exAddr(u.wallet) + '" target="_blank" rel="noopener">Explorer <i class=i-ext></i></a>' : "") + "</div>";
   const r = rep(ME); h += '<div class="row" style="margin-top:10px"><span>Your reputation</span><span class="m"><i class=i-up></i> ' + r.u + " · <i class=i-down></i> " + r.d + "</span></div>";
   h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn sec" data-u="you"><i class=i-user></i> My profile</button><button class="btn bad" data-logout="1"><i class=i-out></i>Sign out</button></div>';
   showM(h);
@@ -672,13 +684,13 @@ function refreshBal() {
   // #49 review: only the amount lives in #rBal (.price is nowrap + gradient text); status goes in #rBalNote, which wraps
   const seq = ++BALSEQ, note = h => { const n = $("rBalNote"); if (n && seq === BALSEQ) n.innerHTML = h; };
   note("updating…");
-  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">test USDC</span>'; note(""); })
+  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">' + NET.usdc + '</span>'; note(""); })
     .catch(e => note('<span style="color:var(--neg)">Couldn\'t refresh · last known balance · ' + esc(emsg(e)) + '</span><br><button class="btn sec" style="margin-top:6px" data-rbal="1">Try again</button>'));
 }
 const _renderTop = renderTop;
 window.renderTop = function () {
   _renderTop();
-  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0" aria-label="Account, ' + usd(S.user.bal || 0) + ' test USDC"><span class="av">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + '<span class="tst">TEST</span></span>';
+  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0" aria-label="Account, ' + usd(S.user.bal || 0) + ' ' + NET.usdc + '"><span class="av">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + (NET.test ? '<span class="tst">TEST</span>' : "") + "</span>";
 };
 
 // ---------- reports ----------
@@ -701,7 +713,7 @@ window.renderAdmin = function (id) {
   const B = $("admBody");
   if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Sides team only", "This page is for Sides moderators.", "", 1); return; }
   if (id) return adminDispute(id);
-  B.innerHTML = '<h1 style="margin-bottom:2px">Sides admin</h1><div class="small mut">Real data · moderation and arbitration · payments on Solana devnet. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
+  B.innerHTML = '<h1 style="margin-bottom:2px">Sides admin</h1><div class="small mut">Real data · moderation and arbitration · payments on ' + NET.name + '. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
     + [["disputes", "Disputes"], ["qr_review", "QR review"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
   call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b style="color:var(--warn)">' + (s.qr_review || 0) + '</b><span>QR review</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => { const k = $("admKpi"); if (k) k.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the counters · ' + esc(emsg(e)) + "</div>"; });
   adminTab();
@@ -810,7 +822,7 @@ document.addEventListener("click", async e => {
   if (d.radsearch) { AD.q = ($("radQ").value || "").trim(); adminTab(); return; }
   if (d.radsay) { const v = ($("radSay").value || "").trim(); if (!v) return; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; adminDispute(d.radsay); } catch (er) { toast(emsg(er)); } return; }
   if (d.radmode) { AD.mode = d.radmode; adminDispute(location.hash.split("/")[1]); return; }
-  if (d.radgo) { const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; t.disabled = true; t.textContent = "Sending to Solana devnet…";
+  if (d.radgo) { const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; t.disabled = true; t.textContent = "Sending to " + NET.name + "…";
     try { const j = await call("/api/admin", { method: "POST", body: { action: "resolve", order_id: d.radgo, seller_pct: pct }, auth: "need" }); toast(j.confirming ? "Sent · confirming on-chain (the case closes by itself once confirmed)" : "<i class=i-ok></i> Resolved · " + j.state); AD.data.disputes = null; AD.mode = null; location.hash = "#admin"; } catch (er) { toast(emsg(er)); t.disabled = false; } return; }
 }, true);
 // Intercepts of the original app clicks (return true = handled here)
