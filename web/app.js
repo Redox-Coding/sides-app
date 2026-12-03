@@ -351,7 +351,7 @@ function renderChats(id){
  const l=S.listings.find(x=>x.id===o.listing);const other=buyer?rep(o.seller).n:"buyer";
  let h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="#chats" class="back icon" aria-label="Back to chats"><i class=i-left></i></a><div style="flex:1;min-width:0"><b>'+(buyer?linkU(o.seller):other)+'</b><div class="small mut">'+title(l)+' · '+usd(o.price)+' · <a href="#" data-o="'+o.id+'">order</a></div></div><span class="st">'+LABEL[o.state]+'</span></div>';
  h+='<div class="lock '+(o.state==="dispute"?'dis':o.state==="issue"?'dis':'rel')+'" style="margin-bottom:10px">'+(o.state==="issue"?'<i class=i-pause></i> Money frozen while you sort it out':o.state==="dispute"?'<i class=i-shield></i> Sides is in the chat · money frozen':o.state==="released"?'<i class=i-ok></i> Seller paid':o.state==="refunded"?'<i class=i-undo></i> Refunded to buyer':'')+'</div>'+dispH(o);
- h+='<div class="thread" id="thread">'+o.chat.map(m=>'<div class="msg '+(m[0]==="sys"?'sys':m[0]==="x"?'them':(m[0]===(buyer?'b':'s')?'me':'them'))+'">'+(m[0]==="x"?'<b class="small" style="color:var(--acc)">Sides</b><br>':'')+escH(m[1])+'</div>').join("")+'</div>';
+ h+='<div class="thread" id="thread" role="log" aria-label="Messages with '+escH(buyer?rep(o.seller).n:"the buyer")+'">'+o.chat.map(m=>'<div class="msg '+(m[0]==="sys"?'sys':m[0]==="x"?'them':(m[0]===(buyer?'b':'s')?'me':'them'))+'">'+(m[0]==="x"?'<b class="small" style="color:var(--acc)">Sides</b><br>':'')+escH(m[1])+'</div>').join("")+'</div>';
  if(["issue","dispute"].includes(o.state)){
   h+='<div class="chatbar"><input id="chatIn" placeholder="Message" maxlength="1000" aria-label="Message" enterkeyhint="send"><button class="btn" data-send="'+o.id+'">Send</button></div>';
   h+='<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">';
@@ -359,9 +359,15 @@ function renderChats(id){
   if(o.state==="issue")h+='<button class="btn bad" data-askx="'+o.id+'"><i class=i-shield></i> Ask Sides to step in</button>';
   if(o.state==="dispute")h+='<button class="btn demo" data-act2="refunded">Demo · Sides refunds buyer</button><button class="btn demo" data-act2="released">Demo · Sides pays seller</button>';
   h+='</div>'}
+ // keep what you were typing (and the keyboard) when the thread re-renders: the demo reply lands 1.8 s after you send
+ const ci=$("chatIn"),same=$("chatsBody").dataset.o===o.id&&location.hash==="#chats/"+o.id,keep=same&&ci?{v:ci.value,f:document.activeElement===ci}:null,seen=same&&$("thread")?$("thread").children.length:o.chat.length;
  $("chatsBody").innerHTML=h;$("chatsBody").dataset.o=o.id;const t=$("thread");t.scrollTop=t.scrollHeight;
+ const ni=$("chatIn");if(ni&&keep){ni.value=keep.v;if(keep.f)ni.focus()}
+ // the thread is rebuilt, so a live region inside it isn't announced reliably: read new messages from the other side out loud
+ const fresh=o.chat.slice(seen).filter(m=>m[0]!==(buyer?'b':'s'));if(fresh.length)chatSay(fresh.map(m=>(m[0]==="x"?"Sides: ":m[0]==="sys"?"":other+": ")+m[1]).join(". "));
 }
-function openAskSides(oid){let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Ask Sides to step in</h2><div class="small mut">Tell us what happened. Someone from Sides joins the chat and decides with both sides.</div><label>Reason</label><div class="opts">'+REASONS.map((r,i)=>'<div data-rs="'+i+'" class="'+(RS===i?'on':'')+'">'+r+'</div>').join("")+'</div><label for="rsTxt">Details</label><textarea id="rsTxt" placeholder="What happened at the door?"></textarea><button class="btn" style="width:100%;margin-top:12px" data-rsgo="'+oid+'"'+(RS===null?' disabled':'')+'>Send request</button>';showM(h);$("mBody").dataset.o=oid}
+function chatSay(t){let x=$("chatLive");if(!x){x=document.createElement("div");x.id="chatLive";x.className="vh";x.setAttribute("role","status");x.setAttribute("aria-live","polite");document.body.appendChild(x)}x.textContent="";setTimeout(()=>{x.textContent=t},60)}
+function openAskSides(oid){let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Ask Sides to step in</h2><div class="small mut">Tell us what happened. Someone from Sides joins the chat and decides with both sides.</div><label id="rsLab">Reason</label><div class="opts" role="radiogroup" aria-labelledby="rsLab">'+REASONS.map((r,i)=>'<div data-rs="'+i+'" role="radio" aria-checked="'+(RS===i)+'" class="'+(RS===i?'on':'')+'">'+r+'</div>').join("")+'</div><label for="rsTxt">Details</label><textarea id="rsTxt" placeholder="What happened at the door?"></textarea><button class="btn" style="width:100%;margin-top:12px" data-rsgo="'+oid+'"'+(RS===null?' disabled':'')+'>Send request</button>';showM(h);$("mBody").dataset.o=oid}
 // --- Arbitration panel (#admin) · internal demo, not linked from the menus
 const ADM_SEED=[
  {id:"D-1044",ev:"ethdenver27",item:"Robotics Demo Day · QR",price:25,buyer:"kai.sol",seller:"newuser42",reason:"Ticket was already used",h:79,
@@ -481,7 +487,7 @@ document.addEventListener("click",e=>{
  if(d.gochat){closeM();location.hash="#chats/"+d.gochat;return}
  if(d.chat){location.hash="#chats/"+d.chat;return}
  if(d.askx){RS=null;openAskSides(d.askx);return}
- if(d.rs!==undefined){RS=+d.rs;document.querySelectorAll(".opts div").forEach(x=>x.classList.toggle("on",+x.dataset.rs===RS));document.querySelector("[data-rsgo]").disabled=false;return}
+ if(d.rs!==undefined){RS=+d.rs;document.querySelectorAll(".opts [data-rs]").forEach(x=>{x.classList.toggle("on",+x.dataset.rs===RS);x.setAttribute("aria-checked",+x.dataset.rs===RS)});document.querySelector("[data-rsgo]").disabled=false;return}
  if(d.rsgo){const o=S.orders.find(x=>x.id===d.rsgo);const det=$("rsTxt").value.trim();o.state="dispute";o.dispAt=Date.now();o.det=det;o.reason=REASONS[RS];o.chat.push(["sys",(S.role==="buyer"?"Buyer":"Seller")+" asked Sides to step in · "+REASONS[RS]+(det?" — "+det:"")]);o.chat.push(["x","Hi both, I'm Lara from Sides. I've frozen the payment and I'm checking the ticket now. You'll have an answer within 72 h."]);save();closeM();renderChats(o.id);toast("Sides joined the chat");return}
  if(d.act2){const o=S.orders.find(x=>x.id===$("chatsBody").dataset.o);if(o.dispAt&&!o.res)o.res={to:d.act2==="refunded"?"buyer":"seller",pct:d.act2==="refunded"?0:100,at:Date.now()};o.state=d.act2;o.chat.push(["sys",{released:"Marked as solved · seller paid",refunded:"Sides refunded the buyer"}[d.act2]]);if(d.act2==="released")pay(o);save();renderChats(o.id);toast(LABEL[d.act2]);return}
  if(t.closest("#sKind")&&d.k){if(d.k==="transfer"&&ev($("sEvent").value).sideOnly){toast("ETHDenver admission is free · sell side event QRs");return}sKind=d.k;document.querySelectorAll("#sKind div").forEach(x=>x.classList.toggle("on",x.dataset.k===sKind));$("sSideWrap").style.display=sKind==="qr"?"":"none";$("sQrWrap").style.display=sKind==="qr"?"":"none";$("sTierWrap").style.display=sKind==="qr"?"none":"";return}
@@ -500,7 +506,7 @@ document.addEventListener("click",e=>{
  else if(d.act){const o=S.orders.find(x=>x.id===CURO);o.state=d.act;if(d.act==="released")pay(o);
   if(d.act==="issue"){o.chat=[["sys","Chat opened · QR didn't work · money frozen"]];o.unread=1;save();closeM();location.hash="#chats/"+o.id;toast("Chat with the seller opened");return}
   save();openOrder(o.id);renderOrders();toast(LABEL[d.act])}
- else if(d.send){const o=S.orders.find(x=>x.id===d.send);const v=$("chatIn").value.trim();if(!v)return;const me=S.role==="buyer"?"b":"s";o.chat.push([me,v]);save();renderChats(o.id);
+ else if(d.send){const o=S.orders.find(x=>x.id===d.send);const v=$("chatIn").value.trim();if(!v){$("chatIn").focus();return}const me=S.role==="buyer"?"b":"s";o.chat.push([me,v]);save();$("chatIn").value="";renderChats(o.id);$("chatIn").focus();
   if(!o.replied){o.replied=1;setTimeout(()=>{o.chat.push([me==="b"?"s":"b",me==="b"?"Sorry! Can you try again? I just checked and it should be valid.":"Ok, trying again now."]);save();if(location.hash==="#chats/"+o.id)renderChats(o.id)},1800)}}
 });
 document.addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;S.f[f]=e.target.value;save();renderMarket()});
