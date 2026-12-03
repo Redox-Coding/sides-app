@@ -38,7 +38,8 @@ const SEED=[
 const ME="you", VER=10;
 const freshS=real=>({v:VER,real:real?1:0,users:{},listings:real?[]:SEED,orders:[],ev:"ethdenver27",kind:"all",role:"buyer",user:null,rep:{},want:{},fav:{},alerts:[],f:{q:"",sort:"deal",tier:"all",day:"all",max:"any",trusted:false,saved:false,view:"list"}});
 const SKEY=r=>r?"sides_real":"sides";
-function loadS(real){let x=null;try{x=JSON.parse(localStorage.getItem(SKEY(real))||"null")}catch(_){}return x&&x.v===VER&&!!x.real===!!real?x:freshS(real)}
+// demo: drop orders whose listing is gone (a sold listing could be removed, which broke Orders › Sales for good)
+function loadS(real){let x=null;try{x=JSON.parse(localStorage.getItem(SKEY(real))||"null")}catch(_){}const s=x&&x.v===VER&&!!x.real===!!real?x:freshS(real);if(!s.real)s.orders=s.orders.filter(o=>s.listings.some(l=>l.id===o.listing));return s}
 let S=loadS(localStorage.getItem("sides_mode")==="real");
 // QR images are never cached on the device in real mode (k==="qr")
 const save=()=>{try{localStorage.setItem(SKEY(S.real),JSON.stringify(S,(k,v)=>S.real&&(k==="qr"||k==="qrImg")?undefined:v))}catch(_){}};
@@ -110,7 +111,7 @@ function openListing(id){const l=S.listings.find(x=>x.id===id);const sd=l.kind==
  h+='<label>Price history · 14 days</label>'+sp.svg;
  h+='<div class="card" style="margin-top:10px;padding:12px">'+sellerHtml(l.seller)+'<div class="small mut" style="margin-top:6px">'+(mine?'':trustH(l.seller))+'</div></div>';
  h+='<div class="lock" style="margin-top:10px"><i class=i-lock></i> <span>Seller is paid only when it works at the door.</span></div>'+offerLine(l);
- h+=mine?'<button class="btn sec" style="width:100%;margin-top:12px" data-lshare="'+id+'"><i class=i-share></i>Share this listing</button>'+rmH(l):'<div class="acts2" style="margin-top:12px;grid-template-columns:1fr auto 48px 48px"><button class="btn" data-buy="'+id+'">Buy'+(l.offer&&l.offer.by===ME&&l.offer.st==="accepted"?' at '+usd(l.offer.amt):'')+'</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button><button class="fav" data-lshare="'+id+'" aria-label="Share this listing"><i class=i-share></i></button></div>';
+ h+=l.sold?soldH(l):mine?'<button class="btn sec" style="width:100%;margin-top:12px" data-lshare="'+id+'"><i class=i-share></i>Share this listing</button>'+rmH(l):'<div class="acts2" style="margin-top:12px;grid-template-columns:1fr auto 48px 48px"><button class="btn" data-buy="'+id+'">Buy'+(l.offer&&l.offer.by===ME&&l.offer.st==="accepted"?' at '+usd(l.offer.amt):'')+'</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button><button class="fav" data-lshare="'+id+'" aria-label="Share this listing"><i class=i-share></i></button></div>';
  showM(h);$("mBody").dataset.lst=id}
 let OFF=0;
 // demo seller answers a pending offer: ≥ 90% is accepted, lower gets a counter halfway. Only the offer it was asked about (a newer one replaced it → that one has its own timer)
@@ -127,7 +128,7 @@ function openAlert(){const e=ev(S.ev);const tiers=Object.keys(FACEV[S.ev]||{});
  if(S.alerts.length)h+='<label>Your alerts</label>'+S.alerts.map((a,i)=>'<div class="row" style="align-items:center"><span>'+a.w+' · '+ev(a.ev).name+'</span><span><span class="m">< '+usd(a.p)+'</span> <button class="lnk" style="margin-left:8px" data-aldel="'+i+'" aria-label="Remove alert: '+a.w+' under '+usd(a.p)+'">Remove</button></span></div>').join("");
  showM(h)}
 function openBuy(id,step){
- const l=S.listings.find(x=>x.id===id);const fee=ep(l)*FEE_B,tot=ep(l)+fee;
+ const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const fee=ep(l)*FEE_B,tot=ep(l)+fee;
  let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+'</div>';
  if(!step){
   h+='<div style="margin-top:14px"><div class="row"><span>Price</span><span class="m">'+usd(ep(l))+'</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">'+usd(fee)+'</span></div><div class="row t"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div></div>';
@@ -143,7 +144,7 @@ function openBuy(id,step){
 }
 function newOrder(l,buyer){const p=buyer===ME?ep(l):l.price;return {id:"O"+Date.now().toString().slice(-6),listing:l.id,buyer,seller:l.seller,price:p,feeB:p*FEE_B,feeS:p*FEE_S,state:"unlocked",chat:[],at:Date.now(),tx:genSig()}}
 function createOrder(id){
- const l=S.listings.find(x=>x.id===id);const o=newOrder(l,ME);S.user.bal-=o.price+o.feeB;
+ const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const o=newOrder(l,ME);S.user.bal-=o.price+o.feeB;
  l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");location.hash="#orders/"+o.id;
 }
 // Order timeline (#39): the four escrow steps in plain words, shared by demo and real orders (real.js reuses openOrder).
@@ -196,6 +197,8 @@ function openQR(oid){const o=S.orders.find(x=>x.id===oid),l=S.listings.find(x=>x
  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><div style="text-align:center"><b style="font-size:18px">'+title(l)+'</b><div class="small mut">'+(sd?sd.time+' · '+sd.place:ev(l.ev).name)+'</div><div class="qrbig" style="margin:16px 0">'+(l.qr?'<img src="'+l.qr+'">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Already used · receipt':'Turn your brightness up and show it at the door')+'</div><button class="btn sec" style="width:100%;margin-top:14px" data-pass="1">'+(IOS?' Add to Apple Wallet':'Save to Google Wallet')+'</button></div>')}
 // demo: your own unsold listing can be taken down (Real mode has its own button in real.js), e.g. wrong price or can't sell anymore
 const rmH=l=>l.real||l.remote||l.sold?'':'<button class="btn bad" style="width:100%;margin-top:10px" data-lrm="'+l.id+'">Remove listing</button>';
+// a sold listing has no Buy/Offer/Remove: the seller gets a link to the sale, anyone else just sees it's gone
+const soldH=l=>{const o=S.orders.find(x=>x.listing===l.id);return '<div class="lock rel" style="margin-top:12px"><i class=i-ok></i> <span>'+(l.seller===ME?'Sold · the buyer has the ticket':'Sold · no longer for sale')+'</span></div>'+(l.seller===ME&&o?'<button class="btn" style="width:100%;margin-top:10px" data-o="'+o.id+'">See the sale</button>':'')};
 function openCustody(lid){
  const l=S.listings.find(x=>x.id===lid);if(!l)return;
  if(l.kind==="qr")return openListing(lid); // a QR has no custody steps: show its listing (as Real mode does)
@@ -204,7 +207,7 @@ function openCustody(lid){
  st.forEach((s,j)=>h+='<li class="'+(j<i||l.custody==="held"?'done':j===i?'now':'')+'">'+s[1]+'</li>');h+='</ul>';
  if(l.custody==="send")h+='<div class="small mut">Transfer the ticket from the event\'s site to:</div><input readonly value="'+custodyMail(l)+'"><div class="small mut" style="margin-top:6px">Sides keeps it safe until someone buys. If it doesn\'t sell, we send it back.</div><button class="btn" style="margin-top:10px;width:100%" data-cust="check">I\'ve sent it</button>';
  if(l.custody==="check")h+='<div class="lock"><i class=i-search></i> Checking the ticket…</div><button class="btn demo" style="margin-top:10px;width:100%" data-cust="held">Demo · Sides confirms</button>';
- if(l.custody==="held")h+='<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
+ if(l.sold)h+=soldH(l);else if(l.custody==="held")h+='<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
  h+=rmH(l);showM(h);$("mBody").dataset.l=lid;
 }
 function renderOrders(){
@@ -435,7 +438,7 @@ function admClick(d){
  return false}
 
 function pay(o){if(o.paid)return;o.paid=1;if(o.seller===ME&&S.user){S.user.bal+=o.price-o.feeS;renderTop()}}
-function simulateSale(l){setTimeout(()=>{if(l.sold||!S.listings.includes(l))return;l.sold=true;S.orders.unshift(newOrder(l,"mia"));save();toast("<i class=i-ok></i> Sold! Check your sales");if(location.hash==="#orders")renderOrders()},4000)}
+function simulateSale(l){setTimeout(()=>{if(l.sold||!S.listings.includes(l))return;l.sold=true;S.orders.unshift(newOrder(l,"mia"));save();toast("<i class=i-ok></i> Sold! Check your sales");const b=$("mBody");if($("m").classList.contains("on")&&(b.dataset.lst===l.id||b.dataset.l===l.id))openCustody(l.id);if(location.hash==="#orders")renderOrders()},4000)}
 document.addEventListener("click",e=>{
  const t=e.target.closest(CLK);
  if(e.target.id==="m")return closeM();if(!t)return;const d=t.dataset;
@@ -450,7 +453,7 @@ document.addEventListener("click",e=>{
  if(d.inst!==undefined){instGo(d.inst);return}
  if(d.r){S.role=d.r;save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r===d.r));if(location.hash.startsWith("#orders/"))location.hash="#orders";else route();return}
  if(d.u){e.preventDefault();e.stopPropagation();closeM();location.hash="#u/"+d.u;return}
- if(d.lrm){const i=S.listings.findIndex(x=>x.id===d.lrm);if(i<0||!confirm("Remove this listing from the market?"))return;S.listings.splice(i,1);delete S.fav[d.lrm];save();closeM();route();toast("Listing removed");return}
+ if(d.lrm){const i=S.listings.findIndex(x=>x.id===d.lrm);if(i<0)return;if(S.listings[i].sold||S.orders.some(o=>o.listing===d.lrm)){toast("Already sold · it's in your sales");return openCustody(d.lrm)}if(!confirm("Remove this listing from the market?"))return;S.listings.splice(i,1);delete S.fav[d.lrm];save();closeM();route();toast("Listing removed");return}
  if(d.fav){S.fav[d.fav]=!S.fav[d.fav];save();toast(S.fav[d.fav]?"<i class=i-heartf></i> Saved":"Removed from saved");if($("m").classList.contains("on")&&$("mBody").dataset.lst)openListing(d.fav);route();return}
  if(d.offer){OFF=0;if(needLogin(()=>openOffer(d.offer)))return;openOffer(d.offer);return}
  if(d.oq){$("offIn").value=d.oq;return}
