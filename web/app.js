@@ -153,7 +153,7 @@ function openBuy(id,step){
   const b=S.user.bal;
   h+='<div style="margin-top:14px"><div class="row"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div><div class="row"><span>Your wallet</span><span class="m">'+usd(b)+' USDC</span></div></div>';
   if(b>=tot)h+='<button class="btn" style="width:100%;margin-top:14px" data-confirm="'+id+'">'+(IOS?'<i class=i-face></i>':'<i class=i-finger></i>')+'Pay '+usd(tot)+' with '+BIO+'</button>';
-  else h+='<label for="tuAddr">Top up · send USDC (Solana) to your wallet</label><input id="tuAddr" readonly value="'+S.user.wallet+'"><div class="small mut" style="margin-top:6px">Missing '+usd(tot-b)+'. Detected automatically.</div><button class="btn demo" style="width:100%;margin-top:12px" data-topup="'+id+'">Demo · deposit arrived</button>';
+  else h+='<label for="tuAddr">Top up · send USDC (Solana) to your wallet</label><div class="chatbar" style="margin-top:0"><input id="tuAddr" readonly value="'+escH(S.user.wallet||"")+'" autocomplete="off" spellcheck="false"><button class="btn sec" data-cpw="tuAddr" aria-label="Copy wallet address">Copy</button></div><div class="small mut" style="margin-top:6px">Missing '+usd(tot-b)+'. Detected automatically.</div><button class="btn demo" style="width:100%;margin-top:12px" data-topup="'+id+'">Demo · deposit arrived</button>';
  }
  showM(h);$("mBody").dataset.l=id;
 }
