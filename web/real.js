@@ -200,23 +200,28 @@ window.openBuy = function (id, step) {
   if (S.user.blocked) return toast(ERR.account_blocked);
   const fee = Math.floor(l.price * FEE_B * 100) / 100, tot = Math.round((l.price + fee) * 100) / 100;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + "</div>" + BETA;
-  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">' + usd(fee) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + " test USDC</span></div></div>";
+  // #35 · one-tap confirmation: price breakdown in plain words, no "escrow/devnet/USDC" on the main screen (moved to
+  // a collapsed <details>). "Continue" below is just this breakdown, not a Privy sign; the one real confirmation before
+  // signing is payBox's single "Pay $X · you'll get the ticket instantly" button.
+  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">' + usd(fee) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + "</span></div></div>";
   if (!step) {
-    h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "Ticket held by Sides. Unlocks in the app when you pay." : "The QR unlocks in the app when you pay.") + " The money waits in an on-chain escrow; the seller is paid only when you confirm it worked, or automatically from 24 h after the event if you don't report a problem.</span></div>";
+    h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "You get the ticket the moment you pay." : "You get the QR the moment you pay.") + " The seller is paid once you confirm it worked, or automatically a day after the event if you don't report a problem.</span></div>";
     h += '<button class="btn" style="width:100%" data-rbuy="' + esc(id) + '">Continue</button>';
-  } else h += '<div class="paybox" id="payBox" aria-live="polite"><div class="small mut"><i class="i-spin"></i> Checking your wallet…</div></div>';
+    h += '<details class="small mut" style="margin-top:10px"><summary>Details</summary>Your payment is held in an on-chain escrow until the event is over. Right now this runs on a test network (Solana devnet, test USDC) while the escrow is being audited — no real money moves yet.</details>';
+  } else h += '<div class="paybox" id="payBox" aria-live="polite"><div class="small mut"><i class="i-spin"></i> Getting ready…</div></div>';
   showM(h); $("mBody").dataset.l = id;
   if (step) payBox(l, tot);
 };
 async function payBox(l, tot) {
   const box = () => $("payBox");
+  const details = '<details class="small mut" style="margin-top:8px"><summary>Details</summary>You approve this once with your Sides wallet; Sides pays the network fee. Test network for now (Solana devnet, test USDC) — no real money moves yet.</details>';
   try {
     const w = await call("/api/wallet", { auth: "need" });
     S.user.bal = w.usdc; save(); renderTop();
     if (!box()) return;
-    let h = '<div class="row"><span>Your Sides wallet</span><span class="m">' + usd(w.usdc) + " test USDC</span></div>";
-    if (w.usdc + 1e-9 >= tot) h += '<button class="btn" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + ' test USDC</button><div class="small mut">You approve it with your Sides wallet. Sides pays the network fee. Test network: no real money moves.</div>';
-    else h += '<div class="small mut">Missing ' + usd(tot - w.usdc) + '. This is a test network: get free test USDC (no value) to try the full flow.</div><button class="btn" data-faucet="buy:' + esc(l.id) + '">Get 100 test USDC</button>';
+    let h = "";
+    if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + " · you'll get the ticket instantly</button>" + details;
+    else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + " · you'll get the ticket instantly</button>" + details;
     box().innerHTML = h;
   } catch (e) { if (box()) box().innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + '</div><button class="btn sec" data-rbuy="' + esc(l.id) + '">Try again</button>'; }
 }
