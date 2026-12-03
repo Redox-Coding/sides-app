@@ -82,6 +82,16 @@ jobs:
           echo "devnet_without_event=$(stat -c %s target/deploy/sides_escrow.so)" >> out/sizes.txt
           cp /tmp/lib.rs programs/sides_escrow/src/lib.rs
 
+      - name: Size with other optimisation levels (measurement only)
+        run: |
+          set -e
+          CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo build-sbf
+          echo "devnet_opt_s=$(stat -c %s target/deploy/sides_escrow.so)" >> out/sizes.txt
+          CARGO_PROFILE_RELEASE_OPT_LEVEL=3 cargo build-sbf
+          echo "devnet_opt_3=$(stat -c %s target/deploy/sides_escrow.so)" >> out/sizes.txt
+          cargo build-sbf
+          cmp target/deploy/sides_escrow.so out/sides_escrow_devnet.so && echo "rebuild is byte-identical" >> out/sizes.txt || echo "rebuild differs" >> out/sizes.txt
+
       - name: Baseline size (old lib.rs + Cargo.toml from a ref)
         if: github.event_name == 'workflow_dispatch' && inputs.baseline_ref != ''
         env:
@@ -89,7 +99,7 @@ jobs:
         run: |
           set -e
           rm -rf /tmp/base && mkdir -p /tmp/base
-          git archive "$REF" programa | tar -x -C /tmp/base
+          git -C "$GITHUB_WORKSPACE" archive "$REF" programa | tar -x -C /tmp/base
           cd /tmp/base/programa
           cargo build-sbf
           echo "baseline_$REF=$(stat -c %s target/deploy/sides_escrow.so)" >> "$GITHUB_WORKSPACE/programa/out/sizes.txt"
