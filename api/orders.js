@@ -107,8 +107,8 @@ async function paidOnChain(o) {
   const on = await X.readOrder(o.escrow_order);
   return !!(on && on.buyer.toBase58() === o.buyer_wallet && String(on.order_id) === String(o.order_seq));
 }
-// Fallback for orders created before v13 stored release_at: event end + 24 h (the on-chain default).
-const releaseAt = o => o.release_at || (C.ev(o.event_id) ? new Date(Date.parse(C.ev(o.event_id).end) + 24 * H).toISOString() : null);
+// Fallback for orders without release_at: reference end of what was sold (side event: end of its local day) + 24 h.
+const releaseAt = (o, l) => { if (o.release_at) return o.release_at; const e = C.refEnd(o.event_id, l && l.kind, l && l.side_id); return e ? new Date(e + 24 * H).toISOString() : null; };
 // Finishes a transaction that was still confirming when the user left.
 async function settleInFlight(o) {
   const s = (o.sigs || []).filter(x => x.st === "sent").pop();
@@ -127,7 +127,7 @@ function view(o, me, l, other, st, extra) {
   const v = { id: o.id, role, state: o.state, price: +o.price_usdc, currency: o.currency || null, price_fiat: o.price_fiat === null || o.price_fiat === undefined ? null : +o.price_fiat, fee_buyer: +o.fee_buyer_usdc, fee_seller: +o.fee_seller_usdc, fee_network: +o.fee_network_usdc || 0, created_at: o.created_at, paid_at: o.paid_at,
     network: o.network, tx_sig: o.tx_sig, escrow_order: o.escrow_order, issue_at: o.issue_at, dispute_at: o.dispute_at, dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail,
     resolution: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, by: o.resolution.by, at: o.resolution.at, reason: o.resolution.reason } : null, closed_at: o.closed_at,
-    release_at: releaseAt(o), review_due: o.review_due || null, evidence_due: o.evidence_due || null, confirming: !!(o.pending_kind && (o.sigs || []).some(x => x.st === "sent")),
+    release_at: releaseAt(o, l), review_due: o.review_due || null, evidence_due: o.evidence_due || null, confirming: !!(o.pending_kind && (o.sigs || []).some(x => x.st === "sent")),
     sigs: (o.sigs || []).filter(x => x.st === "confirmed").map(x => ({ k: x.k, sig: x.sig, url: X.explorer(x.sig) })),
     listing: l ? { id: l.id, event_id: l.event_id, kind: l.kind, side_id: l.side_id, tier: l.tier, note: l.note, custody: l.custody } : null,
     other: other ? Object.assign(A.pubUser(other), st || {}) : null };
@@ -249,18 +249,21 @@ module.exports = async (req, res) => {
       }
       await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
       const until = new Date(Date.now() + 150e3).toISOString();
+      // 3-dic: event_end = end of the side event's own day in its local time (main-event tickets: end of the conference);
+      // the program pays out release_delay (24 h) later. release_at is stored now and re-read from chain once paid.
+      const end = Math.floor(C.refEnd(l.event_id, l.kind, l.side_id) / 1000);
+      const releaseIso = new Date((end + cfg.releaseDelay) * 1000).toISOString();
       let o;
       try {
         o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: { listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, usdc_rate: rate,
           fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: r2(price * cfg.sellerFeeBps / 10000), state: "pending", event_id: l.event_id, network: X.net().network,
-          buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until } }))[0];
+          buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until, release_at: releaseIso } }))[0];
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
-      const end = Math.floor(Date.parse(e.end) / 1000);
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
       const t = await X.userTx(feeN > 0 ? [ix, X.ixNetworkFee(cfg, buyerW, X.units(feeN))] : [ix], buyerW);
       await patchOrder(o.id, "pending", { escrow_order: order.toBase58(), pending_msg_hash: t.hash });
-      return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, fee_network: feeN, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until }, tx: t.tx, sign_with: buyerW });
+      return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, fee_network: feeN, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until, release_at: releaseIso }, tx: t.tx, sign_with: buyerW });
     }
 
     if (action === "submit") {

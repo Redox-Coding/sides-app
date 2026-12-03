@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
         const st = await A.statsFor([o.buyer_id, o.seller_id]);
         const outc = h => h.resolution ? (h.resolution.complaint || (h.resolution.to === "seller" && h.resolution.by !== "buyer" ? "lost" : h.resolution.to === "buyer" ? "won" : h.resolution.by === "buyer" ? "withdrawn" : "split")) : "open";
         return send(res, 200, { ok: true, case: { id: o.id, state: o.state, paid_at: o.paid_at, dispute_at: o.dispute_at, release_at: o.release_at, review_due: o.review_due, evidence_due: o.evidence_due, claim_flag: o.claim_flag,
-          event_end: C.ev(o.event_id) ? C.ev(o.event_id).end : null, qr: await img(o.listing && o.listing.qr_path), note: o.listing && o.listing.note, listed_at: o.listing && o.listing.created_at,
+          event_end: (t => t ? new Date(t).toISOString() : null)(C.refEnd(o.event_id, o.listing && o.listing.kind, o.listing && o.listing.side_id)), // side event: end of its day qr: await img(o.listing && o.listing.qr_path), note: o.listing && o.listing.note, listed_at: o.listing && o.listing.created_at,
           claims, opens,
           buyer: { complaints: bh.map(h => ({ id: h.id, at: h.dispute_at, reason: h.dispute_reason, outcome: outc(h) })), lost: bh.filter(h => outc(h) === "lost").length, stats: st[o.buyer_id] || null },
           seller: { sales: sh.filter(h => h.state === "released").length, disputes: sh.filter(h => h.dispute_at).length, lost: sh.filter(h => h.dispute_at && h.resolution && h.resolution.to === "buyer").length, stats: st[o.seller_id] || null } } });
