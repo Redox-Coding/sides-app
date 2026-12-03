@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useWallets, useSignTransaction, useCreateWallet } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
+import { assertAllowed } from "./txguard.js";
 // v13.1: Privy needs an RPC per Solana chain to show/sign a transaction; without it the approval modal
 // opens and closes ("No RPC configuration found for chain solana:mainnet").
 // v15: HTTP reads go through our /api/rpc proxy (Helius, key on the server, read-only allowlist): the public
@@ -84,6 +85,7 @@ function Bridge() {
         for (let i = 0; i < 20 && !w; i++) { w = (solRef.current.wallets || []).find(x => x.address === address) || null; if (!w) await new Promise(r => setTimeout(r, 250)); }
         if (!w) throw new Error("wallet_not_connected");
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        assertAllowed(bytes, chain); // audit 2026-12-03: silent signing only for escrow / swap programs (src/txguard.js)
         // #34 · chain-abstracted payment: @privy-io/react-auth 3.52.0 (installed) ships `options.uiOptions.showWalletUIs`
         // on useSignTransaction (SendTransactionModalUIOptions, see dist/dts/solana.d.ts) — it skips the whole Approve /
         // "Transaction signed!" sheet for an embedded wallet when set to false, so the user never sees it. We tried the
