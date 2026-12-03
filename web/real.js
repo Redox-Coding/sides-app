@@ -210,7 +210,7 @@ window.openBuy = function (id, step) {
   // #35 · one-tap confirmation: price breakdown in plain words, no "escrow/devnet/USDC" on the main screen (moved to
   // a collapsed <details>). "Continue" below is just this breakdown, not a Privy sign; the one real confirmation before
   // signing is payBox's single "Pay $X · you'll get the ticket instantly" button.
-  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Fees</span><span class="m">' + usd(bc.fees) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usd(tot) + "</span></div></div>";
+  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Fees</span><span class="m">' + usdx(bc.fees) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usdx(tot) + "</span></div></div>";
   if (!step) {
     h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "You get the ticket the moment you pay." : "You get the QR the moment you pay.") + " The seller is paid once you confirm it worked, or automatically a day after the event if you don't report a problem.</span></div>";
     h += SOON ? '<button class="btn" style="width:100%" disabled aria-disabled="true" id="soonBtn">Coming soon</button><div class="small mut" style="margin-top:8px">Payments are not open yet. Nothing can be bought here for now.</div>'
@@ -222,7 +222,7 @@ window.openBuy = function (id, step) {
   if (step) payBox(l, tot);
 };
 // 3-dic · the total already includes the fixed network charge; Details says so in plain words.
-function feeLine(l) { const c = buyCost(l.price); return "The total " + usd(c.tot) + " includes the Sides fee of 2.5% (" + usd(c.fee) + ")" + (c.net > 0 ? " and " + usd(c.net) + " for the network" : "") + "."; }
+function feeLine(l) { const c = buyCost(l.price); return "The total " + usdx(c.tot) + " includes the Sides fee of 2.5% (" + usdx(c.fee) + ")" + (c.net > 0 ? " and " + usdx(c.net) + " for the network" : "") + "."; }
 async function payBox(l, tot) {
   const box = () => $("payBox");
   const details = '<details class="small mut" style="margin-top:8px"><summary>Details</summary>' + feeLine(l) + ' You approve it once with your Sides wallet, in a single step. ' + (NET.test ? "Test network for now (Solana devnet, test USDC) — no real money moves yet." : "Real USDC on Solana.") + "</details>";
@@ -232,9 +232,9 @@ async function payBox(l, tot) {
     S.user.bal = w.usdc; save(); renderTop();
     if (!box()) return;
     let h = "";
-    if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + " · you'll get the ticket instantly</button>" + details;
-    else if (!NET.faucet) h = '<button class="btn" style="width:100%" disabled aria-disabled="true">Add ' + usd(Math.max(0, tot - w.usdc)) + ' USDC to pay</button><div class="small mut" style="margin-top:6px;overflow-wrap:anywhere">Send USDC on Solana to your Sides wallet <span class="m">' + esc(w.address || "") + "</span>, or pay with another token below.</div>" + details;
-    else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usd(tot) + " · you'll get the ticket instantly</button>" + details;
+    if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdx(tot) + " · you'll get the ticket instantly</button>" + details;
+    else if (!NET.faucet) h = '<button class="btn" style="width:100%" disabled aria-disabled="true">Add ' + usdx(Math.max(0, tot - w.usdc)) + ' USDC to pay</button><div class="small mut" style="margin-top:6px;overflow-wrap:anywhere">Send USDC on Solana to your Sides wallet <span class="m">' + esc(w.address || "") + "</span>, or pay with another token below.</div>" + details;
+    else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdx(tot) + " · you'll get the ticket instantly</button>" + details;
     box().innerHTML = h;
   } catch (e) { if (box()) box().innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + '</div><button class="btn sec" data-rbuy="' + esc(l.id) + '">Try again</button>'; }
 }
