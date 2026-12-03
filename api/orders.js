@@ -236,8 +236,10 @@ module.exports = async (req, res) => {
       }
       // 3-dic (Redox): fixed network charge (SIDES_NETWORK_FEE_USDC, default 0.05) to the treasury in the same transaction; the
       // price the buyer sees already includes it ("Total $X"). It is not escrowed, so the escrow caps below don't count it.
-      const feeB = r2(price * cfg.buyerFeeBps / 10000), feeN = X.net().networkFee;
-      const total = Math.round((price + feeB + feeN) * 100) / 100;
+      // fees exactly as the program computes them (base units, rounded down): a $1 purchase pays 0.025, not 0.02
+      const feeOf = bps => Number(X.units(price) * BigInt(bps) / 10000n) / 1e6;
+      const feeB = feeOf(cfg.buyerFeeBps), feeS = feeOf(cfg.sellerFeeBps), feeN = X.net().networkFee;
+      const total = Math.round((price + feeB + feeN) * 1e6) / 1e6;
       const lim = LIMITS();
       if (price > lim.order) return send(res, 409, { ok: false, error: "over_order_limit", max: lim.order });
       if (lim.open > 0 && (await openEscrowUsdc()) + price + feeB > lim.open) return send(res, 503, { ok: false, error: "escrow_cap_reached" });
@@ -261,7 +263,7 @@ module.exports = async (req, res) => {
       let o;
       try {
         o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: { listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, usdc_rate: rate,
-          fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: r2(price * cfg.sellerFeeBps / 10000), state: "pending", event_id: l.event_id, network: X.net().network,
+          fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: feeS, state: "pending", event_id: l.event_id, network: X.net().network,
           buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until, release_at: releaseIso } }))[0];
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });

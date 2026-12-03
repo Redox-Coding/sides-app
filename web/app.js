@@ -5,7 +5,10 @@ const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return O
  chain:main?"solana:mainnet":"solana:devnet",q:main?"":"?cluster=devnet",name:main?"Solana":"Solana devnet",usdc:main?"USDC":"test USDC",label:main?(n.label||""):(n.label==null?"Test network":n.label),maxOrder:+n.max_order||0})})();
 // 3-dic (Redox) · what the buyer pays: price + Sides fee (2.5%) + fixed network charge (SIDES_NETWORK_FEE_USDC, 0.05 by
 // default, to the treasury in the same approval). The screen shows "Fees" (Sides fee + network) and the Total; Details explains.
-const buyCost=p=>{const f=Math.floor(p*FEE_B*100+1e-9)/100,n=NET.netFee;return {fee:f,net:n,fees:Math.round((f+n)*100)/100,tot:Math.round((p+f+n)*100)/100}};
+// Same integer math as the escrow program (6-decimal base units, fee rounded down): $1 -> fee 0.025, total 1.075.
+const buyCost=p=>{const u=Math.round(p*100)*1e4,fu=Math.floor(u*Math.round(FEE_B*1e4)/1e4),nu=Math.round(NET.netFee*1e6);return {fee:fu/1e6,net:nu/1e6,fees:(fu+nu)/1e6,tot:(u+fu+nu)/1e6}};
+// money with sub-cent precision when it matters (fees in USDC have 6 decimals): $1.075, $10.30
+const usdx=n=>{const v=Math.round(n*1e4)/1e4;return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:4})};
 const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-repgo],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
@@ -146,7 +149,7 @@ function openBuy(id,step){
  const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const bc=buyCost(ep(l)),fee=bc.fees,tot=bc.tot;
  let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+'</div>';
  if(!step){
-  h+='<div style="margin-top:14px"><div class="row"><span>Price</span><span class="m">'+usd(ep(l))+'</span></div><div class="row"><span>Fees</span><span class="m">'+usd(fee)+'</span></div><div class="row t"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div></div><details class="small mut" style="margin-top:6px"><summary>Details</summary>Fees = Sides fee 2.5% ('+usd(bc.fee)+') + '+usd(bc.net)+' network. The total already includes them.</details>';
+  h+='<div style="margin-top:14px"><div class="row"><span>Price</span><span class="m">'+usd(ep(l))+'</span></div><div class="row"><span>Fees</span><span class="m">'+usdx(fee)+'</span></div><div class="row t"><span>Total</span><span class="m">'+usdx(tot)+' USDC</span></div></div><details class="small mut" style="margin-top:6px"><summary>Details</summary>Fees = Sides fee 2.5% ('+usdx(bc.fee)+') + '+usdx(bc.net)+' network. The total already includes them.</details>';
   h+='<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>'+(l.kind==="transfer"?'Ticket already held by Sides. Unlocks in the app when you pay.':'QR unlocks in the app when you pay.')+' Seller is paid only when the QR works.</span></div>';
   h+='<button class="btn" style="width:100%" data-pay="'+id+'">Continue</button>';
  } else {
