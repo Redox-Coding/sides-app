@@ -89,8 +89,8 @@ function renderMarket(){
  fh+='<select aria-label="Max price" class="chip'+(F.max!=="any"?' on':'')+'" data-f="max"><option value="any">Any price</option>'+[50,100,250,500,1000].map(v=>'<option value="'+v+'"'+(F.max==String(v)?' selected':'')+'>Up to $'+v+'</option>').join("")+'</select>';
  fh+=[["trusted","<i class=i-shield></i>Trusted sellers"],["saved","<i class=i-heart></i>Saved"]].map(([k,n])=>'<span class="chip'+(F[k]?' on':'')+'" data-fx="'+k+'">'+n+'</span>').join("")+'<span class="chip" data-alert="1"><i class=i-bell></i>Price alert</span>';
  $("mFilters").innerHTML=fh;
- const q=F.q.trim().toLowerCase();
- let ls=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)&&(F.tier==="all"||S.kind==="qr"||(l.kind==="transfer"&&l.tier===F.tier))&&(F.day==="all"||S.kind==="transfer"||(l.kind==="qr"&&dayOf(side(l.ev,l.side))===F.day))&&(F.max==="any"||ep(l)<=+F.max)&&(!F.trusted||trusted(l.seller))&&(!F.saved||S.fav[l.id])&&(!q||(title(l)+" "+rep(l.seller).n+" "+(l.kind==="qr"?side(l.ev,l.side).host+" "+side(l.ev,l.side).place:l.tier)).toLowerCase().includes(q)));
+ const qw=fold(F.q).split(/\s+/).filter(Boolean);
+ let ls=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)&&(F.tier==="all"||S.kind==="qr"||(l.kind==="transfer"&&l.tier===F.tier))&&(F.day==="all"||S.kind==="transfer"||(l.kind==="qr"&&dayOf(side(l.ev,l.side))===F.day))&&(F.max==="any"||ep(l)<=+F.max)&&(!F.trusted||trusted(l.seller))&&(!F.saved||S.fav[l.id])&&(!qw.length||(h=>qw.every(w=>h.includes(w)))(fold(title(l)+" "+rep(l.seller).n+" "+(l.kind==="qr"?side(l.ev,l.side).host+" "+side(l.ev,l.side).place:l.tier)))));
  const SO={deal:(a,b)=>dealR(a)-dealR(b)||ep(a)-ep(b),asc:(a,b)=>ep(a)-ep(b),desc:(a,b)=>ep(b)-ep(a),new:(a,b)=>lago(a)-lago(b),soon:(a,b)=>when(a).localeCompare(when(b))||ep(a)-ep(b),trust:(a,b)=>rep(b.seller).u-rep(a.seller).u};
  ls.sort(SO[F.sort]||SO.deal);
  $("mView").innerHTML='<span class="tab'+(F.view!=="act"?' on':'')+'" data-mv="list">Listings · '+ls.length+'</span><span class="tab'+(F.view==="act"?' on':'')+'" data-mv="act"><i class=i-chart></i>Recent sales</span>';
@@ -210,6 +210,8 @@ function fillSides(){$("sSide").innerHTML=ev($("sEvent").value).sides.map(s=>'<o
 function netCalc(){const p=+$("sPrice").value||0;$("sList").textContent=usd(p);$("sFee").textContent="−"+usd(p*FEE_S);$("sNet").textContent=usd(p*(1-FEE_S))}
 // Price check for the sell form (demo + real). Real mode may price in USD/EUR/AED/GBP: the 10,000 cap is in USDC, like api/listings.js.
 const PRICE_MAX=10000;
+// search: every word must appear, any order; case- and accent-insensitive ("cafe" finds "Café")
+function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
 function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "";const p=+v;
  if(!Number.isFinite(p))return "Enter a number, like 25";if(p<1)return "The price must be at least 1";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";
  const c=$("sCur"),cur=c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
