@@ -1,0 +1,29 @@
+// Offline test of privy-login/src/txguard.js (audit 2026-12-03). Needs @solana/web3.js (repo root dependency).
+// Run: node tools/probar_txguard.cjs   -> builds real escrow / swap-like / malicious transactions and checks the verdicts.
+const W = require("@solana/web3.js"), path = require("path");
+(async () => {
+  const G = await import(path.join(__dirname, "../privy-login/src/txguard.js"));
+  const kp = () => W.Keypair.generate().publicKey, bh = "11111111111111111111111111111111";
+  const ix = (pid, n) => new W.TransactionInstruction({ programId: new W.PublicKey(pid), keys: [{ pubkey: kp(), isSigner: false, isWritable: true }], data: Buffer.alloc(n || 8, 1) });
+  const legacy = (ixs, payer) => { const t = new W.Transaction({ feePayer: payer || kp(), recentBlockhash: bh }); t.add(...ixs); return new Uint8Array(t.serialize({ requireAllSignatures: false, verifySignatures: false })); };
+  const v0 = ixs => { const m = new W.TransactionMessage({ payerKey: kp(), recentBlockhash: bh, instructions: ixs }).compileToV0Message(); return new W.VersionedTransaction(m).serialize(); };
+  const ESC = "5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2", ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", TOK = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", JUP = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", SYS = "11111111111111111111111111111111";
+  const cases = [
+    ["devnet escrow purchase (create_order + mark_delivered)", legacy([ix(ESC, 72), ix(ESC)]), "solana:devnet", true],
+    ["devnet confirm (ATA idempotent + settle)", legacy([ix(ATA, 1), ix(ESC)]), "solana:devnet", true],
+    ["devnet: plain SPL transfer out of the wallet", legacy([ix(TOK, 9)]), "solana:devnet", false],
+    ["devnet: escrow + hidden SOL transfer", legacy([ix(ESC), ix(SYS, 12)]), "solana:devnet", false],
+    ["devnet: unknown program", legacy([ix(kp().toBase58())]), "solana:devnet", false],
+    ["mainnet v0 Jupiter swap shape", v0([ix("ComputeBudget111111111111111111111111111111", 5), ix(ATA, 1), ix(JUP, 40), ix(TOK, 1)]), "solana:mainnet", true],
+    ["mainnet v0 with unknown program", v0([ix(JUP, 40), ix(kp().toBase58())]), "solana:mainnet", false],
+    ["unknown chain", legacy([ix(ESC)]), "solana:testnet", false],
+    ["garbage bytes", new Uint8Array([1, 2, 3]), "solana:devnet", false],
+    ["empty transaction (no instructions)", Uint8Array.from([1, ...new Array(64).fill(0), 1, 0, 0, 1, ...new Array(32).fill(7), ...new Array(32).fill(9), 0]), "solana:devnet", false],
+  ];
+  let fail = 0;
+  for (const [name, bytes, chain, want] of cases) {
+    let ok; try { G.assertAllowed(bytes, chain); ok = true; } catch (_) { ok = false; }
+    console.log((ok === want ? "ok  " : "FAIL") + " " + name + " -> " + (ok ? "signs" : "refused")); if (ok !== want) fail++;
+  }
+  console.log(fail ? fail + " FAILED" : "all " + cases.length + " ok"); process.exit(fail ? 1 : 0);
+})();
