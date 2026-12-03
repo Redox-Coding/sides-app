@@ -16,9 +16,9 @@ Everything that differs comes from the project's env vars (`api/_net.js`):
 | Var | Test app | Main app |
 |---|---|---|
 | `SIDES_NETWORK` | unset (= devnet) | `mainnet` |
-| `SIDES_PROGRAM_ID` | unset (= 5ZN2…) | **unset until the mainnet program exists → "Coming soon"**, then the deployed id |
+| `SIDES_PROGRAM_ID` | `3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH` (minimal escrow, 3-dic; same as the code default) | **unset until the mainnet program exists → "Coming soon"**, then the deployed id |
 | `SIDES_RPC` | unset (devnet RPC) | unset (Helius mainnet from `HELIUS_API_KEY`) |
-| `SIDES_USDC_MINT` | unset | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (on-chain config must match) |
+| `SIDES_USDC_MINT` | unset (= Sides test USDC `4fWt…`, fixed in the devnet build) | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (on-chain config must match) |
 | `SIDES_TREASURY` | unset | USDC account of the admin wallet (on-chain config must match) |
 | `SIDES_MAX_ORDER_USDC` / `SIDES_MAX_OPEN_USDC` | 10000 / no cap | 50 / 500 |
 | `SIDES_OPERATOR_KEY`, `SIDES_ARBITER_KEY` | devnet keys | mainnet keys from `programa/scripts/deploy_mainnet.cjs` |
