@@ -7,10 +7,11 @@ const W = require("@solana/web3.js"), path = require("path");
   const ix = (pid, n) => new W.TransactionInstruction({ programId: new W.PublicKey(pid), keys: [{ pubkey: kp(), isSigner: false, isWritable: true }], data: Buffer.alloc(n || 8, 1) });
   const legacy = (ixs, payer) => { const t = new W.Transaction({ feePayer: payer || kp(), recentBlockhash: bh }); t.add(...ixs); return new Uint8Array(t.serialize({ requireAllSignatures: false, verifySignatures: false })); };
   const v0 = ixs => { const m = new W.TransactionMessage({ payerKey: kp(), recentBlockhash: bh, instructions: ixs }).compileToV0Message(); return new W.VersionedTransaction(m).serialize(); };
-  const ESC = "5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2", ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", TOK = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", JUP = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", SYS = "11111111111111111111111111111111";
+  const ESC = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH", ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", TOK = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", JUP = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", SYS = "11111111111111111111111111111111";
   const cases = [
-    ["devnet escrow purchase (create_order + mark_delivered)", legacy([ix(ESC, 72), ix(ESC)]), "solana:devnet", true],
-    ["devnet confirm (ATA idempotent + settle)", legacy([ix(ATA, 1), ix(ESC)]), "solana:devnet", true],
+    ["devnet escrow purchase (create_order)", legacy([ix(ESC, 64)]), "solana:devnet", true],
+    ["devnet \"it works now\" (ATA idempotent + resolve_dispute)", legacy([ix(ATA, 1), ix(ESC, 10)]), "solana:devnet", true],
+    ["devnet: the retired escrow 5ZN2…", legacy([ix("5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2", 72)]), "solana:devnet", false],
     ["devnet: plain SPL transfer out of the wallet", legacy([ix(TOK, 9)]), "solana:devnet", false],
     ["devnet: escrow + hidden SOL transfer", legacy([ix(ESC), ix(SYS, 12)]), "solana:devnet", false],
     ["devnet: unknown program", legacy([ix(kp().toBase58())]), "solana:devnet", false],

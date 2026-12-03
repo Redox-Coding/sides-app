@@ -1,7 +1,9 @@
 // Sides escrow on Solana. The network, RPC and program id come from the Vercel project (api/_net.js): the test app runs
 // on devnet, the main app on mainnet (separate project, separate keys, separate database).
-// Keys live in Vercel env vars as JSON byte arrays: SIDES_OPERATOR_KEY (fee payer, rent payer, co-signer, marks QR
-// orders delivered), SIDES_ARBITER_KEY (resolves disputes), SIDES_FAUCET_KEY (devnet only: mint authority of the
+// Minimal escrow (3-dic, programa/README.md): create_order, open_dispute, resolve_dispute, auto_release,
+// refund_stale_dispute. The token is fixed in the program binary (api/_net.js usdcMint).
+// Keys live in Vercel env vars as JSON byte arrays: SIDES_OPERATOR_KEY (fee payer, rent payer, co-signer of every
+// order), SIDES_ARBITER_KEY (resolves disputes), SIDES_FAUCET_KEY (devnet only: mint authority of the
 // worthless "Sides test USDC" mint). The browser only ever receives transactions to co-sign.
 const crypto = require("crypto");
 const { err } = require("./_auth");
@@ -34,54 +36,61 @@ function orderPda(buyer, seq) { const b = Buffer.alloc(8); b.writeBigUInt64LE(Bi
 const vaultPda = order => w3().PublicKey.findProgramAddressSync([Buffer.from("vault"), pk(order).toBuffer()], pid())[0];
 
 let CFG = null, CFG_AT = 0;
+const accDisc = n => crypto.createHash("sha256").update("account:" + n).digest().subarray(0, 8);
+// Config layout (after the 8-byte discriminator): operator, arbiter, treasury, buyer_fee_bps u16, seller_fee_bps u16,
+// release_delay i64, dispute_timeout i64, paused bool. The mint is not in the config: it is fixed in the program binary.
 async function config() {
   if (CFG && Date.now() - CFG_AT < 300e3) return CFG;
   const a = await conn().getAccountInfo(configPda());
-  if (!a) throw err("escrow_unavailable", 503);
-  const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
-  CFG = { operator: P(32), arbiter: P(64), mint: P(96), treasury: P(128), buyerFeeBps: d.readUInt16LE(160), sellerFeeBps: d.readUInt16LE(162), releaseDelay: Number(d.readBigInt64LE(164)), paused: d[172] === 1 };
-  // The on-chain config must pay in the mint / treasury this project expects (main app: real USDC), or nothing runs.
-  const n = N();
-  if ((n.usdcMint && CFG.mint.toBase58() !== n.usdcMint) || (n.treasury && CFG.treasury.toBase58() !== n.treasury)) { CFG = null; throw err("payments_misconfigured", 503); }
+  if (!a || !a.owner.equals(pid()) || !a.data.subarray(0, 8).equals(accDisc("Config"))) throw err("escrow_unavailable", 503);
+  const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32)), n = N();
+  if (!n.usdcMint) throw err("payments_misconfigured", 503);
+  CFG = { operator: P(0), arbiter: P(32), treasury: P(64), mint: pk(n.usdcMint), buyerFeeBps: d.readUInt16LE(96), sellerFeeBps: d.readUInt16LE(98),
+    releaseDelay: Number(d.readBigInt64LE(100)), disputeTimeout: Number(d.readBigInt64LE(108)), paused: d[116] === 1 };
+  // The on-chain config must pay into the treasury this project expects (main app), or nothing runs.
+  if (n.treasury && CFG.treasury.toBase58() !== n.treasury) { CFG = null; throw err("payments_misconfigured", 503); }
   CFG_AT = Date.now(); return CFG;
 }
 const units = usdc => BigInt(Math.round(Number(usdc) * 100)) * 10000n; // 2-decimal prices -> 6-decimal base units
 const ata = (mint, owner) => spl().getAssociatedTokenAddressSync(pk(mint), pk(owner), true);
 const M = (pubkey, isSigner, isWritable) => ({ pubkey: pk(pubkey), isSigner, isWritable });
 
-function ixCreateOrder(c, buyer, seq, seller, priceUnits, deadline, eventEnd) {
-  const order = orderPda(buyer, seq), d = Buffer.alloc(8 + 32 + 8 + 8 + 8);
-  d.writeBigUInt64LE(BigInt(seq), 0); pk(seller).toBuffer().copy(d, 8); d.writeBigUInt64LE(priceUnits, 40); d.writeBigInt64LE(BigInt(deadline), 48); d.writeBigInt64LE(BigInt(eventEnd), 56);
-  const op = c.operator;
+// create_order(order_id, seller, price, event_end): buyer signs, the operator co-signs and pays the rent.
+function ixCreateOrder(c, buyer, seq, seller, priceUnits, eventEnd) {
+  const order = orderPda(buyer, seq), d = Buffer.alloc(8 + 32 + 8 + 8);
+  d.writeBigUInt64LE(BigInt(seq), 0); pk(seller).toBuffer().copy(d, 8); d.writeBigUInt64LE(priceUnits, 40); d.writeBigInt64LE(BigInt(eventEnd), 48);
   return { order, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("create_order"), d]), keys: [
-    M(buyer, true, false), M(op, true, false), M(op, true, true), M(configPda(), false, false), M(c.mint, false, false),
+    M(buyer, true, false), M(c.operator, true, true), M(configPda(), false, false), M(c.mint, false, false),
     M(ata(c.mint, buyer), false, true), M(order, false, true), M(vaultPda(order), false, true),
     M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
 }
-const ixMarkDelivered = (c, order) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("mark_delivered"), keys: [M(c.operator, true, false), M(configPda(), false, false), M(order, false, true)] });
 const ixOpenDispute = (buyer, order) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("open_dispute"), keys: [M(buyer, true, false), M(configPda(), false, false), M(order, false, true)] });
+// resolve_dispute(seller_share_bps) | auto_release | refund_stale_dispute (o: order row + on-chain mint/treasury/rent_payer).
 function ixSettle(c, name, caller, o, extra) {
   const order = pk(o.escrow_order);
   return new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc(name), extra || Buffer.alloc(0)]), keys: [
-    M(caller, true, false), M(configPda(), false, false), M(order, false, true), M(vaultPda(order), false, true), M(o.mint, false, false),
+    M(caller, true, false), M(configPda(), false, false), M(order, false, true), M(vaultPda(order), false, true),
     M(ata(o.mint, o.buyer_wallet), false, true), M(ata(o.mint, o.seller_wallet), false, true), M(o.treasury, false, true), M(o.rent_payer, false, true),
     M(spl().TOKEN_PROGRAM_ID, false, false)] });
 }
+const bpsArg = n => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
 const ixAtaFor = (payer, mint, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(pk(payer), ata(mint, owner), pk(owner), pk(mint));
 const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
 
-// Reads the on-chain order (mint/treasury/rent payer are fixed per order at creation).
-// Layout (after the 8-byte discriminator): order_id, buyer, seller, mint, treasury, rent_payer, price, buyer_fee, seller_fee,
-// created_at, delivery_deadline, event_end, release_at, delivered_at, status, bump, vault_bump, disputed_at, dispute_sla_at, dispute_refund_at.
+// Reads the on-chain order (treasury / rent payer / fees / release time are fixed per order at creation).
+// Layout (after the 8-byte discriminator, 186 bytes in total): order_id, buyer, seller, treasury, rent_payer, price, buyer_fee,
+// seller_fee, release_at, refund_at (0 = no dispute), bump, vault_bump. The ticket is delivered at payment, so an open
+// order is either "delivered" (no dispute) or "disputed". mint = the token of this deployment (fixed in the program).
+const ORDER_SIZE = 186;
 function parseOrder(data) {
   const d = data.subarray(8), P = o => pk(d.subarray(o, o + 32)), I = o => Number(d.readBigInt64LE(o)), U = o => Number(d.readBigUInt64LE(o));
-  return { order_id: U(0), buyer: P(8), seller: P(40), mint: P(72), treasury: P(104), rent_payer: P(136), price: U(168), buyer_fee: U(176), seller_fee: U(184),
-    created_at: I(192), delivery_deadline: I(200), event_end: I(208), release_at: I(216), delivered_at: I(224),
-    status: ["funded", "delivered", "disputed"][d[232]] || "?", disputed_at: I(235), dispute_sla_at: I(243), dispute_refund_at: I(251) };
+  const refundAt = I(168);
+  return { order_id: U(0), buyer: P(8), seller: P(40), treasury: P(72), rent_payer: P(104), price: U(136), buyer_fee: U(144), seller_fee: U(152),
+    release_at: I(160), dispute_refund_at: refundAt, status: refundAt ? "disputed" : "delivered", mint: pk(N().usdcMint) };
 }
 async function readOrder(addr) {
   const a = await conn().getAccountInfo(pk(addr));
-  if (!a || !a.owner.equals(pid())) return null;
+  if (!a || !a.owner.equals(pid()) || a.data.length !== ORDER_SIZE || !a.data.subarray(0, 8).equals(accDisc("Order"))) return null;
   return parseOrder(a.data);
 }
 
@@ -151,5 +160,5 @@ async function faucet(owner, amount) {
   return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
-module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixMarkDelivered, ixOpenDispute, ixSettle, ixAta, ixAtaFor,
+module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

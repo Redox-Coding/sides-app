@@ -3,7 +3,7 @@
 // GET ?id=<uuid>               -> one order (+ the QR image for the buyer once paid; finishes confirmations in flight)
 // POST {listing_id}            -> reserve the listing, create the order, return a tx for the buyer to sign
 // POST ?action=submit {id,tx}  -> send the transaction the user signed (must be exactly the one we built)
-// POST ?action=prepare {id,op:"confirm"|"dispute",reason?,detail?} -> tx for "it worked" / "ask Sides to step in"
+// POST ?action=prepare {id,op:"confirm"|"dispute",reason?,detail?} -> tx for "it works now" (buyer withdraws a complaint) / "ask Sides to step in"
 // POST ?action=issue {id}      -> buyer: "the QR didn't work" -> tx (open_dispute) that freezes the escrow on-chain,
 //                                 then the order chat opens (sign it and send it with ?action=submit, like the payment)
 // POST ?action=report {id,reason,detail?,photo?} -> buyer: "Report a problem" (until 24 h after the event): tx (open_dispute)
@@ -254,8 +254,8 @@ module.exports = async (req, res) => {
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
       const end = Math.floor(Date.parse(e.end) / 1000);
-      const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end, end);
-      const t = await X.userTx([ix, X.ixMarkDelivered(cfg, order)], buyerW);
+      const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
+      const t = await X.userTx([ix], buyerW);
       await patchOrder(o.id, "pending", { escrow_order: order.toBase58(), pending_msg_hash: t.hash });
       return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until }, tx: t.tx, sign_with: buyerW });
     }
@@ -289,9 +289,10 @@ module.exports = async (req, res) => {
       const cfg = await X.config();
       const full = Object.assign({}, o, { mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer });
       let ixs, patch = {};
-      if (op === "confirm") {
-        if (!["paid", "issue", "dispute"].includes(o.state)) return send(res, 409, { ok: false, error: "bad_state" });
-        ixs = [X.ixAta(cfg, o.seller_wallet), X.ixSettle(cfg, "confirm_received", o.buyer_wallet, full)];
+      if (op === "confirm") { // "Solved, it works now": the buyer withdraws the complaint -> resolve_dispute at 100 % to the seller
+        if (!["issue", "dispute"].includes(o.state) || on.status !== "disputed") return send(res, 409, { ok: false, error: "bad_state" });
+        if (Date.now() / 1000 >= on.dispute_refund_at - 60) return send(res, 409, { ok: false, error: "bad_state" });
+        ixs = [X.ixAta(cfg, o.seller_wallet), X.ixSettle(cfg, "resolve_dispute", o.buyer_wallet, full, X.bpsArg(10000))];
       } else if (op === "dispute") {
         if (!["paid", "issue"].includes(o.state)) return send(res, 409, { ok: false, error: "bad_state" });
         const reason = REASONS.includes(b.reason) ? b.reason : null; if (!reason) return send(res, 400, { ok: false, error: "bad_reason" });

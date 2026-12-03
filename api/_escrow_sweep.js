@@ -1,6 +1,5 @@
-// Escrow executor ("sweep"). The Sides program has three exits that anyone may trigger once a deadline has passed:
-//   auto_release          delivered order, no dispute, event end + 24 h reached  -> seller paid (minus fees)
-//   refund_undelivered    seller never delivered before the deadline              -> buyer refunded in full (no fees)
+// Escrow executor ("sweep"). The Sides program has two exits that anyone may trigger once a deadline has passed:
+//   auto_release          no dispute, event end + 24 h reached                    -> seller paid (minus fees)
 //   refund_stale_dispute  dispute not decided within 30 days of the freeze        -> buyer refunded in full (no fees)
 // Nobody ran them before: this module does, signing with the Sides operator key (fee payer only, it gets no money),
 // and keeps Supabase in sync with what really happened on-chain (also for orders settled outside the app).
@@ -19,18 +18,18 @@ const CHAT = {
   buyer_confirmed: "Buyer confirmed it worked · seller paid",
   arbiter_resolved: "Sides decision settled on-chain",
 };
-const IX_FOR = { auto_release: "auto_released", refund_undelivered: "refunded_undelivered", refund_stale_dispute: "dispute_timed_out" };
-const ORDER_SIZE = 8 + 259;
-const EV_SETTLED = crypto.createHash("sha256").update("event:OrderSettled").digest().subarray(0, 8);
+const IX_FOR = { auto_release: "auto_released", refund_stale_dispute: "dispute_timed_out" };
+const ORDER_SIZE = X.ORDER_SIZE;
+const EV_SETTLED = crypto.createHash("sha256").update("event:Settled").digest().subarray(0, 8);
 
 // Which permissionless exit is due for an on-chain order at chain time `now` (seconds), if any.
 function due(on, now) {
   if (on.status === "delivered" && now >= on.release_at) return "auto_release";
-  if (on.status === "funded" && now > on.delivery_deadline) return "refund_undelivered";
   if (on.status === "disputed" && on.dispute_refund_at > 0 && now >= on.dispute_refund_at) return "refund_stale_dispute";
   return null;
 }
-// OrderSettled event (Anchor "Program data:" log) -> reason and amounts in base units.
+// Settled event (Anchor "Program data:" log): order (32), reason u8, share_bps u16, to_seller, to_buyer, to_treasury (u64 LE).
+// reason: 0 buyer withdrew the complaint, 1 arbiter, 2 auto release, 5 dispute timed out (3/4 were exits of the old program).
 // Audit 2026-12-03: only trust "Program data:" lines emitted while the Sides escrow program is the running program.
 // Any program can print a "Program data:" line, so a transaction that merely mentions the order address (after it
 // was settled) could otherwise plant a fake OrderSettled and make Supabase record the wrong outcome.
@@ -42,11 +41,10 @@ function decodeSettled(logs, orderAddr) {
     const m = /^Program data: ([A-Za-z0-9+/=]+)$/.exec(l); if (!m) continue;
     if (stack[stack.length - 1] !== X.PROGRAM_ID) continue; // (getter: program id of this deployment's network)
     const b = Buffer.from(m[1], "base64");
-    if (b.length < 8 + 32 + 8 + 1 + 24 || !b.subarray(0, 8).equals(EV_SETTLED)) continue;
+    if (b.length < 8 + 32 + 1 + 2 + 24 || !b.subarray(0, 8).equals(EV_SETTLED)) continue;
     const order = X.pk(b.subarray(8, 40)).toBase58(); if (orderAddr && order !== orderAddr) continue;
-    let o = 48; const ri = b[o++]; let share = null; if (ri === 1) { share = b.readUInt16LE(o); o += 2; }
-    if (b.length < o + 24) continue;
-    return { order, reason: REASONS[ri] || "unknown", seller_share_bps: share, to_seller: Number(b.readBigUInt64LE(o)), to_buyer: Number(b.readBigUInt64LE(o + 8)), to_treasury: Number(b.readBigUInt64LE(o + 16)) };
+    const ri = b[40], share = ri === 1 ? b.readUInt16LE(41) : null;
+    return { order, reason: REASONS[ri] || "unknown", seller_share_bps: share, to_seller: Number(b.readBigUInt64LE(43)), to_buyer: Number(b.readBigUInt64LE(51)), to_treasury: Number(b.readBigUInt64LE(59)) };
   }
   return null;
 }
@@ -107,6 +105,9 @@ async function sweep(opts) {
     if (onchain.has(row.escrow_order) || inFlight(row)) continue;
     if (Date.now() - t0 > budget) { rep.skipped.push({ id: row.id, why: "time_budget" }); continue; }
     try {
+      // Escrows of a previous program id (devnet 5ZN2… before the minimal escrow, 3-dic) are still open there: not ours.
+      const acc = await c.getAccountInfo(X.pk(row.escrow_order));
+      if (acc && !acc.owner.equals(pid)) { rep.skipped.push({ id: row.id, why: "other_program", owner: acc.owner.toBase58() }); continue; }
       const ev = await findSettlement(row.escrow_order);
       if (!ev) { rep.errors.push({ id: row.id, error: "closed_without_event" }); continue; }
       rep.reconciled.push({ id: row.id, reason: ev.reason, sig: ev.sig, url: X.explorer(ev.sig), db: opts.dry ? "dry" : await syncRow(row, ev) });
