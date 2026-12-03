@@ -110,10 +110,10 @@ function openListing(id){const l=S.listings.find(x=>x.id===id);const sd=l.kind==
  showM(h);$("mBody").dataset.lst=id}
 let OFF=0;
 function openOffer(id){const l=S.listings.find(x=>x.id===id);OFF=OFF||Math.round(l.price*.9);
- showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2><div class="small mut">'+title(l)+' · listed at '+usd(l.price)+'</div><label for="offIn">Your offer (USD)</label><input id="offIn" type="number" value="'+OFF+'"><div class="chips">'+[5,10,15,20].map(p=>'<span class="chip" data-oq="'+Math.round(l.price*(1-p/100))+'">−'+p+'% · '+usd(Math.round(l.price*(1-p/100)))+'</span>').join("")+'</div><div class="small mut">Seller has 24h to answer. You only pay if they accept.</div><button class="btn" style="width:100%;margin-top:12px" data-offgo="'+id+'">Send offer</button>')}
+ showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2><div class="small mut">'+title(l)+' · listed at '+usd(l.price)+'</div><label for="offIn">Your offer (USD)</label><input id="offIn" type="number" min="0.01" step="0.01" inputmode="decimal" value="'+OFF+'"><div class="chips">'+[5,10,15,20].map(p=>'<span class="chip" data-oq="'+Math.round(l.price*(1-p/100))+'">−'+p+'% · '+usd(Math.round(l.price*(1-p/100)))+'</span>').join("")+'</div><div class="small mut">Seller has 24h to answer. You only pay if they accept.</div><button class="btn" style="width:100%;margin-top:12px" data-offgo="'+id+'">Send offer</button>')}
 let AN={mail:true,tg:false};
 function openAlert(){const e=ev(S.ev);const tiers=Object.keys(FACEV[S.ev]||{});
- let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Price alert</h2><div class="small mut">'+e.name+'</div><label for="alW">Ticket</label><select id="alW"><option>Any ticket</option>'+tiers.map(t=>'<option>'+t+'</option>').join("")+'<option>Any side event QR</option></select><label for="alP">Tell me when one is listed under (USD)</label><input id="alP" type="number" value="200"><label>Notify me by</label><div class="seg"><div data-an="mail" class="'+(AN.mail?'on':'')+'"><b><i class=i-mail></i> Email</b></div><div data-an="tg" class="'+(AN.tg?'on':'')+'"><b><i class=i-send></i> Telegram</b></div></div><button class="btn" style="width:100%;margin-top:12px" data-algo="1">Set alert</button>';
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Price alert</h2><div class="small mut">'+e.name+'</div><label for="alW">Ticket</label><select id="alW"><option>Any ticket</option>'+tiers.map(t=>'<option>'+t+'</option>').join("")+'<option>Any side event QR</option></select><label for="alP">Tell me when one is listed under (USD)</label><input id="alP" type="number" min="0.01" step="0.01" inputmode="decimal" value="200"><label>Notify me by</label><div class="seg"><div data-an="mail" class="'+(AN.mail?'on':'')+'"><b><i class=i-mail></i> Email</b></div><div data-an="tg" class="'+(AN.tg?'on':'')+'"><b><i class=i-send></i> Telegram</b></div></div><button class="btn" style="width:100%;margin-top:12px" data-algo="1">Set alert</button>';
  if(S.alerts.length)h+='<label>Your alerts</label>'+S.alerts.map(a=>'<div class="row"><span>'+a.w+' · '+ev(a.ev).name+'</span><span class="m">< '+usd(a.p)+'</span></div>').join("");
  showM(h)}
 function openBuy(id,step){
@@ -211,6 +211,8 @@ const PRICE_MAX=10000;
 function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "";const p=+v;
  if(!Number.isFinite(p))return "Enter a number, like 25";if(p<1)return "The price must be at least 1";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";
  const c=$("sCur"),cur=c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
+// Offer / price-alert amounts: same messages as the sell price (a comma decimal on a phone keypad is badInput → value "")
+function amtErr(i){if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "Enter an amount";const p=+v;if(!Number.isFinite(p)||p<=0)return "Enter an amount above 0";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";return ""}
 function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
 const TITLE0=document.title,PAGE_T={map:"Side events map",sell:"Sell a ticket",chats:"Chats",u:"Profile",admin:"Admin",orders:"My tickets"};
 function route(){
@@ -425,7 +427,7 @@ document.addEventListener("click",e=>{
  if(d.fav){S.fav[d.fav]=!S.fav[d.fav];save();toast(S.fav[d.fav]?"<i class=i-heartf></i> Saved":"Removed from saved");if($("m").classList.contains("on")&&$("mBody").dataset.lst)openListing(d.fav);route();return}
  if(d.offer){OFF=0;if(needLogin(()=>openOffer(d.offer)))return;openOffer(d.offer);return}
  if(d.oq){$("offIn").value=d.oq;return}
- if(d.offgo){const l=S.listings.find(x=>x.id===d.offgo);const a=+$("offIn").value;if(!a||a<=0)return toast("Enter an amount");if(a>=l.price)return toast("That's the full price · just tap Buy");l.offer={by:ME,amt:a,st:"pending"};save();closeM();toast("Offer sent to "+rep(l.seller).n);route();
+ if(d.offgo){const l=S.listings.find(x=>x.id===d.offgo);const er=amtErr($("offIn"));if(er)return toast(er);const a=+$("offIn").value;if(a>=l.price)return toast("That's the full price · just tap Buy");l.offer={by:ME,amt:a,st:"pending"};save();closeM();toast("Offer sent to "+rep(l.seller).n);route();
   setTimeout(()=>{if(!l.offer||l.offer.st!=="pending")return;if(a>=l.price*.9){l.offer.st="accepted";toast("<i class=i-ok></i> "+rep(l.seller).n+" accepted your offer")}else{l.offer.st="countered";l.offer.ctr=Math.round((a+l.price)/2);toast("<i class=i-undo></i> "+rep(l.seller).n+" sent a counter offer")}save();if(!$("m").classList.contains("on"))route()},2500);return}
  if(d.ctr){const l=S.listings.find(x=>x.id===d.ctr);l.offer.amt=l.offer.ctr;l.offer.st="accepted";save();route();toast("Counter accepted · buy at "+usd(l.offer.amt));return}
  if(d.qr){e.stopPropagation();openQR(d.qr);return}
@@ -437,7 +439,7 @@ document.addEventListener("click",e=>{
  if(d.fclear){Object.assign(S.f,{q:"",tier:"all",day:"all",max:"any",trusted:false,saved:false});S.kind="all";S.focus=null;save();renderMarket();return}
  if(d.alert){if(needLogin(()=>openAlert()))return;openAlert();return}
  if(d.an){AN[d.an]=!AN[d.an];document.querySelectorAll("[data-an]").forEach(x=>x.classList.toggle("on",!!AN[x.dataset.an]));return}
- if(d.algo){if(!AN.mail&&!AN.tg)return toast("Pick email or Telegram");S.alerts.push({ev:S.ev,w:$("alW").value,p:+$("alP").value||0,mail:AN.mail,tg:AN.tg});save();closeM();toast("<i class=i-bell></i> Alert set");return}
+ if(d.algo){if(!AN.mail&&!AN.tg)return toast("Pick email or Telegram");const er=amtErr($("alP"));if(er)return toast(er);S.alerts.push({ev:S.ev,w:$("alW").value,p:+$("alP").value||0,mail:AN.mail,tg:AN.tg});save();closeM();toast("<i class=i-bell></i> Alert set");return}
  if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
  if(d.lshare){shareListing(d.lshare);return}
  if(d.share){toast("Profile link copied");try{navigator.clipboard.writeText(location.href)}catch(_){}return}
