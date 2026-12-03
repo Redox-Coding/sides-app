@@ -1,6 +1,19 @@
 // GET /api/health -> is the Solana data provider configured and reachable (never returns the key)
 const { rpc, send } = require("./_helius");
+// GET /api/config (rewrite in vercel.json -> /api/health?config=1) -> tiny script that tells the web app which network
+// THIS deployment runs on (window.SIDES_NET). Lives here, not in its own file: the Hobby plan allows 12 functions per
+// deployment and a 13th file made every deploy fail. Public data only (see api/_net.js publicNet).
+function config(res) {
+  let body;
+  try { body = "window.SIDES_NET=Object.freeze(" + JSON.stringify(require("./_net").publicNet()) + ");"; }
+  catch (_) { body = "window.SIDES_NET=null;"; }
+  res.statusCode = 200;
+  res.setHeader("content-type", "text/javascript; charset=utf-8");
+  res.setHeader("cache-control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+  res.end(body);
+}
 module.exports = async (req, res) => {
+  if ((req.query && req.query.config === "1") || /[?&]config=1(&|$)/.test(req.url || "")) return config(res);
   try { await require("./_auth").guard(req, "health", 60, 60); } catch (e) { return require("./_auth").fail(res, e); }
   const configured = !!process.env.HELIUS_API_KEY;
   let slot = null, reachable = false;
