@@ -212,12 +212,14 @@ function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)retur
  if(!Number.isFinite(p))return "Enter a number, like 25";if(p<1)return "The price must be at least 1";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";
  const c=$("sCur"),cur=c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
 function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
+const TITLE0=document.title,PAGE_T={map:"Side events map",sell:"Sell a ticket",chats:"Chats",u:"Profile",admin:"Admin",orders:"My tickets"};
 function route(){
  let h=(location.hash||"#market").slice(1).split("/")[0];
  if(!document.getElementById("s-"+h))h="market"; // skip link (#main), old or mistyped links: show Market instead of a blank page
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+h));
  document.querySelectorAll("a[data-s]").forEach(a=>{const on=a.dataset.s===h||(h==="u"&&a.dataset.s==="market");a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
  window.scrollTo(0,0);
+ document.title=(PAGE_T[h]?PAGE_T[h]+" · Sides":TITLE0); // each screen gets its own tab/history/switcher title (Market keeps the share title)
  renderTop();if(h==="chats")renderChats((location.hash.split("/")[1])||null);if(h==="market")renderMarket();if(h==="map")renderMap();if(h==="orders")renderOrders();if(h==="sell")renderSell();if(h==="u")renderProfile(location.hash.split("/")[1]||ME);if(h==="admin")renderAdmin(location.hash.split("/")[1]||null);
  if(window.RealUI)RealUI.afterRoute(h);
 }
