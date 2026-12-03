@@ -1,7 +1,7 @@
 [package]
 name = "sides_escrow"
-version = "0.1.0"
-description = "Sides USDC escrow for ticket sales (unaudited)"
+version = "0.2.0"
+description = "Sides USDC escrow for ticket sales (minimal version)"
 edition = "2021"
 
 [lib]
@@ -9,7 +9,10 @@ crate-type = ["cdylib", "lib"]
 name = "sides_escrow"
 
 [features]
-default = []
+# Release builds: no on-chain IDL instructions and no "Instruction: X" log (smaller binary, nothing the app uses).
+default = ["no-idl", "no-log-ix-name"]
+# Mainnet build: mainnet program id + mainnet USDC (see README "Dos builds").
+mainnet = []
 cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-idl = []
@@ -20,8 +23,8 @@ custom-heap = []
 custom-panic = []
 
 [dependencies]
-anchor-lang = "=0.32.3"
-anchor-spl = "=0.32.3"
+anchor-lang = { version = "=0.32.3", features = ["init-if-needed"] }
+anchor-spl = { version = "=0.32.3", default-features = false, features = ["token"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
