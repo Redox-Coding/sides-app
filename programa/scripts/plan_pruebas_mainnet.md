@@ -13,7 +13,7 @@ Se niega a arrancar sin `--si-mainnet`. Tope duro: **20 $ en total**; con 4 caso
 
 ## Antes de empezar (lo comprueba el script)
 1. `--si-mainnet`, `--precio` entre 1 y 2 $, `--max-total` ≤ 20 $ y presupuesto calculado ≤ máximo.
-2. Config onchain del programa: mint = USDC mainnet, sin pausa; comisiones leídas de la config.
+2. Config onchain del programa (escrow mínimo): tesorería = cuenta de USDC mainnet, sin pausa; comisiones leídas de la config. El mint va fijado en el binario (lo comprueba `deploy_mainnet.cjs`).
 3. `/api/health` de la app declara **mainnet** (si no, no prueba con dinero real).
 4. Saldos de partida del comprador (o `--fondear`: envía lo que falte desde `mainnet-pruebas.json`).
 5. Antes de firmar cada compra decodifica la transacción del servidor: programa, `create_order`, vendedor = Test, precio exacto, comprador = GDSs y fee payer ≠ comprador. Si algo no cuadra, cancela el pedido y para.
@@ -21,10 +21,10 @@ Se niega a arrancar sin `--si-mainnet`. Tope duro: **20 $ en total**; con 4 caso
 ## Casos y saldos esperados (en micro-USDC, P = precio, BF = SF = P × 2,5 %)
 | # | Caso | Tras comprar | Tras liquidar |
 |---|---|---|---|
-| 1 | compra → «it worked» (`confirm_received`) | comprador −(P+BF) | vendedor +(P−SF), tesorería +(BF+SF) |
+| 1 | compra → «Report a problem» → el comprador la retira («Solved, it works now»: `resolve_dispute` 100 % firmado por él) | comprador −(P+BF); tras la queja nada se mueve | vendedor +(P−SF), tesorería +(BF+SF) |
 | 2 | compra → «Report a problem» → árbitro 50 % | comprador −(P+BF); tras la queja nada se mueve | vendedor +(P/2 − SF/2), tesorería +(SF/2 + BF/2), comprador recibe el resto |
 | 3 | compra → queja → árbitro 0 % | comprador −(P+BF) | comprador +(P+BF), vendedor 0, tesorería 0 (sin comisión) |
-| 4 | swap SOL→USDC (Jupiter, desde la wallet del comprador) → compra → «it worked» | comprador +USDC del swap, luego −(P+BF) | como el caso 1 |
+| 4 | swap SOL→USDC (Jupiter, desde la wallet del comprador) → compra → queja → retirada | comprador +USDC del swap, luego −(P+BF) | como el caso 1 |
 
 En todos: el SOL de comprador y vendedor no cambia (salvo el swap del caso 4, que paga el comprador) y el operator gasta como mucho 0,003 SOL por caso.
 Para la disputa: con `--estado-admin <sesión admin>` la resuelve el script por `/api/admin`; si no, imprime el pedido y espera (30 min) a que Redox la resuelva en el panel con el porcentaje indicado.
@@ -37,4 +37,5 @@ python3 programa/scripts/plan_pruebas_mainnet.py --si-mainnet --url https://<app
   --estado-comprador ~/.local/share/sides-privado/flujo/estado_comprador.json [--estado-admin <sesión admin>] [--fondear]
 ```
 Resultado: `plan_pruebas_mainnet_resultado.json` (firmas, deltas por paso, presupuesto, gasto neto del comprador).
-Si algo falla: `update_config paused=true` firmado por ADMIN_WALLET; los pedidos abiertos se pueden seguir liquidando.
+Si algo falla: `configure` con `paused=true` firmado por ADMIN_WALLET (= upgrade authority); los pedidos abiertos se pueden seguir liquidando.
+Nota: la liberación automática (24 h tras el evento) no se prueba aquí porque exige esperar al evento; está probada en devnet (`docs/escrow-minimo.md`).

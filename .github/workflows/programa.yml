@@ -62,10 +62,14 @@ jobs:
           set -e
           mkdir -p out
           size() { stat -c %s target/deploy/sides_escrow.so; }
-          cargo build-sbf
+          # Devnet only accepts SBPF v3 deployments (3-dic: a v0 binary fails with "sbpf_version ... not enabled").
+          # Mainnet keeps the default format (EM_SBF, e_flags 0), the one Jupiter deployed on mainnet at slot 475,802,870.
+          cargo build-sbf --arch v3
           cp target/deploy/sides_escrow.so out/sides_escrow_devnet.so
           cargo build-sbf --features mainnet
           cp target/deploy/sides_escrow.so out/sides_escrow_mainnet.so
+          cargo build-sbf
+          echo "devnet_default_arch=$(size)" >> out/sizes.txt
           cargo build-sbf --no-default-features
           echo "with_idl_and_ix_log=$(size)" >> out/sizes.txt
           echo "devnet=$(stat -c %s out/sides_escrow_devnet.so)" >> out/sizes.txt
@@ -89,8 +93,8 @@ jobs:
           echo "devnet_opt_s=$(stat -c %s target/deploy/sides_escrow.so)" >> out/sizes.txt
           CARGO_PROFILE_RELEASE_OPT_LEVEL=3 cargo build-sbf
           echo "devnet_opt_3=$(stat -c %s target/deploy/sides_escrow.so)" >> out/sizes.txt
-          cargo build-sbf
-          cmp target/deploy/sides_escrow.so out/sides_escrow_devnet.so && echo "rebuild is byte-identical" >> out/sizes.txt || echo "rebuild differs" >> out/sizes.txt
+          cargo build-sbf --features mainnet
+          cmp target/deploy/sides_escrow.so out/sides_escrow_mainnet.so && echo "mainnet rebuild is byte-identical" >> out/sizes.txt || echo "mainnet rebuild differs" >> out/sizes.txt
 
       - name: Baseline size (old lib.rs + Cargo.toml from a ref)
         if: github.event_name == 'workflow_dispatch' && inputs.baseline_ref != ''
@@ -106,6 +110,9 @@ jobs:
 
       - name: Sizes
         run: cat out/sizes.txt
+
+      - name: Resolved Cargo.lock
+        run: cp Cargo.lock out/Cargo.lock
 
       - name: Upload program artifacts
         uses: actions/upload-artifact@v4

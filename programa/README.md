@@ -1,78 +1,59 @@
-# Sides · programa de escrow (Solana)
+# Sides · programa de escrow (Solana) — versión mínima (3-dic-2026)
 
-> ⚠️ **SIN AUDITAR.** Este programa NO debe usarse en mainnet ni con dinero real hasta que pase una **auditoría externa de seguridad**. Hoy solo vale para devnet y pruebas.
+> Auditoría interna (agente), no externa. Topes en la app principal: 50 $ por compra y 500 $ de escrow abierto.
+> Detalle de qué se quitó, tamaños y pruebas: [docs/escrow-minimo.md](../docs/escrow-minimo.md).
 
 ## Qué hace, en sencillo
 
-Es la "caja fuerte" de cada compra. El dinero no lo guarda Sides ni el vendedor: lo guarda un programa en Solana con reglas fijas.
+Es la caja fuerte de cada compra. El dinero no lo guarda Sides ni el vendedor: lo guarda este programa con reglas fijas.
 
-1. **Compra.** El comprador paga *precio + 2,5 %* en USDC. El dinero entra en una caja propia de ese pedido (un "vault": cuenta que solo el programa puede mover).
-2. **Entrega.** El vendedor (o Sides, si la entrada está en su custodia) marca el pedido como entregado. Tiene un plazo; si no entrega a tiempo, cualquiera puede pedir el **reembolso completo** al comprador (sin comisiones).
-3. **¿Funcionó?**
-   - **Sí** → el vendedor recibe *precio − 2,5 %* y Sides cobra las dos comisiones (5 % en total).
-   - **No** → el comprador abre una **disputa**: el dinero queda **congelado**. Si se arregla, el comprador puede confirmar igualmente ("ya funciona").
-4. **Arbitraje.** En una disputa, solo la cuenta "árbitro" de Sides decide: todo al comprador, todo al vendedor o un reparto (por ejemplo 50/50). Las comisiones se cobran solo sobre la parte que va al vendedor: si se devuelve todo al comprador, Sides no cobra nada.
-   - **Nadie queda colgado (2026-11-21):** al abrir la disputa el programa apunta dos fechas en el pedido: el **objetivo de respuesta** (72 h, compromiso de Sides) y la **fecha límite** (30 días). Si a los 30 días Sides no ha resuelto, **cualquiera** puede ejecutar el reembolso íntegro al comprador (sin comisiones) y el árbitro ya no puede decidir. Los dos plazos se configuran en la config (fecha límite: 1 s–90 días; por defecto 30 días) y cada disputa guarda los del momento en que se abrió.
-   - Al abrir y al resolver una disputa el programa emite los eventos `DisputeOpened` / `DisputeResolved` y una línea de log `SIDES_DISPUTE_OPENED` / `SIDES_DISPUTE_RESOLVED` para que el panel de arbitraje las detecte.
-5. **Si el comprador no contesta.** Pasadas **24 h desde el fin del evento**, cualquiera puede ejecutar la **liberación automática** y el vendedor cobra. Solo funciona si el pedido se marcó como entregado y no hay disputa abierta.
-6. **El vendedor se echa atrás.** Puede cancelar en cualquier momento y el comprador recupera todo.
+1. **Compra (`create_order`).** El comprador paga *precio + comisión de comprador* en USDC a una caja propia del pedido (vault).
+   Sides (operator) firma a la vez para certificar vendedor, precio y fin del evento, y paga la renta, que recupera al cerrar.
+   La entrada se entrega en el momento del pago: no hay paso de «entregado».
+2. **Nadie se queja → `auto_release`.** Pasado *fin del evento + 24 h*, **cualquiera** puede ejecutar el pago: el vendedor recibe
+   *precio − su comisión* y la tesorería las dos comisiones.
+3. **El comprador se queja → `open_dispute`** (solo antes de esa hora). El dinero queda congelado.
+   - **`resolve_dispute`**: el árbitro de Sides reparte (0 % = todo al comprador sin comisiones; 100 % = como una liberación).
+     El propio comprador también puede firmarla, **solo al 100 %**: es retirar su queja («Solved, it works now»).
+   - **`refund_stale_dispute`**: si nadie decidió en 30 días, **cualquiera** devuelve todo al comprador (sin comisiones);
+     desde ese momento el árbitro ya no puede decidir.
+4. **`configure`**: operador, árbitro, tesorería, comisiones (máx. 10 % por lado), plazo de liberación (máx. 30 días),
+   red de seguridad de disputas (1 s–90 días) y pausa de pedidos nuevos. Solo la firma la **upgrade authority** del programa.
 
-Cuando un pedido termina (de cualquier forma), su caja se cierra y el depósito de alquiler de Solana ("rent", unos céntimos en SOL) vuelve a quien lo pagó.
+El dinero de un pedido solo puede salir hacia el comprador, el vendedor o la tesorería guardados en ese pedido. Cada pedido guarda
+sus comisiones, su tesorería, su pagador de renta y su hora de liberación: cambiar la config no toca pedidos abiertos
+(sí el árbitro, que es quien decide las disputas abiertas, y el plazo de las disputas que se abran después).
 
-## Papeles (cuentas con permisos)
+## Papeles
 
-| Papel | Qué puede hacer | Qué NO puede hacer |
+| Papel | Puede | No puede |
 |---|---|---|
-| **Admin** | Cambiar comisiones (máx. 10 % por lado), plazo de liberación (máx. 30 días), operador, árbitro, tesorería, pausar pedidos nuevos | Tocar el dinero de pedidos ya abiertos; los pedidos guardan sus condiciones |
-| **Operador** (backend de Sides) | Firmar junto al comprador al crear el pedido (certifica precio, vendedor y fechas del anuncio); marcar entregas de entradas en custodia | Mover dinero |
-| **Árbitro** | Repartir el dinero de un pedido **en disputa** | Tocar pedidos sin disputa |
-| **Comprador** | Pagar, confirmar "funcionó", abrir disputa | Llevarse el dinero si ya se entregó y no abre disputa |
-| **Vendedor** | Marcar entregado, cancelar (reembolso) | Cobrar sin confirmación o sin que pase el plazo |
-| **Cualquiera** | Ejecutar la liberación automática, el reembolso por no entrega o el reembolso de una disputa sin resolver en 30 días (así no dependemos de un servidor) | Elegir a dónde va el dinero: siempre va a las cuentas del pedido |
-
-La inicialización solo la puede hacer quien despliega el programa (su "upgrade authority"), para que nadie se adelante y se haga admin.
+| Admin = upgrade authority (mainnet: wallet de Redox) | `configure`; actualizar o cerrar el programa | — (es el poder máximo: por eso es una wallet fría) |
+| Operator (backend) | Co-firmar compras y pagar su renta | Mover dinero de nadie |
+| Árbitro | Repartir un pedido **en disputa** antes de su red de seguridad | Tocar pedidos sin disputa |
+| Comprador | Pagar, quejarse, retirar su queja (100 % al vendedor) | Cobrar nada del vendedor sin el árbitro |
+| Cualquiera | `auto_release` al vencer, `refund_stale_dispute` al vencer | Elegir destino: siempre las cuentas del pedido |
 
 ## Moneda
 
-Solo USDC. La dirección del token (mint) se configura: USDC de devnet para pruebas, USDC oficial de mainnet en producción. Cualquier otro token se rechaza.
+Solo USDC, **fijado en el binario** (no se configura): el build normal acepta el USDC de prueba de Sides en devnet
+(`4fWtuA3C…`), el build `--features mainnet` solo el USDC de Circle (`EPjFWdd5…`). Solo el Token Program clásico.
 
-## Estado
+## Dos builds (sin confusiones)
 
-| Hito | Estado |
-|---|---|
-| M1 programa | Hecho — `programs/sides_escrow/src/lib.rs` |
-| M2 tests | Hecho — 38 pruebas en verde (`tests/sides_escrow.ts`), incluidas red de seguridad de disputas y «Sides paga fees y rent» (CI run 44955476493) |
-| Disputas sin cuelgue | Hecho (2026-11-21) — plazo de arbitraje, reembolso permissionless a los 30 días, eventos. CI verde: run 44899769967 |
-| M3 CI | Hecho — `.github/workflows/programa.yml` compila y prueba en cada push que toque `programa/` |
-| M4 devnet | **Desplegado 2026-11-21** ([programa](https://explorer.solana.com/address/5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2?cluster=devnet)). Config inicializada con USDC devnet; demo onchain OK: compra completa + disputa resuelta 50/50 (13 firmas verificadas). Demo v2 (22:16 UTC): Sides paga todas las fees y el rent; comprador y vendedor 0 SOL gastados; disputa 100 % comprador y cancelación sin comisión. Enlaces en `TECNICO.md` § Devnet |
+| Build | Comando | declare_id | Mint |
+|---|---|---|---|
+| devnet (app de pruebas) | `cargo build-sbf` | `3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH` | USDC de prueba `4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn` |
+| mainnet | `cargo build-sbf --features mainnet` | `D6xpwqfm3hgZ6ZKNy5BqiLN4Co4LACB5bPYZcvtEKFk5` | USDC `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` |
 
-Program ID (devnet / local): `5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2`
+El CI (`.github/workflows/programa.yml`) compila los dos en cada cambio y publica `sides_escrow_devnet.so`,
+`sides_escrow_mainnet.so`, sus sha256 y los tamaños (artefacto `sides-escrow-build`). `programa/scripts/deploy_mainnet.cjs`
+exige `--so` y `--sha256` y se niega si el binario no contiene el program id y el mint de la red elegida, así que un build
+de devnet no se puede desplegar en mainnet por error (ni al revés). Los keypairs de los dos program ids están solo en el
+servidor (`~/.config/chain-detective/sides/devnet-minimo-program.json` y `mainnet-program.json`, permisos 600).
 
-## Riesgos conocidos (leer antes de usarlo de verdad)
+## Despliegue
 
-1. **Sin auditoría.** Puede tener fallos que hagan perder fondos. Obligatoria una auditoría externa antes de mainnet.
-2. **Poder del árbitro.** En una disputa, la clave del árbitro decide a dónde va el dinero. Si la roban, puede desviar el dinero **de los pedidos en disputa** (no de los demás). Recomendación: que el árbitro sea un multisig (varias firmas, p. ej. Squads).
-3. **Poder del admin.** No toca pedidos abiertos, pero sí puede cambiar el árbitro, y el nuevo árbitro decidiría las disputas abiertas. Además, quien tenga la "upgrade authority" puede **reemplazar el programa entero**. Para producción: admin y upgrade authority en multisig y, más adelante, programa inmutable o con retardo.
-4. **Disputa sin resolver.** Resuelto (Redox 2026-11-21): a los 30 días cualquiera puede devolver el dinero al comprador. Riesgo residual: un vendedor honesto pierde la venta si Sides no arbitra a tiempo; por eso el compromiso operativo es 72 h y el panel marca en rojo lo que pasa de ese plazo.
-5. **El comprador puede mentir ("no funcionó").** El programa solo congela; la verdad la decide el árbitro con pruebas (chat, check-in de Luma…).
-6. **El operador puede negarse a firmar pedidos** (censura), pero no puede robar. Si su clave se filtra, alguien podría crear pedidos con datos falsos *solo con el dinero de un comprador que también firme*.
-7. **USDC puede congelarse.** Circle puede congelar cuentas USDC; si congela la del vendedor, el pago falla hasta resolverlo.
-8. **Hora de la red.** Los plazos usan el reloj de Solana, que puede desviarse unos segundos/minutos. Irrelevante con plazos de 24 h.
-9. **Regulación.** Aunque Sides no custodie, cobrar comisiones y arbitrar puede tener implicaciones legales (MiCA). Decisión de Redox.
-
-## Decisiones de Redox
-
-- **Plazo máximo de disputa (2026-11-21):** 30 días y reembolso íntegro al comprador. Implementado.
-- **Sin comisión al devolver todo al comprador (2026-11-21 22:09 UTC):** si el dinero vuelve entero al comprador, Sides no cobra nada y el comprador recupera también el 2,5 % que pagó. Se cumple en las cuatro vías: cancelación del vendedor, no entrega a tiempo, disputa resuelta 100 % a favor del comprador y red de seguridad de 30 días. En un reparto (p. ej. 50/50) la comisión se cobra solo sobre la parte del vendedor. Lo comprueban los tests (comisión 0 en el saldo de Sides y en el evento `OrderSettled`) y la demo en devnet.
-- **Las comisiones de red y el rent los paga Sides (2026-11-21 22:09 UTC):** comprador y vendedor no necesitan SOL. Cada transacción la prepara el backend con la wallet de Sides como pagadora de la comisión de red, y el usuario solo añade su firma. Esa misma wallet adelanta el depósito de alquiler ("rent") del pedido y de su caja, y lo recupera entero al cerrarse el pedido. El programa no tuvo que cambiar: ya separaba quién paga el rent (`payer`, guardado como `rent_payer`) de comprador y vendedor. Coste real para Sides: unos 0,00001 SOL por transacción (≈ 0,00003 SOL por compra completa: 3 transacciones) y, si el vendedor aún no tiene cuenta USDC, 0,002 SOL por crearla (ese depósito no vuelve, la cuenta queda del vendedor). Probado con comprador y vendedor a 0 SOL (tests) y en devnet (demo v2: comprador y vendedor 0 lamports gastados). Detalle: `TECNICO.md` § Quién paga.
-
-## Decisiones pendientes para Redox
-
-- **Plazo de entrega por defecto** (hasta cuándo puede el vendedor entregar). Lo fija el backend en cada pedido.
-
-Detalle técnico (instrucciones, cuentas, cómo probar y desplegar): `TECNICO.md`.
-
-## Mainnet deployment (prepared, not run)
-`scripts/deploy_mainnet.cjs` deploys the same binary that runs on devnet (sha256 35ffcf5d…, CI artifact) without solana CLI/anchor: BPF upgradeable loader by hand, `initialize_config`, new operator/arbiter keys (600, outside the repo), `update_config(new_admin = ADMIN_WALLET)` and the upgrade authority handed to ADMIN_WALLET (irreversible: the address is typed twice). `--dry-run` sends nothing; mainnet also needs `--si-mainnet`.
-Rehearsed for real on devnet on 3 Dec 2026 (program C9MEpvZkJkhnmpLSU4MuQhJdANLUc2QgHBCm721U1ttP, declare_id patched in a copy only for the rehearsal): all 10 final checks OK, cost ≈1.02 SOL devnet. Mainnet dry-run: peak 3.71 SOL, final ≈1.91 SOL (the buffer rent comes back).
-Real-money test plan (max $20, 1–2 $ per case): `scripts/plan_pruebas_mainnet.md` / `.py`. See also docs/two-apps.md.
+`programa/scripts/deploy_mainnet.cjs` (sin CLI de Solana): buffer → deploy → tesorería → `configure` → operator →
+traspaso de la upgrade authority a ADMIN_WALLET → 10 comprobaciones. Plan de pruebas con dinero real:
+`programa/scripts/plan_pruebas_mainnet.md`.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Sides · plan de pruebas E2E en MAINNET con dinero real pequeño (Chain Detective, 2026-12-03). NO se ha ejecutado.
 # Guía y ejecuta contra la app principal (Playwright, sesiones guardadas de Privy) los 4 casos de plan_pruebas_mainnet.md:
-#   1) compra -> "it worked" (confirm_received)          2) compra -> "Report a problem" -> árbitro 50 %
-#   3) compra -> "Report a problem" -> árbitro 0 % (reembolso íntegro)   4) pago con otro token (swap Jupiter SOL->USDC -> escrow) -> confirm
+#   1) compra -> queja -> el comprador la retira ("it works now": resolve_dispute 100 % firmado por él)   2) compra -> queja -> árbitro 50 %
+#   3) compra -> "Report a problem" -> árbitro 0 % (reembolso íntegro)   4) pago con otro token (swap Jupiter SOL->USDC -> escrow) -> queja -> retirada
 # Antes de empezar: se niega sin --si-mainnet, comprueba que el total (precios + 2,5 % + swap) <= --max-total (tope duro 20 $),
 # lee la config onchain (mint USDC, comisiones, tesorería), la red que declara la app y los saldos de partida.
 # Antes de firmar cada compra decodifica la transacción preparada por el servidor y aborta si el vendedor, el precio,
@@ -24,7 +24,7 @@ SELLER = "7FKiQp6trCdmCfsSWNequMjpTBaGVg5TWUWPKaRL6LJh"
 USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 WSOL = "So11111111111111111111111111111111111111112"
 TOPE_DURO = 20.0
-CASOS = {1: "compra -> it worked (confirm_received)", 2: "compra -> queja -> árbitro 50 %", 3: "compra -> queja -> árbitro 0 % (reembolso)", 4: "swap SOL->USDC (Jupiter) -> compra -> it worked"}
+CASOS = {1: "compra -> queja -> el comprador la retira (resolve_dispute 100 %)", 2: "compra -> queja -> árbitro 50 %", 3: "compra -> queja -> árbitro 0 % (reembolso)", 4: "swap SOL->USDC (Jupiter) -> compra -> queja -> retirada"}
 PCT = {2: 50, 3: 0}
 
 ap = argparse.ArgumentParser(description="Plan de pruebas mainnet de Sides (dinero real, máx. 20 $)")
@@ -142,10 +142,13 @@ cfg_pda = find_pda([b"config"], a.program_id)
 cd = account(cfg_pda)
 if not cd: die("no hay config del escrow en mainnet para " + a.program_id + " (¿desplegado?)")
 c = cd[8:]
-CFG = {"operator": b58e(c[32:64]), "arbiter": b58e(c[64:96]), "mint": b58e(c[96:128]), "treasury": b58e(c[128:160]),
-       "buyer_fee_bps": struct.unpack_from("<H", c, 160)[0], "seller_fee_bps": struct.unpack_from("<H", c, 162)[0], "paused": c[172] == 1}
+# Escrow mínimo (3-dic): operator, arbiter, treasury, buyer_fee_bps, seller_fee_bps, release_delay, dispute_timeout, paused.
+# El mint no está en la config: va fijado en el binario (build --features mainnet = USDC); deploy_mainnet.cjs lo comprueba.
+CFG = {"operator": b58e(c[0:32]), "arbiter": b58e(c[32:64]), "treasury": b58e(c[64:96]),
+       "buyer_fee_bps": struct.unpack_from("<H", c, 96)[0], "seller_fee_bps": struct.unpack_from("<H", c, 98)[0], "paused": c[116] == 1}
 OUT["config"] = CFG; save()
-if CFG["mint"] != USDC: die("la config no usa USDC mainnet")
+tre = account(CFG["treasury"])
+if not tre or b58e(tre[0:32]) != USDC: die("la tesorería de la config no es una cuenta de USDC mainnet")
 if CFG["paused"]: die("el escrow está en pausa")
 U = round(a.precio * 1e6); BF = mul_bps(U, CFG["buyer_fee_bps"]); SF = mul_bps(U, CFG["seller_fee_bps"])
 total_compra = (U + BF) / 1e6
@@ -333,8 +336,10 @@ async def main():
                 oid, o = await comprar(pg, lid); R["pedido"] = oid
                 s1 = snap(); R["compra"] = expect("caso %d · compra" % caso, s0, s1, {"buyer": -(U + BF), "seller": 0, "treasury": 0})
                 if caso in (1, 4):
+                    await quejarse(pg, oid); s1b = snap()
+                    expect("caso %d · queja (congelado)" % caso, s1, s1b, {"buyer": 0, "seller": 0, "treasury": 0})
                     o = await confirmar(pg, oid); s2 = snap()
-                    R["liquidacion"] = expect("caso %d · it worked" % caso, s1, s2, {"buyer": 0, "seller": U - SF, "treasury": BF + SF})
+                    R["liquidacion"] = expect("caso %d · queja retirada (it works now)" % caso, s1b, s2, {"buyer": 0, "seller": U - SF, "treasury": BF + SF})
                 else:
                     await quejarse(pg, oid); s1b = snap()
                     expect("caso %d · queja (congelado)" % caso, s1, s1b, {"buyer": 0, "seller": 0, "treasury": 0})
