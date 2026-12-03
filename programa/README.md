@@ -71,3 +71,8 @@ Program ID (devnet / local): `5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2`
 - **Plazo de entrega por defecto** (hasta cuándo puede el vendedor entregar). Lo fija el backend en cada pedido.
 
 Detalle técnico (instrucciones, cuentas, cómo probar y desplegar): `TECNICO.md`.
+
+## Mainnet deployment (prepared, not run)
+`scripts/deploy_mainnet.cjs` deploys the same binary that runs on devnet (sha256 35ffcf5d…, CI artifact) without solana CLI/anchor: BPF upgradeable loader by hand, `initialize_config`, new operator/arbiter keys (600, outside the repo), `update_config(new_admin = ADMIN_WALLET)` and the upgrade authority handed to ADMIN_WALLET (irreversible: the address is typed twice). `--dry-run` sends nothing; mainnet also needs `--si-mainnet`.
+Rehearsed for real on devnet on 3 Dec 2026 (program C9MEpvZkJkhnmpLSU4MuQhJdANLUc2QgHBCm721U1ttP, declare_id patched in a copy only for the rehearsal): all 10 final checks OK, cost ≈1.02 SOL devnet. Mainnet dry-run: peak 3.71 SOL, final ≈1.91 SOL (the buffer rent comes back).
+Real-money test plan (max $20, 1–2 $ per case): `scripts/plan_pruebas_mainnet.md` / `.py`. See also docs/two-apps.md.
