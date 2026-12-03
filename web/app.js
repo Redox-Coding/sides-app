@@ -120,7 +120,7 @@ function renderMarket(){
 }
 function openListing(id){const l=S.listings.find(x=>x.id===id);const sd=l.kind==="qr"?side(l.ev,l.side):null,e=ev(l.ev);const g=grp(l),f=faceOf(l);const sp=spark(id,ep(l));const mine=l.seller===ME;
  let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+e.name+(sd?' · '+sd.host+' · '+sd.time+' · '+sd.place:' · '+e.city+' · '+e.dates)+'</div>';
- h+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px"><div class="price" style="font-size:30px">'+usd(ep(l))+'</div><div class="small mut">+ 2.5% Sides fee at checkout</div></div><div class="small mut" style="margin-top:4px">Fees: the buyer pays the price + 2.5% and the seller gets the price − 2.5%.</div><div style="margin-top:8px">'+kindTag(l)+'</div>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px"><div class="price" style="font-size:30px">'+usd(ep(l))+'</div><div class="small mut">+ 2.5% Sides fee'+(NET.netFee?' + '+usdx(NET.netFee)+' network':'')+' at checkout</div></div><div class="small mut" style="margin-top:4px">Fees: the buyer pays the price + 2.5%'+(NET.netFee?' + '+usdx(NET.netFee)+' network':'')+' and the seller gets the price − 2.5%.</div><div style="margin-top:8px">'+kindTag(l)+'</div>';
  h+='<div style="margin-top:12px">'+(f?'<div class="row"><span>Face value</span><span class="m">'+usd(f)+'</span></div>':'')+'<div class="row"><span>Typical price</span><span class="m">'+(g.med?usd(Math.round(g.med)):'—')+'</span></div><div class="row"><span>Listed</span><span>'+ago(lago(l))+'</span></div>'+(sd?'<div class="row"><span>Going</span><span class="m">'+sd.going+'</span></div>':'')+'</div>';
  h+='<label>Price history · 14 days</label>'+sp.svg;
  h+='<div class="card" style="margin-top:10px;padding:12px">'+sellerHtml(l.seller)+'<div class="small mut" style="margin-top:6px">'+(mine?'':trustH(l.seller))+'</div></div>';
@@ -154,15 +154,16 @@ function openBuy(id,step){
   h+='<button class="btn" style="width:100%" data-pay="'+id+'">Continue</button>';
  } else {
   const b=S.user.bal;
-  h+='<div style="margin-top:14px"><div class="row"><span>Total</span><span class="m">'+usd(tot)+' USDC</span></div><div class="row"><span>Your wallet</span><span class="m">'+usd(b)+' USDC</span></div></div>';
-  if(b>=tot)h+='<button class="btn" style="width:100%;margin-top:14px" data-confirm="'+id+'">'+(IOS?'<i class=i-face></i>':'<i class=i-finger></i>')+'Pay '+usd(tot)+' with '+BIO+'</button>';
-  else h+='<label for="tuAddr">Top up · send USDC (Solana) to your wallet</label><div class="chatbar" style="margin-top:0"><input id="tuAddr" readonly value="'+escH(S.user.wallet||"")+'" autocomplete="off" spellcheck="false"><button class="btn sec" data-cpw="tuAddr" aria-label="Copy wallet address">Copy</button></div><div class="small mut" style="margin-top:6px">Missing '+usd(tot-b)+'. Detected automatically.</div><button class="btn demo" style="width:100%;margin-top:12px" data-topup="'+id+'">Demo · deposit arrived</button>';
+  h+='<div style="margin-top:14px"><div class="row"><span>Total</span><span class="m">'+usdx(tot)+' USDC</span></div><div class="row"><span>Your wallet</span><span class="m">'+usd(b)+' USDC</span></div></div>';
+  if(b>=tot)h+='<button class="btn" style="width:100%;margin-top:14px" data-confirm="'+id+'">'+(IOS?'<i class=i-face></i>':'<i class=i-finger></i>')+'Pay '+usdx(tot)+' with '+BIO+'</button>';
+  else h+='<label for="tuAddr">Top up · send USDC (Solana) to your wallet</label><div class="chatbar" style="margin-top:0"><input id="tuAddr" readonly value="'+escH(S.user.wallet||"")+'" autocomplete="off" spellcheck="false"><button class="btn sec" data-cpw="tuAddr" aria-label="Copy wallet address">Copy</button></div><div class="small mut" style="margin-top:6px">Missing '+usdx(tot-b)+'. Detected automatically.</div><button class="btn demo" style="width:100%;margin-top:12px" data-topup="'+id+'">Demo · deposit arrived</button>';
  }
  showM(h);$("mBody").dataset.l=id;
 }
-function newOrder(l,buyer){const p=buyer===ME?ep(l):l.price;return {id:"O"+Date.now().toString().slice(-6),listing:l.id,buyer,seller:l.seller,price:p,feeB:p*FEE_B,feeS:p*FEE_S,state:"unlocked",chat:[],at:Date.now(),tx:genSig()}}
+// feeB/feeN = same integer math as the buy sheet (buyCost), so the demo charges exactly the Total it showed
+function newOrder(l,buyer){const p=buyer===ME?ep(l):l.price,bc=buyCost(p);return {id:"O"+Date.now().toString().slice(-6),listing:l.id,buyer,seller:l.seller,price:p,feeB:bc.fee,feeN:bc.net,feeS:p*FEE_S,state:"unlocked",chat:[],at:Date.now(),tx:genSig()}}
 function createOrder(id){
- const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const o=newOrder(l,ME);S.user.bal-=o.price+o.feeB;
+ const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const o=newOrder(l,ME);S.user.bal=Math.round((S.user.bal-buyCost(o.price).tot)*1e6)/1e6;
  l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");location.hash="#orders/"+o.id;
 }
 // Order timeline (#39): the four escrow steps in plain words, shared by demo and real orders (real.js reuses openOrder).
@@ -207,7 +208,7 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  const sd=l.kind==="qr"?side(l.ev,l.side):null,e=ev(l.ev);
  h+='<h2>Details</h2><div class="row"><span>Event</span><span>'+e.name+'</span></div>'+(sd?'<div class="row"><span>Side event</span><span style="text-align:right">'+sd.name+'</span></div><div class="row"><span>Host</span><span>'+sd.host+'</span></div><div class="row"><span>When</span><span class="m">'+sd.time+'</span></div><div class="row"><span>Where</span><span>'+sd.place+' · <a href="'+dirUrl(sd.ll)+'" target="_blank" rel="noopener">Directions <i class=i-ext></i></a></span></div>':'<div class="row"><span>Ticket</span><span>'+l.tier+'</span></div><div class="row"><span>When</span><span>'+e.dates+'</span></div><div class="row"><span>City</span><span>'+e.city+'</span></div>');
  h+='<div class="row"><span>'+(buyer?'Seller':'Buyer')+'</span><span>'+linkU(buyer?o.seller:o.buyer)+'</span></div>';
- h+='<h2>Payment</h2><div class="row"><span>Price</span><span class="m">'+usd(o.price)+'</span></div><div class="row"><span>'+'Sides fee (2.5%)</span><span class="m">'+usd(buyer?o.feeB:o.feeS)+'</span></div><div class="row t"><span>'+(buyer?'You paid':'You get')+'</span><span class="m">'+usd(buyer?o.price+o.feeB:o.price-o.feeS)+' USDC</span></div>';
+ h+='<h2>Payment</h2><div class="row"><span>Price</span><span class="m">'+usd(o.price)+'</span></div><div class="row"><span>'+'Sides fee (2.5%)</span><span class="m">'+usdx(buyer?o.feeB:o.feeS)+'</span></div>'+(buyer&&o.feeN?'<div class="row"><span>Network</span><span class="m">'+usdx(o.feeN)+'</span></div>':'')+'<div class="row t"><span>'+(buyer?'You paid':'You get')+'</span><span class="m">'+usdx(buyer?o.price+o.feeB+(o.feeN||0):o.price-o.feeS)+' USDC</span></div>';
  h+='<div class="row"><span>Date</span><span>'+new Date(o.at||Date.now()).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span></div><div class="row"><span>Transaction</span><span class="m">'+short(o.tx||"demo0000")+'</span></div><div class="row"><span>On Solana</span><span id="txSt" class="txst demo"><i class="i-spin"></i>Checking…</span></div><div class="row"><span>Order ID</span><span class="m">'+o.id+'</span></div>';
  $("ordTitle").style.display="none";$("roleSeg").style.display="none";$("ordList").innerHTML='<div>'+h+'</div>';checkTx(o);
 }
