@@ -6,7 +6,7 @@
 //      {action:"delete_message", message_id} · {action:"custody_held", listing_id}
 //      {action:"approve_listing", listing_id} · {action:"reject_listing", listing_id, reason?}   (QR review queue)
 //      {action:"say", order_id, body}                              (message in the order chat as Sides)
-//      {action:"resolve", order_id, seller_pct: 0..100 step 5}     (arbiter decision, on-chain on devnet)
+//      {action:"resolve", order_id, seller_pct: 0..100 step 5}     (arbiter decision, on-chain)
 const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");

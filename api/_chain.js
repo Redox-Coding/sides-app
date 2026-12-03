@@ -1,29 +1,34 @@
-// Sides escrow on Solana DEVNET (never mainnet: the program is not audited).
-// Keys (devnet only) live in Vercel env vars as JSON byte arrays: SIDES_OPERATOR_KEY (fee payer, rent payer,
-// co-signer, marks QR orders delivered), SIDES_ARBITER_KEY (resolves disputes), SIDES_FAUCET_KEY (mint authority
-// of the worthless "Sides test USDC" mint). The browser only ever receives transactions to co-sign.
+// Sides escrow on Solana. The network, RPC and program id come from the Vercel project (api/_net.js): the test app runs
+// on devnet, the main app on mainnet (separate project, separate keys, separate database).
+// Keys live in Vercel env vars as JSON byte arrays: SIDES_OPERATOR_KEY (fee payer, rent payer, co-signer, marks QR
+// orders delivered), SIDES_ARBITER_KEY (resolves disputes), SIDES_FAUCET_KEY (devnet only: mint authority of the
+// worthless "Sides test USDC" mint). The browser only ever receives transactions to co-sign.
 const crypto = require("crypto");
 const { err } = require("./_auth");
 let W3 = null, SPL = null;
 const w3 = () => W3 || (W3 = require("@solana/web3.js"));
 const spl = () => SPL || (SPL = require("@solana/spl-token"));
 
-const PROGRAM_ID = "5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2";
-const RPC = () => process.env.SIDES_DEVNET_RPC || "https://api.devnet.solana.com";
+const NETCFG = require("./_net");
+const N = () => NETCFG.net();
+// Main app without a deployed program -> "Coming soon": every escrow call stops here (never falls back to devnet).
+function onNet() { const n = N(); if (!n.escrow) throw err("escrow_coming_soon", 503); return n; }
 const DEC = 6;
 const disc = n => crypto.createHash("sha256").update("global:" + n).digest().subarray(0, 8);
-let CONN = null; const conn = () => CONN || (CONN = new (w3().Connection)(RPC(), "confirmed"));
+let CONN = null; const conn = () => CONN || (CONN = new (w3().Connection)(onNet().rpc, "confirmed"));
 const keyCache = {};
 function key(name) {
   if (keyCache[name]) return keyCache[name];
   const raw = process.env[name];
   if (!raw) throw err("payments_not_configured", 503);
   let arr; try { arr = JSON.parse(raw); } catch (_) { throw err("payments_not_configured", 503); }
-  return (keyCache[name] = w3().Keypair.fromSecretKey(Uint8Array.from(arr)));
+  const kp = w3().Keypair.fromSecretKey(Uint8Array.from(arr));
+  if (N().main && NETCFG.DEVNET_KEYS.includes(kp.publicKey.toBase58())) throw err("payments_misconfigured", 503); // devnet key in the main app
+  return (keyCache[name] = kp);
 }
 const pk = a => new (w3().PublicKey)(a);
 const isAddr = a => { try { return typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) && pk(a).toBytes().length === 32; } catch (_) { return false; } };
-const pid = () => pk(PROGRAM_ID);
+const pid = () => pk(onNet().programId);
 const configPda = () => w3().PublicKey.findProgramAddressSync([Buffer.from("config")], pid())[0];
 function orderPda(buyer, seq) { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(seq)); return w3().PublicKey.findProgramAddressSync([Buffer.from("order"), pk(buyer).toBuffer(), b], pid())[0]; }
 const vaultPda = order => w3().PublicKey.findProgramAddressSync([Buffer.from("vault"), pk(order).toBuffer()], pid())[0];
@@ -35,6 +40,9 @@ async function config() {
   if (!a) throw err("escrow_unavailable", 503);
   const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
   CFG = { operator: P(32), arbiter: P(64), mint: P(96), treasury: P(128), buyerFeeBps: d.readUInt16LE(160), sellerFeeBps: d.readUInt16LE(162), releaseDelay: Number(d.readBigInt64LE(164)), paused: d[172] === 1 };
+  // The on-chain config must pay in the mint / treasury this project expects (main app: real USDC), or nothing runs.
+  const n = N();
+  if ((n.usdcMint && CFG.mint.toBase58() !== n.usdcMint) || (n.treasury && CFG.treasury.toBase58() !== n.treasury)) { CFG = null; throw err("payments_misconfigured", 503); }
   CFG_AT = Date.now(); return CFG;
 }
 const units = usdc => BigInt(Math.round(Number(usdc) * 100)) * 10000n; // 2-decimal prices -> 6-decimal base units
@@ -129,14 +137,19 @@ async function serverTx(ixs, extraSigners) {
   return sendRaw(tx.serialize());
 }
 async function balances(owner) {
-  const c = await config();
-  let usdc = 0; try { const b = await conn().getTokenAccountBalance(ata(c.mint, owner)); usdc = Number(b.value.uiAmount || 0); } catch (_) {}
-  return { usdc, sol: (await conn().getBalance(pk(owner))) / 1e9, mint: c.mint.toBase58() };
+  const n = N();
+  // Main app before the escrow exists: read the real USDC balance straight from the mint (no program needed).
+  const c = n.escrow ? await config() : { mint: n.usdcMint ? pk(n.usdcMint) : null };
+  if (!c.mint || !n.rpc) throw err("escrow_coming_soon", 503);
+  const cn = n.escrow ? conn() : new (w3().Connection)(n.rpc, "confirmed");
+  let usdc = 0; try { const b = await cn.getTokenAccountBalance(ata(c.mint, owner)); usdc = Number(b.value.uiAmount || 0); } catch (_) {}
+  return { usdc, sol: (await cn.getBalance(pk(owner))) / 1e9, mint: c.mint.toBase58() };
 }
 async function faucet(owner, amount) {
+  if (!N().faucet) throw err("faucet_unavailable", 403); // test app only
   const c = await config(), f = key("SIDES_FAUCET_KEY");
   return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
 }
-const explorer = sig => "https://explorer.solana.com/tx/" + sig + "?cluster=devnet";
-module.exports = { PROGRAM_ID, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixMarkDelivered, ixOpenDispute, ixSettle, ixAta, ixAtaFor,
+const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
+module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixMarkDelivered, ixOpenDispute, ixSettle, ixAta, ixAtaFor,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

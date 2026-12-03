@@ -34,13 +34,16 @@ document.head.appendChild(css);
 // The choice lives in localStorage; the server also refuses to build/send a swap unless the client says mode:"real".
 const MKEY = "sides_paymode", MOK = "sides_paymode_ok";
 let SWAP_ON = true, SWAP_MAX = 50; // from /api/pay?rates (server flag SIDES_MAINNET_SWAP)
-const mode = () => { try { return localStorage.getItem(MKEY) === "real" ? "real" : "test"; } catch (_) { return "test"; } };
+// 3-dic: the main app (mainnet) has no Test/Real switch: it is always real money; the switch only lives in the test app.
+const mode = () => { if (NET.main) return "real"; try { return localStorage.getItem(MKEY) === "real" ? "real" : "test"; } catch (_) { return "test"; } };
 P.mode = mode;
 const TXT = {
   barTest: "Test mode · Solana devnet · no real money",
   barReal: "REAL MODE · swaps use real money (Solana mainnet, max $50) · escrow still on devnet",
   footTest: "Sides beta · Test mode · demo mode uses sample data · real accounts run on Solana devnet (test network, no real money) · not affiliated with Luma or any event",
   footReal: "Sides beta · Real mode: swaps to USDC are real money (Solana mainnet, your own wallet, max $50 each). Escrow payments still use free test USDC on Solana devnet until the escrow is audited · not affiliated with Luma or any event",
+  barMain: "Beta · real money · USDC on Solana", barSoon: "Beta · payments coming soon",
+  footMain: "Sides beta · payments in real USDC on Solana · not affiliated with Luma or any event",
   noteReal: "<b>Real mode (beta).</b> Only the token swap in step 1 is real money (Solana mainnet, max $50). The escrow payment uses free test USDC on Solana devnet."
 };
 css.textContent += ".mchip{background:none;border:0;padding:0 2px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;cursor:pointer;margin-left:auto;margin-right:6px}"
@@ -51,6 +54,12 @@ css.textContent += ".mchip{background:none;border:0;padding:0 2px;min-height:44p
  + ".mopt.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.mopt b{display:block;margin-bottom:2px}.mopt .ntag{margin-left:6px}.mlist{margin:10px 0 0;padding-left:18px;font-size:14px;line-height:1.45}.mlist li{margin-bottom:6px}"
  + ".mchk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;min-height:44px}.mchk input{width:22px;height:22px;flex:none;min-height:0}";
 function applyMode() {
+  if (NET.main) { // main app: no mode chip, no Test texts
+    const c0 = $("modeChip"); if (c0) c0.remove();
+    const b0 = $("betaBar"); if (b0 && S.real && S.user && !S.user.blocked) b0.textContent = NET.escrow ? TXT.barMain : TXT.barSoon;
+    const f0 = $("foot"); if (f0) f0.textContent = TXT.footMain;
+    document.documentElement.dataset.paymode = "real"; return;
+  }
   const real = mode() === "real", nav = document.querySelector("nav.top .nav"), ab = $("acctBtn");
   let c = $("modeChip");
   if (!c && nav && ab) { c = document.createElement("button"); c.id = "modeChip"; c.type = "button"; c.dataset.pmode = "1"; nav.insertBefore(c, ab); }
@@ -64,7 +73,7 @@ function applyMode() {
 }
 P.applyMode = applyMode;
 function fixNotes() {
-  if (mode() !== "real") return;
+  if (NET.main || mode() !== "real") return;
   document.querySelectorAll("#mBody .betab:not(.realn)").forEach(n => { n.classList.add("realn"); n.innerHTML = '<i class=i-info></i><span>' + TXT.noteReal + "</span>"; });
 }
 function setMode(m, from) {
@@ -118,6 +127,7 @@ window.openAccount = function () {
   _openAccount();
   const b = $("mBody"); if (!b || !S.user) return;
   const real = mode() === "real";
+  if (NET.main) { if (S.user.real && S.user.wallet) walletView(); return; } // no Test/Real switch in the main app
   const row = '<div class="row" id="acctMode" style="margin-top:10px;align-items:center"><span>Payment mode</span><span><span class="ntag ' + (real ? "real" : "test") + '">' + (real ? "Real · beta" : "Test") + '</span> <button class="btn sec" style="min-height:44px;padding:0 14px;margin-left:6px" data-pmode="acct">Change</button></span></div>';
   const h2 = b.querySelector("h2"); const anchor = $("realAcct") || h2;
   if (anchor) anchor.insertAdjacentHTML("afterend", row);
@@ -247,6 +257,7 @@ window.openBuy = function (id, step) {
   _openBuy(id, step);
   if (!S.real && l && l.cur) { const r0 = [...$("mBody").querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (r0) r0.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; return; }
   if (!S.real || !l || !l.real || !S.user) return;
+  if (!NET.escrow) return; // main app before its escrow exists: "Coming soon", no checkout at all
   const b = $("mBody");
   if (l.cur) { const row = [...b.querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (row) row.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; }
   const tot = Math.round((l.price + Math.floor(l.price * FEE_B * 100) / 100) * 100) / 100;
@@ -256,10 +267,10 @@ window.openBuy = function (id, step) {
   // #36 · one payment screen, not two technical steps: no "swap", "Jupiter", "mainnet" or "devnet" in the visible
   // copy — those words only live in the "Details" link (data-anydet) and in the mode sheet explaining Real/Test mode.
   pb.insertAdjacentHTML("beforebegin", '<div class="anyb" id="anyBox" data-mode="' + (REAL ? "real" : "test") + '"><h3>Pay with any token in your wallet</h3>'
-    + (REAL ? '<div class="sub2" style="margin-top:4px">We look at what you\'re holding and get it ready to pay ' + esc(usdc(tot)) + '. You approve it once. Up to $' + SWAP_MAX + ' at a time while this is in beta. <a href="#" data-pmode="buy:' + esc(id) + '">Change mode</a> · <a href="#" data-anydet="1">Details</a></div>'
+    + (REAL ? '<div class="sub2" style="margin-top:4px">We look at what you\'re holding and get it ready to pay ' + esc(usdc(tot)) + '. You approve it once. Up to $' + SWAP_MAX + ' at a time while this is in beta. ' + (NET.main ? "" : '<a href="#" data-pmode="buy:' + esc(id) + '">Change mode</a> · ') + '<a href="#" data-anydet="1">Details</a></div>'
       : '<div class="sub2" style="margin-top:4px">We read your wallet and show what each token is worth. Nothing moves in Test mode — it\'s a preview. <a href="#" data-anydet="1">Details</a></div><button class="btn sec" style="width:100%;margin-top:8px" data-pmodeset="real" data-from="buy:' + esc(id) + '" id="anyToReal">Switch to Real mode to pay with any token</button>')
     + '<div id="anyList" aria-live="polite"><div class="sub2" style="margin-top:8px"><i class="i-spin"></i> Reading your wallet…</div></div>'
-    + '<div id="anyDet" hidden class="sub2" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd2)">Under the hood: we value your tokens with CoinGecko, quote a swap to USDC with Jupiter on Solana mainnet from your own wallet, and you approve it once. The ticket itself is still paid and held in the Sides escrow on the Solana test network (devnet, free test USDC) while that part is being audited — the real USDC from the swap stays in your wallet.</div>'
+    + '<div id="anyDet" hidden class="sub2" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd2)">Under the hood: we value your tokens with CoinGecko, quote a swap to USDC with Jupiter on Solana mainnet from your own wallet, and you approve it once. ' + (NET.main ? "Then the ticket is paid with that USDC into the Sides escrow on Solana." : "The ticket itself is still paid and held in the Sides escrow on the Solana test network (devnet, free test USDC) while that part is being audited — the real USDC from the swap stays in your wallet.") + '</div>'
     + ATTR2 + "</div>"
     + '<div class="sub2" style="margin-top:10px">Then finish the payment below.</div>');
   fixNotes();
@@ -325,7 +336,7 @@ function drawQuote() {
     + '<div class="sub2">At most ' + esc(amt(x.in_max) + " " + x.symbol) + " if the price moves (1% margin). Route: " + esc((x.route || []).join(" → ") || "Jupiter") + ". Plus a tiny Solana network fee in SOL.</div>";
   if (!x.ok) h += '<div class="sub2 bad" style="margin-top:6px">' + esc(x.reason) + "</div>";
   else if (!ST.real || mode() !== "real") h += '<button class="btn sec" style="width:100%;margin-top:10px" data-pmodeset="real" data-from="buy:' + esc(ST.lid) + '">Switch to Real mode to pay with any token</button><div class="sub2" style="margin-top:6px">Test mode: this quote is read-only. Nothing leaves your wallet.</div>';
-  else if (!SWAP_ON) h += '<div class="sub2 wrn" style="margin-top:8px">Real-money swaps are switched off right now. You can still pay the escrow in step 2 with test USDC.</div>';
+  else if (!SWAP_ON) h += '<div class="sub2 wrn" style="margin-top:8px">Real-money swaps are switched off right now. ' + (NET.main ? "You can still pay with USDC." : "You can still pay the escrow in step 2 with test USDC.") + '</div>';
   else h += '<button class="btn bad" style="width:100%;margin-top:10px" data-anyswap="' + esc(x.mint) + '">Swap to USDC · real money</button><div class="sub2" style="margin-top:6px">Real mode: happens on Solana mainnet from your own wallet (max $' + SWAP_MAX + '). Sides never holds your tokens.</div>';
   q.innerHTML = h + "</div>";
   const bt = q.querySelector("[data-anyswap]"); if (bt) bt.scrollIntoView({ block: "nearest" });

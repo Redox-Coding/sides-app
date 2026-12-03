@@ -40,7 +40,7 @@ function decodeSettled(logs, orderAddr) {
     let inv = /^Program (\w+) invoke \[\d+\]$/.exec(l); if (inv) { stack.push(inv[1]); continue; }
     if (/^Program \w+ (success|failed)/.test(l)) { stack.pop(); continue; }
     const m = /^Program data: ([A-Za-z0-9+/=]+)$/.exec(l); if (!m) continue;
-    if (stack[stack.length - 1] !== X.PROGRAM_ID) continue;
+    if (stack[stack.length - 1] !== X.PROGRAM_ID) continue; // (getter: program id of this deployment's network)
     const b = Buffer.from(m[1], "base64");
     if (b.length < 8 + 32 + 8 + 1 + 24 || !b.subarray(0, 8).equals(EV_SETTLED)) continue;
     const order = X.pk(b.subarray(8, 40)).toBase58(); if (orderAddr && order !== orderAddr) continue;
@@ -92,7 +92,8 @@ async function execute(name, addr, on) {
 async function sweep(opts) {
   opts = opts || {};
   const t0 = Date.now(), budget = opts.budgetMs || 20000, max = Math.min(opts.max || 8, 20);
-  const c = X.conn(), pid = X.pk(X.PROGRAM_ID);
+  if (!X.net().escrow) return { ok: true, skipped: "escrow_coming_soon", network: X.net().network }; // main app before the program exists
+  const c = X.conn(), PID = X.PROGRAM_ID, pid = X.pk(PID);
   const slot = await c.getSlot("confirmed"); const now = await c.getBlockTime(slot); // chain clock: what the program checks
   const accs = await c.getProgramAccounts(pid, { commitment: "confirmed", filters: [{ dataSize: ORDER_SIZE }] });
   const onchain = new Map(accs.map(a => [a.pubkey.toBase58(), X.parseOrder(a.account.data)]));
