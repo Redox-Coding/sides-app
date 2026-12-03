@@ -7,7 +7,8 @@
 //      qr = data URL (png/jpeg, <= 1.2 MB) for side-event QRs. QR reviewer (api/_qr.js): the server decodes it, requires a
 //      Luma check-in link for the chosen side event and rejects duplicates (hash of the decoded content). Optional
 //      qr_crop (the QR area at full resolution) and qr_text (what the browser decoded) help but are never trusted alone.
-//      Stored in the PRIVATE bucket: <id>.png = clean regenerated QR (what the buyer gets), <id>-orig.<ext> = the
+//      Stored in the PRIVATE bucket: <id>.png = clean regenerated QR (what the buyer gets; same bytes as the original),
+//      <id>-crop.png = crop of the original QR only (buyer's "Show original QR" and Admin), <id>-orig.<ext> = the
 //      screenshot (evidence for Sides admins only). Side events without a known Luma id -> status "review" (Admin queue).
 //      In the database: qr_hash (one-way), qr_luma_evt (public event id), qr_verdict, qr_check (reason, QR size, Luma
 //      event name). The check-in key (pk) itself is never stored in a table.
@@ -143,8 +144,12 @@ module.exports = async (req, res) => {
         // the buyer only ever gets the clean regenerated QR; the screenshot stays private as evidence for Sides
         const orig = l.id + "-orig" + (img.mime === "image/png" ? ".png" : ".jpg");
         await storagePut(orig, img);
-        await storagePut(l.id + ".png", { mime: "image/png", buf: Q.regenPng(rq.p.canonical) });
-        await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { qr_path: l.id + ".png", qr_orig_path: orig } });
+        // 3-dic: the clean QR carries exactly the decoded bytes of the original (no normalisation), and the crop of the original
+        // QR (only the QR, so the buyer never sees the seller's name/email on the screenshot) is kept for "Show original QR".
+        await storagePut(l.id + ".png", { mime: "image/png", buf: Q.regenPng(rq.d.bytes && rq.d.bytes.length ? rq.d.bytes : rq.d.text) });
+        const crop = Q.cropPng(rq.d);
+        if (crop) await storagePut(l.id + "-crop.png", { mime: "image/png", buf: crop });
+        await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { qr_path: l.id + ".png", qr_orig_path: orig, qr_check: Object.assign({}, row.qr_check, { crop: !!crop }) } });
       }
       return send(res, 201, { ok: true, listing: l, review: !!(rq && rq.verdict === "review") });
     }

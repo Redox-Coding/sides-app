@@ -33,5 +33,19 @@ const cases = [
   let fail = 0;
   for (const [n, b, side, dup, ok] of cases) { DUP = dup; const r = await L.reviewQr(b, "token27", side, "me"); const good = ok(r); if (!good) fail++; console.log((good ? "ok   " : "FAIL ") + n + (good ? "" : " -> " + JSON.stringify(r.ok ? { verdict: r.verdict, reason: r.reason } : r.body))); }
   const clean = Q.decode({ mime: "image/png", buf: Q.regenPng(OK) }); const g = clean.text === OK; if (!g) fail++; console.log((g ? "ok   " : "FAIL ") + "regenerated QR decodes to the same content");
-  console.log("TOTAL " + (cases.length + 1) + " FAILED " + fail); process.exit(fail ? 1 : 0);
+  // 3-dic · "Show original QR": the crop of the original and the clean regenerated QR must carry the same bytes, byte for byte,
+  // and the crop must not include the rest of the screenshot (seller's name / email). Screenshot with a dark "name" block.
+  let extra = 0; const chk = (c, m) => { extra++; if (!c) fail++; console.log((c ? "ok   " : "FAIL ") + m); };
+  const shot = (text, qrPx, f) => { const s = PNG.sync.read(Buffer.from(phone(text, qrPx, f).split(",")[1], "base64")); for (let y = 200; y < 260; y++) for (let x = 100; x < 900; x++) { const i = (y * s.width + x) * 4; s.data[i] = s.data[i + 1] = s.data[i + 2] = 20; } return { mime: "image/png", buf: PNG.sync.write(s) }; };
+  for (const [name, text, px, f] of [["luma.com", OK, 330, 1], ["lu.ma kept as is (no normalisation)", OK.replace("luma.com", "lu.ma"), 330, 1], ["small QR in a big screenshot", OK, 200, 1], ["2x screenshot", OK, 330, 2]]) {
+    const img = shot(text, px, f), d = Q.decode(img);
+    const crop = Q.cropPng(d), regen = Q.regenPng(d.bytes);
+    const dc = crop && Q.decode({ mime: "image/png", buf: crop }), dr = Q.decode({ mime: "image/png", buf: regen });
+    chk(!!d.bytes && d.bytes.toString("latin1") === text, name + ": original screenshot decodes to the exact text");
+    chk(!!crop && dc.bytes.equals(d.bytes) && dr.bytes.equals(d.bytes) && dc.bytes.equals(dr.bytes), name + ": crop and clean QR decode to identical bytes (" + (dr.bytes ? dr.bytes.length : 0) + " B)");
+    const c = crop && PNG.sync.read(crop), W = PNG.sync.read(img.buf);
+    chk(!!c && c.width < W.width * 0.6 && c.height < W.height * 0.3 && c.width <= 1100, name + ": crop is only the QR area (" + (c ? c.width + "x" + c.height : "-") + " of " + W.width + "x" + W.height + ")");
+  }
+  const old = Q.regenPng(Buffer.from(OK.replace("luma.com", "lu.ma"))); chk(Q.decode({ mime: "image/png", buf: old }).text === OK.replace("luma.com", "lu.ma"), "regenPng(bytes) keeps lu.ma (exact content)");
+  console.log("TOTAL " + (cases.length + 1 + extra) + " FAILED " + fail); process.exit(fail ? 1 : 0);
 })();

@@ -23,3 +23,9 @@ Comprobación previa sin guardar nada: `POST /api/listings?check=1` (la usa el f
 - Los side events del catálogo son de ejemplo y sus ids de Luma (`evt-SidesSample…`) también: hay que sustituirlos por los reales cuando salgan las listas oficiales. Solo s1, s2, t1 y t3 tienen id; el resto va a revisión.
 - La API pública de Luma (api.lu.ma) limita peticiones; si no responde, el mensaje dice «a different Luma event» sin nombre.
 - La captura original se conserva mientras exista el anuncio (pendiente: borrarla al cerrar el pedido + plazo de disputa).
+
+## «Show original QR» (3-dic, Redox)
+- My tickets sigue mostrando por defecto el QR regenerado nítido; ahora se genera con los **bytes exactos** decodificados del original (antes se normalizaba lu.ma→luma.com).
+- Debajo, el botón **Show original QR** enseña el **recorte** del QR original (solo el área del QR + 1 módulo y margen blanco; nunca la captura entera, para no exponer nombre/email del vendedor). Se recorta en el servidor al publicar (`api/_qr.js cropPng`), se comprueba que decodifica a los mismos bytes y se guarda en el bucket privado `qr/<id>-crop.png`. Anuncios anteriores: se recorta la primera vez que se pide (`cropFor`).
+- Acceso: solo el comprador del pedido (`GET /api/orders?id=…&qr=1&orig=1`, estados pagado/disputa/liberado) y Admin (caso en /api/admin). Se guarda en el móvil (IndexedDB) junto al QR limpio, así que funciona sin conexión.
+- Prueba: `node tools/probar_revisor_qr.js` decodifica el regenerado y el recorte y compara los bytes uno a uno (también lu.ma, QR pequeño y captura 2x) y que el recorte no incluye el resto de la captura.
