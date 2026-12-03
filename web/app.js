@@ -171,7 +171,7 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  if(o.state==="issue"||o.state==="dispute"){
   h+='<button class="btn" data-gochat="'+o.id+'"><i class=i-chat></i> Open chat with '+(buyer?'seller':'buyer')+'</button>';
  }
- if(o.state==="released"&&buyer&&!o.rated){h+='<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up" aria-label="Thumbs up"><i class=i-up></i></div><div data-th="down" aria-label="Thumbs down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>'}
+ if(o.state==="released"&&buyer&&!o.rated){h+='<label id="rateL">Rate the seller</label><div class="thumbs" id="thumbs" role="group" aria-labelledby="rateL"><div data-th="up" aria-label="Thumbs up"><i class=i-up></i></div><div data-th="down" aria-label="Thumbs down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>'}
  if(o.rated)h+='<div class="small mut">You rated '+(o.rated==="up"?'<i class=i-up></i>':'<i class=i-down></i>')+'</div>';
  if(o.chat&&o.chat.length&&!["issue","dispute"].includes(o.state))h+='<button class="btn sec" data-chat="'+o.id+'"><i class=i-chat></i> See chat</button>';
  h+='</div>';
@@ -601,7 +601,9 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127
 function A11Y(){document.querySelectorAll(CLK).forEach(el=>{if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName)||el.hasAttribute("tabindex"))return;el.setAttribute("tabindex","0");if(!el.hasAttribute("role")&&el.tagName!=="ARTICLE")el.setAttribute("role","button")});
  // tabs, chips and segments show the picked one with .on only: tell screen readers too (aria-selected for role=tab, aria-pressed for the rest)
  document.querySelectorAll(TOG).forEach(el=>{const t=el.getAttribute("role")==="tab",a=t?"aria-selected":"aria-pressed",v=el.classList.contains("on")?"true":"false";if(el.getAttribute(a)!==v)el.setAttribute(a,v);
-  if(t&&el.parentElement&&!el.parentElement.hasAttribute("role"))el.parentElement.setAttribute("role","tablist")})}
+  if(t&&el.parentElement&&!el.parentElement.hasAttribute("role"))el.parentElement.setAttribute("role","tablist")});
+ // ratings are only 👍/👎 mask icons (no text): name them so a screen reader hears positive vs negative (profile, seller line, "You rated", reputation); icons inside an already-labelled control stay silent
+ document.querySelectorAll("i.i-up:not([role]),i.i-down:not([role])").forEach(i=>{const c=i.parentElement.closest("button,a,[role=button],[data-th]");if(c&&c.hasAttribute("aria-label")){i.setAttribute("aria-hidden","true");i.setAttribute("role","presentation");return}i.setAttribute("role","img");i.setAttribute("aria-label",i.classList.contains("i-up")?"Thumbs up":"Thumbs down")})}
 const TOG=".tab,[role=tab],.role>[data-r],.seg>[data-k],.chip[data-fx],#thumbs>[data-th],.opts>[data-rs],[data-an]";
 document.querySelectorAll("link[data-font]").forEach(l=>l.media="all");
 new MutationObserver(ms=>{if(ms.some(m=>m.type==="childList"||m.target.matches(TOG))){clearTimeout(A11Y._t);A11Y._t=setTimeout(A11Y,40)}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});A11Y();
