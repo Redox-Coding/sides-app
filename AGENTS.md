@@ -29,8 +29,8 @@ Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub i
 ## Hard rules
 - **Never commit secrets** (API keys, Privy secret, Supabase service role, private keys, seed phrases). Use `.env` (ignored) and `.env.example`. A leaked key disqualifies the hackathon entry.
 - Run the tests before opening a PR: `node tools/escanear_secretos.js` (always), `python3 tools/probar_modo_v13.py` (no secrets needed), `node tools/probar_revisor_qr.js` (QR reviewer, offline), and with your `.env` / `SIDES_KEYS_DIR`: `node tools/probar_api_v12.js` and `python3 tools/probar_real_v12.py`.
-- Two apps, one codebase (3 Dec): the **test app** (sides-preview, devnet) gets every merge to main; the **main app** (sides-main, mainnet, real money) only gets the \`release\` branch after the same commit was tested on the test app. Never hard-code a network: use \`api/_net.js\` / \`NET\` in the web. See docs/two-apps.md.
-- Vercel Hobby: at most **12** files without \`_\` in \`api/\` (each is a function). Add endpoints as actions of an existing file.
+- Two apps, one codebase (3 Dec): the **test app** (sides-preview, devnet) gets every merge to main; the **main app** (sides-main, mainnet, real money) only gets the `release` branch after the same commit was tested on the test app. Never hard-code a network: use `api/_net.js` / `NET` in the web. See docs/two-apps.md.
+- Vercel Hobby: at most **12** files without `_` in `api/` (each is a function). Add endpoints as actions of an existing file.
 - Any CoinGecko data shown in the UI must carry attribution.
 - English for code, commits and UI copy.
 
