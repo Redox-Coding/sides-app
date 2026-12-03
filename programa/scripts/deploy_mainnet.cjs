@@ -230,7 +230,12 @@ function decodeProgramData(d) {
 
   // --- binario
   const so = trimElf(fs.readFileSync(exp(A.so)));
-  out.binario = { origen: A.so };
+  // Formato SBPF (3-dic-2026): devnet ya no acepta desplegar v0 ("sbpf_version ... not enabled") → build devnet con --arch v3
+  // (e_flags 3). Mainnet: formato por defecto (e_machine 263, e_flags 0), el que Jupiter desplegó en el slot 475.802.870.
+  const elf = { e_machine: so.readUInt16LE(0x12), e_flags: so.readUInt32LE(0x30) };
+  out.binario = { origen: A.so, elf };
+  if (MAIN && elf.e_flags !== 0) die("binario con e_flags " + elf.e_flags + ": para mainnet usa sides_escrow_mainnet.so (formato por defecto)");
+  if (!MAIN && elf.e_flags !== 3) die("binario con e_flags " + elf.e_flags + ": devnet solo acepta SBPF v3 (sides_escrow_devnet.so)");
   const hash = sha(so);
   Object.assign(out.binario, { bytes: so.length, sha256: hash, sha256Esperado: SHA_ESPERADO });
   if (hash !== SHA_ESPERADO) die("sha256 del binario " + hash + " ≠ esperado " + SHA_ESPERADO);
