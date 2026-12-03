@@ -811,7 +811,7 @@ document.addEventListener("click", async e => {
   if (d.radsay) { const v = ($("radSay").value || "").trim(); if (!v) return; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; adminDispute(d.radsay); } catch (er) { toast(emsg(er)); } return; }
   if (d.radmode) { AD.mode = d.radmode; adminDispute(location.hash.split("/")[1]); return; }
   if (d.radgo) { const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; t.disabled = true; t.textContent = "Sending to Solana devnet…";
-    try { const j = await call("/api/admin", { method: "POST", body: { action: "resolve", order_id: d.radgo, seller_pct: pct }, auth: "need" }); toast("<i class=i-ok></i> Resolved · " + j.state); AD.data.disputes = null; AD.mode = null; location.hash = "#admin"; } catch (er) { toast(emsg(er)); t.disabled = false; } return; }
+    try { const j = await call("/api/admin", { method: "POST", body: { action: "resolve", order_id: d.radgo, seller_pct: pct }, auth: "need" }); toast(j.confirming ? "Sent · confirming on-chain (the case closes by itself once confirmed)" : "<i class=i-ok></i> Resolved · " + j.state); AD.data.disputes = null; AD.mode = null; location.hash = "#admin"; } catch (er) { toast(emsg(er)); t.disabled = false; } return; }
 }, true);
 // Intercepts of the original app clicks (return true = handled here)
 R.click = (d, t, e) => {

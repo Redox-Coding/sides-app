@@ -31,9 +31,16 @@ function due(on, now) {
   return null;
 }
 // OrderSettled event (Anchor "Program data:" log) -> reason and amounts in base units.
+// Audit 2026-12-03: only trust "Program data:" lines emitted while the Sides escrow program is the running program.
+// Any program can print a "Program data:" line, so a transaction that merely mentions the order address (after it
+// was settled) could otherwise plant a fake OrderSettled and make Supabase record the wrong outcome.
 function decodeSettled(logs, orderAddr) {
+  const stack = [];
   for (const l of logs || []) {
+    let inv = /^Program (\w+) invoke \[\d+\]$/.exec(l); if (inv) { stack.push(inv[1]); continue; }
+    if (/^Program \w+ (success|failed)/.test(l)) { stack.pop(); continue; }
     const m = /^Program data: ([A-Za-z0-9+/=]+)$/.exec(l); if (!m) continue;
+    if (stack[stack.length - 1] !== X.PROGRAM_ID) continue;
     const b = Buffer.from(m[1], "base64");
     if (b.length < 8 + 32 + 8 + 1 + 24 || !b.subarray(0, 8).equals(EV_SETTLED)) continue;
     const order = X.pk(b.subarray(8, 40)).toBase58(); if (orderAddr && order !== orderAddr) continue;
@@ -45,7 +52,7 @@ function decodeSettled(logs, orderAddr) {
 }
 async function findSettlement(orderAddr) {
   const c = X.conn();
-  const sigs = await c.getSignaturesForAddress(X.pk(orderAddr), { limit: 10 }, "confirmed");
+  const sigs = await c.getSignaturesForAddress(X.pk(orderAddr), { limit: 40 }, "confirmed"); // deeper: spam after the settlement can't hide it
   for (const s of sigs) {
     if (s.err) continue;
     const tx = await c.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
@@ -58,7 +65,11 @@ async function findSettlement(orderAddr) {
 function outcome(ev) {
   const toSeller = ev.to_seller > 0, toBuyer = ev.to_buyer > 0;
   const pct = ev.seller_share_bps !== null && ev.seller_share_bps !== undefined ? Math.round(ev.seller_share_bps / 100) : toSeller ? 100 : 0;
-  return { state: toSeller ? "released" : "refunded", resolution: { to: toSeller && toBuyer ? "split" : toSeller ? "seller" : "buyer", pct, by: BY[ev.reason] || "chain", reason: ev.reason, at: ev.at || nowIso(), sig: ev.sig } };
+  const resolution = { to: toSeller && toBuyer ? "split" : toSeller ? "seller" : "buyer", pct, by: BY[ev.reason] || "chain", reason: ev.reason, at: ev.at || nowIso(), sig: ev.sig };
+  // Arbiter decisions reconciled here (e.g. the admin's transaction confirmed after the request timed out) keep the
+  // complaint outcome that the anti-abuse counter (api/orders.js lostComplaints) reads.
+  if (ev.reason === "arbiter_resolved") resolution.complaint = pct === 100 ? "lost" : pct === 0 ? "won" : "split";
+  return { state: toSeller ? "released" : "refunded", resolution };
 }
 async function syncRow(row, ev) {
   const out = outcome(ev);
@@ -107,7 +118,10 @@ async function sweep(opts) {
     const row = byAddr.get(addr) || null;
     if (row && inFlight(row)) { rep.skipped.push({ order: addr, id: row.id, why: "user_tx_in_flight" }); continue; }
     // Never pay a seller while Supabase records a complaint that (legacy) did not freeze the escrow on-chain.
-    if (name === "auto_release" && row && row.state !== "paid") { rep.held.push({ order: addr, id: row.id, state: row.state, why: "buyer_reported_problem" }); continue; }
+    // Audit 2026-12-03: and never pay a seller automatically for an escrow that Supabase does not show as a paid order
+    // (payment that landed after the buyer cancelled, orders created outside the app...). Sides looks at those by hand;
+    // the exit stays permissionless on-chain, this executor just doesn't take that decision alone.
+    if (name === "auto_release" && (!row || row.state !== "paid")) { rep.held.push({ order: addr, id: row ? row.id : null, state: row ? row.state : null, why: row ? "buyer_reported_problem" : "not_a_paid_order_in_db" }); continue; }
     const item = { order: addr, id: row ? row.id : null, action: name, release_at: new Date(on.release_at * 1000).toISOString() };
     if (opts.dry) { rep.done.push(Object.assign(item, { dry: true })); continue; }
     if (sent >= max || Date.now() - t0 > budget) { rep.skipped.push(Object.assign(item, { why: "next_run" })); continue; }
