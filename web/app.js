@@ -1,5 +1,5 @@
 const FEE_B=0.025, FEE_S=0.025;
-const CLK="[data-e],[data-lshare],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
+const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-topup],[data-nt],[data-wantgo],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
  {id:"ethdenver27",name:"ETHDenver 2027",city:"Denver",start:"2027-03-24",dates:"Mar 24–25, 2027",venue:"Venue TBA",free:true,sideOnly:true,prov:"Official dates · venue not announced yet",
@@ -106,7 +106,7 @@ function openListing(id){const l=S.listings.find(x=>x.id===id);const sd=l.kind==
  h+='<label>Price history · 14 days</label>'+sp.svg;
  h+='<div class="card" style="margin-top:10px;padding:12px">'+sellerHtml(l.seller)+'<div class="small mut" style="margin-top:6px">'+(mine?'':trustH(l.seller))+'</div></div>';
  h+='<div class="lock" style="margin-top:10px"><i class=i-lock></i> <span>Seller is paid only when it works at the door.</span></div>'+offerLine(l);
- h+=mine?'<button class="btn sec" style="width:100%;margin-top:12px" data-lshare="'+id+'"><i class=i-share></i>Share this listing</button>':'<div class="acts2" style="margin-top:12px;grid-template-columns:1fr auto 48px 48px"><button class="btn" data-buy="'+id+'">Buy</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button><button class="fav" data-lshare="'+id+'" aria-label="Share this listing"><i class=i-share></i></button></div>';
+ h+=mine?'<button class="btn sec" style="width:100%;margin-top:12px" data-lshare="'+id+'"><i class=i-share></i>Share this listing</button>'+rmH(l):'<div class="acts2" style="margin-top:12px;grid-template-columns:1fr auto 48px 48px"><button class="btn" data-buy="'+id+'">Buy</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button><button class="fav" data-lshare="'+id+'" aria-label="Share this listing"><i class=i-share></i></button></div>';
  showM(h);$("mBody").dataset.lst=id}
 let OFF=0;
 function openOffer(id){const l=S.listings.find(x=>x.id===id);OFF=OFF||Math.round(l.price*.9);
@@ -184,15 +184,18 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
 }
 function openQR(oid){const o=S.orders.find(x=>x.id===oid),l=S.listings.find(x=>x.id===o.listing);const sd=l.kind==="qr"?side(l.ev,l.side):null;
  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><div style="text-align:center"><b style="font-size:18px">'+title(l)+'</b><div class="small mut">'+(sd?sd.time+' · '+sd.place:ev(l.ev).name)+'</div><div class="qrbig" style="margin:16px 0">'+(l.qr?'<img src="'+l.qr+'">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Already used · receipt':'Turn your brightness up and show it at the door')+'</div><button class="btn sec" style="width:100%;margin-top:14px" data-pass="1">'+(IOS?' Add to Apple Wallet':'Save to Google Wallet')+'</button></div>')}
+// demo: your own unsold listing can be taken down (Real mode has its own button in real.js), e.g. wrong price or can't sell anymore
+const rmH=l=>l.real||l.remote||l.sold?'':'<button class="btn bad" style="width:100%;margin-top:10px" data-lrm="'+l.id+'">Remove listing</button>';
 function openCustody(lid){
- const l=S.listings.find(x=>x.id===lid);
+ const l=S.listings.find(x=>x.id===lid);if(!l)return;
+ if(l.kind==="qr")return openListing(lid); // a QR has no custody steps: show its listing (as Real mode does)
  let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div><ul class="tl">';
  const st=[["send","Send the ticket to Sides"],["check","Sides checks it's real"],["held","Listed · held by Sides"]];const i={send:0,check:1,held:2}[l.custody];
  st.forEach((s,j)=>h+='<li class="'+(j<i||l.custody==="held"?'done':j===i?'now':'')+'">'+s[1]+'</li>');h+='</ul>';
  if(l.custody==="send")h+='<div class="small mut">Transfer the ticket from the event\'s site to:</div><input readonly value="'+custodyMail(l)+'"><div class="small mut" style="margin-top:6px">Sides keeps it safe until someone buys. If it doesn\'t sell, we send it back.</div><button class="btn" style="margin-top:10px;width:100%" data-cust="check">I\'ve sent it</button>';
  if(l.custody==="check")h+='<div class="lock"><i class=i-search></i> Checking the ticket…</div><button class="btn demo" style="margin-top:10px;width:100%" data-cust="held">Demo · Sides confirms</button>';
  if(l.custody==="held")h+='<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
- showM(h);$("mBody").dataset.l=lid;
+ h+=rmH(l);showM(h);$("mBody").dataset.l=lid;
 }
 function renderOrders(){
  const sub=location.hash.split("/")[1];if(sub)return openOrder(sub);CURO=null;$("ordTitle").style.display="";
@@ -416,7 +419,7 @@ function admClick(d){
  return false}
 
 function pay(o){if(o.paid)return;o.paid=1;if(o.seller===ME&&S.user){S.user.bal+=o.price-o.feeS;renderTop()}}
-function simulateSale(l){setTimeout(()=>{if(l.sold)return;l.sold=true;S.orders.unshift(newOrder(l,"mia"));save();toast("<i class=i-ok></i> Sold! Check your sales");if(location.hash==="#orders")renderOrders()},4000)}
+function simulateSale(l){setTimeout(()=>{if(l.sold||!S.listings.includes(l))return;l.sold=true;S.orders.unshift(newOrder(l,"mia"));save();toast("<i class=i-ok></i> Sold! Check your sales");if(location.hash==="#orders")renderOrders()},4000)}
 document.addEventListener("click",e=>{
  const t=e.target.closest(CLK);
  if(e.target.id==="m")return closeM();if(!t)return;const d=t.dataset;
@@ -431,6 +434,7 @@ document.addEventListener("click",e=>{
  if(d.inst!==undefined){instGo(d.inst);return}
  if(d.r){S.role=d.r;save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r===d.r));if(location.hash.startsWith("#orders/"))location.hash="#orders";else route();return}
  if(d.u){e.preventDefault();e.stopPropagation();closeM();location.hash="#u/"+d.u;return}
+ if(d.lrm){const i=S.listings.findIndex(x=>x.id===d.lrm);if(i<0||!confirm("Remove this listing from the market?"))return;S.listings.splice(i,1);delete S.fav[d.lrm];save();closeM();route();toast("Listing removed");return}
  if(d.fav){S.fav[d.fav]=!S.fav[d.fav];save();toast(S.fav[d.fav]?"<i class=i-heartf></i> Saved":"Removed from saved");if($("m").classList.contains("on")&&$("mBody").dataset.lst)openListing(d.fav);route();return}
  if(d.offer){OFF=0;if(needLogin(()=>openOffer(d.offer)))return;openOffer(d.offer);return}
  if(d.oq){$("offIn").value=d.oq;return}
