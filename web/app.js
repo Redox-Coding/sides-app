@@ -537,7 +537,9 @@ function shareProfile(){const k=decodeURIComponent(location.hash.split("/")[1]||
  const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Sides";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
  try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> Profile link copied"),()=>toast("Copy this link: "+url))}catch(_){toast("Copy this link: "+url)}}
-function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Sides";
+function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;
+ if(l.seller===ME&&!l.real&&!l.remote)return toast("Demo listings live on this phone only · sign in with Real mode to share yours"); // a local id: the receiver would wait 8 s for "isn't available anymore"
+ const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Sides";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
  try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> Link copied"),()=>toast("Copy this link: "+url))}catch(_){toast("Copy this link: "+url)}}
 ;(()=>{const id=new URLSearchParams(location.search).get("l");if(!id)return;let n=0;
