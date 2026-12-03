@@ -1,0 +1,38 @@
+# Two apps: test app (devnet) and main app (mainnet)
+
+Decision 3 Dec 2026 (Redox): no devnet/mainnet switch inside one app. Same code, **two Vercel projects**, so test money and real money never mix.
+
+| | Test app | Main app |
+|---|---|---|
+| URL | https://sides-preview.vercel.app | https://sides-main.vercel.app (also sides-app-theta.vercel.app) |
+| Vercel project | `sides-preview` | `sides-app` |
+| Deploys from | `main` (every merge, ~5 min) | `release` only, and only a commit already deployed **and E2E-tested** on the test app |
+| Network | Solana devnet, test USDC, faucet | Solana mainnet, real USDC, no faucet |
+| Database | Supabase project `sides` | Supabase project `sides-main` (same schema: `supabase/*.sql`, private bucket `qr`) |
+| Escrow keys | devnet operator / arbiter / faucet | new mainnet operator / arbiter (never the devnet ones: the main app refuses them) |
+
+Everything that differs comes from the project's env vars (`api/_net.js`):
+
+| Var | Test app | Main app |
+|---|---|---|
+| `SIDES_NETWORK` | unset (= devnet) | `mainnet` |
+| `SIDES_PROGRAM_ID` | unset (= 5ZN2…) | **unset until the mainnet program exists → "Coming soon"**, then the deployed id |
+| `SIDES_RPC` | unset (devnet RPC) | unset (Helius mainnet from `HELIUS_API_KEY`) |
+| `SIDES_USDC_MINT` | unset | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (on-chain config must match) |
+| `SIDES_TREASURY` | unset | USDC account of the admin wallet (on-chain config must match) |
+| `SIDES_MAX_ORDER_USDC` / `SIDES_MAX_OPEN_USDC` | 10000 / no cap | 50 / 500 |
+| `SIDES_OPERATOR_KEY`, `SIDES_ARBITER_KEY` | devnet keys | mainnet keys from `programa/scripts/deploy_mainnet.cjs` |
+| `SIDES_FAUCET_KEY` | devnet mint authority | never |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | `sides` | `sides-main` |
+| `CRON_SECRET` | its own | its own |
+
+The browser learns the network from `/api/config` (`window.SIDES_NET`, served by `api/health.js`: the Hobby plan allows 12 functions). The main app never talks to devnet: `/api/rpc?net=devnet` → 403, no faucet, the wallet bridge refuses `solana:devnet`, every escrow call → `escrow_coming_soon` while there is no program id.
+
+## Release flow
+1. Merge to `main` → test app. Test there (`tools/probar_modo_v13.py`, a devnet purchase, the flows you changed).
+2. Mark the commit as tested on the server: `desplegar_sides_main.py --marcar-probado <sha>`.
+3. Move `release` to that commit: `git push origin <sha>:refs/heads/release` (fast-forward only).
+4. The deployer publishes it on the main app within 5 min (smoke: `/api/health` must say `network: mainnet`; rollback otherwise).
+
+Test of the main app before its escrow exists: `python3 tools/probar_app_principal.py` (local, SIDES_NETWORK=mainnet).
+Program deployment and the real-money test plan: `programa/scripts/deploy_mainnet.cjs`, `programa/scripts/plan_pruebas_mainnet.md`.

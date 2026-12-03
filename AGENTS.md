@@ -29,12 +29,13 @@ Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub i
 ## Hard rules
 - **Never commit secrets** (API keys, Privy secret, Supabase service role, private keys, seed phrases). Use `.env` (ignored) and `.env.example`. A leaked key disqualifies the hackathon entry.
 - Run the tests before opening a PR: `node tools/escanear_secretos.js` (always), `python3 tools/probar_modo_v13.py` (no secrets needed), `node tools/probar_revisor_qr.js` (QR reviewer, offline), and with your `.env` / `SIDES_KEYS_DIR`: `node tools/probar_api_v12.js` and `python3 tools/probar_real_v12.py`.
-- Mainnet escrow is forbidden until the program is audited. Escrow = Solana devnet; swaps may use mainnet with small amounts signed by the user's own wallet.
+- Two apps, one codebase (3 Dec): the **test app** (sides-preview, devnet) gets every merge to main; the **main app** (sides-main, mainnet, real money) only gets the \`release\` branch after the same commit was tested on the test app. Never hard-code a network: use \`api/_net.js\` / \`NET\` in the web. See docs/two-apps.md.
+- Vercel Hobby: at most **12** files without \`_\` in \`api/\` (each is a function). Add endpoints as actions of an existing file.
 - Any CoinGecko data shown in the UI must carry attribution.
 - English for code, commits and UI copy.
 
 ## Where things are
-- Live beta: https://sides-preview.vercel.app
+- Test app (devnet): https://sides-preview.vercel.app · Main app (mainnet, Coming soon until its escrow is deployed): https://sides-main.vercel.app
 - **Merging to main deploys to production automatically within ~5 min** (smoke test on /api/health, /api/pay?rates=1 and the home page; automatic rollback to the previous version if it fails). Keep main deployable.
 - Technical notes: `docs/` and `web/NOTAS-TECNICAS.md` (Spanish).
 - Task board: Issues tab.
