@@ -76,12 +76,13 @@ module.exports = async (req, res) => {
         return send(res, 200, { ok: true, screenshot: l.qr_orig_path ? await Q.storageGet(l.qr_orig_path) : null, clean: l.qr_path ? await Q.storageGet(l.qr_path) : null });
       }
       if (v === "custody") {
-        const r = await A.sb("listings?kind=eq.transfer&custody=in.(send,check)&status=eq.active&select=id,event_id,tier,price_usdc,custody,created_at,seller_id&order=created_at.asc&limit=100");
+        const cq = "listings?kind=eq.transfer&status=eq.active&order=created_at.asc&limit=100&select=id,event_id,tier,price_usdc,custody,created_at,seller_id";
+        const r = await A.sb(cq + ",custody_reason,custody_check&custody=in.(send,check,review)").catch(e => { if (e.message === "db_error") return A.sb(cq + "&custody=in.(send,check)"); throw e; }); // schema_v16 or not
         const N = await names((r || []).map(x => x.seller_id)); for (const x of r || []) { x.seller = (N[x.seller_id] || {}).display_name; x.custody_email = require("./_net").custodyEmail(x.id); }
         return send(res, 200, { ok: true, listings: r || [] });
       }
       const cnt = async p => { const r = await A.sb(p + "&select=id&limit=1000"); return (r || []).length; };
-      return send(res, 200, { ok: true, me: u.profile.display_name, summary: { open_reports: await cnt("reports?status=eq.open"), disputes: await cnt("orders?state=eq.dispute"), issues: await cnt("orders?state=eq.issue"), blocked: await cnt("profiles?blocked_at=not.is.null"), custody: await cnt("listings?kind=eq.transfer&custody=eq.check&status=eq.active"), qr_review: await cnt("listings?status=eq.review") } });
+      return send(res, 200, { ok: true, me: u.profile.display_name, summary: { open_reports: await cnt("reports?status=eq.open"), disputes: await cnt("orders?state=eq.dispute"), issues: await cnt("orders?state=eq.issue"), blocked: await cnt("profiles?blocked_at=not.is.null"), custody: await cnt("listings?kind=eq.transfer&custody=in.(check,review)&status=eq.active"), qr_review: await cnt("listings?status=eq.review") } });
     }
     if (req.method !== "POST") return send(res, 405, { ok: false, error: "method_not_allowed" });
     const b = A.body(req), act = b.action;
@@ -122,7 +123,8 @@ module.exports = async (req, res) => {
     }
     if (act === "custody_held") {
       if (!A.UUID.test(String(b.listing_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
-      const r = await A.sb("listings?id=eq." + b.listing_id + "&kind=eq.transfer&custody=in.(send,check)&select=id", { method: "PATCH", body: { custody: "held", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      // 4-dic: with automatic custody this is only for emails the pipeline left in "review" (an admin looked at the evidence)
+      const r = await A.sb("listings?id=eq." + b.listing_id + "&kind=eq.transfer&custody=in.(send,check,review)&select=id", { method: "PATCH", body: { custody: "held", custody_reason: null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
       return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
     }
     if (act === "say") {

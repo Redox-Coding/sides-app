@@ -18,16 +18,21 @@ const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"
 http.createServer(async (req, res) => {
   let U = new URL(req.url, "http://x");
   // vercel.json rewrites into /api (e.g. /api/config -> /api/health?config=1), so local tests hit the same handler
-  const rw = (vercel.rewrites || []).find(r => r.source === U.pathname && r.destination.startsWith("/api/"));
-  if (rw) { const D = new URL(rw.destination, "http://x"); for (const [k, v] of U.searchParams) D.searchParams.set(k, v); U = D; req.url = D.pathname + D.search; }
+  // (":name" segments supported, e.g. /api/custody-inbound/:provider -> /api/listings?custody_inbound=:provider)
+  let prm = null;
+  const rw = (vercel.rewrites || []).find(r => { if (!r.destination.startsWith("/api/")) return false; const re = new RegExp("^" + r.source.replace(/:([a-z]+)/g, "(?<$1>[^/]+)") + "$"); const m = re.exec(U.pathname); if (m) prm = m.groups || {}; return !!m; });
+  if (rw) { const D = new URL(rw.destination.replace(/:([a-z]+)/g, (_, k) => encodeURIComponent((prm || {})[k] || "")), "http://x"); for (const [k, v] of U.searchParams) D.searchParams.set(k, v); U = D; req.url = D.pathname + D.search; }
   const u = { pathname: U.pathname, query: Object.fromEntries(U.searchParams) };
   for (const h of vercel.headers || []) if (h.source === "/(.*)" || h.source === u.pathname || (h.source === "/(app|real|pay|config).js" && /^\/(app|real|pay|config)\.js$/.test(u.pathname))) for (const x of h.headers) if (!/Strict-Transport/.test(x.key)) res.setHeader(x.key, x.key === "Content-Security-Policy" ? x.value.replace(/; upgrade-insecure-requests/, "") : x.value);
   if (u.pathname.startsWith("/api/")) {
     const name = u.pathname.slice(5).replace(/\/$/, "");
     if (!/^[a-z]+$/.test(name) || !fs.existsSync(path.join(ROOT, "api", name + ".js"))) { res.statusCode = 404; return res.end("not found"); }
     const chunks = []; for await (const c of req) chunks.push(c);
-    const raw = Buffer.concat(chunks).toString("utf8");
+    const rawBuf = Buffer.concat(chunks), raw = rawBuf.toString("utf8");
     req.query = u.query; req.body = raw;
+    // like Vercel: octet-stream arrives as a Buffer, multipart is left unparsed (the handler reads the bytes)
+    if (/application\/octet-stream|multipart\/form-data/.test(req.headers["content-type"] || "")) req.body = rawBuf;
+    else if (/application\/x-www-form-urlencoded/.test(req.headers["content-type"] || "")) req.body = Object.fromEntries(new URLSearchParams(raw));
     if ((req.headers["content-type"] || "").includes("application/json")) { try { req.body = JSON.parse(raw || "null"); } catch (_) { res.statusCode = 400; return res.end('{"error":"invalid_json"}'); } }
     try { await require(path.join(ROOT, "api", name + ".js"))(req, res); } catch (e) { console.error(e); if (!res.headersSent) { res.statusCode = 500; res.end("{}"); } }
     return;
