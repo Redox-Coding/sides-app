@@ -1,4 +1,4 @@
-/* Sides v12 · "Pay with any token" (CoinGecko × Superteam hackathon, built from 1 Dec 2026).
+/* Dentro v12 · "Pay with any token" (CoinGecko × Superteam hackathon, built from 1 Dec 2026).
    - Local-currency prices: sellers price in USD/EUR/AED/GBP; the app shows the live USDC equivalent (CoinGecko simple/price).
    - Checkout: reads the buyer's Solana tokens, values each with CoinGecko (+ on-chain liquidity), says in plain words which
      ones can pay, quotes the swap to USDC (Jupiter) and runs it on Solana MAINNET with the buyer's own wallet.
@@ -40,10 +40,10 @@ P.mode = mode;
 const TXT = {
   barTest: "Test mode · Solana devnet · no real money",
   barReal: "REAL MODE · swaps use real money (Solana mainnet, max $50) · escrow still on devnet",
-  footTest: "Sides beta · Test mode · demo mode uses sample data · real accounts run on Solana devnet (test network, no real money) · not affiliated with Luma or any event",
-  footReal: "Sides beta · Real mode: swaps to USDC are real money (Solana mainnet, your own wallet, max $50 each). Escrow payments still use free test USDC on Solana devnet until the escrow is audited · not affiliated with Luma or any event",
+  footTest: "Dentro beta · Test mode · demo mode uses sample data · real accounts run on Solana devnet (test network, no real money) · not affiliated with Luma or any event",
+  footReal: "Dentro beta · Real mode: swaps to USDC are real money (Solana mainnet, your own wallet, max $50 each). Escrow payments still use free test USDC on Solana devnet until the escrow is audited · not affiliated with Luma or any event",
   barMain: "Beta · real money · USDC on Solana", barSoon: "Beta · payments coming soon",
-  footMain: "Sides beta · payments in real USDC on Solana · not affiliated with Luma or any event",
+  footMain: "Dentro beta · payments in real USDC on Solana · not affiliated with Luma or any event",
   noteReal: "<b>Real mode (beta).</b> Only the token swap in step 1 is real money (Solana mainnet, max $50). The escrow payment uses free test USDC on Solana devnet."
 };
 css.textContent += ".mchip{background:none;border:0;padding:0 2px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;cursor:pointer;margin-left:auto;margin-right:6px}"
@@ -91,8 +91,8 @@ function modeSheet(from, confirmStep) {
     h += '<h2 style="margin-top:0">Turn on Real mode?</h2><div class="small mut">Beta · please read this once.</div><ul class="mlist">'
       + "<li><b>Real money.</b> In step 1 of checkout, a real token from your wallet is swapped to real USDC on Solana mainnet. Swaps can't be undone.</li>"
       + "<li><b>Small amounts only.</b> Up to $" + SWAP_MAX + " per swap during the beta, plus a tiny Solana network fee in SOL.</li>"
-      + "<li><b>The escrow is still on the test network.</b> Until the Sides escrow is audited, the order itself is paid with free test USDC on Solana devnet. The real USDC from the swap stays in your wallet.</li>"
-      + "<li><b>Your wallet, your approval.</b> Sides never holds your tokens. You approve every swap in your wallet.</li></ul>"
+      + "<li><b>The escrow is still on the test network.</b> Until the Dentro escrow is audited, the order itself is paid with free test USDC on Solana devnet. The real USDC from the swap stays in your wallet.</li>"
+      + "<li><b>Your wallet, your approval.</b> Dentro never holds your tokens. You approve every swap in your wallet.</li></ul>"
       + '<label class="mchk"><input type="checkbox" id="mAgree"> I understand this uses real money</label>'
       + '<button class="btn bad" style="width:100%;margin-top:8px" id="mRealGo" data-pmodeset="real" data-from="' + fromA + '" disabled>Turn on Real mode</button>'
       + '<button class="btn sec" style="width:100%;margin-top:8px" data-pmodeset="test" data-from="' + fromA + '">Stay in Test mode</button>';
@@ -158,14 +158,14 @@ function drawWallet() {
   let h = '<h3>Your tokens</h3>';
   h += '<div class="price" style="margin-top:6px">' + esc(RATES ? money(total, cur) : "—") + '</div><div class="sub2">' + (list.length ? "Total value of " + priced.length + " of " + list.length + " token" + (list.length === 1 ? "" : "s") + ", priced by CoinGecko." : "No tokens on Solana mainnet yet.") + "</div>";
   h += '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap" role="group" aria-label="Currency">' + Object.keys(CUR).map(c => '<button class="btn sec" style="min-height:36px;padding:0 12px;' + (c === cur ? "border-color:var(--acc)" : "") + '" data-wcur="' + c + '" aria-pressed="' + (c === cur) + '">' + c + "</button>").join("") + "</div>";
-  if (list.length) h += '<div class="sub2" style="margin-top:8px">' + (pay.length ? "<b>You can pay with " + pay.slice(0, 3).map(t => esc(t.symbol || "?")).join(", ") + (pay.length > 3 ? " and " + (pay.length - 3) + " more" : "") + ".</b> At checkout Sides swaps it to USDC for you." : "None of these can pay right now (no price, too little liquidity or too small). USDC, SOL and other popular tokens work.") + "</div>";
+  if (list.length) h += '<div class="sub2" style="margin-top:8px">' + (pay.length ? "<b>You can pay with " + pay.slice(0, 3).map(t => esc(t.symbol || "?")).join(", ") + (pay.length > 3 ? " and " + (pay.length - 3) + " more" : "") + ".</b> At checkout Dentro swaps it to USDC for you." : "None of these can pay right now (no price, too little liquidity or too small). USDC, SOL and other popular tokens work.") + "</div>";
   const row = t => { const v = val(t), letter = esc((t.symbol || "?").slice(0, 1).toUpperCase()); const ic = t.image ? '<img src="' + esc(t.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-l="' + letter + '">' : letter;
     const ok = t.status === "ok" || t.status === "usdc";
     return '<div class="tk' + (ok ? "" : " off") + '"><span class="ic">' + ic + '</span><span class="bd"><b>' + esc(t.symbol || short(t.mint)) + " " + (ok ? '<span class="okc">✓ Can pay</span>' : '<span class="sub2">Can&#39;t pay</span>') + '</b><span class="small mut">' + esc(t.name || "") + '</span></span><span class="vl"><span class="m">' + esc(v === null ? "No price" : money(v, cur)) + '</span><br><span class="small mut">' + esc(amt(t.amount)) + "</span></span></div>"; };
   const sorted = list.slice().sort((a, b) => (val(b) || -1) - (val(a) || -1));
   h += sorted.slice(0, 8).map(row).join("");
   if (sorted.length > 8 || WV.hidden) h += '<div class="sub2" style="margin-top:6px">+ ' + (Math.max(0, sorted.length - 8) + (WV.hidden || 0)) + " more without a usable price</div>";
-  h += '<div class="sub2" style="margin-top:8px">Read-only: Sides never moves these tokens unless you approve a payment.</div>' + ATTR2.replace(" · Swap route by Jupiter", "");
+  h += '<div class="sub2" style="margin-top:8px">Read-only: Dentro never moves these tokens unless you approve a payment.</div>' + ATTR2.replace(" · Swap route by Jupiter", "");
   w.innerHTML = h;
 }
 document.addEventListener("click", e => {
@@ -260,7 +260,7 @@ window.openBuy = function (id, step) {
   if (!NET.escrow) return; // main app before its escrow exists: "Coming soon", no checkout at all
   const b = $("mBody");
   if (l.cur) { const row = [...b.querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (row) row.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; }
-  const tot = buyCost(l.price).tot; // price + Sides fee + network charge (same total as the escrow payment)
+  const tot = buyCost(l.price).tot; // price + Dentro fee + network charge (same total as the escrow payment)
   if (!step) { const c = b.querySelector("[data-rbuy]"); if (c) c.insertAdjacentHTML("beforebegin", '<div class="sub2" style="margin:-4px 0 10px">Next: pay with USDC or swap any token in your Solana wallet.</div>'); if (l.cur) b.insertAdjacentHTML("beforeend", ATTR.replace("Price data", "Live USDC rate")); return; }
   const pb = $("payBox"); if (!pb) return;
   const REAL = mode() === "real";
@@ -270,7 +270,7 @@ window.openBuy = function (id, step) {
     + (REAL ? '<div class="sub2" style="margin-top:4px">We look at what you\'re holding and get it ready to pay ' + esc(usdc(tot)) + '. You approve it once. Up to $' + SWAP_MAX + ' at a time while this is in beta. ' + (NET.main ? "" : '<a href="#" data-pmode="buy:' + esc(id) + '">Change mode</a> · ') + '<a href="#" data-anydet="1">Details</a></div>'
       : '<div class="sub2" style="margin-top:4px">We read your wallet and show what each token is worth. Nothing moves in Test mode — it\'s a preview. <a href="#" data-anydet="1">Details</a></div><button class="btn sec" style="width:100%;margin-top:8px" data-pmodeset="real" data-from="buy:' + esc(id) + '" id="anyToReal">Switch to Real mode to pay with any token</button>')
     + '<div id="anyList" aria-live="polite"><div class="sub2" style="margin-top:8px"><i class="i-spin"></i> Reading your wallet…</div></div>'
-    + '<div id="anyDet" hidden class="sub2" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd2)">Under the hood: we value your tokens with CoinGecko, quote a swap to USDC with Jupiter on Solana mainnet from your own wallet, and you approve it once. ' + (NET.main ? "Then the ticket is paid with that USDC into the Sides escrow on Solana." : "The ticket itself is still paid and held in the Sides escrow on the Solana test network (devnet, free test USDC) while that part is being audited — the real USDC from the swap stays in your wallet.") + '</div>'
+    + '<div id="anyDet" hidden class="sub2" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd2)">Under the hood: we value your tokens with CoinGecko, quote a swap to USDC with Jupiter on Solana mainnet from your own wallet, and you approve it once. ' + (NET.main ? "Then the ticket is paid with that USDC into the Dentro escrow on Solana." : "The ticket itself is still paid and held in the Dentro escrow on the Solana test network (devnet, free test USDC) while that part is being audited — the real USDC from the swap stays in your wallet.") + '</div>'
     + ATTR2 + "</div>"
     + '<div class="sub2" style="margin-top:10px">Then finish the payment below.</div>');
   fixNotes();
@@ -337,7 +337,7 @@ function drawQuote() {
   if (!x.ok) h += '<div class="sub2 bad" style="margin-top:6px">' + esc(x.reason) + "</div>";
   else if (!ST.real || mode() !== "real") h += '<button class="btn sec" style="width:100%;margin-top:10px" data-pmodeset="real" data-from="buy:' + esc(ST.lid) + '">Switch to Real mode to pay with any token</button><div class="sub2" style="margin-top:6px">Test mode: this quote is read-only. Nothing leaves your wallet.</div>';
   else if (!SWAP_ON) h += '<div class="sub2 wrn" style="margin-top:8px">Real-money swaps are switched off right now. ' + (NET.main ? "You can still pay with USDC." : "You can still pay the escrow in step 2 with test USDC.") + '</div>';
-  else h += '<button class="btn bad" style="width:100%;margin-top:10px" data-anyswap="' + esc(x.mint) + '">Swap to USDC · real money</button><div class="sub2" style="margin-top:6px">Real mode: happens on Solana mainnet from your own wallet (max $' + SWAP_MAX + '). Sides never holds your tokens.</div>';
+  else h += '<button class="btn bad" style="width:100%;margin-top:10px" data-anyswap="' + esc(x.mint) + '">Swap to USDC · real money</button><div class="sub2" style="margin-top:6px">Real mode: happens on Solana mainnet from your own wallet (max $' + SWAP_MAX + '). Dentro never holds your tokens.</div>';
   q.innerHTML = h + "</div>";
   const bt = q.querySelector("[data-anyswap]"); if (bt) bt.scrollIntoView({ block: "nearest" });
 }
