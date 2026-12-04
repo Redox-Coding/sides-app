@@ -251,7 +251,7 @@ module.exports = async (req, res) => {
           if (!(er instanceof SC.Reject)) throw er;
           if (er.sim) return send(res, 409, { ok: false, error: "simulation_failed", reason: plainSimError(er.sim), simulation: { ok: false } });
           console.warn("swap_check_failed", er.detail);
-          return send(res, 409, { ok: false, error: "swap_check_failed", reason: er.reason + " Sides didn't send it to your wallet. Try another token or get a new quote." });
+          return send(res, 409, { ok: false, error: "swap_check_failed", reason: er.reason + " Dentro didn't send it to your wallet. Try another token or get a new quote." });
         }
         const simulation = { ok: true, units: chk.units, error: null, checked: { usdc_in: chk.usdc_in, accounts: chk.checked_accounts } };
         const hash = crypto.createHash("sha256").update(t.msgBytes).digest("hex");

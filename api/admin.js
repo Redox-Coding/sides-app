@@ -152,7 +152,7 @@ module.exports = async (req, res) => {
       if (st !== "confirmed") return send(res, 202, { ok: true, state: o.state, sig, url: X.explorer(sig), confirming: true });
       const to = pct === 0 ? "buyer" : pct === 100 ? "seller" : "split";
       await A.sb("orders?id=eq." + o.id + "&state=in.(dispute,issue)", { method: "PATCH", body: { state: pct === 0 ? "refunded" : "released", closed_at: nowIso(), updated_at: nowIso(), resolution: { to, pct, by: u.profile.display_name, at: nowIso(), sig, complaint: pct === 100 ? "lost" : pct === 0 ? "won" : "split" }, sigs: (o.sigs || []).concat([{ k: "resolve", sig, st: "confirmed", at: nowIso() }]) } });
-      await O.chatSys("order:" + o.id, "Sides decision: " + (to === "split" ? pct + "% to the seller, the rest back to the buyer." : to === "buyer" ? "full refund to the buyer (no fees)." : "the seller is paid."), "sides");
+      await O.chatSys("order:" + o.id, "Dentro decision: " + (to === "split" ? pct + "% to the seller, the rest back to the buyer." : to === "buyer" ? "full refund to the buyer (no fees)." : "the seller is paid."), "sides");
       await O.chatSys("order:" + o.id, "Dispute resolved");
       return send(res, 200, { ok: true, state: pct === 0 ? "refunded" : "released", sig, url: X.explorer(sig), confirming: false });
     }
