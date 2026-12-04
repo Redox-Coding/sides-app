@@ -28,6 +28,8 @@ Everything that differs comes from the project's env vars (`api/_net.js`):
 | `SIDES_FAUCET_KEY` | devnet mint authority | never |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | `sides` | `sides-main` |
 | `CRON_SECRET` | its own | its own |
+| `SIDES_CUSTODY_DOMAIN` | unset (= sample `custody.dentro.test`) | unset until Dentro has a domain (then e.g. `custody.dentro.events`) |
+| `SIDES_CUSTODY_INBOUND_SECRET` | set (inbound email webhook) | unset → no automatic custody yet ([custodia-automatica.md](custodia-automatica.md)) |
 
 The browser learns the network from `/api/config` (`window.SIDES_NET`, served by `api/health.js`: the Hobby plan allows 12 functions). The main app never talks to devnet: `/api/rpc?net=devnet` → 403, no faucet, the wallet bridge refuses `solana:devnet`, every escrow call → `escrow_coming_soon` while there is no program id.
 
