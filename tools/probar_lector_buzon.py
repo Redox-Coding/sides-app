@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 r"""Pruebas offline del lector del buzón de custodia (tools/leer_buzon_custodia.py). Sin cuenta real, sin red externa:
   · buzón simulado con ficheros .eml (--eml-dir) y un webhook falso en 127.0.0.1 que registra lo que recibe;
-  · un servidor IMAP falso (estilo Gmail: \All/\Junk, X-GM-RAW, X-GM-LABELS, literales en FETCH) para la clase BuzonGmail.
+  · un servidor IMAP falso (estilo Gmail: \All/\Junk, X-GM-RAW, X-GM-LABELS, literales en FETCH) para la clase BuzonGmail;
+  · otro estilo hydroxide (Proton: sin TLS en 127.0.0.1, All Mail/Spam, sin etiquetas) para la clase BuzonProton.
 Uso: python3 tools/probar_lector_buzon.py   -> una línea por caso, sale con 1 si alguno falla.
 """
 import http.server, importlib.util, json, os, re, secrets, socket, socketserver, subprocess, sys, tempfile, threading
@@ -159,6 +160,83 @@ caso("IMAP: lee Todos + Spam, literal FETCH íntegro, etiqueta con X-GM-LABELS",
      and Hook.recibidos[0]["body"] == files["01-valido.eml"] and Imap.msgs[1]["labels"] == {"dentro-procesado"} and Imap.msgs[2]["labels"] == {"dentro-ignorado"} and Imap.msgs[3]["labels"] == {"dentro-procesado"})
 b = L.BuzonGmail(BUZON, "abcdefghijklmnop", servidor=IP); n0 = len(Hook.recibidos); c = L.pasada(b, BUZON, URL, SECRETO, {}); b.cerrar()
 caso("IMAP: segunda pasada no repite nada (las etiquetas excluyen)", len(Hook.recibidos) == n0 and c["enviados"] == 0)
+
+
+# ---------------------------------------------------------------- 5-dic · Proton por hydroxide (IMAP falso estilo hydroxide)
+PBUZON = "getdentro@proton.me"
+P1, P2 = "getdentro+t-aaaaaaaaaaaa@proton.me", "getdentro+t-bbbbbbbbbbbb@protonmail.com"
+caso("alias_de Proton: proton.me / protonmail.com valen; otra cuenta o sin +t- no", L.alias_de(eml(P1), PBUZON) == P1 and L.alias_de(eml(P2), PBUZON) == P2
+     and L.alias_de(eml("otra+t-aaaaaaaaaaaa@proton.me"), PBUZON) is None and L.alias_de(eml("getdentro+hola@proton.me"), PBUZON) is None
+     and L.alias_de(eml(P1), BUZON) is None)
+
+
+class Hydroxide(socketserver.StreamRequestHandler):
+    """Como hydroxide: sin TLS, LIST sin banderas especiales salvo nombres, SEARCH sí, STORE de etiquetas NO."""
+    msgs = {}      # (carpeta, uid) -> raw
+    stores = []
+    def w(self, s): self.wfile.write(s if isinstance(s, bytes) else s.encode()); self.wfile.flush()
+    def handle(self):
+        self.w("* OK [CAPABILITY IMAP4rev1 LITERAL+ SASL-IR CHILDREN UNSELECT MOVE IDLE APPENDLIMIT AUTH=PLAIN] IMAP4rev1 Service Ready\r\n"); sel = None
+        while True:
+            line = self.rfile.readline()
+            if not line: return
+            t = line.decode().rstrip("\r\n"); tag, cmd, rest = (t.split(" ", 2) + ["", ""])[:3]; C = cmd.upper()
+            if C == "CAPABILITY": self.w("* CAPABILITY IMAP4rev1 LITERAL+ CHILDREN UNSELECT MOVE IDLE\r\n%s OK done\r\n" % tag)
+            elif C == "LOGIN":
+                ok = rest.split(" ", 1)[1].strip('"') == "bridge-pass-123"
+                self.w("%s OK logged in\r\n" % tag if ok else "%s NO Invalid username or password\r\n" % tag)
+            elif C == "LIST":
+                self.w("".join('* LIST (%s) "/" %s\r\n' % (f, n) for f, n in [("", "INBOX"), ("\\HasNoChildren", '"All Mail"'), ("\\HasNoChildren", "Archive"),
+                       ("\\Drafts", "Drafts"), ("\\Sent", "Sent"), ("\\HasNoChildren", "Spam"), ("\\Trash", "Trash")]) + "%s OK done\r\n" % tag)
+            elif C in ("SELECT", "EXAMINE"):
+                sel = rest.strip('"'); n = sum(1 for k in Hydroxide.msgs if k[0] == sel)
+                self.w("* %d EXISTS\r\n* OK [UIDVALIDITY 7] ok\r\n%s OK [READ-ONLY] done\r\n" % (n, tag))
+            elif C == "UID":
+                sub, arg = (rest.split(" ", 1) + [""])[:2]; S = sub.upper()
+                if S == "SEARCH":
+                    u = [str(k[1]) for k in sorted(Hydroxide.msgs) if k[0] == sel]
+                    self.w("* SEARCH %s\r\n%s OK done\r\n" % (" ".join(u), tag))
+                elif S == "FETCH":
+                    uid = int(arg.split(" ")[0]); raw = Hydroxide.msgs[(sel, uid)]
+                    self.w(("* 1 FETCH (UID %d BODY[] {%d}\r\n" % (uid, len(raw))).encode() + raw + b")\r\n" + ("%s OK done\r\n" % tag).encode())
+                else:
+                    Hydroxide.stores.append(t); self.w("%s NO not supported\r\n" % tag)
+            elif C == "LOGOUT": self.w("* BYE\r\n%s OK done\r\n" % tag); return
+            else: self.w("%s BAD unknown\r\n" % tag)
+
+
+hsrv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Hydroxide); hsrv.daemon_threads = True
+threading.Thread(target=hsrv.serve_forever, daemon=True).start()
+HP = hsrv.server_address[1]
+m1, m2, m3 = eml(P1), eml(P2, asunto="spam-filed ticket"), eml(PBUZON, asunto="Welcome to Proton")
+Hydroxide.msgs = {("All Mail", 1): m1, ("All Mail", 2): m3, ("Spam", 1): m2, ("INBOX", 1): m1, ("Spam", 2): m1}  # m1 repetido en Spam
+try:
+    L.BuzonProton("getdentro", "bridge-pass-123", "10.0.0.1", HP, {}); caso("Proton: IMAP sin TLS solo contra 127.0.0.1", False)
+except ValueError:
+    caso("Proton: IMAP sin TLS solo contra 127.0.0.1", True)
+try:
+    L.BuzonProton("getdentro", "mala", "127.0.0.1", HP, {}); caso("Proton: contraseña del bridge mala -> error de login", False)
+except L.imaplib.IMAP4.error:
+    caso("Proton: contraseña del bridge mala -> error de login", True)
+pest = {}
+b = L.BuzonProton("getdentro", "bridge-pass-123", "127.0.0.1", HP, pest)
+caso("Proton: carpetas reales de hydroxide = All Mail + Spam (INBOX ya está en All Mail)", b.carpetas() == ['"All Mail"', '"Spam"'])
+Hook.recibidos.clear()
+c = L.pasada(b, PBUZON, URL, SECRETO, pest); b.cerrar()
+caso("Proton: envía los +t- (All Mail y Spam), el repetido por Message-ID una sola vez, ignora el resto; nunca STORE",
+     c["enviados"] == 2 and c["ignorados"] == 1 and len(Hook.recibidos) == 2 and {r["rcpt"] for r in Hook.recibidos} == {P1, P2}
+     and Hook.recibidos[0]["body"] == m1 and not Hydroxide.stores and pest["procesados"].get("All Mail:7:2", [""])[0] == "dentro-ignorado")
+b = L.BuzonProton("getdentro", "bridge-pass-123", "127.0.0.1", HP, pest); n0 = len(Hook.recibidos); c = L.pasada(b, PBUZON, URL, SECRETO, pest); b.cerrar()
+caso("Proton: segunda pasada no repite nada (estado local por carpeta+UIDVALIDITY+UID y Message-ID)", len(Hook.recibidos) == n0 and c["enviados"] == 0)
+pcfg = os.path.join(tmp, "custody-proton.env"); pest_f = os.path.join(tmp, "estado-proton.json")
+open(pcfg, "w").write("PROTON_ADDRESS=%s\nIMAP_HOST=127.0.0.1\nIMAP_PORT=%d\nIMAP_USER=getdentro\nIMAP_PASSWORD=bridge-pass-123\nDENTRO_INBOUND_URL=%s\nDENTRO_INBOUND_SECRET_FILE=%s\n" % (PBUZON, HP, URL, sec))
+os.chmod(pcfg, 0o600)
+Hydroxide.msgs[("All Mail", 3)] = eml("getdentro+t-cccccccccccc@proton.me"); n0 = len(Hook.recibidos)
+rc = L.main(["--config", pcfg, "--estado", pest_f, "--forzar"])
+caso("Proton: el modo lo decide el fichero (PROTON_ADDRESS) -> lee por hydroxide y guarda estado 600", rc == 0 and len(Hook.recibidos) == n0 + 3
+     and os.stat(pest_f).st_mode & 0o077 == 0 and "All Mail:7:3" in json.load(open(pest_f))["procesados"])
+out = subprocess.run([sys.executable, LECTOR, "--config", pcfg, "--estado", pest_f, "--forzar", "--comprobar"], capture_output=True, text=True)
+caso("Proton: --comprobar dice proton/hydroxide y no muestra la contraseña del bridge", out.returncode == 0 and "proton/hydroxide" in out.stdout and "bridge-pass-123" not in out.stdout + out.stderr)
 
 print("%d/%d" % (len(CASOS) - MAL, len(CASOS)))
 sys.exit(1 if MAL else 0)

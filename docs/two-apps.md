@@ -29,7 +29,8 @@ Everything that differs comes from the project's env vars (`api/_net.js`):
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | `sides` | `sides-main` |
 | `CRON_SECRET` | its own | its own |
 | `SIDES_CUSTODY_DOMAIN` | unset (= sample `custody.dentro.test`) | unset until Dentro has a domain (then e.g. `custody.dentro.events`) |
-| `SIDES_CUSTODY_ADDRESS_MODE` / `SIDES_CUSTODY_MAILBOX` | `plus` / sample `dentro.sample.mailbox@example.com` until the free Gmail exists ([custodia/gmail-buzon.md](custodia/gmail-buzon.md)) | unset (domain mode) |
+| `SIDES_CUSTODY_ADDRESS_MODE` / `SIDES_CUSTODY_MAILBOX` | `plus` / `getdentro@proton.me` (Proton + hydroxide, [custodia/proton-buzon.md](custodia/proton-buzon.md)); Gmail alternative: [custodia/gmail-buzon.md](custodia/gmail-buzon.md) | unset (domain mode) |
+| `SIDES_CUSTODY_TRUST_MAILBOX` | `1` (accept Proton's own DKIM/DMARC verdict: hydroxide rebuilds the body, so our DKIM can't pass) | unset (Redox decides) |
 | `SIDES_CUSTODY_INBOUND_SECRET` | set (inbound email webhook) | unset → no automatic custody yet ([custodia-automatica.md](custodia-automatica.md)) |
 
 The browser learns the network from `/api/config` (`window.SIDES_NET`, served by `api/health.js`: the Hobby plan allows 12 functions). The main app never talks to devnet: `/api/rpc?net=devnet` → 403, no faucet, the wallet bridge refuses `solana:devnet`, every escrow call → `escrow_coming_soon` while there is no program id.

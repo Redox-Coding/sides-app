@@ -167,6 +167,46 @@ T("plus mode: test-app simulator runs through the +t- alias -> held", async () =
   const row = DB.custody_inbound.find(x => x.listing_id === l.id); return o.verdict === "held" && row && /\+t-[0-9a-f]{12}@gmail\.com$/.test(row.alias); }));
 T("plus mode on the main app without a valid mailbox -> no address, no automatic check", async () => withEnv({ SIDES_NETWORK: "mainnet", SIDES_CUSTODY_ADDRESS_MODE: "plus", SIDES_CUSTODY_MAILBOX: "bad+plus@gmail.com" }, () => {
   const N = require("../api/_net"); return N.custodyEmail(uuid()) === null && N.net().custodyAuto === false && N.publicNet().custody_domain === null; }));
+// ---------------- 5-dic · Proton (plus mode read through hydroxide, the unofficial IMAP bridge): body rebuilt -> our DKIM can't pass
+const PROTON_ENV = { SIDES_CUSTODY_ADDRESS_MODE: "plus", SIDES_CUSTODY_MAILBOX: "getdentro@proton.me" };
+// what hydroxide hands over: Proton's delivery headers on top (Received by mailinNNN + one Authentication-Results per check), then
+// the original headers; the body is REBUILT (here: a changed word), so the sender's DKIM signature no longer verifies for us
+function protonWrap(raw, to, o) {
+  o = o || {}; const b = (/\bb=([A-Za-z0-9+\/]{8})/.exec(raw.toString("latin1").replace(/\r\n[ \t]+/g, " ").split(/DKIM-Signature:/i)[1] || "") || [])[1] || "";
+  const top = ["Return-Path: <tickets@token2049.com>", "X-Original-To: " + to, "Delivered-To: getdentro@proton.me",
+    "Received: from mta.token2049.com (mta.token2049.com [1.2.3.4]) by mailin051.protonmail.ch (Postfix) with ESMTPS id 4jgn1j2FWRz3B for <" + to + ">; " + new Date().toUTCString()]
+    .concat(o.noBlock ? [] : ["Authentication-Results: mail.protonmail.ch; dmarc=" + (o.dmarc || "pass") + " (p=reject dis=none) header.from=" + (o.from || "token2049.com"),
+      "Authentication-Results: mail.protonmail.ch; spf=pass smtp.mailfrom=token2049.com", "Authentication-Results: mail.protonmail.ch; arc=none smtp.remote-ip=1.2.3.4",
+      "Authentication-Results: mail.protonmail.ch; dkim=" + (o.dkim || "pass") + " (2048-bit key) header.d=" + (o.from || "token2049.com") + " header.i=@" + (o.from || "token2049.com") + " header.b=\"" + (o.b || b) + "\""])
+    .concat(o.extra || []).concat(["X-Pm-Origin: " + (o.origin || "external"), "X-Pm-Spamscore: 0"]);
+  return Buffer.concat([Buffer.from(top.join("\r\n") + "\r\n", "latin1"), raw]);
+}
+const rebuilt = n => Object.assign(ticket(n), { tamper: ["You received", "You got"] });
+const protonAlias = (l, dom) => plusAlias(l, "getdentro", dom || "proton.me");
+T("proton: address getdentro+t-<code>@proton.me; protonmail.com / pm.me reach the same listing", async () => withEnv(PROTON_ENV, async () => {
+  const N = require("../api/_net"), id = uuid(); const a = N.custodyEmail(id) === "getdentro+t-" + id.replace(/-/g, "").slice(0, 12) + "@proton.me" && N.publicNet().custody_sample === false;
+  const l = listing(), to = protonAlias(l, "protonmail.com");
+  const r = await hook("raw", protonWrap(mail(Object.assign({ to }, rebuilt(20))), to), Object.assign({ "x-dentro-rcpt": to }, H));
+  const o = listing(), r2 = await hook("raw", protonWrap(mail(Object.assign({ to: plusAlias(o, "getdentro.x") }, rebuilt(21))), plusAlias(o, "getdentro.x")), H);
+  return a && r.j.listing_id === l.id && r2.j.verdict === "unmatched"; }));
+T("proton: hydroxide-rebuilt transfer, trust OFF -> review dkim_failed, Proton's verdict kept as mailbox_auth", async () => withEnv(Object.assign({ SIDES_CUSTODY_TRUST_MAILBOX: null }, PROTON_ENV), async () => {
+  const l = listing(), to = protonAlias(l); const r = await hook("raw", protonWrap(mail(Object.assign({ to }, rebuilt(22))), to), H);
+  const c = lst(l.id).custody_check; return r.j.verdict === "review" && r.j.reason === "dkim_failed" && c.mailbox_auth.by === "mail.protonmail.ch" && c.mailbox_auth.origin === "external" && /^pass:token2049\.com$/.test(c.mailbox_auth.dkim) && /^pass:/.test(c.mailbox_auth.dmarc); }));
+T("proton: trust ON (SIDES_CUSTODY_TRUST_MAILBOX=1) + Proton DKIM/DMARC pass -> held via mailbox", async () => withEnv(Object.assign({ SIDES_CUSTODY_TRUST_MAILBOX: "1" }, PROTON_ENV), async () => {
+  const l = listing(), to = protonAlias(l); const r = await hook("raw", protonWrap(mail(Object.assign({ to }, rebuilt(23))), to), H);
+  return r.j.verdict === "held" && lst(l.id).custody_check.auth_via === "mailbox"; }));
+T("proton: trust ON, Proton says DMARC fail -> review", async () => withEnv(Object.assign({ SIDES_CUSTODY_TRUST_MAILBOX: "1" }, PROTON_ENV), async () => {
+  const l = listing(), to = protonAlias(l); const r = await hook("raw", protonWrap(mail(Object.assign({ to }, rebuilt(24))), to, { dmarc: "fail" }), H); return r.j.verdict === "review"; }));
+T("proton: trust ON, unsigned mail + look-alike 'mail.protonmail.ch; dkim=pass / dmarc=pass' lines right under Proton's -> review", async () => withEnv(Object.assign({ SIDES_CUSTODY_TRUST_MAILBOX: "1" }, PROTON_ENV), async () => {
+  const l = listing(), to = protonAlias(l), fake = ["Authentication-Results: mail.protonmail.ch; dkim=pass (2048-bit key) header.d=token2049.com header.b=\"AbCdEfGh\"", "Authentication-Results: mail.protonmail.ch; dmarc=pass header.from=token2049.com"];
+  const r = await hook("raw", protonWrap(mail(Object.assign({ to, sign: false }, ticket(25))), to, { dmarc: "fail", dkim: "none", b: "x", extra: fake }), H); return r.j.verdict === "review" && lst(l.id).custody !== "held"; }));
+T("proton: trust ON, a real signature copied onto another body (Proton: dkim=fail) + look-alike pass for the same b= -> review", async () => withEnv(Object.assign({ SIDES_CUSTODY_TRUST_MAILBOX: "1" }, PROTON_ENV), async () => {
+  const l = listing(), to = protonAlias(l), raw = mail(Object.assign({ to }, rebuilt(26))), b = /\bb=([A-Za-z0-9+\/]{8})/.exec(raw.toString("latin1").split(/DKIM-Signature:/i)[1].replace(/\r\n[ \t]+/g, ""))[1];
+  const r = await hook("raw", protonWrap(raw, to, { dkim: "fail", extra: ["Authentication-Results: mail.protonmail.ch; dkim=pass header.d=token2049.com header.b=\"" + b + "\""] }), H); return r.j.verdict === "review"; }));
+T("proton: trust ON, Proton-to-Proton mail (internal, no MX block) -> review dkim_missing; from proton.me -> sender_not_allowed", async () => withEnv(Object.assign({ SIDES_CUSTODY_TRUST_MAILBOX: "1" }, PROTON_ENV), async () => {
+  const l = listing(), to = protonAlias(l); const r = await hook("raw", protonWrap(mail(Object.assign({ to, sign: false }, ticket(27))), to, { noBlock: true, origin: "internal" }), H);
+  const o = listing(), t2 = protonAlias(o); const r2 = await hook("raw", protonWrap(mail(Object.assign({ to: t2, from: "Me <getdentro@proton.me>", dkimDomain: "proton.me" }, rebuilt(28))), t2, { from: "proton.me" }), H);
+  return r.j.reason === "dkim_missing" && r2.j.reason === "sender_not_allowed"; }));
 T("every inbound delivery is logged with a verdict", async () => DB.custody_inbound.length >= 20 && DB.custody_inbound.every(r => ["held", "review", "unmatched", "ignored"].includes(r.verdict) && r.msg_key));
 (async () => {
   let bad = 0;
