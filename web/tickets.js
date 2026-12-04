@@ -50,7 +50,7 @@ async function qrLocal(oid) {
 // withQr: also the crop of the original QR (3-dic, "Show original QR"), saved on the device next to the clean QR (offline)
 async function fetchDetail(oid, withQr) {
   const j = await call("/api/orders?id=" + oid + (withQr ? "&qr=1&orig=1" : ""), { auth: "need" });
-  const o = j.order || {}; DET[oid] = { opens: o.opens || { n: 0, list: [] }, claims: o.claims || [], lost: o.lost || 0, at: Date.now() };
+  const o = j.order || {}; DET[oid] = { opens: o.opens || { n: 0, list: [] }, claims: o.claims || [], lost: o.lost || 0, ct: o.custody_ticket || null, at: Date.now() };
   if (withQr && typeof o.qr === "string" && IMGRE.test(o.qr)) {
     QM[oid] = o.qr; OT[oid] = true; if (typeof o.qr_orig === "string" && IMGRE.test(o.qr_orig)) QO[oid] = o.qr_orig;
     await idb("readwrite", s => s.put({ img: o.qr, orig: QO[oid] || null, ot: 1, at: Date.now() }, qkey(oid)));
@@ -61,10 +61,12 @@ async function fetchDetail(oid, withQr) {
 let PRE = false;
 async function prefetch() {
   if (PRE || !S.real || !S.user || !navigator.onLine) return; PRE = true;
-  try { for (const o of S.orders.filter(x => x.real && mine(x) && ["unlocked", "issue", "dispute"].includes(x.state))) if (!(await qrLocal(o.id)) || !OT[o.id]) await fetchDetail(o.id, true).catch(() => {}); }
+  // 4-dic: a held PDF / link ticket already saved by custody.js needs no refetch every minute
+  try { for (const o of S.orders.filter(x => x.real && mine(x) && ["unlocked", "issue", "dispute"].includes(x.state))) if ((!(await qrLocal(o.id)) || !OT[o.id]) && !(R.ctLocal && await R.ctLocal(o))) await fetchDetail(o.id, true).catch(() => {}); }
   finally { PRE = false; }
 }
 async function wipeLocal() { for (const k in QM) delete QM[k]; for (const k in QO) delete QO[k]; for (const k in OT) delete OT[k]; await idb("readwrite", s => s.clear()); try { localStorage.removeItem("sides_qrq"); } catch (_) {} }
+R.det = oid => DET[oid];
 const _leave = R.leave; R.leave = function (m, wipe) { wipeLocal(); return _leave.apply(this, arguments); };
 
 // ---------- QR open log (queued while offline, sent when back online) ----------
@@ -163,6 +165,7 @@ async function draw(o, l) {
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sec" data-chat="' + esc(o.id) + '"><i class=i-chat></i> Chat with the seller</button></div></div>';
   const wasOpen = !!box.querySelector("details.tkd[open]");
   box.innerHTML = h; if (wasOpen) { const dd = box.querySelector("details.tkd"); if (dd) dd.open = true; }
+  if (R.afterTicket) R.afterTicket(o, l, box); // 4-dic: the ticket Dentro held (custody.js)
   if (img && o.state !== "refunded") logOpen(o.id, "view");
   if (!img && navigator.onLine && !DET[o.id]) fetchDetail(o.id, true).then(() => { if (location.hash === "#orders/" + o.id) draw(o, l); }).catch(er => toast("Couldn't load the QR · " + emsg(er)));
 }

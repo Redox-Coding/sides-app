@@ -75,6 +75,8 @@ async function syncRow(row, ev) {
   const r = await A.sb("orders?id=eq." + row.id + "&state=in.(paid,issue,dispute)&select=id,state", { method: "PATCH", headers: { prefer: "return=representation" },
     body: { state: out.state, closed_at: ev.at || nowIso(), updated_at: nowIso(), resolution: out.resolution, sigs, pending_kind: null, pending_msg_hash: null, pending_until: null } });
   if (r && r[0]) { try { await A.sb("chat_messages", { method: "POST", body: { room: "order:" + row.id, body: CHAT[ev.reason] || "Order settled on-chain", kind: "sys" } }); } catch (_) {} }
+  // 4-dic (Redox): refunded -> the ticket Dentro held goes back to the seller (once; api/_custody.js)
+  if (r && r[0] && out.state === "refunded" && row.listing_id) await require("./_custody").returnToSeller(row.listing_id, "refunded", row.id).catch(() => null);
   return r && r[0] ? out.state : null;
 }
 async function execute(name, addr, on) {
@@ -95,7 +97,7 @@ async function sweep(opts) {
   const slot = await c.getSlot("confirmed"); const now = await c.getBlockTime(slot); // chain clock: what the program checks
   const accs = await c.getProgramAccounts(pid, { commitment: "confirmed", filters: [{ dataSize: ORDER_SIZE }] });
   const onchain = new Map(accs.map(a => [a.pubkey.toBase58(), X.parseOrder(a.account.data)]));
-  const rows = (await A.sb("orders?state=in.(paid,issue,dispute)&escrow_order=not.is.null&select=id,state,escrow_order,sigs,pending_kind,updated_at&order=paid_at.asc.nullsfirst&limit=500")) || [];
+  const rows = (await A.sb("orders?state=in.(paid,issue,dispute)&escrow_order=not.is.null&select=id,state,escrow_order,sigs,pending_kind,updated_at,listing_id&order=paid_at.asc.nullsfirst&limit=500")) || [];
   const byAddr = new Map(rows.map(r => [r.escrow_order, r]));
   const rep = { ok: true, dry: !!opts.dry, chain_time: new Date(now * 1000).toISOString(), onchain_open: onchain.size, db_open: rows.length, done: [], reconciled: [], held: [], skipped: [], errors: [] };
   const inFlight = r => r && r.pending_kind && (r.sigs || []).some(x => x.st === "sent") && Date.parse(r.updated_at) > Date.now() - 600e3;

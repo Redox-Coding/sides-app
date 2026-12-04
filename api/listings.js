@@ -19,7 +19,7 @@
 // POST ?custody_inbound=<raw|cloudflare|postmark|sendgrid|mailgun|normalized>  -> inbound email webhook (shared secret
 //      SIDES_CUSTODY_INBOUND_SECRET; no secret = 404). Public path: /api/custody-inbound/<provider> (vercel.json rewrite).
 // POST ?custody_sim=1 {id, scenario?} -> TEST APP ONLY: a sample transfer email for your listing goes through the SAME
-//      pipeline (scenario valid | fake_sender | dkim_fail | wrong_event | duplicate). The main app answers 404.
+//      pipeline (scenario valid | link | pdf | fake_sender | dkim_fail | wrong_event | duplicate). The main app answers 404.
 // PATCH ?id= {custody:"check"} -> "I've sent it". With automatic custody it changes nothing (just returns the listing: the app
 //      re-checks); only on an app without automatic custody (main app before its domain exists) it flags "check" for an admin.
 // DELETE ?id=<uuid>      -> remove your listing (only if not sold)
@@ -74,7 +74,8 @@ async function publicList(evq) {
   const rows = await A.sb("listings?" + live + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300");
   const ok = (rows || []).filter(r => r.seller && !r.seller.blocked_at);
   const st = await A.statsFor(ok.map(r => r.seller_id));
-  return ok.map(r => { const s = r.seller; delete r.seller_id; delete r.reserved_until; r.status = "active";
+  // public read (also for visitors without an account): no client_id, QR, custody email, custody detail or payout wallet
+  return ok.map(r => { const s = r.seller; delete r.seller_id; delete r.reserved_until; delete r.client_id; r.status = "active";
     r.seller = Object.assign(A.pubUser(s), st[s.id] || { u: 0, d: 0, sales: 0 }); return r; });
 }
 module.exports = async (req, res) => {
@@ -85,10 +86,35 @@ module.exports = async (req, res) => {
         const { profile } = await A.requireUser(req, { allowBlocked: true });
         const q = "listings?seller_id=eq." + profile.id + "&status=neq.removed&order=created_at.desc&limit=200&select=" + COLS + ",payout_wallet,qr_path";
         // custody_reason/custody_at come with schema_v16; a database without it (main app before migrating) still answers
-        const rows = await A.sb(q + ",custody_reason,custody_at").catch(e => { if (e.message === "db_error") return A.sb(q); throw e; });
-        const N = require("./_net").net();
-        for (const r of rows || []) { r.has_qr = !!r.qr_path; delete r.qr_path; if (r.kind === "transfer") r.custody_email = require("./_net").custodyEmail(r.id, N); }
-        return send(res, 200, { ok: true, listings: rows || [] });
+        let rows = await A.sb(q + ",custody_reason,custody_at,custody_check").catch(e => { if (e.message === "db_error") return A.sb(q); throw e; });
+        const N = require("./_net").net(), K = require("./_custody");
+        // 4-dic (Redox): a listing cancelled while Dentro held the ticket stays in the seller's list as "Returned to you"
+        const back = await A.sb("listings?seller_id=eq." + profile.id + "&status=eq.removed&kind=eq.transfer&custody_check->out->>to=eq.seller&order=updated_at.desc&limit=50&select=" + COLS + ",payout_wallet,qr_path,custody_reason,custody_at,custody_check").catch(() => []);
+        rows = (rows || []).concat(back || []);
+        // safety net: a refunded order's ticket must be back with the seller (the sweep and Admin already do it)
+        const withBuyer = rows.filter(r => r.kind === "transfer" && r.status === "sold" && r.custody_check && r.custody_check.out && r.custody_check.out.to === "buyer");
+        if (withBuyer.length) {
+          const ref = (await A.sb("orders?listing_id=in.(" + withBuyer.map(r => r.id).join(",") + ")&state=eq.refunded&select=id,listing_id").catch(() => [])) || [];
+          for (const x of ref) { const out = await K.returnToSeller(x.listing_id, "refunded", x.id).catch(() => null); const r = withBuyer.find(y => y.id === x.listing_id); if (out && r) r.custody_check = Object.assign({}, r.custody_check, { out }); }
+        }
+        const tk = A.q(req, "ticket"); // seller downloads a ticket that came back: ?mine=1&ticket=<listing>&file=<i>
+        if (tk) {
+          const r = rows.find(x => x.id === tk), out = r && r.custody_check && r.custody_check.out;
+          const f = out && out.to === "seller" ? await K.ticketFile(r, A.q(req, "file") || "0") : null;
+          if (!f) return send(res, 404, { ok: false, error: "not_found" });
+          return K.sendFile(res, f);
+        }
+        for (const r of rows) {
+          r.has_qr = !!r.qr_path; delete r.qr_path;
+          if (r.kind === "transfer") {
+            r.custody_email = require("./_net").custodyEmail(r.id, N);
+            const out = r.custody_check && r.custody_check.out;
+            r.custody_out = out ? { to: out.to, why: out.why, at: out.at } : null;
+            if (out && out.to === "seller") r.ticket = await K.ticketView(r, { role: "seller" }).catch(() => null);
+          }
+          delete r.custody_check; // private: file paths, sender, DKIM detail
+        }
+        return send(res, 200, { ok: true, listings: rows });
       }
       await A.guard(req, "listings_get", 300, 60);
       const evq = A.q(req, "event");
@@ -213,7 +239,9 @@ module.exports = async (req, res) => {
       if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
       const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,status", { method: "PATCH", body: { status: "removed", removed_reason: "seller", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
       if (!out || !out.length) return send(res, 404, { ok: false, error: "not_found_or_sold" });
-      return send(res, 200, { ok: true, listing: out[0] });
+      // 4-dic (Redox): unsold and Dentro held the ticket -> it goes back to the seller ("Returned to you", downloadable)
+      const back = await require("./_custody").returnToSeller(id, "cancelled", null).catch(() => null);
+      return send(res, 200, { ok: true, listing: out[0], returned: !!back });
     }
     send(res, 405, { ok: false, error: "method_not_allowed" });
   } catch (e) { A.fail(res, e); }

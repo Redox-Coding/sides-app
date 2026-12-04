@@ -43,3 +43,6 @@ y el navegador lo recibe en `/api/config` → `window.SIDES_NET` → `NET.test` 
   activarla (dominio, Cloudflare Email Routing + Worker, DNS, migración v16): [custodia-automatica.md](custodia-automatica.md) §3.
 - `SIDES_FAUCET_KEY`: solo pruebas. `SIDES_PROGRAM_ID`, `SIDES_TREASURY`, `SIDES_OPERATOR_KEY`, `SIDES_ARBITER_KEY`: la principal
   los tendrá tras desplegar el programa en mainnet (hoy sin ellos → «Coming soon»).
+
+## Entrega de entradas en custodia y visitantes (4-dic)
+Igual en las dos apps (mismo código): la entrada guardada va al comprador al pagar y vuelve al vendedor si cancela o si se reembolsa ([custodia-automatica.md §2c](custodia-automatica.md)); en la app principal solo funciona cuando tenga la custodia automática y la migración v16 (sin ella no aparece nada nuevo y todo sigue como antes). Los visitantes sin cuenta ven los anuncios reales y se les pide cuenta para cualquier acción ([my-tickets.md](my-tickets.md)).

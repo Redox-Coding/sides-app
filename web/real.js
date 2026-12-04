@@ -65,7 +65,7 @@ async function call(path, opt) {
   if (!r.ok || j.ok === false) { const e = new Error(j.error || ("http_" + r.status)); e.status = r.status; e.j = j; throw e; }
   return j;
 }
-R.call = call; R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA; R.ERR = ERR;
+R.call = call; R.tok = () => tok(); R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA; R.ERR = ERR;
 
 // #40: until the first sync lands, lists show a skeleton (loading) or an error with Try again, never a misleading "nothing here yet"
 let SERR = "";
@@ -103,6 +103,8 @@ function mapL(r, k) {
   if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; l.cmail = r.custody_email || null; l.creason = r.custody_reason || null; }
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } // v12: priced in a local currency
   if (r.status === "sold") l.sold = true;
+  if (r.status === "removed") { l.sold = true; l.gone = true; } // 4-dic: cancelled while Dentro held the ticket -> "Returned to you" (custody.js)
+  if (r.custody_out) l.cout = r.custody_out; if (r.ticket) l.tk = r.ticket;
   if (r.status === "review") l.review = true; // QR waiting for Dentro: only the seller sees it
   if (r.qr_verdict) l.qrv = r.qr_verdict;
   if (r.status === "reserved" && k === ME) l.reserved = true;
@@ -626,7 +628,7 @@ const CSIM = {}, CSEEN = {}; // CSIM: test-app sample email being processed · C
 const CREASON = { mailbox_auth_failed: "the mailbox flagged it as not really sent by the ticket system", sender_not_allowed: "it didn't come from the event's official ticket system", dkim_failed: "we couldn't verify it really came from the ticket system (signature check failed)",
   dkim_missing: "it wasn't signed by the ticket system, so we can't verify it", dkim_not_aligned: "the signature doesn't match the sender", wrong_event: "the ticket is for a different event",
   no_ticket_found: "we got an email but no ticket or transfer link in it", duplicate_ticket: "this ticket is already listed on Dentro" };
-const SIMS = [["fake_sender", "Fake sender"], ["dkim_fail", "Bad signature"], ["wrong_event", "Wrong event"], ["duplicate", "Duplicate"]];
+const SIMS = [["pdf", "PDF ticket"], ["link", "Claim link only"], ["fake_sender", "Fake sender"], ["dkim_fail", "Bad signature"], ["wrong_event", "Wrong event"], ["duplicate", "Duplicate"]];
 window.openCustody = function (lid) {
   const l = S.listings.find(x => x.id === lid);
   if (!S.real || !l || !l.real) return _openCustody(lid);
@@ -637,7 +639,7 @@ window.openCustody = function (lid) {
   h += '<ul class="tl" aria-label="Listing progress">' + tlLi(l.custody === "send" ? "now" : "done", "Send the ticket to Dentro") + tlLi(l.custody === "check" || l.custody === "review" ? "now" : l.custody === "held" ? "done" : "", auto ? "Dentro checks it automatically" : "Dentro checks it's real") + tlLi(l.custody === "held" ? "done" : "", "Listed · held by Dentro") + "</ul>";
   const mailBox = '<label for="custMail">Send your ticket to this Dentro email</label><div class="chatbar" style="margin-top:0"><textarea id="custMail" class="addr" rows="2" readonly autocomplete="off" spellcheck="false">' + esc(l.cmail || "") + '</textarea><button class="btn sec" data-cpw="custMail" aria-label="Copy Dentro custody email">Copy</button></div>'
     + (NET.custodySample && NET.custodyMode === "plus" ? '<div class="small mut" style="margin-top:4px"><b>Sample mailbox (test app)</b> · this address is an example: the real Dentro mailbox isn\'t set up yet, so nothing sent to it arrives.</div>' : "");
-  const SIMH = NET.custodySim ? '<div class="note small" style="margin-top:10px"><b>Test app:</b> ' + (NET.custodySample ? "nothing arrives from outside here." : "real emails to this address are checked automatically too.") + ' <b>I\'ve sent it</b> makes a sample transfer email from the ticket site and runs it through Dentro\'s <b>real</b> automatic check. Try a bad one:'
+  const SIMH = NET.custodySim ? '<div class="note small" style="margin-top:10px"><b>Test app:</b> ' + (NET.custodySample ? "nothing arrives from outside here." : "real emails to this address are checked automatically too.") + ' <b>I\'ve sent it</b> makes a sample transfer email from the ticket site and runs it through Dentro\'s <b>real</b> automatic check. Try another kind of ticket or a bad one:'
     + '<div class="acts" style="margin-top:8px;flex-wrap:wrap;gap:6px">' + SIMS.map(([k, n]) => '<button class="btn sec" style="font-size:12px;padding:6px 10px" data-rcust="' + esc(l.id) + '" data-rsim="' + k + '"' + (CSIM[l.id] ? " disabled" : "") + ">" + n + "</button>").join("") + "</div></div>" : "";
   const sentBtn = '<button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '"' + (NET.custodySim ? ' data-rsim="valid"' : "") + (CSIM[l.id] ? " disabled" : "") + ">" + (CSIM[l.id] ? "Checking the email…" : "I've sent it") + "</button>";
   if (l.custody === "send" && auto) h += mailBox
@@ -860,7 +862,7 @@ document.addEventListener("click", async e => {
   if (d.rdel) { try { await call("/api/chat?id=" + encodeURIComponent(d.rdel), { method: "DELETE", auth: "need" }); MSGS = MSGS.filter(m => String(m.id) !== d.rdel); drawThread(); toast("Message deleted"); } catch (er) { toast(emsg(er)); } return; }
   if (d.rrep) return openReport(d.rrep);
   if (d.rrepgo) return sendReport(d.rrepgo);
-  if (d.rrml) { if (!confirm("Remove this listing from the market?")) return; try { await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); toast("Listing removed"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.rrml) { if (!confirm("Remove this listing from the market?")) return; try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); toast(j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed"); } catch (er) { toast(emsg(er)); } return; }
   if (d.rcust) {
     const id = d.rcust, again = () => { if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id); };
     try {

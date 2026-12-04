@@ -29,3 +29,6 @@ Sin tope para vendedores nuevos (retirado el 4-dic por decisión de Redox: merca
 - La entrada de un **side event** usa la fecha del propio side event, no la del evento principal: `api/_catalog.js` `SIDE_WHEN` (día + zona horaria; espejo `day`/`tz` en `web/app.js`). El `event_end` del escrow es el **final de ese día en hora local (23:59:59)**, así un cambio de hora el mismo día no mueve el cobro. Entradas del evento principal: fin del evento (`EVENTS[].end`).
 - Cobro del vendedor = `event_end` + 24 h (`release_delay` del programa, sin cambios). `orders.release_at` se rellena al crear el pedido y se relee de la cadena al pagarse. My tickets muestra la fecha y hora exactas («Seller gets paid on …», con zona horaria).
 - Prueba offline: `node tools/probar_fechas_side.js` (horario de verano, otras zonas, espejo web = servidor).
+
+## Entradas en custodia (General Admission, 4-dic)
+Si la entrada la guardaba Dentro (custodia automática), al pagar pasa al comprador y aparece aquí: el QR como cualquier otro; un PDF, pase Wallet o enlace de reclamación en un recuadro «Your ticket is here» / «Your ticket is ready to claim» (guardado en el móvil, también sin conexión). Si el pedido se reembolsa vuelve al vendedor y desaparece de este móvil. Detalle: [custodia-automatica.md §2c](custodia-automatica.md).
