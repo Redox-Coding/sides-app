@@ -33,6 +33,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.min.css" media="print" data-font>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.min.css" media="print" data-font>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/righteous@5/latin-400.min.css" media="print" data-font>
 <link rel="stylesheet" href="leaflet.css">
 <script src="config.js?v=12"></script>
 <script src="/api/config"></script>
@@ -287,7 +288,7 @@ input[type=range]{width:100%;accent-color:#a78bfa;min-height:44px}
 <body>
 <a href="#main" class="skiplink" style="position:absolute;left:-999px">Skip to content</a>
 <nav class="top" aria-label="Top"><div class="nav">
- <a class="logo" href="#market" aria-label="Dentro home"><span class="mk"><i class=i-logo></i></span>Dentro<span class="demo-b">Demo</span></a>
+ <a class="logo" href="#market" aria-label="Dentro home"><span class="mk"><i class=i-logo></i></span><span class="wm">Dentro</span><span class="demo-b">Demo</span></a>
  <div class="links"><a href="#market" data-s="market"><i class=i-bag></i>Market</a><a href="#map" data-s="map"><i class=i-map></i>Map</a><a href="#sell" data-s="sell"><i class=i-plus></i>Sell</a><a href="#orders" data-s="orders"><i class=i-ticket></i>My tickets</a><a href="#chats" data-s="chats"><i class=i-chat></i>Chats<span id="chatBadge"></span></a></div>
  <div class="role" title="Prototype: switch side" aria-label="View as"><span data-r="buyer" class="on">Buyer</span><span data-r="seller">Seller</span></div>
  <span id="acctBtn"></span>
@@ -295,9 +296,8 @@ input[type=range]{width:100%;accent-color:#a78bfa;min-height:44px}
 <nav class="tabbar" aria-label="Main"><a href="#market" data-s="market"><i class=i-bag></i><span>Market</span></a><a href="#map" data-s="map"><i class=i-map></i><span>Map</span></a><a href="#sell" data-s="sell"><i class=i-plus></i><span>Sell</span></a><a href="#orders" data-s="orders"><i class=i-ticket></i><span>Tickets</span></a><a href="#chats" data-s="chats"><i class=i-chat></i><span>Chats</span><span id="chatBadge2"></span></a></nav>
 <main id="main" tabindex="-1">
 <section id="s-market">
- <h1 id="evTitle"></h1>
- <div class="evmeta" id="evMeta"></div>
- <div class="tabs" id="evTabs" style="margin:8px 0"></div>
+ <div class="tabs" id="evTabs" role="tablist" aria-label="Event"></div>
+ <div class="hero" id="evHero"><div class="hero-art" id="evArt" aria-hidden="true"></div><div class="hero-in"><div class="kick" id="evKick"></div><h1 id="evTitle"></h1><div class="evmeta" id="evMeta"></div></div></div>
  <div class="srch" style="margin-top:6px"><i class=i-search></i><input id="mQ" type="search" placeholder="Search tickets, side events, sellers" aria-label="Search" autocomplete="off"></div>
  <div id="evSides"></div>
  <div class="chips" id="kindTabs"></div>
@@ -324,7 +324,7 @@ input[type=range]{width:100%;accent-color:#a78bfa;min-height:44px}
   </div>
   <div id="sSideWrap" style="display:none"><label for="sSide">Side event</label><select id="sSide"></select></div>
   <div id="sTierWrap"><label for="sTier">Ticket type</label><select id="sTier"><option>General Admission</option><option>VIP</option><option>Builder pass</option></select></div>
-  <label for="sPrice">Price (USDC)</label><input id="sPrice" type="number" min="1" max="10000" step="0.01" inputmode="decimal" placeholder="0" aria-describedby="sPriceErr"><div id="sPriceErr" class="small" role="alert" style="color:var(--neg);margin-top:6px" hidden></div>
+  <label for="sPrice">Price</label><input id="sPrice" type="number" min="1" max="10000" step="0.01" inputmode="decimal" placeholder="0" aria-describedby="sPriceErr"><div id="sPriceErr" class="small" role="alert" style="color:var(--neg);margin-top:6px" hidden></div>
   <div id="sQrWrap" style="display:none"><label id="sQrLbl">Your QR</label><div class="small mut" id="sQrHint" style="margin:-2px 0 8px">Hidden until someone buys. Only the buyer sees it.</div>
    <div class="qrbox" id="qrBox" role="button" tabindex="0" aria-label="Upload QR screenshot" aria-describedby="sQrHint">Tap to upload screenshot</div><input type="file" id="qrFile" accept="image/*" style="display:none"></div>
   <div class="lock" id="sPayTo" style="margin-top:12px"></div>
@@ -346,9 +346,120 @@ input[type=range]{width:100%;accent-color:#a78bfa;min-height:44px}
 <div class="modal" id="m"><div class="sheet" id="mBody" role="dialog" aria-modal="true" aria-label="Details"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="onbRoot"></div><div id="instRoot"></div>
-<footer><span id="foot">Dentro · test app · payments use free test USDC on Solana devnet (no real money) · not affiliated with Luma or any event</span><nav class="legal" aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></footer>
-<script src="app.js?v=77"></script>
-<script src="real.js?v=39"></script>
-<script src="pay.js?v=21"></script>
-<script src="tickets.js?v=9"></script>
+<footer><span id="foot">Dentro test app · you pay with free test money (Solana devnet), no real money · not affiliated with Luma or any event</span><nav class="legal" aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></footer>
+<style id="rd4">
+/* ===== 4-dic · Dentro redesign (human pass). Lives after every other stylesheet (JS-injected ones go in <head>), so it wins on equal specificity. ===== */
+:root{--bg:#0d0d12;--bg2:#16161e;--bg3:#20202a;--bd:#262632;--bd2:#373746;--disp:"Righteous","Inter Variable",Inter,system-ui,sans-serif;--r:18px;--glow:0 10px 30px -12px rgba(124,108,255,.45)}
+html{background:var(--bg)}
+body{background:radial-gradient(700px 420px at 8% -6%,rgba(167,139,250,.14),transparent 70%),radial-gradient(640px 420px at 100% 0,rgba(96,165,250,.08),transparent 70%),var(--bg);background-attachment:fixed}
+nav.top{background:rgba(13,13,18,.8)}
+@media(max-width:819px){.tabbar{background:rgba(16,16,22,.92)}}
+/* identity: tilted ticket + Righteous wordmark in the brand gradient */
+.logo{gap:10px}
+.logo .mk{width:32px;height:32px;border-radius:10px;background:linear-gradient(45deg,#60a5fa,#a78bfa);box-shadow:0 4px 14px -4px rgba(140,120,255,.7)}
+.logo .mk i{width:21px;height:21px;transform:rotate(-24deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.logo:hover .mk i{transform:rotate(-8deg) scale(1.06)}
+.logo .wm{font-family:var(--disp);font-weight:400;font-size:23px;letter-spacing:.01em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.demo-b{border-radius:999px;padding:2px 8px;font-size:10px;color:#c4b5fd;border-color:#4c3f7a;background:rgba(167,139,250,.08)}
+body:has(#betaBar) .logo .demo-b{display:none}
+#betaBar{background:linear-gradient(90deg,#2a2208,#3b2f0b,#2a2208);font-weight:600;letter-spacing:.01em}
+.role{display:none!important}
+h1{font-family:var(--disp);font-weight:400;letter-spacing:.005em;font-size:30px;line-height:1.12}
+h1.eh,.empty .eh{font-family:"Inter Variable",Inter,system-ui,sans-serif;font-weight:750}
+h2{font-weight:700;letter-spacing:-.015em}
+/* event switcher + hero poster */
+#evTabs{margin:0 0 12px!important}
+#evTabs .tab,#mapEvTabs .tab{min-height:40px;font-size:13.5px}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;border:1px solid rgba(255,255,255,.08);min-height:214px;display:flex;align-items:flex-end;margin:0 0 14px;box-shadow:0 24px 60px -30px rgba(80,70,200,.55)}
+.hero-art{position:absolute;inset:0;z-index:-1}
+.hero-art .hsc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-art .hs{fill:#fff;opacity:.75;animation:tw 4.5s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.85}50%{opacity:.2}}
+.hero-art .htk{position:absolute;right:7%;top:16%;width:clamp(96px,26%,190px);filter:drop-shadow(0 14px 24px rgba(10,6,40,.6));animation:tfl 6s ease-in-out infinite;transform:rotate(-16deg)}
+.hero-art .htk svg{display:block;width:100%;height:auto}
+@keyframes tfl{0%,100%{transform:translateY(0) rotate(-16deg)}50%{transform:translateY(-8px) rotate(-11deg)}}
+.hero-in{width:100%;padding:64px 18px 16px;background:linear-gradient(180deg,transparent,rgba(9,8,20,.35) 40%,rgba(9,8,20,.82))}
+.hero .kick{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.72);margin-bottom:6px}
+.hero h1{margin:0 0 8px;font-size:34px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.4)}
+.hero .evmeta{color:rgba(255,255,255,.86);margin:0;font-size:13.5px}
+.hero .evmeta .prov{background:rgba(251,191,36,.16);backdrop-filter:blur(6px)}
+@media(min-width:820px){.hero{min-height:290px}.hero h1{font-size:52px}.hero-in{padding:80px 28px 22px}.hero-art .htk{top:14%;right:9%}}
+/* side-event rail: poster tiles with a date block */
+.sstrip .sc{display:flex;gap:10px;align-items:flex-start;width:236px;border-radius:16px;padding:12px;transition:border-color .15s,transform .15s}
+.sstrip .sc:hover{transform:translateY(-2px);border-color:var(--bd2)}
+.sdt{flex:none;width:46px;border-radius:12px;background:linear-gradient(160deg,rgba(167,139,250,.22),rgba(96,165,250,.14));border:1px solid rgba(167,139,250,.25);display:flex;flex-direction:column;align-items:center;padding:6px 0 5px;line-height:1}
+.sdt span{font-size:10px;font-weight:700;letter-spacing:.12em;color:#c4b5fd}.sdt b{font-family:var(--disp);font-weight:400;font-size:22px;margin-top:3px;color:#fff;-webkit-line-clamp:unset;min-height:0}
+.sci{min-width:0;flex:1;display:flex;flex-direction:column}
+/* listing card = a ticket: date stub, perforation, body */
+.grid{gap:16px}
+.card.lst.tkt{display:grid;grid-template-columns:66px 1fr;padding:0;gap:0;position:relative;overflow:visible;border-radius:18px;background:linear-gradient(180deg,#191922,#15151c);transition:border-color .15s,transform .15s,box-shadow .2s}
+.card.lst.tkt:hover{transform:translateY(-2px);box-shadow:var(--glow);border-color:#3d3a5c}
+.card.lst.tkt:active{transform:scale(.99)}
+.tkt .stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-right:2px dashed rgba(255,255,255,.12);border-radius:18px 0 0 18px;padding:14px 2px;line-height:1;background:linear-gradient(170deg,rgba(167,139,250,.2),rgba(96,165,250,.08))}
+.tkt.t .stub{background:linear-gradient(170deg,rgba(94,234,212,.16),rgba(96,165,250,.08))}
+.tkt .stub .mo{font-size:11px;font-weight:800;letter-spacing:.14em;color:#c4b5fd}.tkt.t .stub .mo{color:var(--ok)}
+.tkt .stub .dd{font-family:var(--disp);font-size:30px;color:#fff;margin:3px 0 4px}
+.tkt .stub .hh{font-family:var(--mono);font-size:11px;color:var(--mut)}
+.card.lst.tkt:before,.card.lst.tkt:after{content:"";position:absolute;left:56px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--bd);z-index:1}
+.card.lst.tkt:before{top:-11px;clip-path:inset(50% 0 0 0)}.card.lst.tkt:after{bottom:-11px;clip-path:inset(0 0 50% 0)}
+.tkt .tbody{min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.tkt .top{align-items:flex-start}
+.tkt .ttl h3{font-size:16.5px;line-height:1.25;letter-spacing:-.01em}
+.smpt{display:inline-block;vertical-align:2px;font-size:10.5px;font-weight:700;letter-spacing:.04em;background:rgba(232,224,138,.12);color:#e8e08a;border-radius:6px;padding:1px 6px;margin-left:6px}
+.tkt .fav{width:40px;min-height:40px;height:40px;border-radius:50%;background:transparent;border:1px solid var(--bd);flex:none;margin:-4px -4px 0 0}
+.tkt .seller{margin:-10px 0 -8px}
+.buyrow{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--bd);padding-top:12px;margin-top:2px}
+.buyrow .pr{text-align:left}.buyrow .btn{min-height:46px;padding:0 26px;min-width:108px}
+.price{font-family:"Inter Variable",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.03em}
+.tag.q{color:#fcd34d}
+/* listing sheet */
+.pblk{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:12px}.pblk .pnote{margin-left:auto}.pblk .pnote b{color:var(--tx)}
+small.xd{font-size:.72em;opacity:.6;letter-spacing:0}
+.sheet{background:linear-gradient(180deg,#1a1a23,#16161e 140px);border-color:#2c2c3a}
+.sheet h2{font-weight:750;letter-spacing:-.02em}
+.sheet,.sheet *{min-width:0}.sheet{overflow-x:hidden}
+.sheet .chatbar,.sheet .row{flex-wrap:wrap}
+.tmoney{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#fde68a;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.22);border-radius:12px;padding:8px 12px;margin:10px 0 4px}.tmoney i{flex:none;margin-top:2px}
+details.anyd{margin:12px 0 4px;border:1px solid var(--bd);border-radius:14px;padding:0 14px;background:var(--bg)}
+details.anyd>summary{cursor:pointer;min-height:46px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--mut);list-style:none}
+details.anyd>summary:after{content:"+";margin-left:auto;font-size:18px}details.anyd[open]>summary:after{content:"–"}
+details.anyd>summary::-webkit-details-marker{display:none}
+details.anyd .anyb{margin:0 0 12px}
+/* buttons + microinteractions */
+.btn{border-radius:999px;letter-spacing:-.005em;box-shadow:0 8px 22px -12px rgba(140,120,255,.8)}
+.btn.sec,.btn.bad,.btn.demo{box-shadow:none}
+.btn:not(:disabled):active{transform:scale(.96)}
+.fav.on i{animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.tab,.chip{transition:background .15s,color .15s,border-color .15s}
+.chip.on{background:rgba(167,139,250,.14);border-color:#5b4ca0;color:#ede9fe}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,a:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+/* empty states: the tilted ticket */
+.empty .eic{width:68px;height:68px;border-radius:20px;background:linear-gradient(45deg,rgba(96,165,250,.18),rgba(167,139,250,.24));border:1px solid rgba(167,139,250,.3);color:#c4b5fd;transform:rotate(-8deg)}
+.empty .eic i{transform:rotate(8deg)}
+/* My tickets: ticket-like rows */
+.tkcard{border-radius:18px;position:relative;background:linear-gradient(180deg,#191922,#15151c);transition:border-color .15s,transform .15s}
+.tkcard:hover{border-color:#3d3a5c;transform:translateY(-1px)}
+.tkcard .tkline{display:flex;gap:6px;align-items:center}.tkcard .tkline i{width:13px;height:13px;color:var(--ok)}
+.seg2{border-radius:999px}.seg2 span{border-radius:999px}
+/* sell form */
+#s-sell .card{border-radius:22px;background:linear-gradient(180deg,#181820,#15151c)}
+.seg div{border-radius:16px;transition:border-color .15s,background .15s}
+.qrbox{border-radius:16px;background:repeating-linear-gradient(-45deg,transparent 0 10px,rgba(167,139,250,.035) 10px 20px)}
+body{overflow-x:clip}
+.st{white-space:normal;max-width:100%;text-align:left;line-height:1.35}
+.tkcard .tkline{align-items:flex-start}.tkcard .tkline i{margin-top:3px}
+.tkhold{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 22px;color:var(--mut);font-size:14px;line-height:1.45}.tkhold i{width:30px;height:30px;color:var(--ok)}.tkhold b{color:var(--tx);font-size:16px}
+.tstub{flex:none;width:54px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;background:linear-gradient(170deg,rgba(167,139,250,.2),rgba(96,165,250,.08));border:1px solid rgba(167,139,250,.18);line-height:1;padding:8px 0}
+.tstub.t{background:linear-gradient(170deg,rgba(94,234,212,.16),rgba(96,165,250,.08));border-color:rgba(94,234,212,.18)}
+.tstub b{font-size:10.5px;letter-spacing:.14em;color:#c4b5fd}.tstub.t b{color:var(--ok)}
+.tstub span{font-family:var(--disp);font-size:24px;color:#fff;margin:4px 0 3px}
+.tstub small{font-family:var(--mono);font-size:10px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.hero-art .htk,.hero-art .hs{animation:none}}
+@media(max-width:819px){h1{font-size:27px}.hero h1{font-size:32px}}
+</style>
+<script src="app.js?v=78"></script>
+<script src="real.js?v=40"></script>
+<script src="pay.js?v=22"></script>
+<script src="tickets.js?v=10"></script>
 </body></html>
