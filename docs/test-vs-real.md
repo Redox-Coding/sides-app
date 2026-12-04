@@ -37,6 +37,7 @@ y el navegador lo recibe en `/api/config` → `window.SIDES_NET` → `NET.test` 
 ## Variables que solo existen o cambian en una de las dos
 - `SIDES_CUSTODY_DOMAIN`: en pruebas no hace falta (por defecto `custody.dentro.test`). En la principal **no está definida**:
   cuando Dentro compre dominio y monte la recepción de correo (catch-all o alias `t-*`), se define allí y aparecen las direcciones.
+- `SIDES_CUSTODY_ADDRESS_MODE=plus` + `SIDES_CUSTODY_MAILBOX` (4-dic): un buzón Gmail gratis con `+t-<código>` por anuncio (custodia-automatica.md §2b). Pruebas: buzón de ejemplo `dentro.sample.mailbox@example.com` (marcado «Sample mailbox») hasta que Redox cree la cuenta. Principal: sin definir.
 - `SIDES_CUSTODY_INBOUND_SECRET` (4-dic): secreto del webhook de correo entrante. Pruebas: puesto en Vercel sides-preview (copia en
   `~/.config/chain-detective/sides/custody-inbound-preview.env`, 600). Principal: no definido → sin custodia automática. Pasos para
   activarla (dominio, Cloudflare Email Routing + Worker, DNS, migración v16): [custodia-automatica.md](custodia-automatica.md) §3.

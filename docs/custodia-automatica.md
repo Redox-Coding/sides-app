@@ -102,6 +102,38 @@ Migración: `supabase/schema_v16_custody_inbound.sql` (aplicada en la BD de prue
 - Texto al vendedor con custodia automática: «We detect it automatically when it arrives — no need to tell us»; el botón
   secundario «I've sent it» solo vuelve a comprobar.
 
+## 2b. Buzón gratis: modo «plus» con un Gmail dedicado (4-dic, Redox: 0 € hasta que haya ingresos)
+
+Sin dominio propio, la custodia usa **un solo buzón gratis con plus-addressing**: `<cuenta>+t-<12 hex del anuncio>@gmail.com`
+(una dirección por anuncio, igual de fluida que el modo dominio).
+
+```
+vendedor ─transfiere─▶ dentro.tickets.custody+t-<código>@gmail.com ─▶ Gmail (añade Authentication-Results: mx.google.com)
+servidor: cron */2 ─▶ tools/leer_buzon_custodia.py (IMAP + contraseña de aplicación; «Todos» + «Spam»; solo +t-)
+          ─POST crudo + x-dentro-secret + x-dentro-rcpt─▶ /api/custody-inbound/raw ─▶ el MISMO processInbound()
+          ─▶ etiqueta Gmail dentro-procesado | dentro-ignorado | dentro-error
+```
+
+- Variables (Vercel): `SIDES_CUSTODY_ADDRESS_MODE=plus` + `SIDES_CUSTODY_MAILBOX=<cuenta>@gmail.com` (sin «+»). Con `domain`
+  (por defecto) todo sigue como antes (`t-<código>@SIDES_CUSTODY_DOMAIN`). La web recibe `custody_mode`, `custody_mailbox` y
+  `custody_sample` en /api/config.
+- Alias → anuncio (api/_custody.js): en Gmail los puntos de la cuenta y `googlemail.com` dan igual (como entrega Gmail); la parte
+  `+t-<código>` decide el anuncio; un `+t-` de otra cuenta es `unmatched`.
+- Señal extra de Gmail: solo se lee el **primer** `Authentication-Results` y solo si es de `mx.google.com` (Gmail lo pone encima
+  al entregar). Se guarda en `custody_check.mailbox_auth`; **DMARC fail ⇒ review `mailbox_auth_failed`**. Nuestra verificación DKIM
+  sigue mandando (un Authentication-Results falso escrito por el remitente queda debajo y no cuenta: probado).
+- **Buzón de ejemplo**: un dominio reservado (`example.com`, `.test`, `.example`, `.invalid`) marca `custody_sample` y la app dice
+  «Sample mailbox (test app) · nothing sent to it arrives». La app de pruebas usa `dentro.sample.mailbox@example.com` hasta que
+  exista la cuenta real.
+- Lector: `tools/leer_buzon_custodia.py` (Python estándar, zero-AI). Credenciales en `~/.config/chain-detective/sides/custody-gmail.env`
+  (exige permisos 600). Sin ese fichero sale en silencio (el cron puede estar puesto antes de crear la cuenta). `--comprobar` prueba
+  el login; `--eml-dir` simula el buzón con ficheros .eml. 400/413 ⇒ `dentro-error`; 401/403/404 ⇒ para sin etiquetar;
+  5xx/red ⇒ reintenta hasta 20 veces; correos > 4,4 MB ⇒ `dentro-error`.
+- Guía para crear la cuenta: [custodia/gmail-buzon.md](custodia/gmail-buzon.md). Para la app principal: otra cuenta Gmail con su
+  propio secreto/URL (`DENTRO_INBOUND_URL`, `DENTRO_INBOUND_SECRET_FILE`), sus variables y la migración v16 en sides-main.
+- Alternativa descartada por ahora: Gmail API con OAuth (proyecto Google Cloud gratis, pero en modo «testing» el token de refresco
+  caduca a los 7 días). IMAP + contraseña de aplicación no caduca.
+
 ## 3. Qué falta para activarlo en la app principal
 
 1. **Dominio** (sin comprar): p. ej. `dentro.events` (~25–40 $/año; `.tickets` es mucho más caro). Usar un subdominio solo para
@@ -125,7 +157,8 @@ Migración: `supabase/schema_v16_custody_inbound.sql` (aplicada en la BD de prue
    remitente reintenta/rebota. Si pasa, guardar el adjunto aparte.
 
 ## 4. Pruebas
-- `node tools/probar_custodia.js` — 35 casos offline (válido, remitente falso, DKIM fallido, sin firma, From suplantado con firma
+- `python3 tools/probar_lector_buzon.py` — 19 casos del lector del buzón (buzón .eml simulado, webhook falso, IMAP falso estilo Gmail).
+- `node tools/probar_custodia.js` — 44 casos offline (9 del modo plus/Gmail) (válido, remitente falso, DKIM fallido, sin firma, From suplantado con firma
   ajena, Authentication-Results falsa, alias inexistente, otro dominio, duplicado, evento equivocado, sin entrada, PDF, enlace,
   idempotencia, adaptadores Postmark/SendGrid/Mailgun/normalized/raw, secreto, simulador y app principal).
 - La verificación DKIM se contrastó con el firmador independiente de nodemailer (relaxed/relaxed, simple/simple, relaxed/simple).
