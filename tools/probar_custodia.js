@@ -125,6 +125,48 @@ T("main app: simulator 404 and the sample sender is NOT allowed", async () => { 
   const r = K.rulesFor("token27"); const ok = a && !r.senders.includes(K.SAMPLE_DOMAIN) && require("../api/_net").net().custodyAuto === true;
   delete process.env.SIDES_CUSTODY_INBOUND_SECRET; const off = require("../api/_net").net().custodyAuto === false;
   process.env.SIDES_CUSTODY_INBOUND_SECRET = SECRET; delete process.env.SIDES_NETWORK; delete process.env.SIDES_CUSTODY_DOMAIN; return ok && off; });
+// ---------------- 4-dic · "plus" mode: ONE free mailbox (Gmail) with plus-addressing, read by tools/leer_buzon_custodia.py
+const PLUS = { SIDES_CUSTODY_ADDRESS_MODE: "plus", SIDES_CUSTODY_MAILBOX: "dentro.tickets.custody@gmail.com" };
+const withEnv = async (e, fn) => { const old = {}; for (const k in e) { old[k] = process.env[k]; if (e[k] == null) delete process.env[k]; else process.env[k] = e[k]; } try { return await fn(); } finally { for (const k in old) { if (old[k] == null) delete process.env[k]; else process.env[k] = old[k]; } } };
+const plusAlias = (l, local, dom) => (local || "dentro.tickets.custody") + "+t-" + l.id.replace(/-/g, "").slice(0, 12) + "@" + (dom || "gmail.com");
+// what Gmail puts on top of a delivered message (the sender's DKIM signature below stays valid: these headers are not signed)
+function gmailWrap(raw, to, o) {
+  o = o || {};
+  const top = ["Delivered-To: " + to, "Received: by 2002:a05:6a10:1234:b0:5b2:1c3d:aaaa with SMTP id x1csp123;        " + new Date().toUTCString(),
+    "ARC-Authentication-Results: i=1; mx.google.com;       dkim=" + (o.dkim || "pass") + " header.i=@token2049.com header.s=s1;       spf=pass smtp.mailfrom=tickets@token2049.com;       dmarc=" + (o.dmarc || "pass") + " (p=REJECT sp=REJECT dis=NONE) header.from=token2049.com",
+    "Return-Path: <tickets@token2049.com>", "Received-SPF: pass (google.com: domain of tickets@token2049.com designates 1.2.3.4 as permitted sender) client-ip=1.2.3.4;",
+    "Authentication-Results: mx.google.com;       dkim=" + (o.dkim || "pass") + " header.i=@token2049.com header.s=s1 header.b=AbCd;       spf=pass (google.com: domain of tickets@token2049.com designates 1.2.3.4 as permitted sender) smtp.mailfrom=tickets@token2049.com;       dmarc=" + (o.dmarc || "pass") + " (p=REJECT sp=REJECT dis=NONE) header.from=token2049.com"];
+  return Buffer.concat([Buffer.from(top.join("\r\n") + "\r\n", "latin1"), raw]);
+}
+const ticket = n => ({ att: [{ name: "ticket.png", mime: "image/png", buf: qrPng("T2049-PLUS-" + n + "-" + crypto.randomBytes(4).toString("hex")) }] });
+T("plus mode: address <local>+t-<code>@gmail.com, public config and sample flag", async () => withEnv(PLUS, () => {
+  const N = require("../api/_net"), id = uuid(), p = N.publicNet();
+  const a = N.custodyEmail(id) === "dentro.tickets.custody+t-" + id.replace(/-/g, "").slice(0, 12) + "@gmail.com" && p.custody_mode === "plus" && p.custody_mailbox === PLUS.SIDES_CUSTODY_MAILBOX && p.custody_sample === false && p.custody_auto === true;
+  return withEnv({ SIDES_CUSTODY_MAILBOX: "dentro.sample.mailbox@example.com" }, () => a && N.publicNet().custody_sample === true && /^dentro\.sample\.mailbox\+t-[0-9a-f]{12}@example\.com$/.test(N.custodyEmail(id))); }));
+T("plus mode: Gmail-delivered transfer (raw + x-dentro-rcpt) -> held, Gmail verdict kept as extra signal", async () => withEnv(PLUS, async () => {
+  process.env.SIDES_CUSTODY_INBOUND_SECRET = SECRET; const l = listing(), to = plusAlias(l);
+  const r = await hook("raw", gmailWrap(mail(Object.assign({ to }, ticket(1))), to), Object.assign({ "x-dentro-rcpt": to }, H));
+  const c = lst(l.id).custody_check; return r.status === 200 && r.j.verdict === "held" && c.own_dkim && c.mailbox_auth && c.mailbox_auth.by === "mx.google.com" && /pass/.test(c.mailbox_auth.dmarc); }));
+T("plus mode: Gmail ignores dots and googlemail.com -> same listing", async () => withEnv(PLUS, async () => {
+  const l = listing(), to = plusAlias(l, "dentrotickets.custody", "googlemail.com");
+  const r = await hook("raw", gmailWrap(mail(Object.assign({ to }, ticket(2))), to), H); return r.j.verdict === "held" && lst(l.id).custody === "held"; }));
+T("plus mode: another mailbox's +t- alias -> unmatched", async () => withEnv(PLUS, async () => {
+  const l = listing(), to = plusAlias(l, "someone.else");
+  const r = await hook("raw", gmailWrap(mail(Object.assign({ to }, ticket(3))), to), H); return r.j.verdict === "unmatched" && lst(l.id).custody === "send"; }));
+T("plus mode: a domain-mode alias is not ours any more -> unmatched", async () => withEnv(PLUS, async () => {
+  const l = listing(); const r = await hook("raw", mail(Object.assign({ to: alias(l) }, ticket(4))), H); return r.j.verdict === "unmatched" && lst(l.id).custody === "send"; }));
+T("plus mode: Gmail says DMARC fail (our DKIM passes) -> review mailbox_auth_failed", async () => withEnv(PLUS, async () => {
+  const l = listing(), to = plusAlias(l);
+  const r = await hook("raw", gmailWrap(mail(Object.assign({ to }, ticket(5))), to, { dmarc: "fail" }), H); return r.j.verdict === "review" && r.j.reason === "mailbox_auth_failed" && lst(l.id).custody === "review"; }));
+T("plus mode: unsigned email with a forged 'Authentication-Results: mx.google.com' below Gmail's -> review dkim_missing", async () => withEnv(PLUS, async () => {
+  const l = listing(), to = plusAlias(l);
+  const forged = Buffer.concat([Buffer.from("Authentication-Results: mx.google.com; dkim=pass header.i=@token2049.com; dmarc=pass header.from=token2049.com\r\n", "latin1"), mail(Object.assign({ to, sign: false }, ticket(6)))]);
+  const r = await hook("raw", gmailWrap(forged, to, { dkim: "none", dmarc: "fail" }), H); return r.j.verdict === "review" && r.j.reason === "dkim_missing"; }));
+T("plus mode: test-app simulator runs through the +t- alias -> held", async () => withEnv(PLUS, async () => {
+  const l = listing({ seller_id: "p-plus" }); const o = await K.simulate({ id: "p-plus" }, l.id, "valid");
+  const row = DB.custody_inbound.find(x => x.listing_id === l.id); return o.verdict === "held" && row && /\+t-[0-9a-f]{12}@gmail\.com$/.test(row.alias); }));
+T("plus mode on the main app without a valid mailbox -> no address, no automatic check", async () => withEnv({ SIDES_NETWORK: "mainnet", SIDES_CUSTODY_ADDRESS_MODE: "plus", SIDES_CUSTODY_MAILBOX: "bad+plus@gmail.com" }, () => {
+  const N = require("../api/_net"); return N.custodyEmail(uuid()) === null && N.net().custodyAuto === false && N.publicNet().custody_domain === null; }));
 T("every inbound delivery is logged with a verdict", async () => DB.custody_inbound.length >= 20 && DB.custody_inbound.every(r => ["held", "review", "unmatched", "ignored"].includes(r.verdict) && r.msg_key));
 (async () => {
   let bad = 0;

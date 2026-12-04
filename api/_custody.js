@@ -42,11 +42,32 @@ const under = (host, dom) => !!host && !!dom && (host === dom || host.endsWith("
 const allowed = (host, list) => list.some(d => under(host, d));
 const strip = h => String(h || "").replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
-// alias -> listing: t-<12 hex> is the start of the uuid, so a uuid range finds it without an extra column
+// alias -> listing: t-<12 hex> is the start of the uuid, so a uuid range finds it without an extra column.
+// domain mode: t-<code>@<domain> · plus mode: <local>+t-<code>@<mailbox domain> (Gmail: dots in the local part and
+// googlemail.com don't matter, exactly like Gmail delivers them)
+const GMAIL = ["gmail.com", "googlemail.com"];
+const gmailLocal = s => s.replace(/\./g, "");
 function aliasOf(m, n) {
-  const d = (n || net()).custodyDomain; if (!d) return null;
+  n = n || net(); const d = n.custodyDomain; if (!d) return null;
+  if (n.custodyMode === "plus") {
+    if (!n.custodyMailbox) return null;
+    const [ml] = n.custodyMailbox.split("@"), gm = GMAIL.includes(d);
+    for (const a of m.to || []) {
+      const x = /^([^@+\s]+)\+t-([0-9a-f]{12})@([a-z0-9.-]+)$/.exec(a); if (!x) continue;
+      if (gm ? GMAIL.includes(x[3]) && gmailLocal(x[1]) === gmailLocal(ml) : x[3] === d && x[1] === ml) return { alias: a, code: x[2] };
+    }
+    return null;
+  }
   for (const a of m.to || []) { const x = new RegExp("^t-([0-9a-f]{12})@" + d.replace(/\./g, "\\.") + "$").exec(a); if (x) return { alias: a, code: x[1] }; }
   return null;
+}
+// Extra signal in plus mode: the mailbox provider's own verdict (Gmail prepends "Authentication-Results: mx.google.com" on
+// delivery, so the TOPMOST one is Gmail's, never the sender's). Our own DKIM check stays the rule; a DMARC "fail" from the
+// mailbox sends the email to review even if our check passed (e.g. DNS changed between delivery and our check).
+function mailboxAuth(prov, n) {
+  if (n.custodyMode !== "plus" || !prov || !GMAIL.includes(n.custodyDomain) || prov.by !== "mx.google.com") return null;
+  return { by: prov.by, dkim: (prov.dkim || []).map(x => x.result + ":" + (x.domain || "?")).join(",").slice(0, 200) || "none",
+    spf: prov.spf ? prov.spf.result : null, dmarc: prov.dmarc ? prov.dmarc.result + ":" + prov.dmarc.domain : null, dmarcFail: !!(prov.dmarc && prov.dmarc.result === "fail") };
 }
 async function listingFor(code) {
   const p = code.slice(0, 8) + "-" + code.slice(8, 12) + "-";
@@ -97,7 +118,9 @@ async function log(row) {
 // The whole pipeline. m = normalised message from api/_mail.js. -> { verdict, reason, listing_id?, duplicate_delivery? }
 async function processInbound(m, opts) {
   const n = net();
+  const prov = { by: ((m.auth.dkim || [])[0] || m.auth.spf || m.auth.dmarc || {}).by || "", dkim: (m.auth.dkim || []).slice(), spf: m.auth.spf, dmarc: m.auth.dmarc };
   await M.authenticate(m);
+  const mbox = mailboxAuth(prov, n);
   const key = sha("custody-msg-v1|" + (m.id ? m.id.toLowerCase() : sha((m.raw ? m.raw.toString("latin1") : "") + "|" + m.from.addr + "|" + m.subject + "|" + m.date + "|" + m.text)));
   const prev = await A.sb("custody_inbound?msg_key=eq." + key + "&select=verdict,reason,listing_id&limit=1");
   if (prev && prev[0]) return Object.assign({ duplicate_delivery: true }, prev[0]);
@@ -112,7 +135,7 @@ async function processInbound(m, opts) {
   const l = ls[0]; base.listing_id = l.id;
   if (l.kind !== "transfer" || !["active", "reserved"].includes(l.status)) return done("ignored", "listing_closed");
   if (l.custody === "held") return done("ignored", "already_held");
-  const r = rulesFor(l.event_id, n), detail = Object.assign({ own_dkim: !!m.auth.own }, (opts && opts.detail) || {});
+  const r = rulesFor(l.event_id, n), detail = Object.assign({ own_dkim: !!m.auth.own }, mbox ? { mailbox_auth: { by: mbox.by, dkim: mbox.dkim, spf: mbox.spf, dmarc: mbox.dmarc } } : {}, (opts && opts.detail) || {});
   // ---- checks (first failing one is the reason)
   let reason = null;
   const fromOk = allowed(m.from.domain, r.senders);
@@ -122,6 +145,7 @@ async function processInbound(m, opts) {
     const spfOk = process.env.SIDES_CUSTODY_SPF_ONLY === "1" && !(m.auth.dkim || []).length && m.auth.spf && m.auth.spf.result === "pass" && under(m.auth.spf.domain, m.from.domain);
     if (!spfOk) reason = (m.auth.dkim || []).some(x => x.result === "pass") ? "dkim_not_aligned" : (m.auth.dkim || []).length ? "dkim_failed" : "dkim_missing";
   }
+  if (!reason && mbox && mbox.dmarcFail) reason = "mailbox_auth_failed";
   const hay = (m.subject + " " + m.text + " " + strip(m.html)).toLowerCase();
   if (!reason && r.words.length && !r.words.some(w => hay.includes(w))) reason = "wrong_event";
   const pf = proofOf(m, r);

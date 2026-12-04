@@ -22,6 +22,11 @@
 //   SIDES_CUSTODY_INBOUND_SECRET  4-dic · shared secret of the inbound email webhook (/api/custody-inbound/<provider>). With a
 //                          domain AND this secret the check is AUTOMATIC (api/_custody.js): the listing goes live when the
 //                          ticket email arrives, or waits in "review". Without it (main app today) the manual flow remains.
+//   SIDES_CUSTODY_ADDRESS_MODE  4-dic · "domain" (default: t-<code>@SIDES_CUSTODY_DOMAIN, needs our own receiving domain) or
+//                          "plus": ONE free mailbox with plus-addressing, <local>+t-<code>@<mailbox domain> (e.g. a dedicated
+//                          Gmail; tools/leer_buzon_custodia.py reads it and posts each email raw to the webhook). 0 € option.
+//   SIDES_CUSTODY_MAILBOX  4-dic · the mailbox of the "plus" mode (local@domain, no "+"). A reserved domain (example.com, .test,
+//                          .example, .invalid) is a SAMPLE mailbox: the app shows the address but marks it as a sample.
 const MAINNET_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const DEVNET_PROGRAM = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal escrow (3-dic); the old 5ZN2… is retired
 const DEVNET_USDC = "4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn";
@@ -47,20 +52,37 @@ function net() {
     label: process.env.SIDES_NETWORK_LABEL != null ? env("SIDES_NETWORK_LABEL") : (main ? "" : "Test network"),
     cluster: main ? "" : "devnet",
     maxOrder: num("SIDES_MAX_ORDER_USDC", 0), maxOpen: num("SIDES_MAX_OPEN_USDC", 0), // 4-dic Redox: free market, 0 = no cap (both apps)
-    custodyDomain: custodyDomain(main),
+    custodyDomain: custodyDomain(main), custodyMode: custodyMode(), custodyMailbox: custodyMailbox(),
+    custodySample: custodySample(main), // the receiving address is a sample (reserved domain): nothing really arrives
     custodySim: !main, // test app only: "I've sent it" -> sample transfer email through the real custody pipeline
     custodyAuto: !!custodyDomain(main) && (!main || env("SIDES_CUSTODY_INBOUND_SECRET").length >= 24), // automatic custody check
     sampleQr: !main,   // test app only: "Use a sample QR" for side events (api/listings.js ?sample_qr=1)
   };
 }
-function custodyDomain(main) {
-  const d = (env("SIDES_CUSTODY_DOMAIN") || (main ? "" : "custody.dentro.test")).toLowerCase();
-  return /^(?=.{4,100}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(d) ? d : "";
+const DOMAIN_RE = /^(?=.{4,100}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+const custodyMode = () => env("SIDES_CUSTODY_ADDRESS_MODE").toLowerCase() === "plus" ? "plus" : "domain";
+// "plus" mode mailbox: local part of letters/digits/dots/-/_ (no "+"), valid domain; anything else = no mailbox (no address)
+function custodyMailbox() {
+  if (custodyMode() !== "plus") return "";
+  const m = /^([a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?)@(.+)$/.exec(env("SIDES_CUSTODY_MAILBOX").toLowerCase());
+  return m && DOMAIN_RE.test(m[2]) && !/\.\./.test(m[1]) ? m[1] + "@" + m[2] : "";
 }
-// Custody email of one main-event listing: a unique alias per listing (first 12 hex of its uuid), or null if no domain.
+// Receiving domain (the mailbox's domain in "plus" mode). Test app default (domain mode) = custody.dentro.test (sample).
+function custodyDomain(main) {
+  if (custodyMode() === "plus") return custodyMailbox().split("@")[1] || "";
+  const d = (env("SIDES_CUSTODY_DOMAIN") || (main ? "" : "custody.dentro.test")).toLowerCase();
+  return DOMAIN_RE.test(d) ? d : "";
+}
+const RESERVED = /(^|\.)(example\.(com|net|org)|test|example|invalid|localhost)$/;
+const custodySample = main => { const d = custodyDomain(main); return !!d && RESERVED.test(d); };
+// Custody email of one main-event listing: a unique alias per listing (first 12 hex of its uuid), or null if no address.
+//   domain mode: t-<code>@<domain> · plus mode: <local>+t-<code>@<mailbox domain>
 function custodyEmail(listingId, n) {
-  const d = (n || net()).custodyDomain, h = String(listingId || "").replace(/-/g, "").toLowerCase().slice(0, 12);
-  return d && /^[0-9a-f]{12}$/.test(h) ? "t-" + h + "@" + d : null;
+  n = n || net();
+  const d = n.custodyDomain, h = String(listingId || "").replace(/-/g, "").toLowerCase().slice(0, 12);
+  if (!d || !/^[0-9a-f]{12}$/.test(h)) return null;
+  if (n.custodyMode === "plus") return n.custodyMailbox ? n.custodyMailbox.split("@")[0] + "+t-" + h + "@" + d : null;
+  return "t-" + h + "@" + d;
 }
 // What the browser may know (no keys, no RPC URL).
 function publicNet() {
@@ -69,6 +91,6 @@ function publicNet() {
     faucet: n.faucet, label: n.label, cluster: n.cluster, max_order: n.maxOrder,
     // the wallet guard (privy-login/src/txguard.js) only signs a token transfer if it is exactly this charge to this account
     network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null,
-    custody_domain: n.custodyDomain || null, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr };
+    custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr };
 }
 module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };
