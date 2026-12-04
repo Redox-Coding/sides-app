@@ -192,11 +192,11 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  const l=S.listings.find(x=>x.id===o.listing);const buyer=S.role==="buyer";
  let h='<a href="#orders" class="back"><i class=i-left></i>'+(buyer?'Purchases':'Sales')+'</a><h1 style="margin:14px 0 2px">'+title(l)+'</h1><div class="small mut">'+ev(l.ev).name+' · order '+o.id+' · <b style="color:var(--tx)">'+LABEL[o.state]+'</b> · step '+stepOf(o)+' of 4</div>'+timelineH(o,buyer)+dispH(o);
  const net=o.price-o.feeS;
- const lk={released:['rel','<i class=i-ok></i> '+usd(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Dentro reviewing'],refunded:['dis','<i class=i-undo></i> '+usd(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Dentro'];
+ const lk={released:['rel','<i class=i-ok></i> '+usdx(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Dentro reviewing'],refunded:['dis','<i class=i-undo></i> '+usd(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Dentro'];
  h+='<div class="lock '+lk[0]+'">'+lk[1]+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">';
  if(buyer&&o.state!=="refunded")h+='<div style="text-align:center"><div class="qrshow" data-qr="'+o.id+'" style="cursor:pointer">'+(l.qr?'<img src="'+l.qr+'" alt="Your ticket QR" style="max-width:150px">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Used · kept here as your receipt':'Tap to show full screen at the door')+'</div><button class="btn sec useqr" style="margin-top:8px" data-qr="'+o.id+'">Show QR full screen</button></div>';
  if(o.state==="unlocked"&&buyer)h+='<div class="small mut">Seller gets paid 24 h after the event unless you report a problem.</div><button class="btn bad sec" data-act="issue">⚠️ Report a problem</button>';
- if(o.state==="unlocked"&&!buyer)h+='<div class="small mut">Sold. You get '+usd(net)+' when the buyer\'s QR works.</div>';
+ if(o.state==="unlocked"&&!buyer)h+='<div class="small mut">Sold. You get '+usdx(net)+' when the buyer\'s QR works.</div>';
  if(o.state==="unlocked")h+='<button class="btn demo" data-act="released">Demo · 24h passed</button>';
  if(o.state==="issue"||o.state==="dispute"){
   h+='<button class="btn" data-gochat="'+o.id+'"><i class=i-chat></i> Open chat with '+(buyer?'seller':'buyer')+'</button>';
