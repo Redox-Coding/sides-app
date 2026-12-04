@@ -13,10 +13,15 @@
 //      In the database: qr_hash (one-way), qr_luma_evt (public event id), qr_verdict, qr_check (reason, QR size, Luma
 //      event name). The check-in key (pk) itself is never stored in a table.
 // POST ?check=1 {event_id, side_id, qr, qr_crop?, qr_text?} -> dry run of the QR reviewer (nothing is saved)
-// PATCH ?id= {custody:"check"} -> seller says the ticket was sent to Dentro custody (to the listing's custody_email, if any)
-// PATCH ?id= {custody:"held"}  -> TEST APP ONLY (net().custodySim): simulated check, check -> held (listed). The main app
-//                                refuses it: there an admin marks "Ticket received" (api/admin.js custody_held).
 // Main-event listings carry custody_email = t-<code>@SIDES_CUSTODY_DOMAIN (api/_net.js), null when no domain is set.
+// 4-dic (Redox) AUTOMATIC custody (api/_custody.js, docs/custodia-automatica.md): the ticket email that arrives at that address is
+// checked by the server and the listing goes live by itself (custody held) or waits in custody "review" with a reason.
+// POST ?custody_inbound=<raw|cloudflare|postmark|sendgrid|mailgun|normalized>  -> inbound email webhook (shared secret
+//      SIDES_CUSTODY_INBOUND_SECRET; no secret = 404). Public path: /api/custody-inbound/<provider> (vercel.json rewrite).
+// POST ?custody_sim=1 {id, scenario?} -> TEST APP ONLY: a sample transfer email for your listing goes through the SAME
+//      pipeline (scenario valid | fake_sender | dkim_fail | wrong_event | duplicate). The main app answers 404.
+// PATCH ?id= {custody:"check"} -> "I've sent it". With automatic custody it changes nothing (just returns the listing: the app
+//      re-checks); only on an app without automatic custody (main app before its domain exists) it flags "check" for an admin.
 // DELETE ?id=<uuid>      -> remove your listing (only if not sold)
 // POST ?sample_qr=1 {event_id, side_id} -> TEST APP ONLY (net().sampleQr): a valid sample Luma check-in QR (PNG data URL)
 //      for that side event, with a fresh key "dentro-sample-…" so it passes the reviewer once and is never a duplicate.
@@ -78,7 +83,9 @@ module.exports = async (req, res) => {
       if (A.q(req, "mine")) {
         await A.guard(req);
         const { profile } = await A.requireUser(req, { allowBlocked: true });
-        const rows = await A.sb("listings?seller_id=eq." + profile.id + "&status=neq.removed&select=" + COLS + ",payout_wallet,qr_path&order=created_at.desc&limit=200");
+        const q = "listings?seller_id=eq." + profile.id + "&status=neq.removed&order=created_at.desc&limit=200&select=" + COLS + ",payout_wallet,qr_path";
+        // custody_reason/custody_at come with schema_v16; a database without it (main app before migrating) still answers
+        const rows = await A.sb(q + ",custody_reason,custody_at").catch(e => { if (e.message === "db_error") return A.sb(q); throw e; });
         const N = require("./_net").net();
         for (const r of rows || []) { r.has_qr = !!r.qr_path; delete r.qr_path; if (r.kind === "transfer") r.custody_email = require("./_net").custodyEmail(r.id, N); }
         return send(res, 200, { ok: true, listings: rows || [] });
@@ -87,6 +94,24 @@ module.exports = async (req, res) => {
       const evq = A.q(req, "event");
       if (evq && !C.ev(evq)) return send(res, 400, { ok: false, error: "bad_event" });
       return send(res, 200, { ok: true, listings: await publicList(evq) }, "public, s-maxage=5, stale-while-revalidate=20");
+    }
+    if (req.method === "POST" && A.q(req, "custody_inbound")) { // inbound email webhook (no user: shared secret)
+      const K = require("./_custody"), ok = K.authorized(req);
+      if (ok === null || !require("./_net").net().custodyDomain) return send(res, 404, { ok: false, error: "not_found" });
+      await A.guard(req, "custody_inbound", 600, 60);
+      if (!ok) return send(res, 401, { ok: false, error: "unauthorized" });
+      let m; try { m = await require("./_mail").adapt(A.q(req, "custody_inbound"), req); } catch (e) { return send(res, e.code === 413 ? 413 : 400, { ok: false, error: e.message || "bad_message" }); }
+      const out = await K.processInbound(m);
+      return send(res, 200, Object.assign({ ok: true }, out)); // 200 even for review/unmatched: the provider must not retry
+    }
+    if (req.method === "POST" && A.q(req, "custody_sim")) { // test app only: sample transfer email through the real pipeline
+      if (!require("./_net").net().custodySim) return send(res, 404, { ok: false, error: "not_found" });
+      await A.guard(req, "custody_sim", 60, 3600);
+      const { profile } = await A.requireUser(req);
+      const b = A.body(req), id = String(b.id || "");
+      if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
+      await A.limit("u:" + profile.id + ":custodysim", 40, 3600);
+      return send(res, 200, Object.assign({ ok: true }, await require("./_custody").simulate(profile, id, String(b.scenario || "valid"))));
     }
     if (req.method === "POST" && A.q(req, "sample_qr")) { // test app only: sample QR so the whole side-event flow can be tried
       if (!require("./_net").net().sampleQr) return send(res, 404, { ok: false, error: "not_found" });
@@ -172,12 +197,14 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req);
       const id = A.q(req, "id"); if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
       const b = A.body(req);
-      const sim = b.custody === "held" && require("./_net").net().custodySim; // test app: simulated Dentro check
-      if (b.custody !== "check" && !sim) return send(res, 400, { ok: false, error: "bad_update" });
-      const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&kind=eq.transfer&status=eq.active&custody=" + (sim ? "in.(send,check)" : "eq.send") + "&select=" + COLS, { method: "PATCH", body: { custody: sim ? "held" : "check", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      if (b.custody !== "check") return send(res, 400, { ok: false, error: "bad_update" }); // "held" only comes from the custody pipeline
+      const N = require("./_net").net(), sel = "listings?id=eq." + id + "&seller_id=eq." + profile.id + "&kind=eq.transfer&status=eq.active";
+      let out;
+      if (N.custodyAuto) out = await A.sb(sel + "&select=" + COLS + ",custody_reason,custody_at"); // automatic: "I've sent it" only re-checks
+      else out = await A.sb(sel + "&custody=eq.send&select=" + COLS, { method: "PATCH", body: { custody: "check", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
       if (!out || !out.length) return send(res, 404, { ok: false, error: "not_found" });
-      out[0].custody_email = require("./_net").custodyEmail(out[0].id);
-      return send(res, 200, { ok: true, listing: out[0], simulated: !!sim });
+      out[0].custody_email = require("./_net").custodyEmail(out[0].id, N);
+      return send(res, 200, { ok: true, listing: out[0], auto: !!N.custodyAuto });
     }
     if (req.method === "DELETE") {
       await A.guard(req, "listings_del", 30, 60);
