@@ -196,15 +196,17 @@ const STEPS=[["paid","Paid · money held by Dentro","The seller can't touch it y
 const STEP_IDX={unlocked:2,ask:2,issue:2,dispute:2,released:4,refunded:2};
 const stepOf=o=>Math.min(STEP_IDX[o.state]??1,3)+1;
 const txSig=o=>{const s=(o.sigs&&o.sigs[0]&&o.sigs[0].sig)||o.tx||"";return /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(s)?s:""};
+// a step's state is only a coloured dot: say it to screen readers too (hidden "Done:", aria-current on the step in progress)
+function tlLi(c,inner){return '<li class="'+c+'"'+(/\bnow\b/.test(c)?' aria-current="step"':'')+'>'+(/\bdone\b/.test(c)?'<span class="vh">Done: </span>':'')+inner+'</li>'}
 function timelineH(o,buyer){const idx=STEP_IDX[o.state]??1,bad=["issue","dispute","refunded"].includes(o.state),sig=txSig(o);
  let h='<ul class="tl" aria-label="Order progress">';
  STEPS.forEach((s,i)=>{let c=i<idx?'done':i===idx?(bad?'bad now':'now'):'';let sub=i===idx||(i===0&&S.real)?s[2]:'';
   if(i===2&&!buyer&&i===idx&&!bad)sub="The buyer uses the QR at the door. You get paid automatically 24 h after the event, unless they report a problem.";
   if(i===0&&S.real)sub+=(NET.test?' <span class="tlb">Test · devnet</span>':'')+(sig?' <a href="https://explorer.solana.com/tx/'+sig+NET.q+'" target="_blank" rel="noopener">See on explorer <i class=i-ext></i></a>':'');
-  h+='<li class="'+c+'"'+(i===idx?' aria-current="step"':'')+'>'+s[1]+(sub?'<div class="tls">'+sub+'</div>':'')+'</li>'});
+  h+=tlLi(c,s[1]+(sub?'<div class="tls">'+sub+'</div>':''))});
  if(o.state==="issue")h+='<li class="bad now">Problem reported · solving with seller<div class="tls">Money stays frozen until it\'s sorted out.</div></li>';
  if(o.state==="dispute")h+='<li class="bad now">Dentro stepped in · see the dispute below</li>';
- if(o.state==="refunded")h+='<li class="bad done">Refunded to buyer</li>';
+ if(o.state==="refunded")h+=tlLi("bad done","Refunded to buyer");
  return h+'</ul>'}
 const LABEL={unlocked:"Ready to use",issue:"Problem reported",dispute:"Dentro reviewing",released:"Completed",refunded:"Refunded"};
 let CURO=null;
@@ -246,9 +248,9 @@ const soldH=l=>{const o=S.orders.find(x=>x.listing===l.id);return '<div class="l
 function openCustody(lid){
  const l=S.listings.find(x=>x.id===lid);if(!l)return;
  if(l.kind==="qr")return openListing(lid); // a QR has no custody steps: show its listing (as Real mode does)
- let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div><ul class="tl">';
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+title(l)+'</h2><div class="small mut">'+ev(l.ev).name+' · '+usd(l.price)+'</div><ul class="tl" aria-label="Listing progress">';
  const st=[["send","Send the ticket to Dentro"],["check","Dentro checks it's real"],["held","Listed · held by Dentro"]];const i={send:0,check:1,held:2}[l.custody];
- st.forEach((s,j)=>h+='<li class="'+(j<i||l.custody==="held"?'done':j===i?'now':'')+'">'+s[1]+'</li>');h+='</ul>';
+ st.forEach((s,j)=>h+=tlLi(j<i||l.custody==="held"?'done':j===i?'now':'',s[1]));h+='</ul>';
  if(l.custody==="send")h+='<label for="custMail">Transfer the ticket from the event\'s site to:</label><div class="chatbar" style="margin-top:0"><textarea id="custMail" class="addr" rows="2" readonly autocomplete="off" spellcheck="false">'+custodyMail(l)+'</textarea><button class="btn sec" data-cpw="custMail" aria-label="Copy Dentro custody email">Copy</button></div><div class="small mut" style="margin-top:6px">Dentro keeps it safe until someone buys. If it doesn\'t sell, we send it back.</div><button class="btn" style="margin-top:10px;width:100%" data-cust="check">I\'ve sent it</button>';
  if(l.custody==="check")h+='<div class="lock"><i class=i-search></i> Checking the ticket…</div><button class="btn demo" style="margin-top:10px;width:100%" data-cust="held">Demo · Dentro confirms</button>';
  if(l.sold)h+=soldH(l);else if(l.custody==="held")h+='<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
@@ -388,10 +390,10 @@ setInterval(tickCd,1000);
 const fdt=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
 const RESL={buyer:"Refunded to the buyer",seller:"Paid to the seller",split:"Split"};
 function dispH(o){if(!o.dispAt)return "";const r=o.res,due=o.revDue||o.dispAt+7*864e5,net=o.dispAt+D30;
- let h='<div class="card disp" aria-label="Dispute status"><b><i class=i-shield></i> Dispute</b><ul class="tl">';
- h+='<li class="done">Dispute opened<div class="small mut">'+fdt(o.dispAt)+(o.reason?' · '+o.reason:'')+'</div></li>';
- h+='<li class="'+(r?'done':'now')+'">Dentro reviews · decision within 7 days'+(r?'<div class="small mut">Answered in '+((r.at-o.dispAt)<36e5?'under 1 h':Math.round((r.at-o.dispAt)/36e5)+' h')+'</div>':'<div class="cd" data-cd="'+due+'">'+cdTxt(due)+'</div><div class="small mut">Due '+fdt(due)+'</div>')+'</li>';
- h+='<li class="'+(r?'done':'')+'">Resolved'+(r?'<div class="small mut">'+(r.to==="split"?'Split · '+r.pct+'% to seller':RESL[r.to])+' · '+fdt(r.at)+'</div>':'')+'</li></ul>';
+ let h='<div class="card disp" aria-label="Dispute status"><b><i class=i-shield></i> Dispute</b><ul class="tl" aria-label="Dispute progress">';
+ h+=tlLi("done",'Dispute opened<div class="small mut">'+fdt(o.dispAt)+(o.reason?' · '+o.reason:'')+'</div>');
+ h+=tlLi(r?'done':'now','Dentro reviews · decision within 7 days'+(r?'<div class="small mut">Answered in '+((r.at-o.dispAt)<36e5?'under 1 h':Math.round((r.at-o.dispAt)/36e5)+' h')+'</div>':'<div class="cd" data-cd="'+due+'">'+cdTxt(due)+'</div><div class="small mut">Due '+fdt(due)+'</div>'));
+ h+=tlLi(r?'done':'','Resolved'+(r?'<div class="small mut">'+(r.to==="split"?'Split · '+r.pct+'% to seller':RESL[r.to])+' · '+fdt(r.at)+'</div>':''))+'</ul>';
  if(!r)h+='<div class="net"><i class=i-lock></i><span>If Dentro hasn\'t resolved it within 30 days, the money goes back to the buyer automatically (by '+fdt(net)+').</span></div>';
  return h+'</div>'}
 const REASONS=["QR rejected at the door","Seller isn't answering","Ticket was already used","Wrong event or ticket type","Other"];
