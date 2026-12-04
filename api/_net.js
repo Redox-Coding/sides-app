@@ -13,7 +13,7 @@
 //                          treasury of the devnet config (BzuJ…); mainnet has no default (set it with SIDES_PROGRAM_ID).
 //   SIDES_NETWORK_FEE_USDC fixed network charge per purchase (default 0.05): the buyer pays it to the treasury in the SAME
 //                          transaction as the escrow payment (plain USDC transfer, not part of the escrow). 0 = off.
-//   SIDES_MAX_ORDER_USDC / SIDES_MAX_OPEN_USDC   caps (mainnet defaults 50 / 500; devnet 10000 / no cap)
+//   SIDES_MAX_ORDER_USDC / SIDES_MAX_OPEN_USDC   optional caps; default 0 = no cap on both apps (Redox 4-dic: free market)
 //   SIDES_NETWORK_LABEL    small label in the UI ("Test network" on devnet, nothing on mainnet by default)
 //   SIDES_CUSTODY_DOMAIN   4-dic · receiving domain for main-event tickets ("General Admission"): every listing gets its own
 //                          alias t-<code>@<domain>. Test app default = custody.dentro.test (a sample, nothing is received;
@@ -43,7 +43,7 @@ function net() {
     faucet: !main, // the main app never mints anything
     label: process.env.SIDES_NETWORK_LABEL != null ? env("SIDES_NETWORK_LABEL") : (main ? "" : "Test network"),
     cluster: main ? "" : "devnet",
-    maxOrder: num("SIDES_MAX_ORDER_USDC", main ? 50 : 10000), maxOpen: num("SIDES_MAX_OPEN_USDC", main ? 500 : 0),
+    maxOrder: num("SIDES_MAX_ORDER_USDC", 0), maxOpen: num("SIDES_MAX_OPEN_USDC", 0), // 4-dic Redox: free market, 0 = no cap (both apps)
     custodyDomain: custodyDomain(main),
     custodySim: !main, // test app only: "I've sent it" -> simulated check -> listed (never on the main app)
     sampleQr: !main,   // test app only: "Use a sample QR" for side events (api/listings.js ?sample_qr=1)

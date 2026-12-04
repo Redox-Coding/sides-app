@@ -123,7 +123,7 @@ module.exports = async (req, res) => {
       if (!kind || !e || !Number.isFinite(pr) || !(fiat >= 1) || !(price >= 1 && price <= 10000) || (b.client_id !== undefined && b.client_id !== null && !A.ID.test(String(b.client_id))))
         return send(res, 400, { ok: false, error: "bad_listing" });
       const maxOrder = require("./_net").net().maxOrder; // same cap as api/orders.js (audit 2026-12-03; per network since 3-dic)
-      if (price > maxOrder) return send(res, 409, { ok: false, error: "over_order_limit", max: maxOrder });
+      if (maxOrder > 0 && price > maxOrder) return send(res, 409, { ok: false, error: "over_order_limit", max: maxOrder });
       const note = A.text(b.note, 0, 280); if (note === null) return send(res, 400, { ok: false, error: "bad_note" });
       if (!profile.solana_address) return send(res, 409, { ok: false, error: "no_wallet" });
       const row = { seller_id: profile.id, client_id: b.client_id ? String(b.client_id) : null, event_id: String(b.event_id), kind, price_usdc: price, currency: cur, price_fiat: cur ? fiat : null, payout_wallet: profile.solana_address, note: note || null, updated_at: nowIso() };

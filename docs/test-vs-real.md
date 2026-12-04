@@ -15,8 +15,8 @@ y el navegador lo recibe en `/api/config` → `window.SIDES_NET` → `NET.test` 
 | Programa escrow | `3cUV…` (escrow mínimo de devnet) | `SIDES_PROGRAM_ID`; sin él todo pago dice **«Coming soon»** (`escrow_coming_soon`) |
 | Claves operador / árbitro | claves de devnet | claves nuevas de mainnet; el servidor se niega a firmar con las de devnet (`DEVNET_KEYS`) |
 | Base de datos | Supabase `sides` | Supabase `sides-main` (mismo esquema) |
-| Tope por pedido (`SIDES_MAX_ORDER_USDC`) | 10 000 (por defecto) | **50** (configurado en Vercel) · también limita el precio al publicar (`over_order_limit`) |
-| Tope de escrows abiertos (`SIDES_MAX_OPEN_USDC`) | sin tope | **500** (configurado en Vercel) |
+| Tope por pedido (`SIDES_MAX_ORDER_USDC`) | sin tope | sin tope (Redox 4-dic: mercado libre) |
+| Tope de escrows abiertos (`SIDES_MAX_OPEN_USDC`) | sin tope | sin tope (Redox 4-dic: mercado libre) |
 | Tope de vendedores nuevos | **ninguno** (retirado el 4-dic, «mercado libre») | **ninguno** |
 | Cargo de red (`SIDES_NETWORK_FEE_USDC`) | 0,05 a la tesorería de devnet `BzuJ…` | 0,05 a `SIDES_TREASURY` (USDC real) |
 | «Pay with any token» (swap) | **solo vista previa**: lee la wallet y cotiza; nunca construye ni envía un swap | swap real a USDC con Jupiter en mainnet (máx. 50 $, `SIDES_MAINNET_SWAP`) |

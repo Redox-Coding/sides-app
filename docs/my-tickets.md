@@ -18,7 +18,7 @@ Diseño pedido por Redox (`DISENO-COMPRA-TICKETSWAP.md` en las notas privadas). 
 - Límite extra: 6 quejas al día por cuenta.
 
 ## Vendedores nuevos
-Sin tope para vendedores nuevos (retirado el 4-dic por decisión de Redox: mercado libre). Solo aplican los topes por red de `api/_net.js` (`SIDES_MAX_ORDER_USDC` / `SIDES_MAX_OPEN_USDC`) y el límite anti-spam de 50 anuncios vivos por usuario.
+Sin tope para vendedores nuevos (retirado el 4-dic por decisión de Redox: mercado libre). Tampoco hay topes de precio por pedido ni de escrow abierto (`SIDES_MAX_ORDER_USDC` / `SIDES_MAX_OPEN_USDC` por defecto 0 = sin tope, Redox 4-dic). Solo queda el límite anti-spam de 50 anuncios vivos por usuario.
 
 ## Límites
 - Sin el organizador no se sabe si el QR entró por la puerta; las aperturas prueban que el comprador lo tuvo y cuándo lo miró, no que lo usara.
