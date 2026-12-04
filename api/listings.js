@@ -22,8 +22,6 @@ const COLS = "id,client_id,event_id,kind,side_id,tier,price_usdc,currency,price_
 const Q = require("./_qr");
 const G = require("./_coingecko");
 const CURS = ["USD", "EUR", "AED", "GBP"];
-// v13 new-seller limits (exploration values, Redox reviews numbers later): until 3 completed sales, max 150 USDC per listing and 3 live listings.
-const NEW_SELLER = { sales: 3, maxPrice: 150, maxLive: 3 };
 const nowIso = () => new Date().toISOString();
 const IMG = { "image/png": [0x89, 0x50, 0x4e, 0x47], "image/jpeg": [0xff, 0xd8, 0xff], "image/webp": [0x52, 0x49, 0x46, 0x46] };
 function parseImage(dataUrl) {
@@ -129,12 +127,7 @@ module.exports = async (req, res) => {
       // live listings cap per user (anti-spam)
       const live = await A.sb("listings?seller_id=eq." + profile.id + "&status=in.(active,reserved,review)&select=id&limit=51");
       if ((live || []).length >= 50) return send(res, 429, { ok: false, error: "too_many_listings" });
-      // v13: new sellers (fewer than NEW_SELLER.sales completed sales) have a price cap and few live listings, so a fake QR can't cost much
-      const sales = ((await A.statsFor([profile.id]))[profile.id] || {}).sales || 0;
-      if (sales < NEW_SELLER.sales) {
-        if (price > NEW_SELLER.maxPrice) return send(res, 409, { ok: false, error: "new_seller_price_cap", max: NEW_SELLER.maxPrice, sales_needed: NEW_SELLER.sales });
-        if ((live || []).length >= NEW_SELLER.maxLive) return send(res, 409, { ok: false, error: "new_seller_listing_cap", max: NEW_SELLER.maxLive, sales_needed: NEW_SELLER.sales });
-      }
+      // 4-dic (Redox, "mercado libre"): no new-seller price/listing cap any more. Only the per-network order caps of api/_net.js apply.
       if (row.client_id) { const ex = await A.sb("listings?seller_id=eq." + profile.id + "&client_id=eq." + row.client_id + "&select=" + COLS); if (ex && ex[0]) return send(res, 200, { ok: true, listing: ex[0], existing: true }); }
       let out;
       try { out = await A.sb("listings?select=" + COLS, { method: "POST", body: row, headers: { prefer: "return=representation" } }); }
@@ -177,4 +170,3 @@ module.exports = async (req, res) => {
 };
 module.exports.parseImage = parseImage;
 module.exports.reviewQr = reviewQr;
-module.exports.NEW_SELLER = NEW_SELLER;
