@@ -8,7 +8,7 @@ const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return O
 // Same integer math as the escrow program (6-decimal base units, fee rounded down): $1 -> fee 0.025, total 1.075.
 const buyCost=p=>{const u=Math.round(p*100)*1e4,fu=Math.floor(u*Math.round(FEE_B*1e4)/1e4),nu=Math.round(NET.netFee*1e6);return {fee:fu/1e6,net:nu/1e6,fees:(fu+nu)/1e6,tot:(u+fu+nu)/1e6}};
 // money with sub-cent precision when it matters (fees in USDC have 6 decimals): $1.075, $10.30
-const usdx=n=>{const v=Math.round(n*1e4)/1e4;return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:4})};
+const usdx=n=>{const v=Math.round(n*1e6)/1e6;return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6})};
 const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-repgo],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
