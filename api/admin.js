@@ -77,7 +77,7 @@ module.exports = async (req, res) => {
       }
       if (v === "custody") {
         const r = await A.sb("listings?kind=eq.transfer&custody=in.(send,check)&status=eq.active&select=id,event_id,tier,price_usdc,custody,created_at,seller_id&order=created_at.asc&limit=100");
-        const N = await names((r || []).map(x => x.seller_id)); for (const x of r || []) x.seller = (N[x.seller_id] || {}).display_name;
+        const N = await names((r || []).map(x => x.seller_id)); for (const x of r || []) { x.seller = (N[x.seller_id] || {}).display_name; x.custody_email = require("./_net").custodyEmail(x.id); }
         return send(res, 200, { ok: true, listings: r || [] });
       }
       const cnt = async p => { const r = await A.sb(p + "&select=id&limit=1000"); return (r || []).length; };

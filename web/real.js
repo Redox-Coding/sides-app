@@ -97,7 +97,7 @@ R.leave = (m, wipe) => {
 // ---------- server -> local state ----------
 function mapL(r, k) {
   const l = { id: r.id, real: 1, ev: r.event_id, kind: r.kind, price: +r.price_usdc, seller: k, ts: Date.parse(r.created_at) || Date.now(), note: r.note || "" };
-  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; }
+  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; l.cmail = r.custody_email || null; }
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } // v12: priced in a local currency
   if (r.status === "sold") l.sold = true;
   if (r.status === "review") l.review = true; // QR waiting for Dentro: only the seller sees it
@@ -340,7 +340,7 @@ window.renderOrders = function () {
   if (!S.real || location.hash.split("/")[1]) return;
   const box = $("ordList"); if (waiting() && !box.querySelector(".ord")) box.innerHTML = holdH(2);
   if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
-  box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Dentro is checking" : "Custody not open yet"; });
+  box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Dentro is checking" : l.cmail ? "Send ticket" : "Custody not open yet"; });
 };
 R.signTx = (b64, addr) => signTx(b64, addr); R.submit = (oid, signed) => submit(oid, signed); R.busy = v => { if (v === undefined) return BUSY; BUSY = v; };
 async function confirmFlow(o) {
@@ -596,14 +596,20 @@ R.publish = async () => {
   finally { BUSY = false; btn.disabled = false; btn.textContent = "Publish"; }
 };
 const _openCustody = openCustody;
+const CSIM = {}; // test app: listings whose simulated custody check is running
 window.openCustody = function (lid) {
   const l = S.listings.find(x => x.id === lid);
   if (!S.real || !l || !l.real) return _openCustody(lid);
   if (l.kind === "qr") return openListing(lid);
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + " · " + usd(l.price) + "</div>" + BETA;
   h += '<ul class="tl"><li class="' + (l.custody === "send" ? "now" : "done") + '">Send the ticket to Dentro</li><li class="' + (l.custody === "check" ? "now" : l.custody === "held" ? "done" : "") + '">Dentro checks it\'s real</li><li class="' + (l.custody === "held" ? "done" : "") + '">Listed · held by Dentro</li></ul>';
-  if (l.custody === "send") h += '<div class="lock"><i class=i-info></i> <span>Ticket custody for TOKEN2049 opens closer to the event. Your listing is saved; Dentro will contact you with the custody address. It goes live once Dentro holds the ticket.</span></div><button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '">I\'ve already sent it to Dentro</button>';
-  if (l.custody === "check") h += '<div class="lock"><i class=i-search></i> Dentro is checking the ticket</div>';
+  const SIM = NET.custodySim ? '<div class="small mut" style="margin-top:6px"><b>Test app:</b> sample address, nothing is really received · Dentro\'s check is <b>simulated</b> and your listing goes live a few seconds after you tap the button.</div>' : "";
+  if (l.custody === "send" && l.cmail) h += '<label for="custMail">Send your ticket to this Dentro email</label><div class="chatbar" style="margin-top:0"><input id="custMail" readonly value="' + esc(l.cmail) + '" autocomplete="off" spellcheck="false"><button class="btn sec" data-cpw="custMail" aria-label="Copy Dentro custody email">Copy</button></div>'
+    + '<ol class="small" style="margin:8px 0 0;padding-left:20px;line-height:1.5"><li>Open the ' + esc(ev(l.ev).name) + ' ticket site or app.</li><li>Use <b>Transfer ticket</b> and enter this email.</li><li>Come back and tap <b>I\'ve sent it</b>.</li></ol>'
+    + '<div class="small mut" style="margin-top:6px">This address is only for this listing. Dentro keeps the ticket until someone buys it; if it doesn\'t sell, we send it back to you.</div>' + SIM
+    + '<button class="btn" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '">I\'ve sent it</button>';
+  else if (l.custody === "send") h += '<div class="lock"><i class=i-info></i> <span>Ticket custody for ' + esc(ev(l.ev).name) + ' opens closer to the event. Your listing is saved; Dentro will contact you with the custody address. It goes live once Dentro holds the ticket.</span></div><button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '">I\'ve already sent it to Dentro</button>';
+  if (l.custody === "check") h += '<div class="lock"><i class="i-search"></i> ' + (NET.custodySim ? "Dentro checks it's real · simulated on the test app…" : "Dentro is checking the ticket") + "</div>" + (NET.custodySim && !CSIM[l.id] ? '<button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '" data-rsim="1">Simulate Dentro\'s check (test app)</button>' : "");
   if (l.custody === "held") h += '<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
   h += '<button class="btn bad" style="width:100%;margin-top:10px" data-rrml="' + esc(l.id) + '">Remove listing</button>';
   showM(h); $("mBody").dataset.l = lid;
@@ -747,7 +753,7 @@ async function adminTab() {
         + (x.id === S.user.pid ? '<span class="small mut">you</span>' : x.blocked_at ? '<button class="btn sec" data-radact="unblock:' + esc(x.id) + '">Unblock</button>' : '<button class="btn bad" data-radact="block:' + esc(x.id) + '">Block</button>') + "</div>").join("") + "</div>";
     } else {
       const j = await call("/api/admin?view=custody", { auth: "need" });
-      L.innerHTML = j.listings.length ? '<div class="lst">' + j.listings.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(x.tier) + " · " + esc((ev(x.event_id) || {}).name || x.event_id) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + esc(x.seller || "") + " · " + (x.custody === "check" ? "seller says sent" : "waiting for the ticket") + '</div></div><button class="btn" data-radact="custody_held:' + esc(x.id) + '">Ticket received</button></div>').join("") + "</div>" : emptyH("ok", "No tickets waiting", "");
+      L.innerHTML = j.listings.length ? '<div class="lst">' + j.listings.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(x.tier) + " · " + esc((ev(x.event_id) || {}).name || x.event_id) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + esc(x.seller || "") + " · " + (x.custody === "check" ? "seller says sent" : "waiting for the ticket") + (x.custody_email ? " · to " + esc(x.custody_email) : "") + '</div></div><button class="btn" data-radact="custody_held:' + esc(x.id) + '">Ticket received</button></div>').join("") + "</div>" : emptyH("ok", "No tickets waiting", "");
     }
   } catch (e) { L.innerHTML = emptyH("alert", "Couldn't load", esc(emsg(e)) + " · check your connection and try again.", '<button class="btn sec" data-radtab="' + esc(AD.tab) + '">Try again</button>'); } // #40
 }
@@ -814,7 +820,20 @@ document.addEventListener("click", async e => {
   if (d.rrep) return openReport(d.rrep);
   if (d.rrepgo) return sendReport(d.rrepgo);
   if (d.rrml) { if (!confirm("Remove this listing from the market?")) return; try { await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); toast("Listing removed"); } catch (er) { toast(emsg(er)); } return; }
-  if (d.rcust) { try { await call("/api/listings?id=" + encodeURIComponent(d.rcust), { method: "PATCH", body: { custody: "check" }, auth: "need" }); await R.sync(); openCustody(d.rcust); toast("Thanks · Dentro will check it"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.rcust) {
+    const id = d.rcust, l0 = S.listings.find(x => x.id === id);
+    try {
+      if (!(NET.custodySim && l0 && l0.custody === "check")) await call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", body: { custody: "check" }, auth: "need" });
+      if (!NET.custodySim) { await R.sync(); openCustody(id); toast("Thanks · Dentro will check it"); return; }
+      // test app: show "Dentro checks it's real" for a moment, then list it (simulated: no ticket is really received)
+      CSIM[id] = 1; const l = S.listings.find(x => x.id === id); if (l) l.custody = "check"; openCustody(id);
+      await new Promise(ok => setTimeout(ok, 2500));
+      await call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", body: { custody: "held" }, auth: "need" });
+      delete CSIM[id]; await R.sync(); if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id);
+      toast("<i class=i-ok></i> Listed · held by Dentro (simulated on the test app)");
+    } catch (er) { delete CSIM[id]; toast(emsg(er)); }
+    return;
+  }
   if (d.rname) { const v = ($("rName").value || "").trim(); try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); toast("Name saved"); } catch (er) { toast(er.message === "bad_display_name" ? "2–32 characters, no < > & quotes" : emsg(er)); } return; }
   if (d.runwant) { const [e1, s1] = d.runwant.split(":"); try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); delete S.want[s1]; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("Removed from the list"); } catch (er) { toast(emsg(er)); } return; }
   if (d.radtab) { AD.tab = d.radtab; renderAdmin(null); return; }

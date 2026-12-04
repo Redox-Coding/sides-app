@@ -15,6 +15,10 @@
 //                          transaction as the escrow payment (plain USDC transfer, not part of the escrow). 0 = off.
 //   SIDES_MAX_ORDER_USDC / SIDES_MAX_OPEN_USDC   caps (mainnet defaults 50 / 500; devnet 10000 / no cap)
 //   SIDES_NETWORK_LABEL    small label in the UI ("Test network" on devnet, nothing on mainnet by default)
+//   SIDES_CUSTODY_DOMAIN   4-dic · receiving domain for main-event tickets ("General Admission"): every listing gets its own
+//                          alias t-<code>@<domain>. Test app default = custody.dentro.test (a sample, nothing is received;
+//                          the check is simulated). Main app: NO default -> no address is shown, the seller is told Dentro
+//                          will contact them, and an admin marks "Ticket received" by hand.
 const MAINNET_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const DEVNET_PROGRAM = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal escrow (3-dic); the old 5ZN2… is retired
 const DEVNET_USDC = "4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn";
@@ -40,7 +44,19 @@ function net() {
     label: process.env.SIDES_NETWORK_LABEL != null ? env("SIDES_NETWORK_LABEL") : (main ? "" : "Test network"),
     cluster: main ? "" : "devnet",
     maxOrder: num("SIDES_MAX_ORDER_USDC", main ? 50 : 10000), maxOpen: num("SIDES_MAX_OPEN_USDC", main ? 500 : 0),
+    custodyDomain: custodyDomain(main),
+    custodySim: !main, // test app only: "I've sent it" -> simulated check -> listed (never on the main app)
+    sampleQr: !main,   // test app only: "Use a sample QR" for side events (api/listings.js ?sample_qr=1)
   };
+}
+function custodyDomain(main) {
+  const d = (env("SIDES_CUSTODY_DOMAIN") || (main ? "" : "custody.dentro.test")).toLowerCase();
+  return /^(?=.{4,100}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(d) ? d : "";
+}
+// Custody email of one main-event listing: a unique alias per listing (first 12 hex of its uuid), or null if no domain.
+function custodyEmail(listingId, n) {
+  const d = (n || net()).custodyDomain, h = String(listingId || "").replace(/-/g, "").toLowerCase().slice(0, 12);
+  return d && /^[0-9a-f]{12}$/.test(h) ? "t-" + h + "@" + d : null;
 }
 // What the browser may know (no keys, no RPC URL).
 function publicNet() {
@@ -48,6 +64,7 @@ function publicNet() {
   return { network: n.network, escrow: n.escrow, program_id: n.escrow ? n.programId : null, usdc_mint: n.usdcMint || null,
     faucet: n.faucet, label: n.label, cluster: n.cluster, max_order: n.maxOrder,
     // the wallet guard (privy-login/src/txguard.js) only signs a token transfer if it is exactly this charge to this account
-    network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null };
+    network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null,
+    custody_domain: n.custodyDomain || null, custody_sim: n.custodySim, sample_qr: n.sampleQr };
 }
-module.exports = { net, publicNet, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };
+module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };
