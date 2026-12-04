@@ -125,7 +125,7 @@ R.sync = () => {
       const [pub, mine, ords, me] = await Promise.all([call("/api/listings", { auth: false }), call("/api/listings?mine=1", { auth: "need" }), call("/api/orders", { auth: "need" }), call("/api/social?profile=" + S.user.pid, { auth: false }).catch(() => null)]);
       const users = {}, L = [];
       for (const r of pub.listings || []) { if (!okL(r) || !r.seller) continue; const k = r.seller.id === S.user.pid ? ME : "u:" + r.seller.id; if (k !== ME) users[k] = userOf(r.seller); L.push(mapL(r, k)); }
-      for (const r of mine.listings || []) { if (!okL(r) || L.some(x => x.id === r.id)) continue; L.push(mapL(r, ME)); }
+      for (const r of mine.listings || []) { if (!okL(r)) continue; const ex = L.find(x => x.id === r.id); if (ex) { if (r.custody_email) ex.cmail = r.custody_email; continue; } L.push(mapL(r, ME)); } // the public row has no custody_email
       const O = [];
       for (const o of ords.orders || []) {
         if (!o.listing || !ev(o.listing.event_id)) continue;
