@@ -25,7 +25,7 @@ ni "mainnet" en la pantalla principal.
 - **No existe ningún modo "sin Privy".** La wallet sigue siendo embedded de Privy; lo que cambia es que su UI
   de aprobación no se pinta. Si el usuario tiene una wallet EXTERNA conectada (Phantom, etc., no embedded),
   esa wallet sigue mostrando su propia ventana de aprobación — `showWalletUIs` solo aplica a la wallet
-  embebida de Privy, que es la que usa Sides por defecto.
+  embebida de Privy, que es la que usa Dentro por defecto.
 - Si Privy tarda en cargar la wallet (primeras veces, red lenta), sigue habiendo una espera visible con un
   spinner ("Getting ready…"); no es instantáneo en el primer pago de la sesión.
 - **"Pagar con cualquier token" sigue siendo, por debajo, DOS acciones onchain separadas**, no una sola:

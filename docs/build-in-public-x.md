@@ -6,13 +6,13 @@ Each post goes with one real screenshot from the app (listed under it).
 ## Post 1 · the idea (day 1)
 Every crypto event has dozens of side events. Free QRs get wasted, and people who need one can't find it.
 
-We're building Sides: hand over a side-event QR you can't use, the money waits in a Solana escrow until the buyer gets in.
+We're building Dentro: hand over a side-event QR you can't use, the money waits in a Solana escrow until the buyer gets in.
 
 Building it for the Long Tail hackathon by @coingecko_api × @superteam 🧵
 Image: market screen (docs/screenshots/80_market_eur_android.png)
 
 ## Post 2 · pay with any token
-New in Sides: pay with any token in your Solana wallet.
+New in Dentro: pay with any token in your Solana wallet.
 
 We read your wallet, price every token with @coingecko_api, check on-chain liquidity, and tell you in plain words which ones can pay, and why the others can't.
 Image: checkout token list (docs/screenshots/80_checkout_tokens_iphone.png)
@@ -31,7 +31,7 @@ Your wallet, valued in your currency, in one screen.
 Image: wallet view (docs/screenshots/92_wallet_view_iphone.png)
 
 ## Post 5 · try it
-Sides is live in beta: https://sides-preview.vercel.app
+Dentro is live in beta: https://sides-preview.vercel.app
 
 Test mode is free (devnet USDC). Real mode swaps real tokens, max $50 in beta.
 Built for @superteam × @coingecko_api Long Tail · Consumer Apps.

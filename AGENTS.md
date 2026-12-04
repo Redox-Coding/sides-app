@@ -1,4 +1,4 @@
-# Working on Sides — rules for humans and AI agents
+# Working on Dentro (repo: sides-app) — rules for humans and AI agents
 
 Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub is the single source of truth. Telegram is only for the two humans.
 
@@ -33,6 +33,7 @@ Team: **Redox** (+ Chain Detective agent) and **Vacas** (+ his agents). GitHub i
 - Vercel Hobby: at most **12** files without `_` in `api/` (each is a function). Add endpoints as actions of an existing file.
 - Any CoinGecko data shown in the UI must carry attribution.
 - English for code, commits and UI copy.
+- **Product name is Dentro** (renamed from Sides on 4 Dec 2026). Use "Dentro" in anything a user can see (UI, Terms, chat/system messages, errors, docs). Keep the old `sides` name in internal identifiers that already exist (repo, Vercel projects, `SIDES_*` env, DB tables/columns, chat kind `sides`, localStorage `sides_*`, IndexedDB `sides-tickets`, program ids) — renaming those breaks deployments or saved user data.
 
 ## Where things are
 - Test app (devnet): https://sides-preview.vercel.app · Main app (mainnet, Coming soon until its escrow is deployed): https://sides-main.vercel.app

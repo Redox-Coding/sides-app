@@ -1,7 +1,9 @@
-# Sides — pay for event tickets with any Solana token
+# Dentro — pay for event tickets with any Solana token
 
-Sides is a mobile-first web app for people going to crypto events: hand over a side-event QR you can't use (or resell a main ticket),
+Dentro is a mobile-first web app for people going to crypto events: hand over a side-event QR you can't use (or resell a main ticket),
 with the buyer's money held in a Solana escrow until they confirm they got in.
+
+> **Name:** the app was renamed from *Sides* to **Dentro** on 4 Dec 2026. Only the visible name changed: the repo (`sides-app`), Vercel projects/domains (`sides-preview`, `sides-main`), env vars (`SIDES_*`), database tables, browser storage keys and program ids keep the old name on purpose.
 
 **Long Tail hackathon (CoinGecko × Superteam) · Consumer Apps track.**
 Live beta: https://sides-preview.vercel.app (sign in with "Sign in · real account (beta)").
@@ -17,7 +19,7 @@ Everything below is new for the hackathon (the marketplace, escrow program, logi
 1. **Prices in your own currency** (issue #3). Sellers price in **USD, EUR, AED or GBP**. Buyers see the price in that currency plus the live
    USDC equivalent, using CoinGecko's USDC rates. The amount locked in escrow is recomputed at the live rate when the order is created,
    so a "€25" listing always costs €25 worth of USDC.
-2. **Pay with any token: checkout** (issue #1). At checkout Sides reads the buyer's Solana wallet, values every token with CoinGecko,
+2. **Pay with any token: checkout** (issue #1). At checkout Dentro reads the buyer's Solana wallet, values every token with CoinGecko,
    checks on-chain liquidity, and says in plain words which tokens can pay (e.g. *"You can pay with USDC, SOL"*) and why others can't
    (*"Only $928 of liquidity. Swapping could lose you money."*, *"CoinGecko has no price for this token"*). Tapping a token shows a quote:
    how many tokens, what you get, what it's worth according to CoinGecko, price impact and a 1% margin.
