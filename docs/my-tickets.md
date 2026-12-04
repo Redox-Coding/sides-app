@@ -17,8 +17,8 @@ Diseño pedido por Redox (`DISENO-COMPRA-TICKETSWAP.md` en las notas privadas). 
 - Por qué no «sin congelar»: el programa solo deja congelar con la firma del comprador y `auto_release` lo puede lanzar cualquiera al vencer el plazo; si no se congela, Dentro no puede devolver el dinero aunque el comprador tenga razón. Congelar + marcar protege al comprador honrado y el coste para el vendedor es esperar como mucho 7 días.
 - Límite extra: 6 quejas al día por cuenta.
 
-## Vendedores nuevos (cifras de prueba)
-Hasta 3 ventas completadas: máximo 150 USDC por anuncio y 3 anuncios activos (`new_seller_price_cap`, `new_seller_listing_cap`). Constante `NEW_SELLER` en `api/listings.js`.
+## Vendedores nuevos
+Sin tope para vendedores nuevos (retirado el 4-dic por decisión de Redox: mercado libre). Solo aplican los topes por red de `api/_net.js` (`SIDES_MAX_ORDER_USDC` / `SIDES_MAX_OPEN_USDC`) y el límite anti-spam de 50 anuncios vivos por usuario.
 
 ## Límites
 - Sin el organizador no se sabe si el QR entró por la puerta; las aperturas prueban que el comprador lo tuvo y cuándo lo miró, no que lo usara.
