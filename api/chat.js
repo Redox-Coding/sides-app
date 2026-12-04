@@ -15,7 +15,7 @@ async function canOrderRoom(u, oid) {
   return !!(o && o[0] && (o[0].buyer_id === u.profile.id || o[0].seller_id === u.profile.id) && o[0].state !== "pending" && o[0].state !== "expired");
 }
 const out = (m, me) => ({ id: m.id, kind: m.kind, body: m.deleted_at ? "" : m.body, deleted: !!m.deleted_at, at: m.created_at,
-  author: m.author ? { id: m.author.id, name: m.author.display_name || "sides user" } : null, mine: !!(me && m.author_id === me) });
+  author: m.author ? { id: m.author.id, name: m.author.display_name || "Dentro user" } : null, mine: !!(me && m.author_id === me) });
 module.exports = async (req, res) => {
   try {
     if (req.method === "GET") {

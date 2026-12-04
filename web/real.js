@@ -115,7 +115,7 @@ function mapO(o, k, prev) {
     rel: Date.parse(o.release_at || "") || 0, revDue: Date.parse(o.review_due || "") || 0, evDue: Date.parse(o.evidence_due || "") || 0, // v13 My tickets
     rated: o.rated || null, sigs: (o.sigs || []).filter(x => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(x.sig)), escrow: o.escrow_order, confirming: !!o.confirming, unread: 0 };
 }
-const userOf = s => ({ n: esc(s.name || "sides user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
+const userOf = s => ({ n: esc(s.name || "Dentro user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
 R.sync = () => {
   if (!S.real || !S.user) return Promise.resolve();
   if (SYNC) return SYNC;

@@ -176,7 +176,7 @@ async function guard(req, name, max, winSec) {
   await limit("ip:" + ip(req) + ":all", Number(process.env.SIDES_RL_IP_PER_MIN || 600), 60);
   if (name) await limit("ip:" + ip(req) + ":" + name, Math.ceil(max * Number(process.env.SIDES_RL_IP_FACTOR || 1)), winSec || 60);
 }
-const pubUser = p => p ? { id: p.id, name: p.display_name || "sides user", since: p.created_at } : null;
+const pubUser = p => p ? { id: p.id, name: p.display_name || "Dentro user", since: p.created_at } : null;
 async function statsFor(ids) {
   ids = [...new Set(ids.filter(x => UUID.test(String(x))))];
   if (!ids.length) return {};
