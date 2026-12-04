@@ -11,6 +11,8 @@ Decision 3 Dec 2026 (Redox): no devnet/mainnet switch inside one app. Same code,
 | Database | Supabase project `sides` | Supabase project `sides-main` (same schema: `supabase/*.sql`, private bucket `qr`) |
 | Escrow keys | devnet operator / arbiter / faucet | new mainnet operator / arbiter (never the devnet ones: the main app refuses them) |
 
+Full list of what differs (custody, sample QR, swap, caps…): [test-vs-real.md](test-vs-real.md).
+
 Everything that differs comes from the project's env vars (`api/_net.js`):
 
 | Var | Test app | Main app |
