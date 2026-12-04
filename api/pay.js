@@ -33,7 +33,7 @@ const RULES = {
   maxOverpay: 0.05,            // tokens needed (at CoinGecko price) vs USDC received
   minVolume24hUsd: 5000,
   solReserve: 0.01,            // SOL kept for network fees when paying with SOL
-  maxSwapUsd: Number(process.env.SIDES_SWAP_MAX_USD || 50), // beta: small amounts only
+  maxSwapUsd: Number(process.env.SIDES_SWAP_MAX_USD || 0), // 4-dic Redox: free market, 0 = no cap
 };
 const SWAP_ON = () => String(process.env.SIDES_MAINNET_SWAP == null ? "1" : process.env.SIDES_MAINNET_SWAP).trim() !== "0";
 const JUP = () => process.env.JUPITER_API_KEY ? { base: "https://api.jup.ag/swap/v1", h: { "x-api-key": process.env.JUPITER_API_KEY } } : { base: "https://lite-api.jup.ag/swap/v1", h: {} };
@@ -94,7 +94,7 @@ function judge(t, info, agg, need) {
   const needIn = need / o.price_usd * (1 + RULES.slippageBps / 10000);
   o.estimate_in = needIn;
   if (spendable + 1e-12 < needIn) { o.status = "not_enough"; o.reason = "You have about $" + fx(spendable * o.price_usd, 2) + (t.mint === SOL_MINT ? " to spend (we keep 0.01 SOL for fees)" : " of it") + "; this needs about $" + fx(need * (1 + RULES.slippageBps / 10000), 2) + "."; return o; }
-  if (need > RULES.maxSwapUsd) { o.status = "over_beta_limit"; o.reason = "Beta limit: swaps up to $" + RULES.maxSwapUsd + " for now."; return o; }
+  if (RULES.maxSwapUsd > 0 && need > RULES.maxSwapUsd) { o.status = "over_beta_limit"; o.reason = "Beta limit: swaps up to $" + RULES.maxSwapUsd + " for now."; return o; }
   o.reason = "About " + human(needIn) + " " + (o.symbol || "tokens") + " (incl. 1% margin).";
   return o;
 }
@@ -233,7 +233,7 @@ module.exports = async (req, res) => {
         await A.limit("u:" + profile.id + ":swap_build", 30, 3600);
         const addr = profile.solana_address; if (!addr || !isAddr(addr)) return send(res, 409, { ok: false, error: "no_wallet" });
         const usdc = r2(Number(b.usdc)), mint = String(b.mint || "");
-        if (!(usdc >= 0.5 && usdc <= RULES.maxSwapUsd)) return send(res, 400, { ok: false, error: "over_beta_limit", reason: "Beta limit: swaps from $0.50 to $" + RULES.maxSwapUsd + "." });
+        if (!(usdc >= 0.5 && (!(RULES.maxSwapUsd > 0) || usdc <= RULES.maxSwapUsd))) return send(res, 400, { ok: false, error: "over_beta_limit", reason: "Beta limit: swaps from $0.50 to $" + RULES.maxSwapUsd + "." });
         const { q, res: qr } = await checkedQuote(mint, usdc);
         if (!qr.ok) return send(res, 409, { ok: false, error: "quote_rejected", reason: qr.reason, quote: qr });
         const J = JUP();

@@ -241,7 +241,7 @@ module.exports = async (req, res) => {
       const feeB = feeOf(cfg.buyerFeeBps), feeS = feeOf(cfg.sellerFeeBps), feeN = X.net().networkFee;
       const total = Math.round((price + feeB + feeN) * 1e6) / 1e6;
       const lim = LIMITS();
-      if (price > lim.order) return send(res, 409, { ok: false, error: "over_order_limit", max: lim.order });
+      if (lim.order > 0 && price > lim.order) return send(res, 409, { ok: false, error: "over_order_limit", max: lim.order });
       if (lim.open > 0 && (await openEscrowUsdc()) + price + feeB > lim.open) return send(res, 503, { ok: false, error: "escrow_cap_reached" });
       const bal = await X.balances(buyerW);
       if (bal.usdc + 1e-9 < total) return send(res, 402, { ok: false, error: "insufficient_funds", need: total, have: bal.usdc });
