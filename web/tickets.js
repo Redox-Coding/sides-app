@@ -1,4 +1,4 @@
-/* Sides v13 · My tickets (TicketSwap-style purchase flow, design by Redox 2-Dec-2026). Loaded after real.js.
+/* Dentro v13 · My tickets (TicketSwap-style purchase flow, design by Redox 2-Dec-2026). Loaded after real.js.
    Buyer: list of active and past tickets, the QR always at hand (saved on this device in IndexedDB so it works offline),
    every QR open logged on the server, "⚠️ Report a problem" until 24 h after the event (freezes the escrow on-chain).
    Seller: plain money line and evidence for 72 h after a report. Admin: both sides' evidence, QR open log, histories.
@@ -8,9 +8,9 @@
 const R = window.RealUI; if (!R) return;
 const esc = R.esc, call = R.call, emsg = R.emsg, H = 36e5;
 const REASONS = ["QR rejected at the door", "Ticket was already used", "QR is unreadable or looks fake", "Wrong event or ticket type", "Event cancelled or moved", "Seller isn't answering", "Other"];
-Object.assign(R.ERR, { photo_required: "Add a photo or screenshot · your last reports were rejected, so Sides needs proof", bad_reason: "Pick what happened",
+Object.assign(R.ERR, { photo_required: "Add a photo or screenshot · your last reports were rejected, so Dentro needs proof", bad_reason: "Pick what happened",
   evidence_window_closed: "The 72 h to add evidence are over", too_much_evidence: "You already sent 5 pieces of evidence", bad_photo: "Use a PNG, JPEG or WebP image",
-  new_seller_price_cap: "New sellers can list up to $150 until 3 completed sales", over_order_limit: "Beta limit: tickets up to the maximum price for now", escrow_cap_reached: "Sides is at its beta payment limit right now · try again later", new_seller_listing_cap: "New sellers can have 3 live listings until 3 completed sales",
+  new_seller_price_cap: "New sellers can list up to $150 until 3 completed sales", over_order_limit: "Beta limit: tickets up to the maximum price for now", escrow_cap_reached: "Dentro is at its beta payment limit right now · try again later", new_seller_listing_cap: "New sellers can have 3 live listings until 3 completed sales",
   dispute_window_closed: "Too late to report · the window closed 24 h after the event" });
 const CSS = document.createElement("style");
 CSS.textContent = ".tkq{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0}.tkq img{width:min(260px,72vw);height:auto;background:#fff;border-radius:14px;padding:10px;image-rendering:pixelated}"
@@ -89,10 +89,10 @@ addEventListener("online", () => { if (S.real && S.user) { flushOpens(); prefetc
 // ---------- texts ----------
 function money(o, l) {
   const rel = relOf(o, l);
-  if (o.state === "unlocked") return ['', '<i class=i-lock></i><span class="tkm"><b>Your money is safe with Sides</b>' + (rel ? "Seller gets paid on " + fdtz(rel) + " (" + afterWhat(l) + ")" : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</span>'];
-  if (o.state === "dispute" || o.state === "issue") return ['dis', '<i class=i-pause></i><span class="tkm"><b>Payment frozen · Sides is checking</b>Nobody can move the money until Sides decides' + (o.revDue ? ' (by ' + fdt(o.revDue) + ')' : ' (within 7 days)') + '.</span>'];
-  if (o.state === "released") return ['rel', '<i class=i-ok></i><span class="tkm"><b>Completed</b>' + (o.res && o.res.to === "split" ? "Sides split the payment: " + o.res.pct + "% to the seller, the rest back to you." : "The seller was paid.") + '</span>'];
-  if (o.state === "refunded") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Refunded</b>' + usdx(o.price + o.feeB) + ' went back to your Sides balance.</span>'];
+  if (o.state === "unlocked") return ['', '<i class=i-lock></i><span class="tkm"><b>Your money is safe with Dentro</b>' + (rel ? "Seller gets paid on " + fdtz(rel) + " (" + afterWhat(l) + ")" : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</span>'];
+  if (o.state === "dispute" || o.state === "issue") return ['dis', '<i class=i-pause></i><span class="tkm"><b>Payment frozen · Dentro is checking</b>Nobody can move the money until Dentro decides' + (o.revDue ? ' (by ' + fdt(o.revDue) + ')' : ' (within 7 days)') + '.</span>'];
+  if (o.state === "released") return ['rel', '<i class=i-ok></i><span class="tkm"><b>Completed</b>' + (o.res && o.res.to === "split" ? "Dentro split the payment: " + o.res.pct + "% to the seller, the rest back to you." : "The seller was paid.") + '</span>'];
+  if (o.state === "refunded") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Refunded</b>' + usdx(o.price + o.feeB) + ' went back to your Dentro balance.</span>'];
   return ['', '<i class=i-clock></i><span>Payment not finished</span>'];
 }
 const CHIP = { unlocked: "Ready to use", issue: "⚠️ Problem reported", dispute: "⚠️ Problem reported", released: "Completed", refunded: "Refunded", pending: "Payment not finished" };
@@ -111,7 +111,7 @@ window.renderOrders = function () {
   const act = os.filter(o => ["pending", "unlocked", "issue", "dispute"].includes(o.state)), past = os.filter(o => ["released", "refunded"].includes(o.state));
   const card = o => { const l = S.listings.find(x => x.id === o.listing); const m = money(o, l);
     return '<div class="card ord tkcard" data-o="' + esc(o.id) + '" role="button" tabindex="0"><span class="thumb ' + (l.kind === "qr" ? "q" : "t") + '" aria-hidden="true"><i class=i-' + (l.kind === "qr" ? "qr" : "ticket") + '></i></span><div class="ttl"><b>' + title(l) + '</b><div class="small mut">' + ev(l.ev).name + " · " + placeOf(l) + '</div><span class="st s-' + o.state + '" style="margin-top:6px">' + CHIP[o.state] + '</span>'
-      + (o.state === "unlocked" ? '<div class="tkline">' + (relOf(o, l) ? "Seller gets paid on " + fdtz(relOf(o, l)) : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</div>' : o.state === "dispute" || o.state === "issue" ? '<div class="tkline">Payment frozen while Sides checks</div>' : "") + "</div>"
+      + (o.state === "unlocked" ? '<div class="tkline">' + (relOf(o, l) ? "Seller gets paid on " + fdtz(relOf(o, l)) : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</div>' : o.state === "dispute" || o.state === "issue" ? '<div class="tkline">Payment frozen while Dentro checks</div>' : "") + "</div>"
       + (o.state === "pending" || o.state === "refunded" ? "" : '<button class="btn sec useqr" data-qr="' + esc(o.id) + '" aria-label="Show QR"><i class=i-qr></i>QR</button>') + "</div>"; };
   let h = R.BETA + '<div class="small mut">Tickets you bought. Your QR is saved on this phone, so it opens even without internet at the door.</div>';
   h += '<div class="tksec">Active</div>' + (act.length ? '<div class="lst">' + act.map(card).join("") + "</div>" : emptyH("ticket", "No active tickets", "Tickets you buy show up here with their QR.", '<a class="btn sec" href="#market">Browse the market</a>'));
@@ -146,7 +146,7 @@ async function draw(o, l) {
     + (img && (QO[o.id] || (!OT[o.id] && navigator.onLine)) ? '<button class="btn sec" data-tkorig="' + esc(o.id) + '" aria-expanded="' + !!(SHOWO[o.id] && QO[o.id]) + '">' + (SHOWO[o.id] && QO[o.id] ? "Hide original QR" : "Show original QR") + "</button>" : "")
     + (img && SHOWO[o.id] && QO[o.id] ? '<div class="tkorig"><img class="orig" src="' + QO[o.id] + '" alt="Original QR, cut from the seller\'s screenshot"><div class="tkoff">Original QR, cut from the seller\'s screenshot (same content as the clean one). Use it if the clean QR doesn\'t scan.</div></div>' : "") + "</div>";
   h += '<div class="lock ' + m[0] + '">' + m[1] + "</div>";
-  if (canReport(o, l)) h += '<button class="btn bad sec" style="width:100%;margin-top:12px" data-tkrep="' + esc(o.id) + '">⚠️ Report a problem</button><div class="small mut" style="margin-top:6px">QR rejected, already used, wrong event…? Report it until ' + fdt(rel) + '. We freeze the payment while Sides checks.</div>';
+  if (canReport(o, l)) h += '<button class="btn bad sec" style="width:100%;margin-top:12px" data-tkrep="' + esc(o.id) + '">⚠️ Report a problem</button><div class="small mut" style="margin-top:6px">QR rejected, already used, wrong event…? Report it until ' + fdt(rel) + '. We freeze the payment while Dentro checks.</div>';
   if (o.state === "dispute" || o.state === "issue") h += disputeBox(o, d, "buyer");
   if (o.state === "released" && !o.rated) h += '<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up"><i class=i-up></i></div><div data-th="down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>';
   if (o.rated) h += '<div class="small mut" style="margin-top:8px">You rated ' + (o.rated === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + "</div>";
@@ -154,7 +154,7 @@ async function draw(o, l) {
     + '<div class="row"><span>Conference</span><span>' + e.name + " · " + e.city + "</span></div>";
   h += '<div class="row"><span>Seller</span><span>' + linkU(o.seller) + '</span></div>';
   if (d) h += '<div class="row"><span>QR opened</span><span>' + (d.opens.n ? d.opens.n + (d.opens.n === 1 ? " time" : " times") + " · last " + fdt(Date.parse(d.opens.list[0].client_at || d.opens.list[0].at)) : "not yet") + "</span></div>";
-  h += '<details class="tkd"><summary>Payment details</summary><div class="row"><span>Price</span><span class="m">' + usd(o.price) + '</span></div><div class="row"><span>Sides fee (2.5%)</span><span class="m">' + usdx(o.feeB) + '</span></div>' + (o.feeN ? '<div class="row"><span>Network</span><span class="m">' + usdx(o.feeN) + '</span></div>' : "") + '<div class="row t"><span>You paid</span><span class="m">' + usdx(o.price + o.feeB + (o.feeN || 0)) + ' ' + NET.usdc + '</span></div><div class="row"><span>Date</span><span>' + fdt(o.at) + "</span></div>"
+  h += '<details class="tkd"><summary>Payment details</summary><div class="row"><span>Price</span><span class="m">' + usd(o.price) + '</span></div><div class="row"><span>Dentro fee (2.5%)</span><span class="m">' + usdx(o.feeB) + '</span></div>' + (o.feeN ? '<div class="row"><span>Network</span><span class="m">' + usdx(o.feeN) + '</span></div>' : "") + '<div class="row t"><span>You paid</span><span class="m">' + usdx(o.price + o.feeB + (o.feeN || 0)) + ' ' + NET.usdc + '</span></div><div class="row"><span>Date</span><span>' + fdt(o.at) + "</span></div>"
     + (rel ? '<div class="row"><span>Seller paid on</span><span>' + fdtz(rel) + "</span></div>" : "")
     + '<div class="row"><span>Network</span><span>' + (NET.test ? "Solana devnet (test)" : "Solana") + '</span></div>' + (o.escrow ? '<div class="row"><span>Escrow</span><a class="m" href="https://explorer.solana.com/address/' + esc(o.escrow) + NET.q + '" target="_blank" rel="noopener">' + short(o.escrow) + " <i class=i-ext></i></a></div>" : "")
     + (o.sigs.length ? '<div class="row"><span>Transactions</span><span>' + o.sigs.map(s => '<a href="https://explorer.solana.com/tx/' + esc(s.sig) + NET.q + '" target="_blank" rel="noopener">' + esc({ create: "Paid", confirm: "Released", dispute: "Frozen", issue: "Frozen", resolve: "Decision", auto_released: "Auto payout" }[s.k] || s.k) + " <i class=i-ext></i></a>").join(" · ") + "</span></div>" : "")
@@ -169,9 +169,9 @@ function disputeBox(o, d, who) {
   const dAt = o.dispAt || Date.now(), evDue = o.evDue || dAt + 72 * H, rev = o.revDue || dAt + 7 * 864e5;
   let h = '<div class="card disp" style="margin-top:12px"><b><i class=i-shield></i> Problem reported</b><ul class="tl"><li class="done">Reported · ' + fdt(dAt) + (o.reason ? " · " + o.reason : "") + "</li>"
     + '<li class="' + (Date.now() > evDue ? "done" : "now") + '">Seller can send evidence until ' + fdt(evDue) + "</li>"
-    + '<li class="' + (o.res ? "done" : "") + '">Sides decides by ' + fdt(rev) + ' <span class="cd" data-cd="' + rev + '">' + cdTxt(rev) + "</span></li></ul>"
-    + '<div class="net"><i class=i-lock></i><span>Safety net: if Sides hasn\'t decided within 30 days, ' + (who === "buyer" ? "you get" : "the buyer gets") + ' a full refund automatically.</span></div>';
-  if (d && d.claims.length) h += d.claims.map(c => '<div class="tkcl"><span class="who">' + (c.role === "buyer" ? (who === "buyer" ? "You" : "Buyer") : (who === "seller" ? "You" : "Seller")) + " · " + (c.kind === "report" ? "report" : "evidence") + " · " + fdt(Date.parse(c.at)) + "</span>" + esc(c.reason ? c.reason + (c.body ? " — " : "") : "") + esc(c.body || "") + (c.photo ? '<div class="small mut">📎 photo sent to Sides</div>' : "") + "</div>").join("");
+    + '<li class="' + (o.res ? "done" : "") + '">Dentro decides by ' + fdt(rev) + ' <span class="cd" data-cd="' + rev + '">' + cdTxt(rev) + "</span></li></ul>"
+    + '<div class="net"><i class=i-lock></i><span>Safety net: if Dentro hasn\'t decided within 30 days, ' + (who === "buyer" ? "you get" : "the buyer gets") + ' a full refund automatically.</span></div>';
+  if (d && d.claims.length) h += d.claims.map(c => '<div class="tkcl"><span class="who">' + (c.role === "buyer" ? (who === "buyer" ? "You" : "Buyer") : (who === "seller" ? "You" : "Seller")) + " · " + (c.kind === "report" ? "report" : "evidence") + " · " + fdt(Date.parse(c.at)) + "</span>" + esc(c.reason ? c.reason + (c.body ? " — " : "") : "") + esc(c.body || "") + (c.photo ? '<div class="small mut">📎 photo sent to Dentro</div>' : "") + "</div>").join("");
   if (Date.now() < evDue && o.state === "dispute") h += '<button class="btn sec" style="width:100%;margin-top:10px" data-tkev="' + esc(o.id) + '">' + (who === "seller" ? "Add your evidence" : "Add more evidence") + "</button>";
   return h + "</div>";
 }
@@ -204,11 +204,11 @@ async function openReportSheet(oid) {
   RP = { r: null, photo: null, need: false, oid };
   if (!DET[oid] && navigator.onLine) await fetchDetail(oid, false).catch(() => {});
   RP.need = !!(DET[oid] && DET[oid].lost >= 2);
-  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">⚠️ Report a problem</h2><div class="small mut">We freeze the payment right away, so the seller can\'t be paid while Sides checks. The seller can answer with evidence for 72 h and Sides decides within 7 days: refund, pay the seller, or split.</div>'
-    + (RP.need ? '<div class="tkwarn">Sides rejected 2 of your earlier reports. You can still report, but a photo is required and Sides will review it by hand.</div>' : "")
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">⚠️ Report a problem</h2><div class="small mut">We freeze the payment right away, so the seller can\'t be paid while Dentro checks. The seller can answer with evidence for 72 h and Dentro decides within 7 days: refund, pay the seller, or split.</div>'
+    + (RP.need ? '<div class="tkwarn">Dentro rejected 2 of your earlier reports. You can still report, but a photo is required and Dentro will review it by hand.</div>' : "")
     + '<label>What happened?</label><div class="tkrep" role="radiogroup">' + REASONS.map((r, i) => '<label class="o" data-tkr="' + i + '"><input type="radio" name="tkr" value="' + i + '"> ' + r + "</label>").join("") + "</div>"
     + '<label for="tkTxt">Tell us more <span class="mut">(optional)</span></label><textarea id="tkTxt" maxlength="1000" placeholder="e.g. the scanner said Not valid at 21:05"></textarea>' + photoInput("tkPh")
-    + '<button class="btn bad" style="width:100%;margin-top:14px" data-tkgo="' + esc(oid) + '" disabled>Freeze payment and report</button><div class="small mut" style="margin-top:6px">You\'ll approve one step in your Sides wallet. False reports count against your account.</div>');
+    + '<button class="btn bad" style="width:100%;margin-top:14px" data-tkgo="' + esc(oid) + '" disabled>Freeze payment and report</button><div class="small mut" style="margin-top:6px">You\'ll approve one step in your Dentro wallet. False reports count against your account.</div>');
 }
 async function reportGo(oid) {
   const o = S.orders.find(x => x.id === oid); if (!o || RP.r === null) return;
@@ -218,20 +218,20 @@ async function reportGo(oid) {
   try {
     const j = await call("/api/orders?action=report", { method: "POST", body: { id: oid, reason: REASONS[RP.r], detail: ($("tkTxt").value || "").trim().slice(0, 1000), photo: RP.photo || undefined }, auth: "need" });
     let st = j.state;
-    if (j.tx) { toast("Approve in your Sides wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
-    closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Sides will check it" : "Sent · confirming…"); openOrder(oid);
+    if (j.tx) { toast("Approve in your Dentro wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
+    closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Dentro will check it" : "Sent · confirming…"); openOrder(oid);
   } catch (e) { toast(emsg(e)); if (btn) { btn.disabled = false; btn.textContent = "Freeze payment and report"; } }
   finally { R.busy(false); }
 }
 function openEvidence(oid) {
   RP = { r: null, photo: null, oid };
   const o = S.orders.find(x => x.id === oid);
-  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + (o && !mine(o) ? "Your side of the story" : "Add evidence") + '</h2><div class="small mut">Only Sides sees photos. ' + (o && !mine(o) ? "For example: a screenshot of the event page showing the ticket is valid and not checked in, or that it's in your name and the host allows transfers." : "For example: a photo of the scanner screen.") + '</div><label for="tkEv">What should Sides know?</label><textarea id="tkEv" maxlength="1000"></textarea>' + photoInput("tkEvPh") + '<button class="btn" style="width:100%;margin-top:14px" data-tkevgo="' + esc(oid) + '">Send to Sides</button>');
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + (o && !mine(o) ? "Your side of the story" : "Add evidence") + '</h2><div class="small mut">Only Dentro sees photos. ' + (o && !mine(o) ? "For example: a screenshot of the event page showing the ticket is valid and not checked in, or that it's in your name and the host allows transfers." : "For example: a photo of the scanner screen.") + '</div><label for="tkEv">What should Dentro know?</label><textarea id="tkEv" maxlength="1000"></textarea>' + photoInput("tkEvPh") + '<button class="btn" style="width:100%;margin-top:14px" data-tkevgo="' + esc(oid) + '">Send to Dentro</button>');
 }
 async function evidenceGo(oid) {
   const body = ($("tkEv").value || "").trim(); if (!body && !RP.photo) return toast("Write something or add a photo");
   const btn = document.querySelector("[data-tkevgo]"); if (btn) btn.disabled = true;
-  try { await call("/api/orders?action=evidence", { method: "POST", body: { id: oid, body, photo: RP.photo || undefined }, auth: "need" }); closeM(); delete DET[oid]; toast("<i class=i-ok></i> Sent to Sides"); openOrder(oid); }
+  try { await call("/api/orders?action=evidence", { method: "POST", body: { id: oid, body, photo: RP.photo || undefined }, auth: "need" }); closeM(); delete DET[oid]; toast("<i class=i-ok></i> Sent to Dentro"); openOrder(oid); }
   catch (e) { toast(emsg(e)); if (btn) btn.disabled = false; }
 }
 document.addEventListener("change", async e => {
@@ -259,7 +259,7 @@ async function toggleOrig(oid) {
 // ---------- seller view of a sold order (real.js draws it, we add the dispute box) ----------
 R.afterOrder = (o, box) => {
   if (mine(o)) return;
-  box.querySelectorAll(".mact").forEach(x => { if (/Report a problem with this order/.test(x.textContent)) x.innerHTML = "<i class=i-flag></i> Report this order to Sides"; });
+  box.querySelectorAll(".mact").forEach(x => { if (/Report a problem with this order/.test(x.textContent)) x.innerHTML = "<i class=i-flag></i> Report this order to Dentro"; });
   if (o.state !== "dispute" && o.state !== "issue") return;
   box.querySelectorAll(".card.disp").forEach(x => { if (!x.closest(".tkseller")) x.remove(); }); // app.js dispute card: same info, ours has the evidence
   const put = () => { const old = box.querySelector(".tkseller"); const html = '<div class="tkseller">' + disputeBox(o, DET[o.id], "seller") + "</div>"; if (old) old.outerHTML = html; else { const lk = box.querySelector(".lock"); if (lk) lk.insertAdjacentHTML("afterend", html); else box.insertAdjacentHTML("beforeend", html); } };

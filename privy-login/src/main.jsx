@@ -1,4 +1,4 @@
-// Sides · Privy login bridge for the vanilla prototype.
+// Dentro · Privy login bridge for the vanilla prototype.
 // Builds to web/privy.js (esbuild, IIFE). Exposes window.SidesPrivy:
 //   ready (Promise) · login() -> Promise<{token,user}> · logout() · getAccessToken() · state()
 //   signTx(base64Tx, address, chain?) -> base64 signed tx. chain = "solana:devnet" (default: escrow payments, the server
@@ -99,13 +99,13 @@ function Bridge() {
         let closer = null;
         const autoClose = () => {
           const btns = [...document.querySelectorAll("#privy-dialog button, [id^=privy] button")];
-          const ok = /Transaction signed|Continuing in Sides|You.re all set/i.test((document.getElementById("privy-dialog") || document.body).innerText || "");
+          const ok = /Transaction signed|Continuing in Dentro|You.re all set/i.test((document.getElementById("privy-dialog") || document.body).innerText || "");
           const b = ok && btns.find(x => /^\s*Close\s*$/i.test(x.innerText || ""));
           if (b) { clearInterval(closer); closer = null; setTimeout(() => b.click(), 700); }
         };
         closer = setInterval(autoClose, 300);
         let out;
-        try { out = await signRef.current({ transaction: bytes, wallet: w, chain, options: { uiOptions: { showWalletUIs: false, successHeader: "Approved", successDescription: "Continuing in Sides…" } } }); }
+        try { out = await signRef.current({ transaction: bytes, wallet: w, chain, options: { uiOptions: { showWalletUIs: false, successHeader: "Approved", successDescription: "Continuing in Dentro…" } } }); }
         finally { if (closer) clearInterval(closer); }
         let bin = ""; out.signedTransaction.forEach(b => { bin += String.fromCharCode(b); });
         return btoa(bin);
@@ -121,7 +121,7 @@ function mount() {
   createRoot(el).render(
     <PrivyProvider appId={APP_ID} config={{
       loginMethods: ["email", "wallet"],
-      appearance: { theme: "dark", accentColor: "#a78bfa", walletChainType: "solana-only", showWalletLoginFirst: false, landingHeader: "Sign in to Sides" },
+      appearance: { theme: "dark", accentColor: "#a78bfa", walletChainType: "solana-only", showWalletLoginFirst: false, landingHeader: "Sign in to Dentro" },
       embeddedWallets: { solana: { createOnLogin: "users-without-wallets" }, ethereum: { createOnLogin: "off" } },
       externalWallets: { solana: { connectors: toSolanaWalletConnectors() } },
       solana: { rpcs: RPCS },
