@@ -1,5 +1,5 @@
 // Sides service worker: offline app shell. API calls are never cached.
-const V = "sides-shell-v16.82";
+const V = "sides-shell-v16.83";
 const SHELL = ["./", "index.html", "app.js", "real.js", "pay.js", "tickets.js", "config.js", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 const RUNTIME = "sides-rt-v1";
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -10,7 +10,8 @@ self.addEventListener("fetch", e => {
   if (u.origin === location.origin && u.pathname.startsWith("/api/")) return; // live data: network only
   if (u.origin === location.origin && u.pathname.startsWith("/privy/")) return; // sign-in bundle (large, hashed chunks): network only
   if (r.mode === "navigate") {
-    e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(V).then(x => x.put("index.html", c)); return res; }).catch(() => caches.match("index.html", { ignoreSearch: true })));
+    const shell = u.pathname === "/" || u.pathname === "/index.html"; // only the app shell refreshes the offline copy (not /terms, /privacy or a 404)
+    e.respondWith(fetch(r).then(res => { if (shell && res.ok) { const c = res.clone(); caches.open(V).then(x => x.put("index.html", c)); } return res; }).catch(() => caches.match("index.html", { ignoreSearch: true })));
     return;
   }
   if (u.origin === location.origin) {
