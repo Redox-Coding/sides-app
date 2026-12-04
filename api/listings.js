@@ -18,6 +18,9 @@
 //                                refuses it: there an admin marks "Ticket received" (api/admin.js custody_held).
 // Main-event listings carry custody_email = t-<code>@SIDES_CUSTODY_DOMAIN (api/_net.js), null when no domain is set.
 // DELETE ?id=<uuid>      -> remove your listing (only if not sold)
+// POST ?sample_qr=1 {event_id, side_id} -> TEST APP ONLY (net().sampleQr): a valid sample Luma check-in QR (PNG data URL)
+//      for that side event, with a fresh key "dentro-sample-…" so it passes the reviewer once and is never a duplicate.
+//      The main app answers 404 and its reviewer rejects any QR whose key starts with "dentro-sample-".
 const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
@@ -25,6 +28,7 @@ const COLS = "id,client_id,event_id,kind,side_id,tier,price_usdc,currency,price_
 const Q = require("./_qr");
 const G = require("./_coingecko");
 const CURS = ["USD", "EUR", "AED", "GBP"];
+const SAMPLE_PK = /[?&]pk=dentro-sample-/i; // sample QRs of the test app (never accepted on the main app)
 const nowIso = () => new Date().toISOString();
 const IMG = { "image/png": [0x89, 0x50, 0x4e, 0x47], "image/jpeg": [0xff, 0xd8, 0xff], "image/webp": [0x52, 0x49, 0x46, 0x46] };
 function parseImage(dataUrl) {
@@ -44,6 +48,7 @@ async function reviewQr(b, eventId, sideId, sellerId) {
   if (!d.text) return { status: 422, body: { ok: false, error: d.error || "qr_unreadable" } };
   if (typeof b.qr_text === "string" && b.qr_text.trim() && b.qr_text.trim() !== d.text) return { status: 422, body: { ok: false, error: "qr_mismatch" } };
   const p = Q.parseLuma(d.text); if (!p.ok) return { status: 422, body: { ok: false, error: p.error } };
+  if (SAMPLE_PK.test(d.text) && !require("./_net").net().sampleQr) return { status: 422, body: { ok: false, error: "qr_sample_not_allowed" } };
   const want = C.sideLuma(eventId, sideId);
   let verdict = "match", reason = null;
   if (p.odd) { verdict = "review"; reason = p.odd; }
@@ -82,6 +87,17 @@ module.exports = async (req, res) => {
       const evq = A.q(req, "event");
       if (evq && !C.ev(evq)) return send(res, 400, { ok: false, error: "bad_event" });
       return send(res, 200, { ok: true, listings: await publicList(evq) }, "public, s-maxage=5, stale-while-revalidate=20");
+    }
+    if (req.method === "POST" && A.q(req, "sample_qr")) { // test app only: sample QR so the whole side-event flow can be tried
+      if (!require("./_net").net().sampleQr) return send(res, 404, { ok: false, error: "not_found" });
+      await A.guard(req, "listings_sample", 60, 3600);
+      await A.requireUser(req);
+      const b = A.body(req), eid = String(b.event_id || ""), sid = String(b.side_id || "");
+      if (!C.hasSide(eid, sid)) return send(res, 400, { ok: false, error: "bad_side" });
+      const evt = C.sideLuma(eid, sid);
+      if (!evt) return send(res, 409, { ok: false, error: "no_sample_for_side", sides: Object.keys((C.LUMA || {})[eid] || {}) });
+      const text = "https://luma.com/check-in/" + evt + "?pk=dentro-sample-" + require("crypto").randomBytes(9).toString("base64url");
+      return send(res, 200, { ok: true, text, qr: "data:image/png;base64," + Q.regenPng(text, 8).toString("base64"), sample: true });
     }
     if (req.method === "POST" && A.q(req, "check")) { // dry run: instant feedback in the Sell form
       await A.guard(req, "listings_check", 120, 3600);
