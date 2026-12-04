@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""v13 Test mode / Real mode switch, without login (works against production).
+"""v13/v14 payment mode of the TEST app, without login (works against production).
+Since #139 there is no Test/Real switch: the test app is always Test (Solana devnet, swap is a read-only preview) and the
+old localStorage choice (sides_paymode) is ignored. The main app is a separate deploy (always real) and is not tested here.
 Usage: python3 tools/probar_modo_v13.py                      -> https://sides-preview.vercel.app (through HTTPS_PROXY if set)
        SIDES_URL=http://127.0.0.1:18794/ python3 tools/probar_modo_v13.py   (local dev server, start it yourself)
-Checks (iPhone 390x844): default Test chip, footer copy, mode sheet, first-time confirmation (checkbox gates the button),
-red REAL chip + Real footer, persistence after reload, back to Test, second switch without re-confirming, no JS errors,
-no CSP violations, header fits. Also the API: /api/pay?rates reports mainnet_swap, and build without mode is refused.
+Checks (iPhone 390x844): always Test, no mode chip, Test footer, header fits, a stale sides_paymode=real is ignored
+(also after reload), no "Switch to Real mode" anywhere, no JS errors, no CSP violations. Also the API: /api/pay?rates
+reports mainnet_swap, and build/send without mode are refused.
 Nothing is signed, nothing moves. -> referencia/91_modo_*.png + referencia/91_modo_resultado.json"""
 import asyncio, json, os, urllib.request
 from urllib.parse import urlparse
@@ -45,29 +47,18 @@ async def main():
         pg = await c.new_page()
         pg.on("pageerror", lambda e: R["errors"].append(str(e)[:200]))
         pg.on("console", lambda m: (R["csp"].append(m.text[:200]) if ("Content Security Policy" in m.text or "Refused to" in m.text) else R["errors"].append("console:" + m.text[:200])) if m.type == "error" else None)
-        await pg.goto(URL + "#market", wait_until="domcontentloaded"); await pg.wait_for_selector("#modeChip", timeout=30000); await pg.wait_for_timeout(1200)
-        step("default is Test mode: TEST chip in the header", await pg.evaluate("PayAny.mode()==='test'&&!!document.querySelector('#modeChip.test')&&document.querySelector('#modeChip').innerText.trim().toUpperCase()==='TEST'"))
+        await pg.goto(URL + "#market", wait_until="domcontentloaded"); await pg.wait_for_selector("#foot", timeout=30000)
+        await pg.wait_for_function("window.PayAny&&typeof PayAny.mode==='function'", timeout=30000); await pg.wait_for_timeout(1200)
+        step("test app is always Test mode (devnet)", await pg.evaluate("PayAny.mode()==='test'&&document.documentElement.dataset.paymode==='test'"))
+        step("no Test/Real mode chip in the header (#139)", await pg.evaluate("!document.querySelector('#modeChip,.mchip')"))
         ft = await pg.inner_text("#foot"); step("Test footer: devnet, no real money", "no real money" in ft and "devnet" in ft, ft)
-        step("header fits 390 px, chip >= 44x44", await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1&&(()=>{const r=document.querySelector('#modeChip').getBoundingClientRect();return r.right<=innerWidth&&r.width>=44&&r.height>=44})()"))
+        step("header fits 390 px", await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
         await pg.screenshot(path=os.path.join(OUT, "91_modo_test.png"))
-        await pg.click("#modeChip"); await pg.wait_for_selector('.mopt[data-pmodeset="real"]', timeout=10000)
-        mb = await pg.inner_text("#mBody")
-        step("mode sheet: Test (default) and Real (beta · real money) explained", all(k in mb for k in ["Payment mode", "Test mode", "Real mode", "devnet"]))
-        await pg.screenshot(path=os.path.join(OUT, "91_modo_hoja.png"))
-        await pg.click('.mopt[data-pmodeset="real"]'); await pg.wait_for_selector("#mAgree", timeout=10000)
-        step("first switch asks for confirmation; button disabled until the box is ticked", await pg.evaluate("document.querySelector('#mRealGo').disabled") and "Real money" in await pg.inner_text("#mBody"))
-        await pg.screenshot(path=os.path.join(OUT, "91_modo_confirmar.png"))
-        await pg.check("#mAgree"); await pg.click("#mRealGo"); await pg.wait_for_timeout(600)
-        step("Real mode on: red REAL chip, saved", await pg.evaluate("PayAny.mode()==='real'&&localStorage.getItem('sides_paymode')==='real'&&!!document.querySelector('#modeChip.real')&&document.querySelector('#modeChip').innerText.trim().toUpperCase()==='REAL'"))
-        ft = await pg.inner_text("#foot"); step("Real footer: says what is real and what is still devnet", "real money" in ft and "devnet" in ft and "no real money" not in ft, ft)
-        await pg.wait_for_timeout(1800); await pg.screenshot(path=os.path.join(OUT, "91_modo_real.png"))
-        await pg.reload(wait_until="domcontentloaded"); await pg.wait_for_selector("#modeChip", timeout=30000); await pg.wait_for_timeout(800)
-        step("Real mode persists after reload", await pg.evaluate("PayAny.mode()==='real'&&!!document.querySelector('#modeChip.real')"))
-        await pg.click("#modeChip"); await pg.click('.mopt[data-pmodeset="test"]'); await pg.wait_for_timeout(500)
-        step("back to Test mode", await pg.evaluate("PayAny.mode()==='test'&&!!document.querySelector('#modeChip.test')") and "no real money" in await pg.inner_text("#foot"))
-        await pg.click("#modeChip"); await pg.click('.mopt[data-pmodeset="real"]'); await pg.wait_for_timeout(500)
-        step("second switch to Real does not ask again", await pg.evaluate("PayAny.mode()==='real'&&!document.querySelector('#mAgree')"))
-        await pg.evaluate("localStorage.setItem('sides_paymode','test')")
+        await pg.evaluate("localStorage.setItem('sides_paymode','real');localStorage.setItem('sides_paymode_ok','1')")
+        await pg.reload(wait_until="domcontentloaded"); await pg.wait_for_function("window.PayAny&&typeof PayAny.mode==='function'", timeout=30000); await pg.wait_for_timeout(800)
+        step("a stale sides_paymode=real is ignored after reload: still Test, no chip", await pg.evaluate("PayAny.mode()==='test'&&document.documentElement.dataset.paymode==='test'&&!document.querySelector('#modeChip,.mchip')") and "no real money" in await pg.inner_text("#foot"))
+        step("no 'Switch to Real mode' / 'REAL MODE' copy on the page", await pg.evaluate("!/switch to real mode|real mode ·/i.test(document.body.innerText)"))
+        await pg.evaluate("localStorage.removeItem('sides_paymode');localStorage.removeItem('sides_paymode_ok')")
         await b.close()
     R["errors"] = [e for e in R["errors"] if "net::" not in e and "Failed to load resource" not in e]
     step("no JS errors", not R["errors"], R["errors"][:5]); step("no CSP violations", not R["csp"], R["csp"][:5])
