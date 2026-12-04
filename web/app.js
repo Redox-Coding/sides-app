@@ -285,6 +285,7 @@ function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)retur
 function amtErr(i){if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "Enter an amount";const p=+v;if(!Number.isFinite(p)||p<=0)return "Enter an amount above 0";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";return ""}
 function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
 const TITLE0=document.title,PAGE_T={map:"Side events map",sell:"Sell a ticket",chats:"Chats",u:"Profile",admin:"Admin",orders:"My tickets"};
+let ROUTES=0;
 function route(){
  let h=(location.hash||"#market").slice(1).split("/")[0];
  if(!document.getElementById("s-"+h))h="market"; // skip link (#main), old or mistyped links: show Market instead of a blank page
@@ -294,6 +295,8 @@ function route(){
  document.title=(PAGE_T[h]?PAGE_T[h]+" · Dentro":TITLE0); // each screen gets its own tab/history/switcher title (Market keeps the share title)
  renderTop();if(h==="chats")renderChats((location.hash.split("/")[1])||null);if(h==="market")renderMarket();if(h==="map")renderMap();if(h==="orders")renderOrders();if(h==="sell")renderSell();if(h==="u")renderProfile(location.hash.split("/")[1]||ME);if(h==="admin")renderAdmin(location.hash.split("/")[1]||null);
  if(window.RealUI)RealUI.afterRoute(h);
+ // in-page links (Back, a profile, an order) hide the section holding focus → it fell to <body> and a screen reader restarted at «Skip to content»; land on the new screen's heading instead
+ const fa=document.activeElement;if(ROUTES++&&!$("m").classList.contains("on")&&(!fa||fa===document.body||!fa.getClientRects().length)){const t=$("s-"+h).querySelector("h1")||$("main");if(t.tagName==="H1")t.tabIndex=-1;t.focus({preventScroll:true})}
 }
 let MAP=null,LAYER=null,mapDay=null,NOFIT=0;
 function pr(k){if(k===ME){const u=S.user||{};const v=[u.via==="email"?"Email":u.via?u.via:"",u.links&&u.links.x?"𝕏 "+escH(u.links.x):"",u.links&&u.links.tg?"Telegram":"",u.wallet?"Wallet":""].filter(Boolean);return {n:escH(u.name||"you"),since:"Nov 2026",sales:S.orders.filter(o=>o.seller===ME&&o.state==="released").length,resp:"—",ver:v,evs:[]}}const ru=S.users&&S.users[k];if(ru)return {n:ru.n,since:ru.since||"—",sales:ru.sales||0,resp:"—",ver:ru.ver||[],evs:[]};return SELLERS[k]||{n:k,since:"—",sales:0,resp:"—",ver:[],evs:[]}}
