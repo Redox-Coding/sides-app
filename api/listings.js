@@ -13,7 +13,10 @@
 //      In the database: qr_hash (one-way), qr_luma_evt (public event id), qr_verdict, qr_check (reason, QR size, Luma
 //      event name). The check-in key (pk) itself is never stored in a table.
 // POST ?check=1 {event_id, side_id, qr, qr_crop?, qr_text?} -> dry run of the QR reviewer (nothing is saved)
-// PATCH ?id= {custody:"check"} -> seller says the ticket was sent to Sides custody
+// PATCH ?id= {custody:"check"} -> seller says the ticket was sent to Dentro custody (to the listing's custody_email, if any)
+// PATCH ?id= {custody:"held"}  -> TEST APP ONLY (net().custodySim): simulated check, check -> held (listed). The main app
+//                                refuses it: there an admin marks "Ticket received" (api/admin.js custody_held).
+// Main-event listings carry custody_email = t-<code>@SIDES_CUSTODY_DOMAIN (api/_net.js), null when no domain is set.
 // DELETE ?id=<uuid>      -> remove your listing (only if not sold)
 const { send } = require("./_helius");
 const A = require("./_auth");
@@ -71,7 +74,8 @@ module.exports = async (req, res) => {
         await A.guard(req);
         const { profile } = await A.requireUser(req, { allowBlocked: true });
         const rows = await A.sb("listings?seller_id=eq." + profile.id + "&status=neq.removed&select=" + COLS + ",payout_wallet,qr_path&order=created_at.desc&limit=200");
-        for (const r of rows || []) { r.has_qr = !!r.qr_path; delete r.qr_path; }
+        const N = require("./_net").net();
+        for (const r of rows || []) { r.has_qr = !!r.qr_path; delete r.qr_path; if (r.kind === "transfer") r.custody_email = require("./_net").custodyEmail(r.id, N); }
         return send(res, 200, { ok: true, listings: rows || [] });
       }
       await A.guard(req, "listings_get", 300, 60);
@@ -144,6 +148,7 @@ module.exports = async (req, res) => {
         if (crop) await storagePut(l.id + "-crop.png", { mime: "image/png", buf: crop });
         await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { qr_path: l.id + ".png", qr_orig_path: orig, qr_check: Object.assign({}, row.qr_check, { crop: !!crop }) } });
       }
+      if (l && l.kind === "transfer") l.custody_email = require("./_net").custodyEmail(l.id);
       return send(res, 201, { ok: true, listing: l, review: !!(rq && rq.verdict === "review") });
     }
     if (req.method === "PATCH") {
@@ -151,10 +156,12 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req);
       const id = A.q(req, "id"); if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
       const b = A.body(req);
-      if (b.custody !== "check") return send(res, 400, { ok: false, error: "bad_update" });
-      const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&kind=eq.transfer&custody=eq.send&select=" + COLS, { method: "PATCH", body: { custody: "check", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      const sim = b.custody === "held" && require("./_net").net().custodySim; // test app: simulated Dentro check
+      if (b.custody !== "check" && !sim) return send(res, 400, { ok: false, error: "bad_update" });
+      const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&kind=eq.transfer&status=eq.active&custody=" + (sim ? "in.(send,check)" : "eq.send") + "&select=" + COLS, { method: "PATCH", body: { custody: sim ? "held" : "check", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
       if (!out || !out.length) return send(res, 404, { ok: false, error: "not_found" });
-      return send(res, 200, { ok: true, listing: out[0] });
+      out[0].custody_email = require("./_net").custodyEmail(out[0].id);
+      return send(res, 200, { ok: true, listing: out[0], simulated: !!sim });
     }
     if (req.method === "DELETE") {
       await A.guard(req, "listings_del", 30, 60);

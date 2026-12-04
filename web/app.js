@@ -2,7 +2,8 @@ const FEE_B=0.025, FEE_S=0.025;
 // 3-dic · network of THIS deployment, from /api/config (window.SIDES_NET). Two separate apps, no switch: the test app
 // (sides-preview, devnet, test USDC) and the main app (mainnet, real USDC). Missing config = test app behaviour.
 const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return Object.freeze({main,netFee:Math.max(0,+(n.network_fee==null?0.05:n.network_fee)||0),test:!main,escrow:main?!!n.escrow:n.escrow!==false,faucet:!main&&n.faucet!==false,
- chain:main?"solana:mainnet":"solana:devnet",q:main?"":"?cluster=devnet",name:main?"Solana":"Solana devnet",usdc:main?"USDC":"test USDC",label:main?(n.label||""):(n.label==null?"Test network":n.label),maxOrder:+n.max_order||0})})();
+ chain:main?"solana:mainnet":"solana:devnet",q:main?"":"?cluster=devnet",name:main?"Solana":"Solana devnet",usdc:main?"USDC":"test USDC",label:main?(n.label||""):(n.label==null?"Test network":n.label),maxOrder:+n.max_order||0,
+ custodyDomain:n.custody_domain||"",custodySim:!main&&n.custody_sim!==false,sampleQr:!main&&n.sample_qr!==false})})();
 // 3-dic (Redox) · what the buyer pays: price + Dentro fee (2.5%) + fixed network charge (SIDES_NETWORK_FEE_USDC, 0.05 by
 // default, to the treasury in the same approval). The screen shows "Fees" (Dentro fee + network) and the Total; Details explains.
 // Same integer math as the escrow program (6-decimal base units, fee rounded down): $1 -> fee 0.025, total 1.075.
