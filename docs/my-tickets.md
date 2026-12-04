@@ -32,3 +32,11 @@ Sin tope para vendedores nuevos (retirado el 4-dic por decisión de Redox: merca
 
 ## Entradas en custodia (General Admission, 4-dic)
 Si la entrada la guardaba Dentro (custodia automática), al pagar pasa al comprador y aparece aquí: el QR como cualquier otro; un PDF, pase Wallet o enlace de reclamación en un recuadro «Your ticket is here» / «Your ticket is ready to claim» (guardado en el móvil, también sin conexión). Si el pedido se reembolsa vuelve al vendedor y desaparece de este móvil. Detalle: [custodia-automatica.md §2c](custodia-automatica.md).
+
+## Visitantes sin cuenta (4-dic, Redox)
+- Sin sesión, el mercado muestra los **anuncios reales** (`GET /api/listings`, lectura pública) en vez de los de ejemplo; los de ejemplo
+  solo salen si no hay ningún anuncio real (web/visitor.js). Esa lectura NO lleva client_id, wallet de cobro, QR, email de custodia ni
+  detalle de custodia; del vendedor solo id, nombre, alta y valoraciones (comprobado en tools/probar_entrega_custodia.js).
+- Comprar, ofertar, guardar, chatear, alertas y vender abren el inicio de sesión con un mensaje claro («Sign in to buy», «Sign in to
+  make an offer», «Sign in to save tickets», «Sign in to chat», «Sign in to get alerts», «Sign in to sell») y sin la vía «demo».
+  El servidor ya exigía sesión en todas esas acciones (`requireUser`). Sin Privy (demo local) todo sigue como antes.
