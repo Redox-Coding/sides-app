@@ -50,7 +50,7 @@ function checkInstructions(tx, keys, owner) {
       if (op === 9 && acc(0) === wsol && acc(1) === owner && acc(2) === owner) continue; // unwrap back to you
       throw new Reject("The swap contains a token transfer or permission change outside the swap route.", "token_op_" + op);
     }
-    throw new Reject("The swap uses a program Sides doesn't allow.", "program " + prog);
+    throw new Reject("The swap uses a program Dentro doesn't allow.", "program " + prog);
   }
 }
 

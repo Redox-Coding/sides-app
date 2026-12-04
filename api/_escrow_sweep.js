@@ -13,10 +13,10 @@ const BY = { buyer_confirmed: "buyer", arbiter_resolved: "Sides", auto_released:
 const CHAT = {
   auto_released: "24 h after the event nobody reported a problem · the escrow paid the seller automatically",
   refunded_undelivered: "The ticket wasn't delivered in time · the buyer got a full refund on-chain (no fees)",
-  dispute_timed_out: "Sides didn't decide within 30 days · the buyer got a full refund on-chain (no fees)",
+  dispute_timed_out: "Dentro didn't decide within 30 days · the buyer got a full refund on-chain (no fees)",
   cancelled_by_seller: "The seller cancelled the sale · the buyer got a full refund on-chain (no fees)",
   buyer_confirmed: "Buyer confirmed it worked · seller paid",
-  arbiter_resolved: "Sides decision settled on-chain",
+  arbiter_resolved: "Dentro decision settled on-chain",
 };
 const IX_FOR = { auto_release: "auto_released", refund_stale_dispute: "dispute_timed_out" };
 const ORDER_SIZE = X.ORDER_SIZE;

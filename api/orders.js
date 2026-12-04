@@ -68,7 +68,7 @@ async function finalize(o, kind, sig) {
     // The open_dispute instruction is confirmed: the escrow is frozen on-chain. Nobody can release it to the seller after
     // the event any more; only the buyer ("it works now"), the seller (full refund) or the Sides arbiter can move it.
     const u = await patchOrder(o.id, "paid", Object.assign(base, { state: "issue", issue_at: nowIso(), dispute_reason: QR_FAILED }));
-    if (u) await chatSys(room, "Chat opened · the buyer says the QR didn't work · the payment is frozen on-chain: the seller can't be paid until you sort it out here or Sides decides");
+    if (u) await chatSys(room, "Chat opened · the buyer says the QR didn't work · the payment is frozen on-chain: the seller can't be paid until you sort it out here or Dentro decides");
     return u;
   }
   return o;
@@ -81,7 +81,7 @@ async function escalate(o, base) {
   const u = await patchOrder(o.id, ["paid", "issue"], Object.assign(base || {}, { state: "dispute", dispute_at: nowIso() }, due, base ? {} : { dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail }));
   if (!u) return u; // already finalized by a parallel request (submit + order polling both confirm the same signature)
   await chatSys(room, "⚠️ The buyer reported a problem · " + (o.dispute_reason || "Other") + (o.dispute_detail ? " — " + o.dispute_detail : ""));
-  await chatSys(room, "Hi both, Sides here. The payment is frozen in the escrow, so nobody can move it while we check. Seller: you can add your evidence on the order page for the next 72 h. We decide within 7 days. If Sides hasn't decided within 30 days of the freeze, the buyer gets a full refund on-chain.", "sides");
+  await chatSys(room, "Hi both, Dentro here. The payment is frozen in the escrow, so nobody can move it while we check. Seller: you can add your evidence on the order page for the next 72 h. We decide within 7 days. If Dentro hasn't decided within 30 days of the freeze, the buyer gets a full refund on-chain.", "sides");
   return u;
 }
 async function lostComplaints(profileId) {
@@ -384,7 +384,7 @@ module.exports = async (req, res) => {
       if ((prev || []).length >= 5) return send(res, 429, { ok: false, error: "too_much_evidence" });
       const photo = await savePhoto(o.id, b.photo);
       await A.sb("order_claims", { method: "POST", body: { order_id: o.id, author_id: u.profile.id, role, kind: "evidence", body: body || null, photo_path: photo } });
-      await chatSys("order:" + o.id, (role === "seller" ? "The seller" : "The buyer") + " added evidence for Sides" + (photo ? " (with a photo)" : "") + (body ? ": " + body : ""));
+      await chatSys("order:" + o.id, (role === "seller" ? "The seller" : "The buyer") + " added evidence for Dentro" + (photo ? " (with a photo)" : "") + (body ? ": " + body : ""));
       return send(res, 201, { ok: true });
     }
 
