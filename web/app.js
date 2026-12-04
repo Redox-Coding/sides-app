@@ -297,8 +297,8 @@ function route(){
  document.title=(PAGE_T[h]?PAGE_T[h]+" · Dentro":TITLE0); // each screen gets its own tab/history/switcher title (Market keeps the share title)
  renderTop();if(h==="chats")renderChats((location.hash.split("/")[1])||null);if(h==="market")renderMarket();if(h==="map")renderMap();if(h==="orders")renderOrders();if(h==="sell")renderSell();if(h==="u")renderProfile(location.hash.split("/")[1]||ME);if(h==="admin")renderAdmin(location.hash.split("/")[1]||null);
  if(window.RealUI)RealUI.afterRoute(h);
- // in-page links (Back, a profile, an order) hide the section holding focus → it fell to <body> and a screen reader restarted at «Skip to content»; land on the new screen's heading instead
- const fa=document.activeElement;if(ROUTES++&&!$("m").classList.contains("on")&&(!fa||fa===document.body||!fa.getClientRects().length)){const t=$("s-"+h).querySelector("h1")||$("main");if(t.tagName==="H1")t.tabIndex=-1;t.focus({preventScroll:true})}
+ // in-page links (Back, a profile, an order) hide the section holding focus → it fell to <body> and a screen reader restarted at «Skip to content»; land on the new screen's heading instead (the first visible h1: an open order hides #ordTitle and has its own h1)
+ const fa=document.activeElement;if(ROUTES++&&!$("m").classList.contains("on")&&(!fa||fa===document.body||!fa.getClientRects().length)){const t=[...$("s-"+h).querySelectorAll("h1")].find(x=>x.getClientRects().length)||$("main");if(t.tagName==="H1")t.tabIndex=-1;t.focus({preventScroll:true})}
 }
 let MAP=null,LAYER=null,mapDay=null,NOFIT=0;
 function pr(k){if(k===ME){const u=S.user||{};const v=[u.via==="email"?"Email":u.via?u.via:"",u.links&&u.links.x?"𝕏 "+escH(u.links.x):"",u.links&&u.links.tg?"Telegram":"",u.wallet?"Wallet":""].filter(Boolean);return {n:escH(u.name||"you"),since:"Nov 2026",sales:S.orders.filter(o=>o.seller===ME&&o.state==="released").length,resp:"—",ver:v,evs:[]}}const ru=S.users&&S.users[k];if(ru)return {n:ru.n,since:ru.since||"—",sales:ru.sales||0,resp:"—",ver:ru.ver||[],evs:[]};return SELLERS[k]||{n:k,since:"—",sales:0,resp:"—",ver:[],evs:[]}}
