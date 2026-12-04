@@ -1,0 +1,76 @@
+/* Dentro · visitors without an account (decision by Redox 4-Dec-2026). Loaded after app.js / real.js.
+   Signed out, the market shows the REAL listings (public read: /api/listings, no private data) instead of the samples; the
+   sample listings only show when there is no real listing at all. Buying, offers, saving, chat, alerts and selling need an
+   account: trying any of them opens the sign-in with a plain message ("Sign in to buy"…). The server already refuses those
+   actions without a session; this only explains it before the visitor hits an error. */
+(() => {
+"use strict";
+if (!window.SIDES_PRIVY_APP_ID || typeof SEED === "undefined") return; // no real sign-in here (local demo): keep the demo as it was
+const ON = () => !S.real;
+const SEEDIDS = new Set(SEED.map(l => l.id));
+let PUB = null, BUSY = false;
+const userOf = s => ({ n: R0.esc(s.name || "Dentro user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
+const mon = t => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleDateString("en-US", { month: "short", year: "numeric" }); };
+const R0 = window.RealUI || { esc: x => String(x == null ? "" : x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])) };
+function mapPub(r) {
+  const l = { id: r.id, pub: 1, ev: r.event_id, kind: r.kind, price: +r.price_usdc, seller: "u:" + r.seller.id, ts: Date.parse(r.created_at) || Date.now(), note: r.note || "" };
+  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; }
+  if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; }
+  if (r.qr_verdict) l.qrv = r.qr_verdict;
+  return l;
+}
+// Put the real listings in the signed-out state. Samples stay only if a demo order points at them, or if nothing real exists.
+function apply() {
+  if (!ON() || !PUB) return;
+  const used = new Set((S.orders || []).map(o => o.listing));
+  const own = S.listings.filter(l => !l.pub && !SEEDIDS.has(l.id));
+  const seeds = PUB.length ? S.listings.filter(l => SEEDIDS.has(l.id) && used.has(l.id)) : SEED.map(x => S.listings.find(l => l.id === x.id) || x);
+  S.listings = own.concat(seeds, PUB.map(mapPub));
+  for (const r of PUB) S.users["u:" + r.seller.id] = userOf(r.seller);
+  const db = document.querySelector(".logo .demo-b"); if (db && PUB.length) db.textContent = NET.test ? "Test" : "Beta";
+}
+async function load() {
+  if (!ON() || BUSY || !navigator.onLine) return; BUSY = true;
+  try {
+    const r = await fetch("/api/listings", { headers: { accept: "application/json" } }); const j = await r.json();
+    if (!r.ok || !j.ok) return;
+    PUB = (j.listings || []).filter(x => x.seller && ev(x.event_id) && (x.kind !== "qr" || side(x.event_id, x.side_id)));
+    if (!ON()) return;
+    apply(); if (!$("m").classList.contains("on")) route();
+  } catch (_) {} finally { BUSY = false; }
+}
+// stale public rows saved by an older visit are dropped at once (they come back fresh from the server)
+if (ON() && S.listings.some(l => l.pub)) { S.listings = S.listings.filter(l => !l.pub); try { route(); } catch (_) {} }
+
+// ---------- actions that need an account ----------
+const GATES = [
+  ["[data-buy],[data-rbuy],[data-rpay]", "Sign in to buy", "Buying keeps your money safe with Dentro until the event. You need a free account for that."],
+  ["[data-offer],[data-offgo],[data-ctr],[data-oq]", "Sign in to make an offer", "Offers go to the seller under your name, so you need a free account."],
+  ["[data-fav]", "Sign in to save tickets", "Saved tickets live in your account, on any device."],
+  ["[data-gochat],[data-chat],[data-send],[data-askx]", "Sign in to chat", "Chats with sellers need a free account, so they know who they're talking to."],
+  ["[data-alert],[data-want],[data-wantgo],[data-algo]", "Sign in to get alerts", "We tell you when a ticket you want shows up. You need a free account for that."],
+  ["#sGo", "Sign in to sell", "Selling needs a free account: it's where you get paid."],
+];
+function gate(title, why) {
+  closeM(); openLogin(null);
+  const b = $("mBody"); if (!b) return;
+  const h2 = b.querySelector("h2"); if (h2) h2.textContent = title;
+  if (h2) h2.insertAdjacentHTML("afterend", '<div class="note small" role="note" style="margin:6px 0 4px"><i class=i-lock></i> ' + why + " It's free and takes a minute: your email and a code.</div>");
+  // no "look around" demo path here: the visitor is already looking at the real market
+  b.querySelectorAll('[data-lg="demo"]').forEach(x => { const p = x.previousElementSibling; if (p && /Just exploring/.test(p.textContent)) p.remove(); x.remove(); });
+  const go = b.querySelector('[data-lg="privy"]'); if (go) setTimeout(() => go.focus(), 50);
+}
+document.addEventListener("click", e => {
+  if (!ON()) return;
+  for (const [sel, title, why] of GATES) {
+    const t = e.target.closest && e.target.closest(sel); if (!t) continue;
+    e.preventDefault(); e.stopImmediatePropagation(); gate(title, why); return;
+  }
+}, true);
+
+const _leave = window.RealUI && RealUI.leave;
+if (_leave) RealUI.leave = function () { const r = _leave.apply(this, arguments); PUB = null; load(); return r; };
+addEventListener("online", load);
+setInterval(load, 60e3);
+load();
+})();
