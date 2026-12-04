@@ -3,7 +3,7 @@ const FEE_B=0.025, FEE_S=0.025;
 // (sides-preview, devnet, test USDC) and the main app (mainnet, real USDC). Missing config = test app behaviour.
 const NET=(()=>{const n=window.SIDES_NET||{},main=n.network==="mainnet";return Object.freeze({main,netFee:Math.max(0,+(n.network_fee==null?0.05:n.network_fee)||0),test:!main,escrow:main?!!n.escrow:n.escrow!==false,faucet:!main&&n.faucet!==false,
  chain:main?"solana:mainnet":"solana:devnet",q:main?"":"?cluster=devnet",name:main?"Solana":"Solana devnet",usdc:main?"USDC":"test USDC",label:main?(n.label||""):(n.label==null?"Test network":n.label),maxOrder:+n.max_order||0,
- custodyDomain:n.custody_domain||"",custodySim:!main&&n.custody_sim!==false,sampleQr:!main&&n.sample_qr!==false})})();
+ custodyDomain:n.custody_domain||"",custodySim:!main&&n.custody_sim!==false,custodyAuto:!!n.custody_auto,sampleQr:!main&&n.sample_qr!==false})})();
 // 3-dic (Redox) · what the buyer pays: price + Dentro fee (2.5%) + fixed network charge (SIDES_NETWORK_FEE_USDC, 0.05 by
 // default, to the treasury in the same approval). The screen shows "Fees" (Dentro fee + network) and the Total; Details explains.
 // Same integer math as the escrow program (6-decimal base units, fee rounded down): $1 -> fee 0.025, total 1.075.
@@ -240,7 +240,7 @@ function renderOrders(){
  $("ordList").innerHTML=h||(buyer?emptyH("receipt","No purchases yet","Tickets you buy show up here, with the QR ready for the door.",'<a class="btn" href="#market">Browse tickets</a>'):emptyH("ticket","No sales yet","List a ticket or a side event QR and follow it here.",'<a class="btn" href="#sell">Sell a ticket</a>'));
 }
 let sKind="transfer",qrData=null;
-function renderSell(){$("sEvent").innerHTML=EVENTS.map(e=>'<option value="'+e.id+'">'+e.name+'</option>').join("");fillSides();setTimeout(sellGuard,0);netCalc();priceCheck();$("sBuyNote").textContent="Buyers pay the listing price + 2.5% Dentro fee"+(NET.netFee?" + "+usdx(NET.netFee)+" network":"")+".";$("sPayTo").innerHTML=S.user?'<i class=i-wallet></i> <span>Paid to your wallet · <span class="m small">'+short(S.user.wallet)+'</span></span>':'<i class=i-lock></i> <span>Sign in to publish. Your account comes with a Dentro wallet where you get paid.</span>';renderQrBox()}
+function renderSell(){$("sEvent").innerHTML=EVENTS.map(e=>'<option value="'+e.id+'">'+e.name+'</option>').join("");fillSides();setTimeout(sellGuard,0);netCalc();priceCheck();if($("sBuyNote"))$("sBuyNote").textContent="Buyers pay the listing price + 2.5% Dentro fee"+(NET.netFee?" + "+usdx(NET.netFee)+" network":"")+".";$("sPayTo").innerHTML=S.user?'<i class=i-wallet></i> <span>Paid to your wallet · <span class="m small">'+short(S.user.wallet)+'</span></span>':'<i class=i-lock></i> <span>Sign in to publish. Your account comes with a Dentro wallet where you get paid.</span>';renderQrBox()}
 // once uploaded the box holds its own Replace/Remove buttons, so it stops being a button itself (no nested controls)
 function renderQrBox(){const b=$("qrBox");if(qrData){b.removeAttribute("role");b.removeAttribute("tabindex");b.setAttribute("aria-label","Your QR, uploaded")}else{b.setAttribute("role","button");b.setAttribute("tabindex","0");b.setAttribute("aria-label","Upload QR screenshot")}
  b.innerHTML=qrData?'<img src="'+qrData+'" alt="Your QR screenshot"><div class="small">Hidden until sold</div><div class="qrbtns"><button class="btn sec" data-qrrep="1">Replace</button><button class="btn bad" data-qrdel="1">Remove</button></div>':'Tap to upload screenshot';}

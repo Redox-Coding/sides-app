@@ -98,7 +98,7 @@ R.leave = (m, wipe) => {
 // ---------- server -> local state ----------
 function mapL(r, k) {
   const l = { id: r.id, real: 1, ev: r.event_id, kind: r.kind, price: +r.price_usdc, seller: k, ts: Date.parse(r.created_at) || Date.now(), note: r.note || "" };
-  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; l.cmail = r.custody_email || null; }
+  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; l.cmail = r.custody_email || null; l.creason = r.custody_reason || null; }
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } // v12: priced in a local currency
   if (r.status === "sold") l.sold = true;
   if (r.status === "review") l.review = true; // QR waiting for Dentro: only the seller sees it
@@ -125,7 +125,9 @@ R.sync = () => {
       const [pub, mine, ords, me] = await Promise.all([call("/api/listings", { auth: false }), call("/api/listings?mine=1", { auth: "need" }), call("/api/orders", { auth: "need" }), call("/api/social?profile=" + S.user.pid, { auth: false }).catch(() => null)]);
       const users = {}, L = [];
       for (const r of pub.listings || []) { if (!okL(r) || !r.seller) continue; const k = r.seller.id === S.user.pid ? ME : "u:" + r.seller.id; if (k !== ME) users[k] = userOf(r.seller); L.push(mapL(r, k)); }
-      for (const r of mine.listings || []) { if (!okL(r)) continue; const ex = L.find(x => x.id === r.id); if (ex) { if (r.custody_email) ex.cmail = r.custody_email; continue; } L.push(mapL(r, ME)); } // the public row has no custody_email
+      for (const r of mine.listings || []) { if (!okL(r)) continue; const ex = L.find(x => x.id === r.id); if (ex) { if (r.custody_email) ex.cmail = r.custody_email; ex.creason = r.custody_reason || null; continue; } L.push(mapL(r, ME)); } // the public row has no custody_email
+      // 4-dic automatic custody: tell the seller when the ticket arrived (listed) or needs a look, without them asking
+      for (const l of L) { if (l.seller !== ME || l.kind !== "transfer") continue; const was = CSEEN[l.id]; CSEEN[l.id] = l.custody; if (was && was !== l.custody) { if (l.custody === "held") toast("<i class=i-ok></i> Ticket received · " + title(l) + " is live on the market"); else if (l.custody === "review") toast("Ticket email received · Dentro needs to review it"); } }
       const O = [];
       for (const o of ords.orders || []) {
         if (!o.listing || !ev(o.listing.event_id)) continue;
@@ -341,7 +343,7 @@ window.renderOrders = function () {
   if (!S.real || location.hash.split("/")[1]) return;
   const box = $("ordList"); if (waiting() && !box.querySelector(".ord")) box.innerHTML = holdH(2);
   if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
-  box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Dentro is checking" : l.cmail ? "Send ticket" : "Custody not open yet"; });
+  box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Dentro is checking" : l.custody === "review" ? "Needs review" : l.cmail ? (NET.custodyAuto ? "Waiting for the ticket" : "Send ticket") : "Custody not open yet"; });
 };
 R.signTx = (b64, addr) => signTx(b64, addr); R.submit = (oid, signed) => submit(oid, signed); R.busy = v => { if (v === undefined) return BUSY; BUSY = v; };
 async function confirmFlow(o) {
@@ -617,21 +619,36 @@ R.publish = async () => {
   finally { BUSY = false; btn.disabled = false; btn.textContent = "Publish"; }
 };
 const _openCustody = openCustody;
-const CSIM = {}; // test app: listings whose simulated custody check is running
+const CSIM = {}, CSEEN = {}; // CSIM: test-app sample email being processed · CSEEN: last custody state seen (toast on change)
+// 4-dic automatic custody: why an email didn't list the ticket (custody "review"; reasons from api/_custody.js)
+const CREASON = { sender_not_allowed: "it didn't come from the event's official ticket system", dkim_failed: "we couldn't verify it really came from the ticket system (signature check failed)",
+  dkim_missing: "it wasn't signed by the ticket system, so we can't verify it", dkim_not_aligned: "the signature doesn't match the sender", wrong_event: "the ticket is for a different event",
+  no_ticket_found: "we got an email but no ticket or transfer link in it", duplicate_ticket: "this ticket is already listed on Dentro" };
+const SIMS = [["fake_sender", "Fake sender"], ["dkim_fail", "Bad signature"], ["wrong_event", "Wrong event"], ["duplicate", "Duplicate"]];
 window.openCustody = function (lid) {
   const l = S.listings.find(x => x.id === lid);
   if (!S.real || !l || !l.real) return _openCustody(lid);
   if (l.kind === "qr") return openListing(lid);
+  CSEEN[l.id] = l.custody;
+  const evn = esc(ev(l.ev).name), auto = NET.custodyAuto && l.cmail;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + " · " + usd(l.price) + "</div>" + BETA;
-  h += '<ul class="tl"><li class="' + (l.custody === "send" ? "now" : "done") + '">Send the ticket to Dentro</li><li class="' + (l.custody === "check" ? "now" : l.custody === "held" ? "done" : "") + '">Dentro checks it\'s real</li><li class="' + (l.custody === "held" ? "done" : "") + '">Listed · held by Dentro</li></ul>';
-  const SIM = NET.custodySim ? '<div class="small mut" style="margin-top:6px"><b>Test app:</b> sample address, nothing is really received · Dentro\'s check is <b>simulated</b> and your listing goes live a few seconds after you tap the button.</div>' : "";
-  if (l.custody === "send" && l.cmail) h += '<label for="custMail">Send your ticket to this Dentro email</label><div class="chatbar" style="margin-top:0"><input id="custMail" readonly value="' + esc(l.cmail) + '" autocomplete="off" spellcheck="false"><button class="btn sec" data-cpw="custMail" aria-label="Copy Dentro custody email">Copy</button></div>'
-    + '<ol class="small" style="margin:8px 0 0;padding-left:20px;line-height:1.5"><li>Open the ' + esc(ev(l.ev).name) + ' ticket site or app.</li><li>Use <b>Transfer ticket</b> and enter this email.</li><li>Come back and tap <b>I\'ve sent it</b>.</li></ol>'
-    + '<div class="small mut" style="margin-top:6px">This address is only for this listing. Dentro keeps the ticket until someone buys it; if it doesn\'t sell, we send it back to you.</div>' + SIM
+  h += '<ul class="tl"><li class="' + (l.custody === "send" ? "now" : "done") + '">Send the ticket to Dentro</li><li class="' + (l.custody === "check" || l.custody === "review" ? "now" : l.custody === "held" ? "done" : "") + '">' + (auto ? "Dentro checks it automatically" : "Dentro checks it's real") + '</li><li class="' + (l.custody === "held" ? "done" : "") + '">Listed · held by Dentro</li></ul>';
+  const mailBox = '<label for="custMail">Send your ticket to this Dentro email</label><div class="chatbar" style="margin-top:0"><input id="custMail" readonly value="' + esc(l.cmail || "") + '" autocomplete="off" spellcheck="false"><button class="btn sec" data-cpw="custMail" aria-label="Copy Dentro custody email">Copy</button></div>';
+  const SIMH = NET.custodySim ? '<div class="note small" style="margin-top:10px"><b>Test app:</b> nothing arrives from outside here. <b>I\'ve sent it</b> makes a sample transfer email from the ticket site and runs it through Dentro\'s <b>real</b> automatic check. Try a bad one:'
+    + '<div class="acts" style="margin-top:8px;flex-wrap:wrap;gap:6px">' + SIMS.map(([k, n]) => '<button class="btn sec" style="font-size:12px;padding:6px 10px" data-rcust="' + esc(l.id) + '" data-rsim="' + k + '"' + (CSIM[l.id] ? " disabled" : "") + ">" + n + "</button>").join("") + "</div></div>" : "";
+  const sentBtn = '<button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '"' + (NET.custodySim ? ' data-rsim="valid"' : "") + (CSIM[l.id] ? " disabled" : "") + ">" + (CSIM[l.id] ? "Checking the email…" : "I've sent it") + "</button>";
+  if (l.custody === "send" && auto) h += mailBox
+    + '<ol class="small" style="margin:8px 0 0;padding-left:20px;line-height:1.5"><li>Open the ' + evn + ' ticket site or app.</li><li>Use <b>Transfer ticket</b> and enter this email.</li><li>That\'s it.</li></ol>'
+    + '<div class="lock" style="margin-top:10px"><i class=i-search></i> <span><b>We detect it automatically when it arrives — no need to tell us.</b> Your listing goes live by itself once the ticket is here.</span></div>'
+    + '<div class="small mut" style="margin-top:6px">This address is only for this listing. Dentro keeps the ticket until someone buys it; if it doesn\'t sell, we send it back to you.</div>' + sentBtn + SIMH;
+  else if (l.custody === "send" && l.cmail) h += mailBox // a domain without the automatic check (not used today)
+    + '<ol class="small" style="margin:8px 0 0;padding-left:20px;line-height:1.5"><li>Open the ' + evn + ' ticket site or app.</li><li>Use <b>Transfer ticket</b> and enter this email.</li><li>Come back and tap <b>I\'ve sent it</b>.</li></ol>'
     + '<button class="btn" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '">I\'ve sent it</button>';
-  else if (l.custody === "send") h += '<div class="lock"><i class=i-info></i> <span>Ticket custody for ' + esc(ev(l.ev).name) + ' opens closer to the event. Your listing is saved; Dentro will contact you with the custody address. It goes live once Dentro holds the ticket.</span></div><button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '">I\'ve already sent it to Dentro</button>';
-  if (l.custody === "check") h += '<div class="lock"><i class="i-search"></i> ' + (NET.custodySim ? "Dentro checks it's real · simulated on the test app…" : "Dentro is checking the ticket") + "</div>" + (NET.custodySim && !CSIM[l.id] ? '<button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '" data-rsim="1">Simulate Dentro\'s check (test app)</button>' : "");
-  if (l.custody === "held") h += '<div class="lock rel"><i class=i-ok></i> Live on the market</div>';
+  else if (l.custody === "send") h += '<div class="lock"><i class=i-info></i> <span>Ticket custody for ' + evn + ' opens closer to the event. Your listing is saved; Dentro will contact you with the custody address. It goes live once Dentro holds the ticket.</span></div><button class="btn sec" style="margin-top:10px;width:100%" data-rcust="' + esc(l.id) + '">I\'ve already sent it to Dentro</button>';
+  if (l.custody === "check") h += '<div class="lock"><i class="i-search"></i> Dentro is checking the ticket</div>';
+  if (l.custody === "review") h += '<div class="lock dis" style="margin-top:10px"><i class=i-alert></i> <span><b>Needs review · not listed.</b> We received an email at your Dentro address, but ' + esc(CREASON[l.creason] || "it didn't pass the automatic check") + '. Dentro will look at it. You can also transfer the ticket again from the official ' + evn + ' site to the same address.</span></div>'
+    + (l.cmail ? mailBox : "") + (auto ? sentBtn + SIMH : "");
+  if (l.custody === "held") h += '<div class="lock rel"><i class=i-ok></i> Ticket received · live on the market</div>';
   h += '<button class="btn bad" style="width:100%;margin-top:10px" data-rrml="' + esc(l.id) + '">Remove listing</button>';
   showM(h); $("mBody").dataset.l = lid;
 };
@@ -774,7 +791,7 @@ async function adminTab() {
         + (x.id === S.user.pid ? '<span class="small mut">you</span>' : x.blocked_at ? '<button class="btn sec" data-radact="unblock:' + esc(x.id) + '">Unblock</button>' : '<button class="btn bad" data-radact="block:' + esc(x.id) + '">Block</button>') + "</div>").join("") + "</div>";
     } else {
       const j = await call("/api/admin?view=custody", { auth: "need" });
-      L.innerHTML = j.listings.length ? '<div class="lst">' + j.listings.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(x.tier) + " · " + esc((ev(x.event_id) || {}).name || x.event_id) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + esc(x.seller || "") + " · " + (x.custody === "check" ? "seller says sent" : "waiting for the ticket") + (x.custody_email ? " · to " + esc(x.custody_email) : "") + '</div></div><button class="btn" data-radact="custody_held:' + esc(x.id) + '">Ticket received</button></div>').join("") + "</div>" : emptyH("ok", "No tickets waiting", "");
+      L.innerHTML = j.listings.length ? '<div class="lst">' + j.listings.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(x.tier) + " · " + esc((ev(x.event_id) || {}).name || x.event_id) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + esc(x.seller || "") + " · " + (x.custody === "check" ? "seller says sent" : x.custody === "review" ? "needs review · " + esc(x.custody_reason || "") + (x.custody_check && x.custody_check.from ? " · from " + esc(x.custody_check.from) + " · dkim " + esc(x.custody_check.dkim || "") : "") : "waiting for the ticket") + (x.custody_email ? " · to " + esc(x.custody_email) : "") + '</div></div><button class="btn" data-radact="custody_held:' + esc(x.id) + '">Ticket received</button></div>').join("") + "</div>" : emptyH("ok", "No tickets waiting", "");
     }
   } catch (e) { L.innerHTML = emptyH("alert", "Couldn't load", esc(emsg(e)) + " · check your connection and try again.", '<button class="btn sec" data-radtab="' + esc(AD.tab) + '">Try again</button>'); } // #40
 }
@@ -842,17 +859,23 @@ document.addEventListener("click", async e => {
   if (d.rrepgo) return sendReport(d.rrepgo);
   if (d.rrml) { if (!confirm("Remove this listing from the market?")) return; try { await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); toast("Listing removed"); } catch (er) { toast(emsg(er)); } return; }
   if (d.rcust) {
-    const id = d.rcust, l0 = S.listings.find(x => x.id === id);
+    const id = d.rcust, again = () => { if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id); };
     try {
-      if (!(NET.custodySim && l0 && l0.custody === "check")) await call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", body: { custody: "check" }, auth: "need" });
-      if (!NET.custodySim) { await R.sync(); openCustody(id); toast("Thanks · Dentro will check it"); return; }
-      // test app: show "Dentro checks it's real" for a moment, then list it (simulated: no ticket is really received)
-      CSIM[id] = 1; const l = S.listings.find(x => x.id === id); if (l) l.custody = "check"; openCustody(id);
-      await new Promise(ok => setTimeout(ok, 2500));
-      await call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", body: { custody: "held" }, auth: "need" });
-      delete CSIM[id]; await R.sync(); if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id);
-      toast("<i class=i-ok></i> Listed · held by Dentro (simulated on the test app)");
-    } catch (er) { delete CSIM[id]; toast(emsg(er)); }
+      if (NET.custodySim && d.rsim) { // test app: a sample transfer email through the server's real custody pipeline
+        CSIM[id] = 1; again();
+        const j = await call("/api/listings?custody_sim=1", { method: "POST", body: { id, scenario: d.rsim }, auth: "need" });
+        delete CSIM[id]; await R.sync(); again();
+        toast(j.verdict === "held" ? "<i class=i-ok></i> Sample ticket received · listed automatically" : j.verdict === "review" ? "Sample email checked · not listed: " + esc(CREASON[j.reason] || j.reason || "") : "Sample email: " + esc(j.verdict + (j.reason ? " · " + j.reason : "")));
+        return;
+      }
+      if (NET.custodyAuto) { // automatic custody: "I've sent it" only checks again
+        await R.sync(); again(); const l = S.listings.find(x => x.id === id);
+        toast(l && l.custody === "held" ? "<i class=i-ok></i> Ticket received · it's live" : l && l.custody === "review" ? "We got an email · it needs review" : "Not here yet · we'll list it as soon as it arrives");
+        return;
+      }
+      await call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", body: { custody: "check" }, auth: "need" });
+      await R.sync(); again(); toast("Thanks · Dentro will check it");
+    } catch (er) { delete CSIM[id]; again(); toast(er.message === "no_held_sample_yet" ? "First get one listing live with a valid sample, then try Duplicate on another listing" : emsg(er)); }
     return;
   }
   if (d.rname) { const v = ($("rName").value || "").trim(); try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); toast("Name saved"); } catch (er) { toast(er.message === "bad_display_name" ? "2–32 characters, no < > & quotes" : emsg(er)); } return; }
