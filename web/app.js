@@ -181,7 +181,7 @@ function timelineH(o,buyer){const idx=STEP_IDX[o.state]??1,bad=["issue","dispute
  if(o.state==="dispute")h+='<li class="bad now">Dentro stepped in · see the dispute below</li>';
  if(o.state==="refunded")h+='<li class="bad done">Refunded to buyer</li>';
  return h+'</ul>'}
-const LABEL={unlocked:"Ready to use",issue:"Problem reported",dispute:"Problem reported · Dentro reviewing",released:"Completed",refunded:"Refunded"};
+const LABEL={unlocked:"Ready to use",issue:"Problem reported",dispute:"Dentro reviewing",released:"Completed",refunded:"Refunded"};
 let CURO=null;
 const dirUrl=ll=>IOS?'https://maps.apple.com/?daddr='+ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+ll.join(",");
 const linkU=k=>'<a class="ul" href="#u/'+k+'">'+(k===ME?'you':rep(k).n)+'</a>';
