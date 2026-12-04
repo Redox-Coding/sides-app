@@ -12,6 +12,7 @@ const ST = { pending: "pending", paid: "unlocked", issue: "issue", dispute: "dis
 LABEL.pending = "Waiting for payment";
 const EXP = "https://explorer.solana.com/";
 const ERR = {
+  qr_sample_not_allowed: "Sample QRs only work on the test app", no_sample_for_side: "No sample QR for this side event",
   insufficient_funds: "Not enough test USDC · get some free below", listing_unavailable: "Someone else is buying this one · try another", own_listing: "That's your own listing",
   rate_limited: "Too many requests · wait a moment and try again", account_blocked: "Your account is paused by Dentro moderation", tx_expired: "Took too long to confirm · try again",
   tx_failed: "The network rejected the payment · nothing was charged", wallet_not_connected: "Your Dentro wallet isn't ready on this device · sign in again", no_wallet: "Your account has no Solana wallet yet · sign out and in again",
@@ -569,7 +570,27 @@ window.renderSell = function () {
   if (!$("sNoteWrap")) $("sPayTo").insertAdjacentHTML("beforebegin", '<div id="sNoteWrap"><label for="sNote">Note for buyers (optional)</label><textarea id="sNote" maxlength="280" placeholder="e.g. Luma approval for 1 person · name check at the door"></textarea></div>');
   $("sPayTo").innerHTML = '<i class=i-wallet></i> <span>Paid to your Dentro wallet · <span class="m small">' + esc(short(S.user.wallet || "—")) + "</span> · " + (NET.test ? "Solana devnet test USDC (beta)" : "USDC on Solana") + "</span>";
   $("sGo").textContent = "Publish";
+  if (NET.sampleQr && !$("qrSample") && $("qrBox")) $("qrBox").insertAdjacentHTML("afterend", '<div id="qrSampleWrap" style="margin-top:8px"><button type="button" class="btn sec" id="qrSample" style="width:100%"><i class=i-qr></i> Use a sample QR (test app)</button><div class="small mut" style="margin-top:4px">Test app only: a valid sample Luma check-in QR for the chosen side event, so you can try the whole flow (publish, buy, My tickets, Show original QR).</div></div>');
 };
+// test app only: fill the QR with a sample from the server (POST /api/listings?sample_qr=1, refused on the main app)
+async function useSampleQr() {
+  if (!NET.sampleQr || BUSY) return;
+  const b = $("qrSample"); if (b) b.disabled = true;
+  const get = () => call("/api/listings?sample_qr=1", { method: "POST", body: { event_id: $("sEvent").value, side_id: $("sSide").value }, auth: "need" });
+  try {
+    let j;
+    try { j = await get(); }
+    catch (e) {
+      const alt = e.message === "no_sample_for_side" && e.j && e.j.sides && e.j.sides[0];
+      if (!alt) throw e;
+      $("sSide").value = alt; const sd = ev($("sEvent").value).sides.find(x => x.id === alt);
+      toast("Sample QRs exist only for some side events · switched to " + esc(sd ? sd.name : alt)); j = await get();
+    }
+    qrData = j.qr; renderQrBox();
+  } catch (e) { toast(emsg(e)); }
+  finally { if (b) b.disabled = false; }
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#qrSample")) { e.preventDefault(); e.stopPropagation(); useSampleQr(); } });
 R.publish = async () => {
   if (BUSY) return; if (S.user.blocked) return toast(ERR.account_blocked);
   const p = Math.round(+$("sPrice").value * 100) / 100, evid = $("sEvent").value, cur = ($("sCur") && $("sCur").value) || "";
