@@ -64,7 +64,8 @@ const usd=n=>"$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFraction
 const toast=t=>{const x=$("toast");x.innerHTML=t;x.style.display="flex";clearTimeout(x._t);x._t=setTimeout(()=>x.style.display="none",2200)};
 // demo QR: announced as an image with a name, like the real one in tickets.js
 const qrSvg=()=>{let s='<svg width="150" height="150" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="Your ticket QR">';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14<7&&y%14<7)&&((x%14==0||x%14==6||y%14==0||y%14==6)||(x%14>1&&x%14<5&&y%14>1&&y%14<5))):((x*7+y*13+x*y)%3==0);if(on)s+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}return s+'</svg>'};
-const custodyMail=l=>"t-"+l.id.toLowerCase().slice(-6)+"@hold.sides.app";
+// demo sample address: reserved .test domain (RFC 2606, receives nothing), same as the test app default (api/_net.js); never a real domain
+const custodyMail=l=>"t-"+l.id.toLowerCase().slice(-6)+"@custody.dentro.test";
 function emptyH(ic,t,txt,btn,h1){return '<div class="empty"><span class="eic" aria-hidden="true"><i class=i-'+ic+'></i></span>'+(h1?'<h1 class="eh">'+t+'</h1>':'<b>'+t+'</b>')+(txt?'<div class="small">'+txt+'</div>':'')+(btn||'')+'</div>'}
 function evMetaH(e){return '<span><i class=i-cal></i>'+e.dates+'</span><span><i class=i-pin></i>'+e.city+(e.venue?' \u00b7 '+e.venue:'')+'</span>'+(e.prov?'<span class="prov">'+e.prov+'</span>':'')+(e.free?'<span><i class=i-info></i>Official admission is free with registration</span>':'')}
 function title(l){return l.kind==="transfer"?l.tier:side(l.ev,l.side).name}
