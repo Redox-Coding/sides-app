@@ -33,7 +33,9 @@ const ERR = {
 if (NET.main) Object.assign(ERR, { insufficient_funds: "Not enough USDC in your Dentro wallet", enough_test_funds: "Not available here" });
 Object.assign(ERR, { escrow_coming_soon: "Payments are coming soon", faucet_unavailable: "Not available here", payments_misconfigured: "Payments are paused for maintenance", over_order_limit: "This is above the maximum per purchase during the beta", escrow_cap_reached: "Dentro is at its payment limit right now · try again later" });
 const emsg = e => { const m = String(e && e.message || e); return ERR[m] || (/reject|cancel|denied|closed/i.test(m) ? "Cancelled" : m.replace(/_/g, " ")); };
-const BETA = NET.test ? '<div class="betab" role="note"><i class=i-info></i><span><b>Beta · test network.</b> Payments use Solana devnet test USDC. No real money.</span></div>'
+// 4-dic UX: one short, human line in checkout instead of a "devnet / test USDC" box on every sheet
+const TMONEY = '<div class="tmoney" role="note"><i class=i-info></i><span><b>Test app</b> · you pay with free test money. Nothing real is charged.</span></div>';
+const BETA = NET.test ? '' // 4-dic UX: the top bar already says it on every screen; checkout keeps one short line (TMONEY)
   : !NET.escrow ? '<div class="betab" role="note"><i class=i-info></i><span><b>Coming soon.</b> Payments open soon. You can already browse, list and chat.</span></div>'
   : '<div class="betab" role="note"><i class=i-info></i><span><b>Beta · real money.</b> Payments in USDC on Solana' + (NET.maxOrder ? ", up to $" + NET.maxOrder + " per purchase" : "") + '.</span></div>';
 const SOON = !NET.escrow; // main app before its escrow exists: nothing can be bought
@@ -76,9 +78,9 @@ function banner() {
   let b = $("betaBar");
   if (S.real && S.user) {
     if (!b) { b = document.createElement("div"); b.id = "betaBar"; b.setAttribute("role", "note"); document.body.insertBefore(b, document.body.firstChild); }
-    b.innerHTML = S.user.blocked ? "Your account is paused by Dentro moderation · you can still read your orders" : (NET.test ? "Beta · test network (Solana devnet) · no real money" : SOON ? "Beta · payments coming soon" : "Beta · real money · USDC on Solana");
+    b.innerHTML = S.user.blocked ? "Your account is paused by Dentro moderation · you can still read your orders" : (NET.test ? "Test app · free test money · nothing real is charged" : SOON ? "Beta · payments coming soon" : "Beta · real money · USDC on Solana");
   } else if (b) b.remove();
-  const db = document.querySelector(".logo .demo-b"); if (db) db.textContent = S.real ? "Beta" : "Demo";
+  const db = document.querySelector(".logo .demo-b"); if (db) db.textContent = S.real ? (NET.test ? "Test" : "Beta") : "Demo";
   if (window.PayAny && PayAny.applyMode) PayAny.applyMode(); // v13: Test / Real mode texts
 }
 R.enter = (p, wk, adm) => {
@@ -209,11 +211,11 @@ window.openBuy = function (id, step) {
   if (!S.real || !l || !l.real) return _openBuy(id, step);
   if (S.user.blocked) return toast(ERR.account_blocked);
   const bc = buyCost(l.price), tot = bc.tot;
-  let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + "</div>" + BETA;
+  let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + title(l) + '</h2><div class="small mut">' + ev(l.ev).name + "</div>" + BETA + (NET.test ? TMONEY : "");
   // #35 · one-tap confirmation: price breakdown in plain words, no "escrow/devnet/USDC" on the main screen (moved to
   // a collapsed <details>). "Continue" below is just this breakdown, not a Privy sign; the one real confirmation before
   // signing is payBox's single "Pay $X · you'll get the ticket instantly" button.
-  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Fees</span><span class="m">' + usdx(bc.fees) + '</span></div><div class="row t"><span>Total</span><span class="m">' + usdx(tot) + "</span></div></div>";
+  h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Dentro fee · 2.5%</span><span class="m">' + usdxH(bc.fee) + "</span></div>" + (bc.net > 0 ? '<div class="row"><span>Network charge</span><span class="m">' + usdxH(bc.net) + "</span></div>" : "") + '<div class="row t"><span>Total</span><span class="m">' + usdxH(tot) + "</span></div></div>";
   if (!step) {
     h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "You get the ticket the moment you pay." : "You get the QR the moment you pay.") + " The seller is paid once you confirm it worked, or automatically a day after the event if you don't report a problem.</span></div>";
     h += SOON ? '<button class="btn" style="width:100%" disabled aria-disabled="true" id="soonBtn">Coming soon</button><div class="small mut" style="margin-top:8px">Payments are not open yet. Nothing can be bought here for now.</div>'
@@ -235,9 +237,9 @@ async function payBox(l, tot) {
     S.user.bal = w.usdc; save(); renderTop();
     if (!box()) return;
     let h = "";
-    if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdx(tot) + " · you'll get the ticket instantly</button>" + details;
+    if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdxH(tot) + " · you'll get the ticket instantly</button>" + details;
     else if (!NET.faucet) h = '<button class="btn" style="width:100%" disabled aria-disabled="true">Add ' + usdx(Math.max(0, tot - w.usdc)) + ' USDC to pay</button><div class="small mut" style="margin-top:6px;overflow-wrap:anywhere">Send USDC on Solana to your Dentro wallet <span class="m">' + esc(w.address || "") + "</span>, or pay with another token below.</div>" + details;
-    else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdx(tot) + " · you'll get the ticket instantly</button>" + details;
+    else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdxH(tot) + " · you'll get the ticket instantly</button>" + details;
     box().innerHTML = h;
   } catch (e) { if (box()) box().innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + '</div><button class="btn sec" data-rbuy="' + esc(l.id) + '">Try again</button>'; }
 }
@@ -570,7 +572,7 @@ window.renderSell = function () {
   _renderSell();
   if (!S.real || !S.user) { const n = $("sNoteWrap"); if (n) n.remove(); return; }
   if (!$("sNoteWrap")) $("sPayTo").insertAdjacentHTML("beforebegin", '<div id="sNoteWrap"><label for="sNote">Note for buyers (optional)</label><textarea id="sNote" maxlength="280" placeholder="e.g. Luma approval for 1 person · name check at the door"></textarea></div>');
-  $("sPayTo").innerHTML = '<i class=i-wallet></i> <span>Paid to your Dentro wallet · <span class="m small">' + esc(short(S.user.wallet || "—")) + "</span> · " + (NET.test ? "Solana devnet test USDC (beta)" : "USDC on Solana") + "</span>";
+  $("sPayTo").innerHTML = '<i class=i-wallet></i> <span>You get paid to your Dentro wallet <span class="m small">' + esc(short(S.user.wallet || "—")) + "</span>" + (NET.test ? " · in free test money" : " · in USDC on Solana") + "</span>";
   $("sGo").textContent = "Publish";
   if (NET.sampleQr && !$("qrSample") && $("qrBox")) $("qrBox").insertAdjacentHTML("afterend", '<div id="qrSampleWrap" style="margin-top:8px"><button type="button" class="btn sec" id="qrSample" style="width:100%"><i class=i-qr></i> Use a sample QR (test app)</button><div class="small mut" style="margin-top:4px">Test app only: a valid sample Luma check-in QR for the chosen side event, so you can try the whole flow (publish, buy, My tickets, Show original QR).</div></div>');
 };

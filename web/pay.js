@@ -40,9 +40,9 @@ let SWAP_ON = true, SWAP_MAX = 0; // 0 = no cap (free market) // from /api/pay?r
 const mode = () => (NET.main ? "real" : "test");
 P.mode = mode;
 const TXT = {
-  barTest: "Test app · Solana devnet · no real money",
+  barTest: "Test app · free test money · no real money",
   barReal: "REAL MODE · swaps use real money (Solana mainnet, max $50) · escrow still on devnet",
-  footTest: "Dentro · test app · payments use free test USDC on Solana devnet (no real money) · not affiliated with Luma or any event",
+  footTest: "Dentro test app · you pay with free test money (Solana devnet), no real money · not affiliated with Luma or any event",
   footReal: "Dentro beta · Real mode: swaps to USDC are real money (Solana mainnet, your own wallet, max $50 each). Escrow payments still use free test USDC on Solana devnet until the escrow is audited · not affiliated with Luma or any event",
   barMain: "Beta · real money · USDC on Solana", barSoon: "Beta · payments coming soon",
   footMain: "Dentro beta · payments in real USDC on Solana · not affiliated with Luma or any event",
@@ -136,7 +136,8 @@ function wcur() { let c = null; try { c = localStorage.getItem(WCUR_K); } catch 
 async function walletView() {
   const b = $("mBody"); if (!b || $("wView")) return;
   const anchor = $("acctMode") || b.querySelector("h2"); if (!anchor) return;
-  anchor.insertAdjacentHTML("afterend", '<div class="anyb" id="wView" aria-live="polite"><h3>Your tokens</h3><div class="sub2" style="margin-top:4px"><i class="i-spin"></i> Reading your wallet…</div></div>');
+  // 4-dic UX: in the test app the real-network tokens are a read-only extra, so they go below the test balance
+  (NET.test ? b : anchor).insertAdjacentHTML(NET.test ? "beforeend" : "afterend", '<div class="anyb" id="wView" aria-live="polite"><h3>Your tokens</h3><div class="sub2" style="margin-top:4px"><i class="i-spin"></i> Reading your wallet…</div></div>');
   const addr = S.user.wallet;
   try {
     const [j] = await Promise.all([call("/api/pay?tokens=1&address=" + encodeURIComponent(addr) + "&need=1", { auth: false }), loadRates()]);
@@ -154,7 +155,7 @@ function drawWallet() {
   let h = '<h3>Your tokens</h3>';
   h += '<div class="price" style="margin-top:6px">' + esc(RATES ? money(total, cur) : "—") + '</div><div class="sub2">' + (list.length ? "Total value of " + priced.length + " of " + list.length + " token" + (list.length === 1 ? "" : "s") + ", priced by CoinGecko." : "No tokens on Solana mainnet yet.") + "</div>";
   h += '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap" role="group" aria-label="Currency">' + Object.keys(CUR).map(c => '<button class="btn sec" style="min-height:36px;padding:0 12px;' + (c === cur ? "border-color:var(--acc)" : "") + '" data-wcur="' + c + '" aria-pressed="' + (c === cur) + '">' + c + "</button>").join("") + "</div>";
-  if (list.length) h += '<div class="sub2" style="margin-top:8px">' + (pay.length ? "<b>You can pay with " + pay.slice(0, 3).map(t => esc(t.symbol || "?")).join(", ") + (pay.length > 3 ? " and " + (pay.length - 3) + " more" : "") + ".</b> At checkout Dentro swaps it to USDC for you." : "None of these can pay right now (no price, too little liquidity or too small). USDC, SOL and other popular tokens work.") + "</div>";
+  if (list.length) h += '<div class="sub2" style="margin-top:8px">' + (pay.length ? "<b>You can pay with " + pay.slice(0, 3).map(t => esc(t.symbol || "?")).join(", ") + (pay.length > 3 ? " and " + (pay.length - 3) + " more" : "") + ".</b>" + (pay.some(t => t.status === "ok") ? " At checkout Dentro swaps it to USDC for you." : "") : "None of these can pay right now (no price, too little liquidity or too small). USDC, SOL and other popular tokens work.") + "</div>";
   const row = t => { const v = val(t), letter = esc((t.symbol || "?").slice(0, 1).toUpperCase()); const ic = t.image ? '<img src="' + esc(t.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-l="' + letter + '">' : letter;
     const ok = t.status === "ok" || t.status === "usdc";
     return '<div class="tk' + (ok ? "" : " off") + '"><span class="ic">' + ic + '</span><span class="bd"><b>' + esc(t.symbol || short(t.mint)) + " " + (ok ? '<span class="okc">✓ Can pay</span>' : '<span class="sub2">Can&#39;t pay</span>') + '</b><span class="small mut">' + esc(t.name || "") + '</span></span><span class="vl"><span class="m">' + esc(v === null ? "No price" : money(v, cur)) + '</span><br><span class="small mut">' + esc(amt(t.amount)) + "</span></span></div>"; };
@@ -200,7 +201,7 @@ window.cardHtml = function (l, showEv) {
   if (!l || !l.cur) return _card(l, showEv);
   live(l);
   let h = _card(l, showEv);
-  return h.replace(/<div class="pr"><div class="price">[^<]*<\/div><div class="small mut">\+ fee<\/div><\/div>/,
+  return h.replace(/<div class="pr"><div class="price">[^<]*<\/div><div class="small mut">\+ [^<]*fee<\/div><\/div>/,
     '<div class="pr"><div class="price">' + esc(priceLabel(l)) + '</div><div class="small mut">≈ ' + esc(usdc(l.price)) + ' + fee</div></div>');
 };
 const _openListing = window.openListing;
@@ -215,7 +216,7 @@ window.openListing = function (id) {
   const anchor = b.querySelector('[style*="justify-content:space-between"]');
   if (anchor && l.cur) anchor.insertAdjacentHTML("afterend", ATTR.replace("Price data", "Live USDC rate"));
   fixNotes();
-  if (l.seller !== ME && !l.sold) { const tag = b.querySelector("[data-buy]"); if (tag) tag.insertAdjacentHTML("afterend", '<div class="sub2" style="margin-top:6px;text-align:center">Pay with USDC or any token in your Solana wallet</div>'); }
+  if (l.seller !== ME && !l.sold) { const tag = b.querySelector("[data-buy]"); const at = tag && (tag.closest(".acts2") || tag); if (at) at.insertAdjacentHTML("afterend", '<div class="sub2" style="margin-top:6px;text-align:center">' + (NET.test ? "You pay with your free test balance · nothing real is charged" : "Pay with USDC or any token in your Solana wallet") + "</div>"); }
 };
 
 // ---------- sell: currency picker ----------
@@ -241,7 +242,7 @@ function sellCalc() {
   const c = $("sCur"); if (!c) return;
   const cur = c.value, p = +$("sPrice").value || 0, h = $("sCurHint"), u = P.toUsdc(p, cur);
   $("sList").textContent = money(p, cur); $("sFee").textContent = "−" + money(p * FEE_S, cur); $("sNet").textContent = money(p * (1 - FEE_S), cur);
-  if (h) h.innerHTML = !RATES ? "Loading the live rate…" : p ? "Buyers pay in USDC: today " + esc(money(p, cur)) + " ≈ <b>" + esc(usdc(u)) + "</b>. It follows the live rate until someone buys. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>") : "Set the price in " + CUR[cur].toLowerCase() + "s. Buyers see the live USDC amount. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>");
+  if (h) h.innerHTML = !RATES ? "Loading the live rate…" : p ? "Buyers pay in USDC: today " + esc(money(p, cur)) + " ≈ <b>" + esc(usdc(u)) + "</b>. It follows the live rate until someone buys. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>") : "Set the price in " + ({ USD: "US dollars", EUR: "euros", AED: "UAE dirhams", GBP: "British pounds" }[cur] || cur) + ". Buyers pay the same value in USDC, a digital dollar. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>");
 }
 
 // ---------- checkout: pay with any token ----------
@@ -257,18 +258,18 @@ window.openBuy = function (id, step) {
   const b = $("mBody");
   if (l.cur) { const row = [...b.querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (row) row.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; }
   const tot = buyCost(l.price).tot; // price + Dentro fee + network charge (same total as the escrow payment)
-  if (!step) { const c = b.querySelector("[data-rbuy]"); if (c) c.insertAdjacentHTML("beforebegin", '<div class="sub2" style="margin:-4px 0 10px">Next: pay with USDC or swap any token in your Solana wallet.</div>'); if (l.cur) b.insertAdjacentHTML("beforeend", ATTR.replace("Price data", "Live USDC rate")); return; }
+  if (!step) { const c = b.querySelector("[data-rbuy]"); if (c) c.insertAdjacentHTML("beforebegin", '<div class="sub2" style="margin:-4px 0 10px">' + (NET.test ? "Next: confirm with your Dentro wallet, in one step." : "Next: pay with USDC or swap any token in your Solana wallet.") + "</div>"); if (l.cur) b.insertAdjacentHTML("beforeend", ATTR.replace("Price data", "Live USDC rate")); return; }
   const pb = $("payBox"); if (!pb) return;
   const REAL = mode() === "real";
   // #36 · one payment screen, not two technical steps: no "swap", "Jupiter", "mainnet" or "devnet" in the visible
   // copy — those words only live in the "Details" link (data-anydet) and in the mode sheet explaining Real/Test mode.
-  pb.insertAdjacentHTML("beforebegin", '<div class="anyb" id="anyBox" data-mode="' + (REAL ? "real" : "test") + '"><h3>Pay with any token in your wallet</h3>'
+  pb.insertAdjacentHTML("beforebegin", (REAL ? "" : '<details class="anyd"><summary>Pay with another token · preview</summary>') + '<div class="anyb" id="anyBox" data-mode="' + (REAL ? "real" : "test") + '"><h3>Pay with any token in your wallet</h3>'
     + (REAL ? '<div class="sub2" style="margin-top:4px">We look at what you\'re holding and get it ready to pay ' + esc(usdc(tot)) + '. You approve it once. ' + (SWAP_MAX ? 'Up to $' + SWAP_MAX + ' at a time. ' : '') + (NET.main ? "" : '<a href="#" data-pmode="buy:' + esc(id) + '">Change mode</a> · ') + '<a href="#" data-anydet="1">Details</a></div>'
       : '<div class="sub2" style="margin-top:4px">We read your wallet and show what each token is worth. This is the test app, so nothing moves — it\'s a preview of how it works in the live app. <a href="#" data-anydet="1">Details</a></div>')
     + '<div id="anyList" aria-live="polite"><div class="sub2" style="margin-top:8px"><i class="i-spin"></i> Reading your wallet…</div></div>'
     + '<div id="anyDet" hidden class="sub2" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd2)">Under the hood: we value your tokens with CoinGecko, quote a swap to USDC with Jupiter on Solana mainnet from your own wallet, and you approve it once. ' + (NET.main ? "Then the ticket is paid with that USDC into the Dentro escrow on Solana." : "The ticket itself is still paid and held in the Dentro escrow on the Solana test network (devnet, free test USDC) while that part is being audited — the real USDC from the swap stays in your wallet.") + '</div>'
     + ATTR2 + "</div>"
-    + '<div class="sub2" style="margin-top:10px">Then finish the payment below.</div>');
+    + (REAL ? '<div class="sub2" style="margin-top:10px">Then finish the payment below.</div>' : "</details>"));
   fixNotes();
   ST.real = REAL; ST.lid = id; ST.tot = tot; ST.cur = l.cur || "USD"; ST.addr = S.user.wallet; ST.ro = false; ST.sel = null; ST.quote = null;
   loadRates().then(() => loadTokens());
