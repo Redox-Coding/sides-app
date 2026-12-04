@@ -193,7 +193,7 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  const l=S.listings.find(x=>x.id===o.listing);const buyer=S.role==="buyer";
  let h='<a href="#orders" class="back"><i class=i-left></i>'+(buyer?'Purchases':'Sales')+'</a><h1 style="margin:14px 0 2px">'+title(l)+'</h1><div class="small mut">'+ev(l.ev).name+' · order '+o.id+' · <b style="color:var(--tx)">'+LABEL[o.state]+'</b> · step '+stepOf(o)+' of 4</div>'+timelineH(o,buyer)+dispH(o);
  const net=o.price-o.feeS;
- const lk={released:['rel','<i class=i-ok></i> '+usdx(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Dentro reviewing'],refunded:['dis','<i class=i-undo></i> '+usd(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Dentro'];
+ const lk={released:['rel','<i class=i-ok></i> '+usdx(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Dentro reviewing'],refunded:['dis','<i class=i-undo></i> '+usdx(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Dentro'];
  h+='<div class="lock '+lk[0]+'">'+lk[1]+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">';
  if(buyer&&o.state!=="refunded")h+='<div style="text-align:center"><div class="qrshow" data-qr="'+o.id+'" style="cursor:pointer">'+(l.qr?'<img src="'+l.qr+'" alt="Your ticket QR" style="max-width:150px">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Used · kept here as your receipt':'Tap to show full screen at the door')+'</div><button class="btn sec useqr" style="margin-top:8px" data-qr="'+o.id+'">Show QR full screen</button></div>';
  if(o.state==="unlocked"&&buyer)h+='<div class="small mut">Seller gets paid 24 h after the event unless you report a problem.</div><button class="btn bad sec" data-act="issue">⚠️ Report a problem</button>';
@@ -452,12 +452,15 @@ function admClick(d){
  if(d.admm){ADMM.mode=d.admm;renderAdmin(location.hash.split("/")[1]);return true}
  if(d.admsend){const v=($("admIn").value||"").trim();if(!v)return true;const x=admState().q.find(y=>y.id===d.admsend);if(x.ord){const o=S.orders.find(y=>y.id===x.id);o.chat.push(["x",v]);o.unread=1}else{S.adm.q.find(y=>y.id===x.id).chat.push(["x",v])}save();renderAdmin(x.id);return true}
  if(d.admgo){const x=admState().q.find(y=>y.id===d.admgo);const m=ADMM.mode,pct=m==="buyer"?0:m==="seller"?100:ADMM.pct;const to=pct===0?"buyer":pct===100?"seller":"split";const now=Date.now();
-  if(x.ord){const o=S.orders.find(y=>y.id===x.id);o.res={to,pct,at:now};o.state=pct===0?"refunded":"released";o.chat.push(["x","Dentro decision: "+(to==="split"?pct+"% to the seller, the rest back to the buyer.":to==="buyer"?"full refund to the buyer.":"the seller is paid.")]);o.chat.push(["sys","Dispute resolved"]);o.unread=1;if(pct>0)pay(o)}
+  if(x.ord){const o=S.orders.find(y=>y.id===x.id);o.res={to,pct,at:now};o.state=pct===0?"refunded":"released";o.chat.push(["x","Dentro decision: "+(to==="split"?pct+"% to the seller, the rest back to the buyer.":to==="buyer"?"full refund to the buyer.":"the seller is paid.")]);o.chat.push(["sys","Dispute resolved"]);o.unread=1;if(pct>0)pay(o,pct);refund(o,pct)}
   else S.adm.q=S.adm.q.filter(y=>y.id!==x.id);
   S.adm.hist.unshift({id:x.id,item:x.item,price:x.price,to,pct,by:"You",took:Math.max(1,Math.round((now-x.at)/36e5)),at:now});save();ADMM={mode:null,pct:50};toast("<i class=i-ok></i> Resolved · "+x.id);location.hash="#admin";return true}
  return false}
 
-function pay(o){if(o.paid)return;o.paid=1;if(o.seller===ME&&S.user){S.user.bal+=o.price-o.feeS;renderTop()}}
+// 4-dic (Vacas) · demo dispute money follows split(): seller gets (price − fee) × pct%, buyer gets back (price + Dentro fee) × (100 − pct)%;
+// the network charge is never refunded (Terms §3)
+function pay(o,pct=100){if(o.paid)return;o.paid=1;if(o.seller===ME&&S.user){S.user.bal=Math.round((S.user.bal+(o.price-o.feeS)*pct/100)*1e6)/1e6;renderTop()}}
+function refund(o,pct){if(o.refd||pct>=100)return;o.refd=1;if(o.buyer===ME&&S.user){S.user.bal=Math.round((S.user.bal+(o.price+o.feeB)*(100-pct)/100)*1e6)/1e6;renderTop()}}
 function simulateSale(l){setTimeout(()=>{if(l.sold||!S.listings.includes(l))return;l.sold=true;S.orders.unshift(newOrder(l,"mia"));save();toast("<i class=i-ok></i> Sold! Check your sales");const b=$("mBody");if($("m").classList.contains("on")&&(b.dataset.lst===l.id||b.dataset.l===l.id))openCustody(l.id);if(location.hash==="#orders")renderOrders()},4000)}
 document.addEventListener("click",e=>{
  const t=e.target.closest(CLK);
@@ -519,7 +522,7 @@ document.addEventListener("click",e=>{
  if(d.askx){RS=null;openAskSides(d.askx);return}
  if(d.rs!==undefined){RS=+d.rs;document.querySelectorAll(".opts [data-rs]").forEach(x=>{x.classList.toggle("on",+x.dataset.rs===RS);x.setAttribute("aria-checked",+x.dataset.rs===RS)});document.querySelector("[data-rsgo]").disabled=false;return}
  if(d.rsgo){const o=S.orders.find(x=>x.id===d.rsgo);const det=$("rsTxt").value.trim();o.state="dispute";o.dispAt=Date.now();o.det=det;o.reason=REASONS[RS];o.chat.push(["sys",(S.role==="buyer"?"Buyer":"Seller")+" asked Dentro to step in · "+REASONS[RS]+(det?" — "+det:"")]);o.chat.push(["x","Hi both, I'm Lara from Dentro. I've frozen the payment and I'm checking the ticket now. You'll have an answer within 72 h."]);save();closeM();renderChats(o.id);toast("Dentro joined the chat");return}
- if(d.act2){const o=S.orders.find(x=>x.id===$("chatsBody").dataset.o);if(o.dispAt&&!o.res)o.res={to:d.act2==="refunded"?"buyer":"seller",pct:d.act2==="refunded"?0:100,at:Date.now()};o.state=d.act2;o.chat.push(["sys",{released:"Marked as solved · seller paid",refunded:"Dentro refunded the buyer"}[d.act2]]);if(d.act2==="released")pay(o);save();renderChats(o.id);toast(LABEL[d.act2]);return}
+ if(d.act2){const o=S.orders.find(x=>x.id===$("chatsBody").dataset.o);if(o.dispAt&&!o.res)o.res={to:d.act2==="refunded"?"buyer":"seller",pct:d.act2==="refunded"?0:100,at:Date.now()};o.state=d.act2;o.chat.push(["sys",{released:"Marked as solved · seller paid",refunded:"Dentro refunded the buyer"}[d.act2]]);if(d.act2==="released")pay(o);else refund(o,0);save();renderChats(o.id);toast(LABEL[d.act2]);return}
  if(t.closest("#sKind")&&d.k){if(d.k==="transfer"&&ev($("sEvent").value).sideOnly){toast("ETHDenver admission is free · sell side event QRs");return}sKind=d.k;document.querySelectorAll("#sKind div").forEach(x=>x.classList.toggle("on",x.dataset.k===sKind));$("sSideWrap").style.display=sKind==="qr"?"":"none";$("sQrWrap").style.display=sKind==="qr"?"":"none";$("sTierWrap").style.display=sKind==="qr"?"none":"";return}
  if(d.me){S.ev=d.me;mapDay=null;if(ME_SIM){ME_LL=null;ME_SIM=false}save();renderMap()}else if(d.day){mapDay=d.day;renderMap()}else if(d.side)openSide(S.ev,d.side);
  else if(d.goqr){closeM();S.kind="qr";S.focus=d.goqr;save();location.hash="#market"}
