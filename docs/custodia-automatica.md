@@ -134,6 +134,17 @@ servidor: cron */2 ─▶ tools/leer_buzon_custodia.py (IMAP + contraseña de ap
 - Alternativa descartada por ahora: Gmail API con OAuth (proyecto Google Cloud gratis, pero en modo «testing» el token de refresco
   caduca a los 7 días). IMAP + contraseña de aplicación no caduca.
 
+### 2b-bis. Proton gratis + hydroxide (5-dic, elegido por Redox; ACTIVO en la app de pruebas)
+
+- Buzón `getdentro@proton.me` → direcciones `getdentro+t-<código>@proton.me` (`SIDES_CUSTODY_MAILBOX=getdentro@proton.me`, modo plus).
+  `proton.me`/`protonmail.com`/`protonmail.ch`/`pm.me` = mismo buzón también para el servidor.
+- Lectura por **hydroxide** (bridge IMAP no oficial, 127.0.0.1:1143) con el MISMO lector: el modo lo decide el fichero de
+  credenciales (`custody-proton.env` antes que `custody-gmail.env`). Carpetas «All Mail» + «Spam»; sin etiquetas ⇒ estado local.
+- hydroxide **reconstruye** el correo ⇒ nuestro DKIM propio da `body_hash_mismatch` siempre. Con el parche local, el correo trae el
+  bloque `Authentication-Results: mail.protonmail.ch` de Proton; `SIDES_CUSTODY_TRUST_MAILBOX=1` (puesto SOLO en pruebas) acepta ese
+  veredicto (DMARC pass + DKIM pass confirmado/alineado/permitido + origen externo) en lugar del nuestro. Sin la variable ⇒ review.
+- Guía, parche, defensas y riesgos: [custodia/proton-buzon.md](custodia/proton-buzon.md).
+
 ## 2c. Entrega de la entrada guardada (4-dic, Redox): al comprador o de vuelta al vendedor
 
 Dentro guarda la entrada del vendedor (lo que guardó el pipeline: QR, PDF, pase Wallet o enlace de reclamación) hasta que pase

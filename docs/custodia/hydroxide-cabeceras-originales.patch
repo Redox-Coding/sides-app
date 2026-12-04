@@ -1,0 +1,73 @@
+diff --git a/imap/message.go b/imap/message.go
+index 47fa76c..a7067bc 100644
+--- a/imap/message.go
++++ b/imap/message.go
+@@ -1,6 +1,7 @@
+ package imap
+ 
+ import (
++	"bufio"
+ 	"bytes"
+ 	"crypto/sha1"
+ 	"encoding/hex"
+@@ -14,6 +15,7 @@ import (
+ 	"github.com/emersion/go-imap"
+ 	"github.com/emersion/go-message"
+ 	"github.com/emersion/go-message/mail"
++	"github.com/emersion/go-message/textproto"
+ 
+ 	"github.com/emersion/hydroxide/protonmail"
+ )
+@@ -261,15 +263,52 @@ func messageHeader(msg *protonmail.Message) message.Header {
+ 	}
+ 	// TODO: In-Reply-To
+ 	h.Set("Message-Id", fmt.Sprintf("<%s>", messageID(msg)))
++	addOriginalHeaders(&h.Header, msg)
+ 	return h.Header
+ }
+ 
++// Dentro (parche local, 5-dic-2026): Proton guarda la cabecera ORIGINAL del correo (msg.Header: Received,
++// Authentication-Results de su MX, DKIM-Signature, ARC-*, X-Pm-*...). hydroxide solo devolvía una cabecera reconstruida;
++// así el lector de custodia ve también la verificación que hizo Proton al recibirlo. Las cabeceras que describen la
++// estructura (Content-Type, MIME...) y las que hydroxide ya pone se saltan. Van arriba, en su orden original.
++func addOriginalHeaders(h *message.Header, msg *protonmail.Message) {
++	if msg.Header == "" {
++		return
++	}
++	src := strings.TrimRight(strings.ReplaceAll(msg.Header, "\r\n", "\n"), "\n")
++	src = strings.ReplaceAll(src, "\n", "\r\n") + "\r\n\r\n"
++	oh, err := textproto.ReadHeader(bufio.NewReader(strings.NewReader(src)))
++	if err != nil {
++		log.Println("dentro: original header unreadable:", err)
++		return
++	}
++	skip := map[string]bool{"content-type": true, "content-transfer-encoding": true, "mime-version": true, "date": true,
++		"subject": true, "from": true, "to": true, "cc": true, "bcc": true, "reply-to": true, "message-id": true}
++	var raws [][]byte
++	for f := oh.Fields(); f.Next(); {
++		if skip[strings.ToLower(f.Key())] {
++			continue
++		}
++		if raw, err := f.Raw(); err == nil && bytes.IndexByte(raw, ':') > 0 {
++			raws = append(raws, append([]byte(nil), raw...))
++		}
++	}
++	for i := len(raws) - 1; i >= 0; i-- {
++		h.AddRaw(raws[i])
++	}
++}
++
+ func (mbox *mailbox) fetchBodySection(msg *protonmail.Message, section *imap.BodySectionName) (imap.Literal, error) {
+ 	// TODO: section.Peek
+ 
+ 	b := new(bytes.Buffer)
+ 
+ 	if len(section.Path) == 0 {
++		if msg.Header == "" && (section.Specifier == imap.EntireSpecifier || section.Specifier == imap.HeaderSpecifier) {
++			if full, err := mbox.u.c.GetMessage(msg.ID); err == nil {
++				msg = full // Dentro: the list API has no original header; the message API does
++			}
++		}
+ 		w, err := message.CreateWriter(b, messageHeader(msg))
+ 		if err != nil {
+ 			return nil, err

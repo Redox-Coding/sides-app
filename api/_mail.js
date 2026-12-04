@@ -115,6 +115,37 @@ function authResults(H) {
   return res;
 }
 
+// Proton (plus mode through the hydroxide bridge, 5-dic): Proton's MX writes ONE Authentication-Results per check
+// ("mail.protonmail.ch; dmarc=pass ... header.from=x.com", spf, arc, "dkim=pass ... header.d=x.com header.b=\"WL02kCyF\"")
+// right under its own "Received: ... by mailinNNN.protonmail.ch". Only that contiguous block counts. A sender could put
+// look-alike lines at the top of its own headers (they would follow the block), so: the FIRST dmarc/spf line wins (Proton's
+// come first), and a dkim pass is "confirmed" only if a DKIM-Signature with that d= and that b= prefix is in the message and
+// no other line gives a different result for that same signature. hydroxide rebuilds the body, so our own DKIM check can't
+// pass on Proton mail: this is the mailbox's verdict, used as evidence only when SIDES_CUSTODY_TRUST_MAILBOX=1.
+function protonAuth(H) {
+  const i = H.findIndex(h => h[0].toLowerCase() === "received");
+  if (i < 0 || !/\bby\s+mailin\d*\.protonmail\.ch\b/i.test(H[i][1])) return null;
+  const res = { by: "mail.protonmail.ch", origin: String(hall(H, "x-pm-origin")[0] || "").trim().toLowerCase().slice(0, 20), dkim: [], spf: null, dmarc: null };
+  const seen = {};
+  for (let j = i + 1; j < H.length; j++) {
+    if (H[j][0].toLowerCase() !== "authentication-results") break;
+    const v = H[j][1].replace(/\s+/g, " ").trim();
+    if (!/^mail\.protonmail\.ch\s*;/i.test(v)) break;
+    const t = v.replace(/^mail\.protonmail\.ch\s*;\s*/i, "");
+    let m;
+    if ((m = /^dkim=(\w+)(.*)$/i.exec(t))) {
+      const d = /header\.d=([A-Za-z0-9.-]+)/i.exec(m[2]), bb = /header\.b="?([A-Za-z0-9+\/]+)/i.exec(m[2]);
+      const x = { result: m[1].toLowerCase(), domain: d ? d[1].toLowerCase() : "", b: bb ? bb[1] : "" };
+      const k = x.domain + "|" + x.b; (seen[k] = seen[k] || new Set()).add(x.result); res.dkim.push(x);
+    } else if ((m = /^spf=(\w+)(.*)$/i.exec(t))) { if (!res.spf) { const d = /smtp\.mailfrom=(?:[^@;\s]*@)?([A-Za-z0-9.-]+)/i.exec(m[2]); res.spf = { result: m[1].toLowerCase(), domain: d ? d[1].toLowerCase() : "" }; } }
+    else if ((m = /^dmarc=(\w+).*?header\.from=([A-Za-z0-9.-]+)/i.exec(t))) { if (!res.dmarc) res.dmarc = { result: m[1].toLowerCase(), domain: m[2].toLowerCase() }; }
+  }
+  const sigs = hall(H, "dkim-signature").map(tags);
+  for (const x of res.dkim) x.confirmed = x.result === "pass" && x.b.length >= 6 && seen[x.domain + "|" + x.b].size === 1 &&
+    sigs.some(g => String(g.d || "").toLowerCase() === x.domain && String(g.b || "").startsWith(x.b));
+  return res;
+}
+
 // ---------------------------------------------------------------- DKIM (RFC 6376): our own verification
 const canonBodyRelaxed = b => { let x = b.replace(/\r?\n/g, "\r\n").split("\r\n").map(l => l.replace(/[ \t]+/g, " ").replace(/ $/, "")).join("\r\n"); x = x.replace(/(\r\n)*$/, ""); return x ? x + "\r\n" : ""; };
 const canonBodySimple = b => b.replace(/\r?\n/g, "\r\n").replace(/(\r\n)*$/, "") + "\r\n";
@@ -289,5 +320,5 @@ async function authenticate(m) {
   if (m.raw && m.raw.length) { m.auth.dkim = (await verifyDkim(m.raw)).map(x => Object.assign(x, { by: "dentro" })); m.auth.own = true; }
   return m;
 }
-module.exports = { parseMime, parseHeaders, parseAddr, addrList, authResults, verifyDkim, signDkim, adapt, adaptRaw, adaptPostmark, adaptSendgrid, adaptMailgun,
+module.exports = { parseMime, parseHeaders, parseAddr, addrList, authResults, protonAuth, verifyDkim, signDkim, adapt, adaptRaw, adaptPostmark, adaptSendgrid, adaptMailgun,
   adaptNormalized, authenticate, rawBody, words, hget, OVERRIDES, setResolver: f => { RESOLVE = f; } };

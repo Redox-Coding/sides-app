@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 """Lector del buzón de custodia de Dentro (modo «plus», 4-dic-2026). Zero-AI, solo biblioteca estándar.
 
+Dos proveedores; el modo lo decide el FICHERO DE CREDENCIALES (sin tocar código ni cron):
+  - Proton (activo desde el 5-dic): ~/.config/chain-detective/sides/custody-proton.env con PROTON_ADDRESS, IMAP_HOST,
+    IMAP_PORT, IMAP_USER, IMAP_PASSWORD. Lee a través de hydroxide (bridge IMAP NO oficial, 127.0.0.1:1143, servicio
+    trackers/vigilar_hydroxide.sh). hydroxide no guarda etiquetas propias: el estado de procesados va a un fichero local
+    (~/.local/share/sides-privado/custodia-proton-estado.json) por carpeta+UIDVALIDITY+UID y por Message-ID.
+    Guía: docs/custodia/proton-buzon.md.
+  - Gmail: ~/.config/chain-detective/sides/custody-gmail.env (GMAIL_ADDRESS + GMAIL_APP_PASSWORD), descrito abajo.
+  Sin --config se usa el de Proton si existe; si no, el de Gmail; si no hay ninguno, sale en silencio.
+
 Una cuenta de correo GRATIS (Gmail dedicado) recibe todas las entradas en <cuenta>+t-<12 hex>@gmail.com (una dirección por
 anuncio: SIDES_CUSTODY_ADDRESS_MODE=plus + SIDES_CUSTODY_MAILBOX en Vercel). Este script, lanzado por cron cada 2 min:
   1. entra por IMAP (imap.gmail.com, contraseña de aplicación) y busca correos nuevos en «Todos» y «Spam»
@@ -30,6 +39,8 @@ import argparse, datetime as dt, email.parser, email.policy, imaplib, json, os, 
 
 HOME = os.path.expanduser("~")
 CONFIG = os.path.join(HOME, ".config/chain-detective/sides/custody-gmail.env")
+CONFIG_PROTON = os.path.join(HOME, ".config/chain-detective/sides/custody-proton.env")
+ESTADO_PROTON = os.path.join(HOME, ".local/share/sides-privado/custodia-proton-estado.json")
 SECRET_FILE = os.path.join(HOME, ".config/chain-detective/sides/custody-inbound-preview.env")
 ESTADO = os.path.join(HOME, ".local/share/sides-privado/custodia-gmail-estado.json")
 URL_DEFECTO = "https://sides-preview.vercel.app/api/custody-inbound/raw"
@@ -38,6 +49,8 @@ MAX_BYTES = 4_400_000      # Vercel acepta cuerpos de hasta 4,5 MB
 MAX_INTENTOS = 20          # fallos temporales (5xx/red) antes de dejarlo en dentro-error
 POR_PASADA = 25            # correos como mucho por pasada (cron cada 2 min)
 GMAIL = ("gmail.com", "googlemail.com")
+PROTON = ("proton.me", "protonmail.com", "protonmail.ch", "pm.me")  # Proton entrega cualquiera de ellos al mismo buzón
+DIAS = 30                  # solo correos de los últimos 30 días
 
 
 def log(*a):
@@ -85,6 +98,9 @@ def alias_de(raw, buzon):
             continue
         if dom in GMAIL:
             if m.group(3) in GMAIL and normal_local(m.group(1), dom) == normal_local(local, dom):
+                return a
+        elif dom in PROTON:
+            if m.group(3) in PROTON and m.group(1) == local:
                 return a
         elif m.group(3) == dom and m.group(1) == local:
             return a
@@ -142,6 +158,79 @@ class BuzonGmail:
         typ, _ = self.im.uid("STORE", msg["uid"], "+X-GM-LABELS", "(%s)" % etiqueta)
         if typ != "OK":
             raise RuntimeError("no se pudo etiquetar")
+
+    def cerrar(self):
+        try:
+            self.im.logout()
+        except Exception:
+            pass
+
+
+class BuzonProton:
+    """Proton por hydroxide (IMAP plano, SOLO en 127.0.0.1). hydroxide no soporta etiquetas/keywords propias, así que lo
+    procesado se apunta en el estado local: "procesados" = {"<carpeta>:<uidvalidity>:<uid>" | "mid:<message-id>": [etiqueta, fecha]}.
+    El mismo correo en INBOX y en «All Mail» se reconoce por Message-ID (y el servidor también es idempotente por Message-ID)."""
+
+    LOCAL = ("127.0.0.1", "localhost", "::1")
+
+    def __init__(self, usuario, password, host, puerto, estado):
+        if host not in self.LOCAL:
+            raise ValueError("IMAP sin TLS solo contra el bridge local")
+        self.im = imaplib.IMAP4(host, int(puerto), timeout=90)
+        self.im.login(usuario, password)
+        self.proc = estado.setdefault("procesados", {})
+        limite = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=DIAS + 10)).isoformat(timespec="seconds")
+        for k in [k for k, v in self.proc.items() if not isinstance(v, list) or len(v) < 2 or v[1] < limite]:
+            self.proc.pop(k, None)  # poda: lo que tiene más de 40 días ya no lo devuelve la búsqueda
+
+    def carpetas(self):
+        typ, data = self.im.list()
+        nombres, spam = [], None
+        for line in data or []:
+            s = line.decode("utf-8", "replace") if isinstance(line, bytes) else str(line)
+            m = re.match(r'^\((?P<f>[^)]*)\) (?:"[^"]*"|NIL) (?P<n>.+)$', s)
+            if not m:
+                continue
+            n = m.group("n").strip().strip('"')
+            nombres.append(n)
+            if "\\Junk" in m.group("f") or n.lower() == "spam":
+                spam = n
+        todos = next((n for n in nombres if n.lower() == "all mail"), None)
+        return ['"%s"' % c for c in (todos or "INBOX", spam) if c]
+
+    def pendientes(self):
+        desde = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=DIAS)).strftime("%d-%b-%Y")
+        for carpeta in self.carpetas():
+            typ, _ = self.im.select(carpeta, readonly=True)
+            if typ != "OK":
+                continue
+            uv = (self.im.untagged_responses.get("UIDVALIDITY") or [b"0"])[-1]
+            uv = uv.decode() if isinstance(uv, bytes) else str(uv)
+            typ, data = self.im.uid("SEARCH", None, "SINCE", desde)
+            uids = (data[0] or b"").split() if typ == "OK" and data else []
+            for uid in uids:
+                clave = "%s:%s:%s" % (carpeta.strip('"'), uv, uid.decode())
+                if clave in self.proc:
+                    continue
+                typ, d = self.im.uid("FETCH", uid, "(BODY.PEEK[])")
+                raw = None
+                for part in d or []:
+                    if isinstance(part, tuple) and len(part) >= 2:
+                        raw = part[1]
+                if not raw:
+                    continue
+                h = email.parser.BytesHeaderParser(policy=email.policy.compat32).parsebytes(raw)
+                mid = str(h.get("Message-ID") or "").strip().lower()
+                if mid and "mid:" + mid in self.proc:
+                    self.proc[clave] = self.proc["mid:" + mid]  # mismo correo visto en otra carpeta
+                    continue
+                yield {"clave": clave, "uid": uid, "mid": mid, "raw": raw}
+
+    def etiquetar(self, msg, etiqueta):
+        v = [etiqueta, dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")]
+        self.proc[msg["clave"]] = v
+        if msg.get("mid"):
+            self.proc["mid:" + msg["mid"]] = v
 
     def cerrar(self):
         try:
@@ -246,8 +335,8 @@ def pasada(buzon, direccion, url, secreto, estado, dry=False):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Lector del buzón de custodia de Dentro (zero-AI)")
-    ap.add_argument("--config", default=CONFIG)
-    ap.add_argument("--estado", default=ESTADO)
+    ap.add_argument("--config", help="credenciales (por defecto custody-proton.env si existe, si no custody-gmail.env)")
+    ap.add_argument("--estado", help="estado local (por defecto uno por proveedor)")
     ap.add_argument("--eml-dir")
     ap.add_argument("--buzon", help="con --eml-dir: dirección del buzón simulado")
     ap.add_argument("--url")
@@ -264,7 +353,12 @@ def main(argv=None):
     if en_ventana_reinicio(ahora) and not a.forzar:
         return 0
 
+    if not a.config:
+        a.config = CONFIG_PROTON if os.path.exists(CONFIG_PROTON) else CONFIG
     cfg = leer_env(a.config)
+    proton = bool(cfg and cfg.get("PROTON_ADDRESS"))
+    if not a.estado:
+        a.estado = ESTADO_PROTON if proton else ESTADO
     if cfg is None and not a.eml_dir:
         if a.comprobar:
             log("sin cuenta todavía: falta", a.config)
@@ -274,20 +368,30 @@ def main(argv=None):
         log("ERROR", a.config, "debe tener permisos 600 (chmod 600)")
         return 1
     cfg = cfg or {}
-    direccion = (a.buzon or cfg.get("GMAIL_ADDRESS") or "dentro.sample.mailbox@example.com").strip().lower()
+    direccion = (a.buzon or cfg.get("PROTON_ADDRESS") or cfg.get("GMAIL_ADDRESS") or "dentro.sample.mailbox@example.com").strip().lower()
     url = a.url or cfg.get("DENTRO_INBOUND_URL") or URL_DEFECTO
     sec_env = leer_env(cfg.get("DENTRO_INBOUND_SECRET_FILE") or SECRET_FILE) or {}
     secreto = cfg.get("DENTRO_INBOUND_SECRET") or sec_env.get("SIDES_CUSTODY_INBOUND_SECRET") or ""
     if not re.match(r"^[a-z0-9][a-z0-9._-]*@[a-z0-9.-]+\.[a-z]{2,}$", direccion):
-        log("ERROR GMAIL_ADDRESS no válida (sin «+», solo la cuenta)")
+        log("ERROR PROTON_ADDRESS/GMAIL_ADDRESS no válida (sin «+», solo la cuenta)")
         return 1
     if len(secreto) < 24 and not a.dry_run:
         log("ERROR falta el secreto del webhook (SIDES_CUSTODY_INBOUND_SECRET)")
         return 1
 
     try:
+        estado = json.load(open(a.estado)) if os.path.exists(a.estado) else {}
+    except Exception:
+        estado = {}
+    try:
         if a.eml_dir:
             buzon = BuzonEml(a.eml_dir)
+        elif proton:
+            if not cfg.get("IMAP_USER") or not cfg.get("IMAP_PASSWORD"):
+                log("ERROR faltan IMAP_USER / IMAP_PASSWORD en", a.config)
+                return 1
+            buzon = BuzonProton(cfg["IMAP_USER"], cfg["IMAP_PASSWORD"], cfg.get("IMAP_HOST") or "127.0.0.1",
+                                cfg.get("IMAP_PORT") or "1143", estado)
         else:
             pw = (cfg.get("GMAIL_APP_PASSWORD") or "").replace(" ", "")
             if not pw:
@@ -295,26 +399,23 @@ def main(argv=None):
                 return 1
             buzon = BuzonGmail(direccion, pw)
     except imaplib.IMAP4.error:
-        log("ERROR login IMAP rechazado (¿contraseña de aplicación correcta? ¿verificación en 2 pasos activa?)")
+        log("ERROR login IMAP rechazado" + (" (¿hydroxide autenticado? ¿IMAP_PASSWORD = contraseña del bridge?)" if proton else
+            " (¿contraseña de aplicación correcta? ¿verificación en 2 pasos activa?)"))
         return 1
     except Exception as e:
-        log("ERROR conexión IMAP:", type(e).__name__)
+        log("ERROR conexión IMAP:", type(e).__name__ + (" (¿está hydroxide escuchando en 127.0.0.1:1143? trackers/vigilar_hydroxide.sh)" if proton else ""))
         return 1
 
     if a.comprobar:
         try:
-            if isinstance(buzon, BuzonGmail):
-                log("login IMAP ok · carpetas:", ", ".join(buzon.carpetas()))
+            if isinstance(buzon, (BuzonGmail, BuzonProton)):
+                log("login IMAP ok (%s) · carpetas:" % ("proton/hydroxide" if proton else "gmail"), ", ".join(buzon.carpetas()))
             n = sum(1 for m in buzon.pendientes() if alias_de(m["raw"], direccion))
         finally:
             buzon.cerrar()
         log("pendientes de custodia:", n, "· webhook:", url, "· secreto:", "sí" if len(secreto) >= 24 else "NO")
         return 0
 
-    try:
-        estado = json.load(open(a.estado)) if os.path.exists(a.estado) else {}
-    except Exception:
-        estado = {}
     codigo = 0
     try:
         c = pasada(buzon, direccion, url, secreto, estado, dry=a.dry_run)
