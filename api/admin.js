@@ -138,7 +138,7 @@ module.exports = async (req, res) => {
       if (!A.UUID.test(String(b.order_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
       const pct = Number(b.seller_pct);
       if (!Number.isInteger(pct) || pct < 0 || pct > 100 || pct % 5) return send(res, 400, { ok: false, error: "bad_pct" });
-      const o = (await A.sb("orders?id=eq." + b.order_id + "&select=id,state,escrow_order,buyer_wallet,seller_wallet,dispute_at,sigs"))[0];
+      const o = (await A.sb("orders?id=eq." + b.order_id + "&select=id,state,escrow_order,buyer_wallet,seller_wallet,dispute_at,sigs,listing_id"))[0];
       if (!o || !["dispute", "issue"].includes(o.state)) return send(res, 409, { ok: false, error: "not_in_dispute" }); // "issue" is frozen on-chain too
       const on = await X.readOrder(o.escrow_order);
       if (!on || on.status !== "disputed") return send(res, 409, { ok: false, error: "escrow_not_disputed" });
@@ -154,6 +154,7 @@ module.exports = async (req, res) => {
       if (st !== "confirmed") return send(res, 202, { ok: true, state: o.state, sig, url: X.explorer(sig), confirming: true });
       const to = pct === 0 ? "buyer" : pct === 100 ? "seller" : "split";
       await A.sb("orders?id=eq." + o.id + "&state=in.(dispute,issue)", { method: "PATCH", body: { state: pct === 0 ? "refunded" : "released", closed_at: nowIso(), updated_at: nowIso(), resolution: { to, pct, by: u.profile.display_name, at: nowIso(), sig, complaint: pct === 100 ? "lost" : pct === 0 ? "won" : "split" }, sigs: (o.sigs || []).concat([{ k: "resolve", sig, st: "confirmed", at: nowIso() }]) } });
+      if (pct === 0) await require("./_custody").returnToSeller(o.listing_id, "refunded", o.id).catch(() => null); // 4-dic: the held ticket goes back to the seller
       await O.chatSys("order:" + o.id, "Dentro decision: " + (to === "split" ? pct + "% to the seller, the rest back to the buyer." : to === "buyer" ? "full refund to the buyer (no fees)." : "the seller is paid."), "sides");
       await O.chatSys("order:" + o.id, "Dispute resolved");
       return send(res, 200, { ok: true, state: pct === 0 ? "refunded" : "released", sig, url: X.explorer(sig), confirming: false });

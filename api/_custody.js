@@ -205,18 +205,22 @@ function sampleEmail(l, to, scenario, code) {
   const e = C.ev(l.event_id) || { name: "the event" }, evName = scenario === "wrong_event" ? "Devcon 8 India" : e.name;
   const dom = scenario === "fake_sender" ? FAKE_DOMAIN : SAMPLE_DOMAIN, B = "dentro-" + crypto.randomBytes(8).toString("hex");
   const claim = "https://" + dom + "/claim/" + code, png = Q.regenPng("DENTRO-SAMPLE-TICKET:" + code, 6).toString("base64").replace(/.{76}/g, "$&\r\n");
-  const text = "Hi,\r\n\r\nYou have received a ticket transfer for " + evName + " (" + (l.tier || "Ticket") + ").\r\nYour ticket QR code is attached.\r\nView it here: " + claim + "\r\n\r\nThis is a SAMPLE email made by the Dentro test app.\r\n";
+  // 4-dic: "link" = only a claim link (Tixr/Luma style), "pdf" = the ticket as a PDF attachment (pretix style)
+  const only = scenario === "link" ? "link" : scenario === "pdf" ? "pdf" : "qr";
+  const text = "Hi,\r\n\r\nYou have received a ticket transfer for " + evName + " (" + (l.tier || "Ticket") + ").\r\n" + (only === "link" ? "Accept your ticket here: " : (only === "pdf" ? "Your ticket (PDF) is attached." : "Your ticket QR code is attached.") + "\r\nView it here: ") + claim + "\r\n\r\nThis is a SAMPLE email made by the Dentro test app.\r\n";
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj 4 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 120 Td (DENTRO SAMPLE TICKET " + code + ") Tj ET\nendstream endobj 5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n").toString("base64").replace(/.{76}/g, "$&\r\n");
   const raw = ["From: " + evName + " Tickets (sample) <tickets@" + dom + ">", "To: " + to, "Subject: Ticket Transfer: " + evName + " - " + (l.tier || "Ticket"),
     "Date: " + new Date().toUTCString(), "Message-ID: <" + crypto.randomBytes(12).toString("hex") + "@" + dom + ">", "MIME-Version: 1.0",
     "Content-Type: multipart/mixed; boundary=\"" + B + "\"", "", "--" + B, "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: 7bit", "", text,
-    "--" + B, "Content-Type: image/png; name=\"ticket.png\"", "Content-Disposition: attachment; filename=\"ticket.png\"", "Content-Transfer-Encoding: base64", "", png, "--" + B + "--", ""].join("\r\n");
+    ...(only === "link" ? [] : only === "pdf" ? ["--" + B, "Content-Type: application/pdf; name=\"ticket.pdf\"", "Content-Disposition: attachment; filename=\"ticket.pdf\"", "Content-Transfer-Encoding: base64", "", pdf]
+      : ["--" + B, "Content-Type: image/png; name=\"ticket.png\"", "Content-Disposition: attachment; filename=\"ticket.png\"", "Content-Transfer-Encoding: base64", "", png]), "--" + B + "--", ""].join("\r\n");
   let signed = M.signDkim(raw, { domain: dom, selector: "dentro-sim", key: simKey() });
   if (scenario === "dkim_fail") signed = signed.replace("You have received", "You have recieved"); // changed after signing
   return Buffer.from(signed, "latin1");
 }
 async function simulate(profile, listingId, scenario) {
   const n = net(); if (!n.custodySim) throw A.err("not_found", 404);
-  scenario = ["valid", "fake_sender", "dkim_fail", "wrong_event", "duplicate"].includes(scenario) ? scenario : "valid";
+  scenario = ["valid", "link", "pdf", "fake_sender", "dkim_fail", "wrong_event", "duplicate"].includes(scenario) ? scenario : "valid";
   const ls = await A.sb("listings?id=eq." + listingId + "&seller_id=eq." + profile.id + "&kind=eq.transfer&status=eq.active&select=id,event_id,tier,custody");
   const l = ls && ls[0]; if (!l) throw A.err("not_found", 404);
   const to = custodyEmail(l.id, n); if (!to) throw A.err("custody_not_open", 409);
@@ -231,4 +235,97 @@ async function simulate(profile, listingId, scenario) {
   const out = await processInbound(m, { detail: { sample: true, seller: profile.id, sample_code: code, scenario } });
   return Object.assign({ scenario }, out);
 }
-module.exports = { processInbound, authorized, simulate, rulesFor, aliasOf, proofOf, links, RULES, SAMPLE_DOMAIN, FAKE_DOMAIN, sampleEmail };
+// ---------------------------------------------------------------- delivery of the held ticket (4-dic, Redox)
+// Dentro keeps the seller's ticket until ONE of two things happens: someone buys it -> it goes to the BUYER (My tickets), or
+// the seller cancels the listing -> it goes back to the SELLER ("Returned to you"). If the order is refunded (seller refund,
+// Dentro's decision, 30-day timeout) it goes back to the seller and the buyer loses access. The current destination lives in
+// custody_check.out = {to:"buyer"|"seller", order?, why:"sold"|"cancelled"|"refunded", at}; every step is a conditional
+// PATCH (PostgREST filter on custody_check->out), so a ticket is delivered once and only to one person at a time. No migration:
+// custody_check (jsonb) comes with schema_v16.
+// What is handed over: the proof files the pipeline saved (QR image / PDF / Wallet pass) and the claim link (private file).
+// The raw .eml is never handed over (it is evidence for Dentro and may carry other people's addresses).
+const OUT_EXT = { png: "image/png", jpg: "image/jpeg", pdf: "application/pdf", pkpass: "application/vnd.apple.pkpass" };
+const objUrl = p => process.env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/qr/" + String(p).split("/").map(encodeURIComponent).join("/");
+async function getObj(path) {
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const r = await fetch(objUrl(path), { headers: { apikey: k, authorization: "Bearer " + k } });
+  if (!r.ok) return null;
+  return Buffer.from(await r.arrayBuffer());
+}
+async function custodyRow(id) {
+  const r = await A.sb("listings?id=eq." + id + "&select=id,seller_id,event_id,tier,kind,status,custody,custody_check&limit=1");
+  return r && r[0] || null;
+}
+// files that can be handed over: [{i, name, ext, mime, path}] (order of custody_check.files, .eml and the link file excluded)
+function handFiles(l) {
+  const ck = (l && l.custody_check) || {}, out = [];
+  for (const p of ck.files || []) {
+    const m = /-(\d+)\.(png|jpg|pdf|pkpass)$/.exec(p); if (!m || !String(p).startsWith("custody/" + l.id + "/")) continue;
+    out.push({ i: out.length, name: "ticket-" + (out.length + 1) + "." + m[2], ext: m[2], mime: OUT_EXT[m[2]], path: p });
+  }
+  return out;
+}
+const hasLink = l => ((l && l.custody_check && l.custody_check.files) || []).some(p => /-link\.txt$/.test(p));
+const hasProof = l => !!(handFiles(l).length || hasLink(l));
+async function setOut(l, out, filter) {
+  const ck = Object.assign({}, l.custody_check || {}), hist = (ck.outs || []).concat([out]).slice(-10);
+  const r = await A.sb("listings?id=eq." + l.id + filter + "&select=id", { method: "PATCH", body: { custody_check: Object.assign(ck, { out, outs: hist }), updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+  return !!(r && r.length);
+}
+// paid order -> the buyer. Returns the destination now in force for this order, or null (not a custody ticket / already
+// with someone else).
+async function deliverToBuyer(listingId, orderId) {
+  const l = await custodyRow(listingId);
+  if (!l || l.kind !== "transfer" || l.custody !== "held") return null;
+  const cur = (l.custody_check || {}).out;
+  if (cur) return cur.to === "buyer" && cur.order === orderId ? cur : null;
+  const out = { to: "buyer", order: orderId, why: "sold", at: nowIso() };
+  if (await setOut(l, out, "&custody=eq.held&custody_check->out=is.null")) { await emailChannel(l, out); return out; }
+  const again = ((await custodyRow(listingId)) || {}).custody_check;
+  return again && again.out && again.out.to === "buyer" && again.out.order === orderId ? again.out : null;
+}
+// back to the seller: why "cancelled" (listing removed unsold; orderId null) or "refunded" (orderId = the refunded order)
+async function returnToSeller(listingId, why, orderId) {
+  const l = await custodyRow(listingId);
+  if (!l || l.kind !== "transfer" || !["held", "review"].includes(l.custody) || !hasProof(l)) return null;
+  const cur = (l.custody_check || {}).out;
+  if (cur && cur.to === "seller") return cur;
+  if (cur && !(cur.to === "buyer" && orderId && cur.order === orderId)) return null; // with another order's buyer: not this call
+  const filter = cur ? "&custody_check->out->>to=eq.buyer&custody_check->out->>order=eq." + orderId : "&custody_check->out=is.null";
+  const out = { to: "seller", why, at: nowIso() }; if (orderId) out.order = orderId;
+  if (await setOut(l, out, filter)) { await emailChannel(l, out); return out; }
+  const again = ((await custodyRow(listingId)) || {}).custody_check;
+  return again && again.out && again.out.to === "seller" ? again.out : null;
+}
+// What the holder sees (no file bytes): {status, kind, files:[{i,name,mime}], link, link_host, why, at}
+//   status: "delivered" (with this buyer) · "returned" (with the seller) · "held" (still with Dentro) · "manual" (held before
+//   the automatic custody: Dentro hands it over by hand) · "elsewhere" (not for this viewer)
+async function ticketView(l, viewer) {
+  if (!l || l.kind !== "transfer") return null;
+  const ck = l.custody_check || {}, out = ck.out || null;
+  const base = { kind: ck.proof || null, why: out ? out.why : null, at: out ? out.at : null };
+  const mineNow = out && ((viewer.role === "buyer" && out.to === "buyer" && out.order === viewer.order) || (viewer.role === "seller" && out.to === "seller"));
+  if (!mineNow) return Object.assign(base, { status: !out ? (hasProof(l) ? "held" : "manual") : viewer.role === "seller" && out.to === "buyer" ? "delivered" : "elsewhere" });
+  let link = null;
+  if (hasLink(l)) { const p = ck.files.find(x => /-link\.txt$/.test(x)); const b = await getObj(p).catch(() => null); if (b) { const s = b.toString("utf8").trim(); if (/^https:\/\/\S+$/.test(s)) link = s; } }
+  let host = null; try { host = link ? new URL(link).hostname : null; } catch (_) {}
+  return Object.assign(base, { status: viewer.role === "buyer" ? "delivered" : "returned", files: handFiles(l).map(f => ({ i: f.i, name: f.name, mime: f.mime })), link, link_host: host });
+}
+async function ticketFile(l, i) {
+  const f = handFiles(l)[Number(i)]; if (!f) return null;
+  const buf = await getObj(f.path); return buf ? { buf, mime: f.mime, name: f.name } : null;
+}
+function sendFile(res, f) {
+  res.statusCode = 200;
+  res.setHeader("content-type", f.mime); res.setHeader("content-length", f.buf.length);
+  res.setHeader("content-disposition", "attachment; filename=\"" + f.name + "\"");
+  res.setHeader("cache-control", "private, no-store"); res.setHeader("x-content-type-options", "nosniff");
+  res.end(f.buf);
+}
+// Optional e-mail copy to whoever now has the ticket. Prepared but OFF: there is no outbound mail provider yet (Redox 4-dic,
+// all free). Turning it on later = SIDES_TICKET_EMAIL=1 + a provider adapter here; the in-app delivery stays the main channel.
+async function emailChannel(l, out) {
+  if (process.env.SIDES_TICKET_EMAIL !== "1") return { sent: false, reason: "email_off" };
+  return { sent: false, reason: "no_provider" };
+}
+module.exports = { custodyRow, deliverToBuyer, returnToSeller, ticketView, ticketFile, sendFile, handFiles, hasProof, emailChannel, processInbound, authorized, simulate, rulesFor, aliasOf, proofOf, links, RULES, SAMPLE_DOMAIN, FAKE_DOMAIN, sampleEmail };

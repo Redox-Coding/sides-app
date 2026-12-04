@@ -134,6 +134,43 @@ servidor: cron */2 ─▶ tools/leer_buzon_custodia.py (IMAP + contraseña de ap
 - Alternativa descartada por ahora: Gmail API con OAuth (proyecto Google Cloud gratis, pero en modo «testing» el token de refresco
   caduca a los 7 días). IMAP + contraseña de aplicación no caduca.
 
+## 2c. Entrega de la entrada guardada (4-dic, Redox): al comprador o de vuelta al vendedor
+
+Dentro guarda la entrada del vendedor (lo que guardó el pipeline: QR, PDF, pase Wallet o enlace de reclamación) hasta que pase
+**una** de dos cosas, y lo hace solo:
+
+| Qué pasa | Dónde va la entrada | Qué ve cada uno |
+|---|---|---|
+| Alguien la compra (pago confirmado en el escrow) | **al comprador** | My tickets › la entrada: QR (como cualquier QR: guardado en el móvil, pantalla completa, registro de aperturas) o «Your ticket is here» con *Open ticket (PDF)* / *Add to Apple Wallet*, o «Your ticket is ready to claim» con 3 pasos y el botón *Claim your ticket*. Etiqueta «Delivered to you · fecha». El vendedor ve «Ticket delivered to the buyer» en el pedido. |
+| El vendedor cancela el anuncio sin vender | **al vendedor** | Sales › **Returned to you** («Listing cancelled · ticket returned to you») con *Download the ticket* y el enlace del evento si lo hubo. Aviso «Your ticket is back». |
+| El pedido se reembolsa (decisión de Dentro, reembolso del vendedor o plazo de 30 días del contrato) | **de vuelta al vendedor** | Comprador: «Ticket returned to the seller», la copia del móvil se borra y el servidor deja de servirle el fichero (404). Vendedor: Returned to you («Order refunded · ticket returned to you»). |
+| Reparto (split) o pago al vendedor | se queda con el comprador | — |
+
+- **Una sola entrega**: el destino vive en `listings.custody_check.out = {to: buyer|seller, order?, why: sold|cancelled|refunded, at}`
+  (+ historial `outs`). Cada paso es un PATCH condicional de PostgREST (`custody_check->out=is.null` o
+  `custody_check->out->>to=eq.buyer&custody_check->out->>order=eq.<pedido>`): dos peticiones a la vez no la entregan dos veces, una
+  entrada devuelta al vendedor nunca se entrega después y el reembolso de **otro** pedido no puede quitársela a su comprador.
+  Sin migración nueva (`custody_check` viene con schema_v16).
+- **Quién lo dispara** (todo idempotente, api/_custody.js `deliverToBuyer` / `returnToSeller`): `finalize(create)` de api/orders.js al
+  confirmarse el pago; `DELETE /api/listings` al cancelar; el reembolso de Admin (`resolve` con 0 %) y del sweep (`syncRow` → refunded);
+  y como red de seguridad al leer el pedido (`GET /api/orders?id=`) o la lista del vendedor (`GET /api/listings?mine=1`).
+- **Qué se entrega**: solo los ficheros de prueba de `custody/<anuncio>/` (png/jpg/pdf/pkpass) y el enlace (leído del fichero privado).
+  El .eml crudo nunca (es prueba para Dentro y puede llevar direcciones de terceros). Anuncios marcados «held» a mano antes de la
+  custodia automática (sin ficheros): siguen con «Dentro sends you the ticket before the event».
+- **Endpoints** (sin funciones nuevas): `GET /api/orders?id=<pedido>` → `custody_ticket {status, kind, files[{i,name,mime}], link, link_host, at}`
+  (con `&qr=1` el QR llega como `qr`) · `GET /api/orders?id=<pedido>&ticket_file=<i>` → el fichero (solo su comprador y solo mientras la
+  tiene) · `GET /api/listings?mine=1` → `custody_out` y, si volvió, `ticket`; `&ticket=<anuncio>&file=<i>` → descarga del vendedor ·
+  `DELETE /api/listings?id=` → `returned: true`.
+- **Sin conexión**: el QR va por tickets.js (IndexedDB `sides-tickets`, clave perfil:pedido); PDF/pase/enlace los guarda web/custody.js en
+  la misma base (clave perfil:pedido:c, como Blob). Cerrar sesión lo borra todo (mismo almacén).
+- **Volver a vender**: tras «cancelled» el vendedor puede anunciarla otra vez (el anuncio retirado ya no bloquea la huella). Tras un
+  **reembolso** la huella sigue bloqueada (el anuncio queda «sold»): esa entrada no se puede volver a vender en Dentro porque el
+  comprador pudo verla o descargarla. Decisión conservadora, revisable.
+- **Email al destinatario**: preparado y **apagado** (`emailChannel()`; con `SIDES_TICKET_EMAIL=1` y sin proveedor responde `no_provider`).
+  La entrega principal es en la app. Activarlo = un adaptador de envío y la variable.
+- Pruebas: `node tools/probar_entrega_custodia.js` (14 casos offline) · E2E Playwright
+  `proyectos/sides/auditoria/capturas-entrega-custodia/e2e_entrega.py` (visitante, comprada→entregada, cancelada→devuelta, reembolso→devuelta).
+
 ## 3. Qué falta para activarlo en la app principal
 
 1. **Dominio** (sin comprar): p. ej. `dentro.events` (~25–40 $/año; `.tickets` es mucho más caro). Usar un subdominio solo para

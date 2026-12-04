@@ -26,6 +26,7 @@ const REASONS = ["QR rejected at the door", "Seller isn't answering", "Ticket wa
 const REPORT_REASONS = ["QR rejected at the door", "Ticket was already used", "QR is unreadable or looks fake", "Wrong event or ticket type", "Event cancelled or moved", "Seller isn't answering", "Other"];
 const H = 36e5, REVIEW_MS = 7 * 24 * H, EVIDENCE_MS = 72 * H, LOST_LIMIT = 2;
 const OPEN_SOURCES = ["view", "full", "offline"];
+const PAIDST = ["paid", "issue", "dispute", "released"]; // the buyer holds the ticket in these states
 const nowIso = () => new Date().toISOString();
 const r2 = n => Math.floor(n * 100 + 1e-9) / 100;
 // Audit 2026-12-03 · escrow limits for the move to real money (Vercel env; defaults keep today's devnet behaviour):
@@ -55,6 +56,8 @@ async function finalize(o, kind, sig) {
     const rel = on && on.release_at ? { release_at: new Date(on.release_at * 1000).toISOString() } : {};
     const u = await patchOrder(o.id, "pending", Object.assign(base, { state: "paid", paid_at: nowIso(), tx_sig: sig }, rel));
     await A.sb("listings?id=eq." + o.listing_id, { method: "PATCH", body: { status: "sold", reserved_until: null, updated_at: nowIso() } });
+    // 4-dic (Redox): a General Admission ticket that Dentro holds goes to this buyer now (once; api/_custody.js)
+    if (u) await require("./_custody").deliverToBuyer(o.listing_id, o.id).catch(() => null);
     if (u) await chatSys(room, "Paid · " + o.price_usdc + (X.net().test ? " test USDC locked in the escrow (devnet)." : " USDC locked in the escrow.") + " The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
     return u;
   }
@@ -170,6 +173,20 @@ module.exports = async (req, res) => {
         const st = (await A.statsFor([otherId]))[otherId];
         const extra = {};
         const isBuyer = o.buyer_id === u.profile.id;
+        // 4-dic (Redox) ticket custody: the ticket Dentro holds is the buyer's once paid; a refund sends it back to the seller.
+        // Both steps are idempotent and happen once (api/_custody.js); the sweep and Admin do the same when they refund.
+        if (l && l.kind === "transfer") {
+          const K = require("./_custody");
+          if (o.state === "refunded") await K.returnToSeller(l.id, "refunded", o.id).catch(() => null);
+          else if (isBuyer && PAIDST.includes(o.state)) await K.deliverToBuyer(l.id, o.id).catch(() => null);
+          const cl = await K.custodyRow(l.id).catch(() => null); // null on a database without schema_v16
+          const out = cl && cl.custody_check && cl.custody_check.out, forMe = !!(isBuyer && out && out.to === "buyer" && out.order === o.id && PAIDST.includes(o.state));
+          const tf = A.q(req, "ticket_file");
+          if (tf) { const f = forMe ? await K.ticketFile(cl, tf) : null; if (!f) return send(res, 404, { ok: false, error: "not_found" }); return K.sendFile(res, f); }
+          if (cl) extra.custody_ticket = await K.ticketView(cl, { role: isBuyer ? "buyer" : "seller", order: o.id });
+          // a QR image is shown like any QR in My tickets (saved on the phone, full screen, open log)
+          if (forMe && A.q(req, "qr") && cl.custody_check.proof === "qr") { const f0 = K.handFiles(cl).find(f => f.ext === "png" || f.ext === "jpg"); const b = f0 ? await K.ticketFile(cl, f0.i) : null; if (b) extra.qr = "data:" + b.mime + ";base64," + b.buf.toString("base64"); }
+        }
         if (A.q(req, "qr") && l && l.qr_path && ((isBuyer && ["paid", "issue", "dispute", "released"].includes(o.state)) || !isBuyer)) extra.qr = await loadQr(l.qr_path);
         // 3-dic: crop of the original QR (only the QR area of the seller's screenshot): this order's buyer only (Admin: /api/admin)
         if (A.q(req, "orig") && l && l.qr_path && isBuyer && ["paid", "issue", "dispute", "released"].includes(o.state)) {
