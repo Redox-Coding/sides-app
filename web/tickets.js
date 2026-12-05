@@ -98,7 +98,7 @@ function money(o, l) {
   return ['', '<i class=i-clock></i><span>Payment not finished</span>'];
 }
 const CHIP = { unlocked: "Ready to use", issue: "⚠️ Problem reported", dispute: "⚠️ Problem reported", released: "Completed", refunded: "Refunded", pending: "Payment not finished" };
-const placeOf = l => { const sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev); return sd ? sd.time + " · " + sd.place : e.dates + " · " + e.city; };
+const placeOf = l => { const sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev); return sd ? sd.time + " · " + sd.place : e.dates + " · " + evWhere(e); };
 
 // ---------- My tickets (buyer list) ----------
 const _ro = window.renderOrders;
@@ -154,7 +154,7 @@ async function draw(o, l) {
   if (o.state === "released" && !o.rated) h += '<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up"><i class=i-up></i></div><div data-th="down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>';
   if (o.rated) h += '<div class="small mut" style="margin-top:8px">You rated ' + (o.rated === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + "</div>";
   h += "<h2>Event</h2>" + (sd ? '<div class="row"><span>Side event</span><span style="text-align:right">' + sd.name + '</span></div><div class="row"><span>Host</span><span>' + sd.host + '</span></div><div class="row"><span>When</span><span class="m">' + sd.time + '</span></div><div class="row"><span>Where</span><span>' + sd.place + ' · <a href="' + dirUrl(sd.ll) + '" target="_blank" rel="noopener">Directions <i class=i-ext></i></a></span></div>' : '<div class="row"><span>Ticket</span><span>' + l.tier + '</span></div><div class="row"><span>When</span><span>' + e.dates + "</span></div>")
-    + '<div class="row"><span>Conference</span><span>' + e.name + " · " + e.city + "</span></div>";
+    + '<div class="row"><span>Conference</span><span>' + e.name + '</span></div><div class="row"><span>Where</span><span style="text-align:right">' + e.city + (e.venue ? " · " + e.venue : "") + "</span></div>";
   h += '<div class="row"><span>Seller</span><span>' + linkU(o.seller) + '</span></div>';
   if (d) h += '<div class="row"><span>QR opened</span><span>' + (d.opens.n ? d.opens.n + (d.opens.n === 1 ? " time" : " times") + " · last " + fdt(Date.parse(d.opens.list[0].client_at || d.opens.list[0].at)) : "not yet") + "</span></div>";
   h += '<details class="tkd"><summary>Payment details</summary><div class="row"><span>Price</span><span class="m">' + usd(o.price) + '</span></div><div class="row"><span>Dentro fee (2.5%)</span><span class="m">' + usdx(o.feeB) + '</span></div>' + (o.feeN ? '<div class="row"><span>Network</span><span class="m">' + usdx(o.feeN) + '</span></div>' : "") + '<div class="row t"><span>You paid</span><span class="m">' + usdx(o.price + o.feeB + (o.feeN || 0)) + ' ' + NET.usdc + '</span></div><div class="row"><span>Date</span><span>' + fdt(o.at) + "</span></div>"
