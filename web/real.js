@@ -144,7 +144,7 @@ R.sync = () => {
       if (me && me.profile) users[ME] = { n: S.user.name, u: me.profile.u, d: me.profile.d, sales: me.profile.sales, since: mon(me.profile.since) };
       S.users = users; S.listings = L; S.orders = O; S.synced = Date.now();
       for (const l of L) if (QRC["l:" + l.id]) l.qr = QRC["l:" + l.id];
-      SERR = ""; save();
+      SERR = ""; save(); dispatchEvent(new Event("sides:listings")); // app.js: a shared link (?l=) to a gone listing is told at once
     } catch (e) {
       if (e.status === 401 || e.message === "no_session") return R.leave("Session ended · sign in again");
       if (e.status === 403 && e.message === "account_blocked") { S.user.blocked = true; banner(); if (!S.synced) SERR = ERR.account_blocked; }

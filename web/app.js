@@ -628,7 +628,9 @@ function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;
  const clear=()=>{try{history.replaceState(null,"",location.pathname+location.hash)}catch(_){}};
  const t=setInterval(()=>{const l=S.listings.find(x=>x.id===id);
   if(l&&!l.sold){clearInterval(t);clear();if(S.ev!==l.ev){S.ev=l.ev;save();if((location.hash||"#market")==="#market")renderMarket()}openListing(id);return}
-  if(++n>=16||(l&&l.sold)){clearInterval(t);clear();toast("This listing isn't available anymore")}},500)})();
+  if(++n>=16||(l&&l.sold)||(DONE&&!l)){clearInterval(t);clear();toast("This listing isn't available anymore")}},500);
+ // real.js / visitor.js fire "sides:listings" once the server list is in: a gone listing is told at once, not after 8 s (local demo: no server, 1 s)
+ let DONE=false;if(!window.SIDES_PRIVY_APP_ID)n=14;addEventListener("sides:listings",()=>{DONE=true},{once:true})})();
 ;(()=>{let y0=null;const b=document.getElementById("mBody");b.addEventListener("touchstart",e=>{y0=b.scrollTop<=0?e.touches[0].clientY:null},{passive:true});b.addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(dy>0)b.style.transform="translateY("+dy+"px)"},{passive:true});b.addEventListener("touchend",e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;b.style.transform="";y0=null;if(dy>90)closeM()})})();
 
 // ---------- live Solana data via /api (Helius; the key stays on the server) ----------
