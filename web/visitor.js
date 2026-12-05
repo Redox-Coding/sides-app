@@ -8,7 +8,12 @@
 if (!window.SIDES_PRIVY_APP_ID || typeof SEED === "undefined") return; // no real sign-in here (local demo): keep the demo as it was
 const ON = () => !S.real;
 const SEEDIDS = new Set(SEED.map(l => l.id));
-let PUB = null, BUSY = false, FIRST = true;
+let PUB = null, BUSY = false, FIRST = true, PEND = null;
+const onMarket = () => (location.hash || "#market") === "#market";
+const nEv = id => S.listings.filter(l => l.ev === id && vis(l)).length;
+// the event with most listings, when the open one has none
+const busy = () => { if (nEv(S.ev)) return null; const b = EVENTS.map(e => [e.id, nEv(e.id)]).sort((a, b) => b[1] - a[1])[0]; return b && b[1] ? b[0] : null; };
+function toBusy() { const id = busy(); if (!id) return; S.ev = id; S.focus = null; S.kind = ev(id).sideOnly ? "qr" : "all"; S.f.tier = "all"; S.f.day = "all"; save(); }
 const userOf = s => ({ n: R0.esc(s.name || "Dentro user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
 const mon = t => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleDateString("en-US", { month: "short", year: "numeric" }); };
 const R0 = window.RealUI || { esc: x => String(x == null ? "" : x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])) };
@@ -28,12 +33,11 @@ function apply() {
   S.listings = own.concat(seeds, PUB.map(mapPub));
   for (const r of PUB) S.users["u:" + r.seller.id] = userOf(r.seller);
   // First load only: if the open event has nothing for sale but another one does, open that one (a new visitor landed on
-  // "Listings · 0" while the real listings sat in the next tab). Never over a shared link or another screen.
+  // "Listings · 0" while the real listings sat in the next tab). Never under another screen: landing on Map, Sell or a shared
+  // link, it waits until the visitor first opens the market, unless they picked an event themselves in between.
   if (FIRST && PUB.length) {
     FIRST = false;
-    const n = id => S.listings.filter(l => l.ev === id && vis(l)).length;
-    const best = EVENTS.map(e => [e.id, n(e.id)]).sort((a, b) => b[1] - a[1])[0];
-    if (!n(S.ev) && best[1] && (location.hash || "#market") === "#market") { S.ev = best[0]; S.focus = null; S.kind = ev(best[0]).sideOnly ? "qr" : "all"; S.f.tier = "all"; S.f.day = "all"; save(); }
+    if (busy()) { if (onMarket()) toBusy(); else PEND = S.ev; }
   }
   const db = document.querySelector(".logo .demo-b"); if (db && PUB.length) db.textContent = NET.test ? "Test" : "Beta";
 }
@@ -57,6 +61,7 @@ if (ON() && S.listings.some(l => l.pub)) { S.listings = S.listings.filter(l => !
 const REAL = () => ON() && PUB && PUB.length;
 const _renderMarket = window.renderMarket;
 window.renderMarket = function () {
+  if (PEND && onMarket()) { if (S.ev === PEND && ON()) toBusy(); PEND = null; }
   // a class, not removing the tab: pay.js re-renders the market when the rates arrive through the function it wrapped before this one
   document.body.classList.toggle("vreal", !!REAL());
   if (REAL() && S.f.view === "act") S.f.view = "list";
@@ -94,6 +99,7 @@ function gate(title, why) {
   const go = b.querySelector('[data-lg="privy"]'); if (go) setTimeout(() => go.focus(), 50);
 }
 document.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("[data-e],[data-me]")) PEND = null; // picked an event by hand: respect it
   if (!ON()) return;
   for (const [sel, title, why] of GATES) {
     const t = e.target.closest && e.target.closest(sel); if (!t) continue;
