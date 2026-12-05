@@ -681,7 +681,7 @@ function renderPublicProfile(k) {
   h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Verified email or wallet</span></div>';
   h += '<div class="kpis k3" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div></div>';
   // since #166 the signed-out market shows the real listings (visitor.js): list this seller's here too, as the market does
-  const ls = S.listings.filter(l => l.pub && l.seller === k && vis(l));
+  const ls = S.listings.filter(l => l.pub && l.seller === k && vis(l)).sort(byProf);
   h += "<h2>For sale · " + (ls.length || (P.n === null ? "—" : P.n)) + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : '<div class="small mut">' + (P.n ? "Sign in to see this seller's tickets and buy with escrow protection." : P.n === 0 ? "Nothing listed right now" : "Couldn't load listings right now") + "</div>");
   h += "<h2>Ratings</h2>" + (P.ratings.length ? P.ratings.map(r => '<div class="rt"><span style="font-size:20px">' + (r.thumbs === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + '</span><div style="flex:1">Bought ' + esc(r.item) + (r.comment ? '<div class="small mut">“' + esc(r.comment) + '”</div>' : "") + '</div><span class="small mut">' + esc(mon(r.at)) + "</span></div>").join("") : '<div class="small mut">No ratings yet</div>');
   h += '<div class="acts" style="margin-top:16px"><button class="btn" data-acct="1"><i class=i-user></i> Sign in to buy</button><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button></div>';
@@ -696,7 +696,7 @@ window.renderProfile = function (k) {
   h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Verified email or wallet</span></div>';
   h += '<div class="kpis k3" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div></div>';
   if (k === ME) h += '<div class="acts" style="margin-top:8px"><button class="btn sec" data-acct="1"><i class=i-user></i> Edit name & wallet</button></div>';
-  const ls = S.listings.filter(l => l.seller === k && vis(l));
+  const ls = S.listings.filter(l => l.seller === k && vis(l)).sort(byProf);
   // #40: before the first sync an empty list means "not loaded yet", not "nothing for sale"
   h += "<h2>For sale · " + (ls.length || S.synced ? ls.length : "…") + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : S.synced ? '<div class="small mut">Nothing listed right now</div>' : '<div class="small mut"><i class="i-spin"></i> Loading…</div>');
   h += '<h2>Ratings</h2><div id="rRatings"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>';
