@@ -163,10 +163,48 @@ T("Luma-only OFF (main app): TOKEN2049 GA still publishes with any QR file; luma
   return a.status === 201 && !row(a.j.listing.id).luma_evt && i.j.luma_only === false; });
 
 // ---------------- Luma only ON
-T("ON · TOKEN2049 General Admission (not on Luma) -> 409 event_not_on_luma, nothing saved; luma_info says the same", async () => {
-  on(); const n = DB.listings.length; const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("NOT-LUMA-2")) });
-  const i = await call("listings.js", "GET", { luma_info: "1", event: "token27", kind: "transfer" });
-  return a.status === 409 && a.j.error === "event_not_on_luma" && DB.listings.length === n && i.j.error === "event_not_on_luma"; });
+T("ON · TOKEN2049 GA (not on Luma, Redox 16:37) -> its ticket profile: QR upload taken, waits for Admin (format not known yet), card says who issues it", async () => {
+  on(); const i = await call("listings.js", "GET", { luma_info: "1", event: "token27", kind: "transfer" });
+  const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("T2049-REF-000222")) });
+  const r = a.j.listing && row(a.j.listing.id);
+  return i.j.ok && i.j.luma === null && i.j.flow === "upload" && i.j.profile && i.j.profile.platform === "own" && a.status === 201 && r.custody === "review" && r.custody_reason === "format_unverified"
+    && a.j.listing.luma && a.j.listing.luma.evt === null && /TOKEN2049/.test(a.j.listing.luma.platform) && a.j.review === true && !r.luma_evt; });
+T("ON · TOKEN2049: a Luma QR / an Eventbrite QR -> 422 qr_other_platform; a Wallet pass (not issued) -> ticket_file_type_event; PDF -> review pdf_unchecked; same QR twice -> 409", async () => {
+  on(); const n = DB.listings.length;
+  const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng(checkin(BP, "g-AB1Ht3ZZUob9HRm"))) });
+  const b = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("https://www.eventbrite.com/checkin/123456")) });
+  const c = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("application/vnd.apple.pkpass", pkpass("T2049-REF-9")), ticket_name: "t.pkpass" });
+  const okN = DB.listings.length === n;
+  const d = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("application/pdf", pdf("t2049")) });
+  const e = await pub({ event_id: "token27", kind: "transfer", tier: "VIP", price: 70, flow: "upload", ticket_file: dataUrl("image/png", qrPng("T2049-REF-000222")) }, "seller-2");
+  const f = await pub({ event_id: "token27", kind: "transfer", tier: "VIP", price: 70 });
+  return a.status === 422 && a.j.error === "qr_other_platform" && a.j.platform === "Luma" && b.j.error === "qr_other_platform" && b.j.platform === "Eventbrite"
+    && c.j.error === "ticket_file_type_event" && okN && d.status === 201 && row(d.j.listing.id).custody_reason === "pdf_unchecked" && e.status === 409 && e.j.error === "ticket_duplicate"
+    && f.status === 409 && f.j.error === "ticket_upload_needed" && f.j.profile && f.j.profile.event === "token27"; });
+T("ON · Devcon IX (pretix profile, verify pattern): a pretix-like secret goes live at once; other text -> review; ETHDenver main ticket -> event_tickets_not_open", async () => {
+  on(); const ok = await pub({ event_id: "devcon9", kind: "transfer", tier: "General Admission", price: 400, flow: "upload", ticket_file: dataUrl("image/png", qrPng("abcdefghjkmnpqrstuvwxyz2345678a")) });
+  const odd = await pub({ event_id: "devcon9", kind: "transfer", tier: "General Admission", price: 400, flow: "upload", ticket_file: dataUrl("image/png", qrPng("Hello there 42")) });
+  const ed = await call("listings.js", "GET", { luma_info: "1", event: "ethdenver27", kind: "transfer" });
+  return ok.status === 201 && row(ok.j.listing.id).custody === "held" && odd.status === 201 && row(odd.j.listing.id).custody === "review" && row(odd.j.listing.id).custody_reason === "format_unexpected"
+    && ed.j.error === "event_tickets_not_open" && /registration/.test(ed.j.reason || ""); });
+T("ON · DAS NYC (Luma, transfer on) and HK Web3 Festival (Luma, transfer off) come from the catalogue with their profile", async () => {
+  on(); L._cache.clear(); LUMA_DOWN = true;
+  const a = await call("listings.js", "GET", { luma_info: "1", event: "dasnyc27", kind: "transfer" }), b = await call("listings.js", "GET", { luma_info: "1", event: "hkweb3fest27", kind: "transfer" });
+  LUMA_DOWN = false;
+  return a.j.flow === "platform" && a.j.luma.evt === "evt-6CeDyFqcz5G2g3z" && a.j.profile.platform === "luma" && b.j.flow === "upload" && b.j.luma.evt === "evt-Nzz8w4yNDczQJtN"; });
+T("profiles data: every catalogue event has one; Luma ones match LUMA_MAIN, others are false; sources, accept and receive are sane", async () => {
+  const C = require("../api/_catalog"), PR = require("../api/_profiles"); let bad = [];
+  for (const id of Object.keys(C.EVENTS)) { const p = PR.get(id), m = C.LUMA_MAIN[id];
+    if (!p) { bad.push(id + ":none"); continue; }
+    if (!["luma", "upload", "closed"].includes(p.receive) || !["luma", "pattern", "review"].includes(p.verify)) bad.push(id + ":receive");
+    if (!(p.sources || []).length || !(p.accept || []).every(x => ["image", "pdf", "pkpass"].includes(x))) bad.push(id + ":data");
+    if ((p.receive === "luma") !== !!(m && m.evt)) bad.push(id + ":luma");
+    if (p.code && p.code.regex) try { new RegExp(p.code.regex); } catch (_) { bad.push(id + ":regex"); } }
+  if (bad.length) console.log("   bad:", bad.join(" ")); return !bad.length; });
+T("checkCode: control characters / spaces -> review odd_content; plain http -> review; issuer host is fine", async () => {
+  const PR = require("../api/_profiles"), p = PR.get("token27");
+  const a = PR.checkCode(p, "REF\u0007123"), b = PR.checkCode(p, " REF123"), c = PR.checkCode(p, "http://checkout.token2049.com/t/ABC"), d = PR.checkCode(p, "https://checkout.token2049.com/t/ABC"), e = PR.checkCode(PR.get("ethcc27"), "https://lu.ma/check-in/evt-x?pk=g-1");
+  return a.review === "odd_content" && b.review === "odd_content" && c.review === "not_https" && d.ok && d.review === "format_unverified" && e.error === "qr_other_platform"; });
 T("ON · Breakpoint (Luma transfer ON, read live) -> flow forced to the Luma transfer even if the seller asked for a file", async () => {
   on(); L._cache.clear();
   const i = await call("listings.js", "GET", { luma_info: "1", event: "breakpoint27", kind: "transfer" });
@@ -204,10 +242,14 @@ T("ON · side event + its pasted Luma link (Denver, same week) -> QR checked aga
   const l = a.j && row(a.j.listing.id);
   return lk.status === 200 && lk.j.luma.evt === "evt-DenverSide000001" && lk.j.flow === "qr" && a.status === 201 && l.status !== "review" && l.qr_luma_evt === "evt-DenverSide000001" && l.luma_evt === "evt-DenverSide000001" && l.luma_name === "RWA Founders Dinner (real)" && l.qr_check.key_type === "guest"
     && b.status === 422 && b.j.error === "qr_wrong_event"; });
-T("ON · public list: legacy TOKEN2049 GA marked luma:false (kept, not deleted); Breakpoint and side QRs carry their Luma event", async () => {
+T("ON · public list: legacy TOKEN2049 GA is sellable again (Redox 16:37) and says who issues it; Breakpoint and side QRs carry their Luma event", async () => {
   on(); const legacy = { id: crypto.randomUUID(), seller_id: "seller-2", event_id: "token27", kind: "transfer", tier: "General Admission", status: "active", custody: "held", price_usdc: 10, created_at: new Date().toISOString() }; DB.listings.push(legacy);
   const g = await call("listings.js", "GET", {}); const ls = g.j.listings, lg = ls.find(x => x.id === legacy.id), bp = ls.find(x => x.event_id === "breakpoint27"), sd = ls.find(x => x.kind === "qr" && x.side_id === "s3");
-  return lg && lg.luma === false && bp && bp.luma && bp.luma.evt === BP && sd && sd.luma && sd.luma.evt === "evt-DenverSide000001" && !("luma_evt" in bp) && !("qr_luma_evt" in sd); });
+  return lg && lg.luma && lg.luma.evt === null && /TOKEN2049/.test(lg.luma.platform) && bp && bp.luma && bp.luma.evt === BP && sd && sd.luma && sd.luma.evt === "evt-DenverSide000001" && !("luma_evt" in bp) && !("qr_luma_evt" in sd); });
+T("ON · side-event QR: a Luma guest key of an unusual length goes to a person (review), another event's QR is refused even with an odd key", async () => {
+  on(); const a = await sidePub({ luma_url: "lu.ma/rwa-dinner-denver", qr: dataUrl("image/png", qrPng(checkin("evt-DenverSide000001", "g-SHORT1"))) });
+  const b = await sidePub({ luma_url: "lu.ma/rwa-dinner-denver", qr: dataUrl("image/png", qrPng(checkin("evt-LondonOther00001", "g-x_y"))) });
+  return a.status === 201 && a.j.review === true && row(a.j.listing.id).qr_check.reason === "unusual_key_length" && b.status === 422 && b.j.error === "qr_wrong_event"; });
 
 // ---------------- Task A: Luma claim gate (Proton: no DKIM we can check) + worker verification
 function lumaMail(l, opts) {

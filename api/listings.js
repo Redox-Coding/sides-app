@@ -56,9 +56,11 @@ async function reviewQr(b, eventId, sideId, sellerId, wantEvt) {
   if (SAMPLE_PK.test(d.text) && !require("./_net").net().sampleQr) return { status: 422, body: { ok: false, error: "qr_sample_not_allowed" } };
   const want = wantEvt !== undefined ? wantEvt : C.sideLuma(eventId, sideId);
   let verdict = "match", reason = null;
+  // 5-dic 16:37: another event's QR is refused first, whatever its key looks like
+  if (want && want !== p.evt) { const le = await Q.lumaEvent(p.evt); return { status: 422, body: { ok: false, error: "qr_wrong_event", luma_name: le ? le.name : null } }; }
   if (p.odd) { verdict = "review"; reason = p.odd; }
+  else if (p.suspect) { verdict = "review"; reason = p.suspect; }
   else if (!want) { verdict = "review"; reason = "side_without_luma_id"; }
-  else if (want !== p.evt) { const le = await Q.lumaEvent(p.evt); return { status: 422, body: { ok: false, error: "qr_wrong_event", luma_name: le ? le.name : null } }; }
   // 5-dic capa 1b (OFF unless SIDES_LUMA_PK_CHECK=1, UNVERIFIED with a real key): Luma's public JSON asked with the QR's key
   if (verdict === "match" && p.pk) { const ps = await require("./_luma").pkStatus(p.evt, p.pk).catch(() => null);
     if (ps && (!ps.approved || !ps.tickets)) return { status: 422, body: { ok: false, error: "qr_not_valid_on_luma" } };
@@ -73,9 +75,17 @@ async function reviewQr(b, eventId, sideId, sellerId, wantEvt) {
 // seller uploads the Luma QR / Wallet pass ("upload"; side events: "qr"), checked against that event and rebuilt clean.
 // Known events come from the catalogue (LUMA_MAIN / LUMA); otherwise the seller pastes the event's Luma link, read from its
 // PUBLIC page (same city + same week as the Dentro event). -> { ok, luma, flow } | { status, body }
+// 5-dic 16:37 (Redox corrects "Luma only"): events whose ticket is NOT on Luma are taken too. Their ticket profile
+// (api/_ticket_profiles.json via api/_profiles.js) says what the seller uploads and how it is checked -> flow "upload",
+// luma null, profile set. receive "closed" (e.g. ETHDenver before its registration opens) -> 409 event_tickets_not_open.
 async function lumaPlan(b, eid, kind, sid) {
-  const L = require("./_luma"), e = C.ev(eid), known = C.lumaFor(eid, kind, sid);
-  if (known === false) return { status: 409, body: { ok: false, error: "event_not_on_luma" } };
+  const L = require("./_luma"), PR = require("./_profiles"), e = C.ev(eid), known = C.lumaFor(eid, kind, sid);
+  if (known === false) {
+    const pv = PR.view(eid);
+    if (!pv) return { status: 409, body: { ok: false, error: "event_not_on_luma" } };
+    if (pv.receive === "closed") return { status: 409, body: { ok: false, error: "event_tickets_not_open", reason: pv.closed_reason, profile: pv } };
+    return { ok: true, luma: null, profile: pv, flow: "upload" };
+  }
   let info;
   if (known) {
     info = { evt: known.evt, url: known.url, name: null, transfer: !!known.transfer, sample: !!known.sample, source: "catalog" };
@@ -91,7 +101,7 @@ async function lumaPlan(b, eid, kind, sid) {
   }
   // side-event QRs stay QRs even with transfer on (pending decision, docs/luma.md); main tickets follow the Luma setting
   const flow = kind === "qr" ? "qr" : info.transfer ? "platform" : "upload";
-  return { ok: true, luma: info, flow };
+  return { ok: true, luma: info, flow, profile: kind === "qr" ? null : PR.view(eid) };
 }
 // what buyers/sellers see about Luma for a listing row (lumaOnly apps): {evt,name,url,transfer,source} or false (= not on Luma)
 function lumaView(r) {
@@ -99,6 +109,9 @@ function lumaView(r) {
   const k = C.lumaFor(r.event_id, r.kind, r.side_id);
   if (k) return { evt: k.evt, name: null, url: k.url, transfer: !!k.transfer, sample: !!k.sample };
   if (r.kind === "qr" && r.qr_luma_evt) return { evt: r.qr_luma_evt, name: null, url: null, transfer: false }; // a Luma QR by construction
+  // 5-dic 16:37: not on Luma but with an open ticket profile -> sellable, the card says who issues it
+  const pv = r.kind !== "qr" && k === false ? require("./_profiles").view(r.event_id) : null;
+  if (pv && pv.receive !== "closed") return { evt: null, platform: pv.platform_name, receive: pv.receive };
   return false;
 }
 const LUMA_COLS = ",luma_evt,luma_name,luma_url,luma_transfer";
@@ -172,7 +185,11 @@ module.exports = async (req, res) => {
       const eid = String(A.q(req, "event") || ""), kind = A.q(req, "kind") === "qr" ? "qr" : "transfer", sid = String(A.q(req, "side") || "");
       if (!C.ev(eid) || (kind === "qr" && !C.hasSide(eid, sid))) return send(res, 400, { ok: false, error: "bad_event" });
       const pl = await lumaPlan({}, eid, kind, sid);
-      return send(res, 200, pl.ok ? { ok: true, luma_only: true, luma: pl.luma, flow: pl.flow } : Object.assign({ luma_only: true }, pl.body));
+      return send(res, 200, pl.ok ? { ok: true, luma_only: true, luma: pl.luma, flow: pl.flow, profile: pl.profile || null } : Object.assign({ luma_only: true }, pl.body));
+    }
+    if (req.method === "GET" && A.q(req, "ticket_profiles")) { // 5-dic: every event's ticket profile (public data; My tickets / Sell texts)
+      await A.guard(req, "ticket_profiles", 120, 60);
+      return send(res, 200, { ok: true, checked: require("./_profiles").DATA.checked, profiles: require("./_profiles").all() });
     }
     if (req.method === "GET") {
       if (A.q(req, "mine")) {
@@ -255,7 +272,7 @@ module.exports = async (req, res) => {
       const b = A.body(req), eid = String(b.event_id || ""), kind = b.kind === "qr" ? "qr" : "transfer", sid = String(b.side_id || "");
       if (!C.ev(eid) || (kind === "qr" && !C.hasSide(eid, sid))) return send(res, 400, { ok: false, error: "bad_event" });
       const pl = await lumaPlan({ luma_url: b.url }, eid, kind, sid);
-      return send(res, pl.ok ? 200 : pl.status, pl.ok ? { ok: true, luma: pl.luma, flow: pl.flow } : pl.body);
+      return send(res, pl.ok ? 200 : pl.status, pl.ok ? { ok: true, luma: pl.luma, flow: pl.flow, profile: pl.profile || null } : pl.body);
     }
     if (req.method === "POST" && A.q(req, "check")) { // dry run: instant feedback in the Sell form
       await A.guard(req, "listings_check", 120, 3600);
@@ -312,7 +329,7 @@ module.exports = async (req, res) => {
         if (LO) { // 5-dic: the flow is not the seller's choice any more: Luma's own setting decides it
           plan = await lumaPlan(b, row.event_id, "transfer", null); if (!plan.ok) return send(res, plan.status, plan.body);
           if (plan.flow === "platform") { b.flow = "platform"; b.platform = "luma"; }
-          else if (b.flow !== "upload") return send(res, 409, { ok: false, error: "luma_needs_qr", luma: plan.luma });
+          else if (b.flow !== "upload") return send(res, 409, plan.luma ? { ok: false, error: "luma_needs_qr", luma: plan.luma } : { ok: false, error: "ticket_upload_needed", profile: plan.profile });
         }
         if (b.flow === "platform") {
           const P = String(b.platform || "luma"); if (!Object.prototype.hasOwnProperty.call(F.PLATFORMS, P)) return send(res, 400, { ok: false, error: "bad_platform" });
@@ -321,7 +338,8 @@ module.exports = async (req, res) => {
         } else if (b.flow === "upload") {
           const tf = F.parseTicketFile(b.ticket_file, b.ticket_name);
           if (tf.error) return send(res, tf.error === "ticket_file_too_big" ? 413 : 400, { ok: false, error: tf.error, max: F.MAX_UPLOAD });
-          const pf = F.proofOfUpload(tf, plan ? { luma: plan.luma } : null); if (pf.error) return send(res, 422, { ok: false, error: pf.error, evt: pf.evt || undefined });
+          const pf = F.proofOfUpload(tf, plan ? { luma: plan.luma, profile: plan.luma ? null : plan.profile && require("./_profiles").get(row.event_id) } : null);
+          if (pf.error) return send(res, 422, { ok: false, error: pf.error, evt: pf.evt || undefined, platform: pf.platform || undefined });
           if (await F.duplicateOf(pf.fp)) return send(res, 409, { ok: false, error: "ticket_duplicate" });
           row.custody_flow = "upload"; up = { tf, pf };
         } else if (b.flow !== undefined && b.flow !== null && b.flow !== "") return send(res, 400, { ok: false, error: "bad_flow" });
@@ -333,7 +351,7 @@ module.exports = async (req, res) => {
       // 4-dic (Redox, "mercado libre"): no new-seller price/listing cap any more. Only the per-network order caps of api/_net.js apply.
       if (row.client_id) { const ex = await A.sb("listings?seller_id=eq." + profile.id + "&client_id=eq." + row.client_id + "&select=" + COLS); if (ex && ex[0]) return send(res, 200, { ok: true, listing: ex[0], existing: true }); }
       let out;
-      if (plan) Object.assign(row, { luma_evt: plan.luma.evt, luma_name: plan.luma.name || null, luma_url: plan.luma.url || null, luma_transfer: !!plan.luma.transfer });
+      if (plan && plan.luma) Object.assign(row, { luma_evt: plan.luma.evt, luma_name: plan.luma.name || null, luma_url: plan.luma.url || null, luma_transfer: !!plan.luma.transfer });
       const ins = body => A.sb("listings?select=" + COLS, { method: "POST", body, headers: { prefer: "return=representation" } });
       try { out = await ins(row).catch(e => { if (e.message === "db_error" && plan) { const r2 = Object.assign({}, row); delete r2.luma_evt; delete r2.luma_name; delete r2.luma_url; delete r2.luma_transfer; return ins(r2); } throw e; }); } // schema_v18 or not
       catch (e) { if (e.message === "conflict" && row.qr_hash) return send(res, 409, { ok: false, error: "qr_duplicate" }); throw e; } // unique index on live qr_hash (race)
@@ -350,12 +368,13 @@ module.exports = async (req, res) => {
         await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { qr_path: l.id + ".png", qr_orig_path: orig, qr_check: Object.assign({}, row.qr_check, { crop: !!crop }) } });
       }
       if (l && up) { // flow B: keep the file private and go live (a race on the same ticket -> 409 and the listing is withdrawn)
-        try { await require("./_flows").storeUpload(l.id, up.tf, up.pf); l.custody = "held"; }
+        try { const st = await require("./_flows").storeUpload(l.id, up.tf, up.pf); l.custody = st.custody || "held"; if (st.reason) l.custody_reason = st.reason; }
         catch (e) { await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { status: "removed", removed_reason: "duplicate", updated_at: nowIso() } }).catch(() => null); if (e.code === 409 || e.message === "ticket_duplicate") return send(res, 409, { ok: false, error: "ticket_duplicate" }); throw e; }
       }
       if (l && l.kind === "transfer") l.custody_email = up ? null : require("./_net").custodyEmail(l.id);
-      if (l && plan) l.luma = { evt: plan.luma.evt, name: plan.luma.name || null, url: plan.luma.url || null, transfer: !!plan.luma.transfer, flow: plan.flow, source: plan.luma.source };
-      return send(res, 201, { ok: true, listing: l, review: !!(rq && rq.verdict === "review") });
+      if (l && plan && !plan.luma && plan.profile) l.luma = { evt: null, platform: plan.profile.platform_name, receive: plan.profile.receive, flow: plan.flow };
+      if (l && plan && plan.luma) l.luma = { evt: plan.luma.evt, name: plan.luma.name || null, url: plan.luma.url || null, transfer: !!plan.luma.transfer, flow: plan.flow, source: plan.luma.source };
+      return send(res, 201, { ok: true, listing: l, review: !!(rq && rq.verdict === "review") || !!(l && l.custody === "review") });
     }
     if (req.method === "PATCH") {
       await A.guard(req, "listings_patch", 30, 60);

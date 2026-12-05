@@ -242,7 +242,9 @@ module.exports = async (req, res) => {
       // TOKEN2049 General Admission) stays visible and marked, but can't be bought. Side-event QRs are Luma QRs by construction.
       if (X.net().lumaOnly && l.kind === "transfer") {
         const k = require("./_catalog").lumaFor(l.event_id, "transfer"), own = ((await A.sb("listings?id=eq." + lid + "&select=luma_evt").catch(() => [])) || [])[0];
-        if (!(own && own.luma_evt) && !k) return send(res, 409, { ok: false, error: "event_not_on_luma" });
+        // 5-dic 16:37 (Redox): not on Luma is fine when the event has an open ticket profile (api/_profiles.js)
+        const pv = !k && !(own && own.luma_evt) ? require("./_profiles").view(l.event_id) : null;
+        if (!(own && own.luma_evt) && !k && !(pv && pv.receive !== "closed")) return send(res, 409, { ok: false, error: "event_not_on_luma" });
       }
       // 5-dic (Redox) flow A: the ticket is transferred inside the platform (Luma…) to the email the buyer gives here
       let ticketEmail = null;

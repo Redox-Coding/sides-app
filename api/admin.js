@@ -75,6 +75,20 @@ module.exports = async (req, res) => {
         const Q = require("./_qr");
         return send(res, 200, { ok: true, screenshot: l.qr_orig_path ? await Q.storageGet(l.qr_orig_path) : null, clean: l.qr_path ? await Q.storageGet(l.qr_path) : null });
       }
+      if (v === "custody_file") { // 5-dic: the file a seller uploaded (flow B) that waits in custody "review" -> Admin looks at it
+        const id = A.q(req, "id"); if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
+        const l = (await A.sb("listings?id=eq." + id + "&kind=eq.transfer&select=id,event_id,custody,custody_reason,custody_check"))[0];
+        if (!l) return send(res, 404, { ok: false, error: "not_found" });
+        const ck = l.custody_check || {}, k = process.env.SUPABASE_SERVICE_ROLE_KEY, base = process.env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/qr/";
+        const files = [];
+        for (const f of (ck.files || []).filter(x => String(x).startsWith("custody/" + l.id + "/")).slice(0, 3)) {
+          const r = await fetch(base + f.split("/").map(encodeURIComponent).join("/"), { headers: { apikey: k, authorization: "Bearer " + k } }).catch(() => null);
+          if (!r || !r.ok) continue; const mime = (r.headers.get("content-type") || "").split(";")[0];
+          if (!/^(image\/(png|jpeg)|application\/pdf|application\/vnd\.apple\.pkpass)$/.test(mime)) continue;
+          files.push({ path: f, mime, data: "data:" + mime + ";base64," + Buffer.from(await r.arrayBuffer()).toString("base64") });
+        }
+        return send(res, 200, { ok: true, reason: l.custody_reason || null, code: ck.code || null, profile: require("./_profiles").view(l.event_id), files });
+      }
       if (v === "custody") {
         const cq = "listings?kind=eq.transfer&status=eq.active&order=created_at.asc&limit=100&select=id,event_id,tier,price_usdc,custody,created_at,seller_id";
         const r = await A.sb(cq + ",custody_reason,custody_check&custody=in.(send,check,review)").catch(e => { if (e.message === "db_error") return A.sb(cq + "&custody=in.(send,check)"); throw e; }); // schema_v16 or not

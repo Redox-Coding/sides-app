@@ -8,15 +8,35 @@ const EVENTS = {
   // 5-dic (Redox: Luma only) · a real Luma event WITH ticket transfer on (Enterprise): the transfer flow end to end. Tiers = the
   // public ticket types of its Luma page (checked 5-dic). Dates/venue from the same page (Pier 48, San Francisco).
   breakpoint27: { name: "Solana Breakpoint 2027", sideOnly: false, city: "San Francisco", start: "2027-09-08T23:00:00Z", end: "2027-09-11T07:00:00Z", tiers: ["General Admission"], sides: {} },
+  // 5-dic (Redox, corrects "Luma only"): the big events are ALL taken; how Dentro receives each ticket follows its ticket profile
+  // (api/_ticket_profiles.json). Dates checked on the official site / public Luma page on 5-dic (docs/perfiles-entrada.md);
+  // start = local 00:00 of day 1, end = local 00:00 after the last day. Tiers = the public ticket types (generic when not public).
+  dasnyc27: { name: "Digital Asset Summit NYC 2027", sideOnly: false, city: "New York", start: "2027-03-30T04:00:00Z", end: "2027-04-02T04:00:00Z", tiers: ["General Admission", "GA Plus", "VIP"], sides: {} },
+  ethcc27: { name: "EthCC[10]", sideOnly: false, city: "Cannes", start: "2027-04-11T22:00:00Z", end: "2027-04-15T22:00:00Z", tiers: ["Full Pass", "Day Pass"], sides: {} },
+  hkweb3fest27: { name: "Hong Kong Web3 Festival 2027", sideOnly: false, city: "Hong Kong", start: "2027-04-18T16:00:00Z", end: "2027-04-21T16:00:00Z", tiers: ["Three Day Pass"], sides: {} },
+  consensushk27: { name: "Consensus Hong Kong 2027", sideOnly: false, city: "Hong Kong", start: "2027-01-31T16:00:00Z", end: "2027-02-03T16:00:00Z", tiers: ["Conference pass"], sides: {} },
+  consensus27: { name: "Consensus Miami 2027", sideOnly: false, city: "Miami Beach", start: "2027-05-04T04:00:00Z", end: "2027-05-07T04:00:00Z", tiers: ["Conference pass"], sides: {} },
+  btcprague27: { name: "BTC Prague 2027", sideOnly: false, city: "Prague", start: "2027-05-05T22:00:00Z", end: "2027-05-08T22:00:00Z", tiers: ["Bitcoin Expo", "2-day All Access", "3-day All Access", "VIP"], sides: {} },
+  ethprague27: { name: "ETHPrague 2027", sideOnly: false, city: "Prague", start: "2027-05-27T22:00:00Z", end: "2027-05-30T22:00:00Z", tiers: ["Standard"], sides: {} },
+  ethconf27: { name: "ETHConf 2027", sideOnly: false, city: "New York", start: "2027-06-14T04:00:00Z", end: "2027-06-17T04:00:00Z", tiers: ["General Pass", "Pro Pass", "VIP Pass"], sides: {} },
+  bitcoin27: { name: "Bitcoin 2027", sideOnly: false, city: "Nashville", start: "2027-07-15T05:00:00Z", end: "2027-07-18T05:00:00Z", tiers: ["Conference pass"], sides: {} },
+  token2049sg27: { name: "TOKEN2049 Singapore 2027", sideOnly: false, city: "Singapore", start: "2027-10-05T16:00:00Z", end: "2027-10-07T16:00:00Z", tiers: ["General Admission", "VIP"], sides: {} },
+  devcon9: { name: "Devcon IX", sideOnly: false, city: "Lisbon", start: "2027-10-11T23:00:00Z", end: "2027-10-14T23:00:00Z", tiers: ["General Admission"], sides: {} },
 };
-// 5-dic (Redox): Dentro ONLY admits events that work with Luma (net().lumaOnly = SIDES_LUMA_ONLY=1, test app). Per event, the
+// 5-dic (Redox; 16:37 correction: non-Luma events are IN, see api/_profiles.js). net().lumaOnly = SIDES_LUMA_ONLY=1 (test app). Per event, the
 // Luma page of its MAIN ticket: { evt, url, transfer } (transfer = ticket_transfer_enabled of the public page; re-read live when
-// publishing, this is the fallback) or false = the main ticket is NOT on Luma (it can't be sold on Dentro; its side events can).
+// publishing, this is the fallback) or false = the main ticket is NOT on Luma (its ticket profile says what the seller uploads).
 // Side events: LUMA below. docs/eventos-luma.md is the catalogue; tools/comprobar_luma_catalogo.js re-checks it.
 const LUMA_MAIN = {
   ethdenver27: false, // ETHDenver: free admission on its own site (side events only)
-  token27: false,     // TOKEN2049: its own ticketing system, not Luma -> main tickets out (existing listings are marked, not deleted)
+  token27: false,     // TOKEN2049: its own ticketing system, not Luma -> ticket profile (upload the e-ticket QR/PDF)
   breakpoint27: { evt: "evt-7SkJQFspr9hB090", url: "https://luma.com/solana-breakpoint-2027", transfer: true, checked: "2026-12-05" },
+  dasnyc27: { evt: "evt-6CeDyFqcz5G2g3z", url: "https://luma.com/dasnyc2027", transfer: true, checked: "2026-12-05" },
+  hkweb3fest27: { evt: "evt-Nzz8w4yNDczQJtN", url: "https://luma.com/hkweb3festival_2027", transfer: false, checked: "2026-12-05" },
+  ethconf27: { evt: "evt-r6tADv4L8KdncKD", url: "https://luma.com/ethconf2027", transfer: false, checked: "2026-12-05" },
+  ethprague27: { evt: "evt-LGmKOaBYFAGc1Er", url: "https://luma.com/5buoxqr1", transfer: false, checked: "2026-12-05" },
+  // not on Luma: the ticket profile says how the ticket is received (api/_ticket_profiles.json)
+  ethcc27: false, consensushk27: false, consensus27: false, btcprague27: false, bitcoin27: false, token2049sg27: false, devcon9: false,
 };
 // 3-dic (Redox) · reference date of a side event = ITS OWN day, not the main conference's. Each side event has a day and the
 // time zone where it happens; the escrow's event_end for a side-event QR is the END of that local day (23:59:59), so a time
@@ -27,6 +47,9 @@ const SIDE_WHEN = {
   ethdenver27: { tz: "America/Denver", s5: "2027-03-20", s1: "2027-03-21", s6: "2027-03-22", s7: "2027-03-22", s2: "2027-03-23", s8: "2027-03-24", s3: "2027-03-24", s4: "2027-03-25" },
   token27: { tz: "Asia/Dubai", t4: "2027-04-19", t2: "2027-04-20", t3: "2027-04-21", t1: "2027-04-22" },
   breakpoint27: { tz: "America/Los_Angeles" }, // no side events in the catalogue yet
+  dasnyc27: { tz: "America/New_York" }, ethcc27: { tz: "Europe/Paris" }, hkweb3fest27: { tz: "Asia/Hong_Kong" }, consensushk27: { tz: "Asia/Hong_Kong" },
+  consensus27: { tz: "America/New_York" }, btcprague27: { tz: "Europe/Prague" }, ethprague27: { tz: "Europe/Prague" }, ethconf27: { tz: "America/New_York" },
+  bitcoin27: { tz: "America/Chicago" }, token2049sg27: { tz: "Asia/Singapore" }, devcon9: { tz: "Europe/Lisbon" },
 };
 // ms offset of time zone tz at instant utcMs (local wall clock - UTC)
 function tzOffset(tz, utcMs) {

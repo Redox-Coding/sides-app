@@ -1,7 +1,11 @@
-# Dentro solo con Luma (5-dic-2026, decisión de Redox)
+# Dentro y Luma (5-dic-2026, decisiones de Redox)
 
-**Regla:** Dentro solo admite eventos que funcionan con Luma. Si la entrada de un evento no está en Luma, queda fuera (sus side
-events en Luma sí entran). Código: `api/_luma.js`, `api/listings.js` (lumaPlan), `api/_catalog.js` (LUMA_MAIN / LUMA), `api/_flows.js`,
+> **5-dic 16:37 · CORRECCIÓN de Redox:** ya NO es «solo Luma». Los eventos grandes que no venden por Luma **también entran**; la
+> forma de recibir su entrada la decide su **perfil de entrada** ([perfiles-entrada.md](perfiles-entrada.md)). Lo de abajo sigue
+> valiendo para los eventos y side events que SÍ están en Luma. La marca «Not on Luma» y el 409 de compra quedan solo para eventos
+> sin perfil (hoy ninguno).
+
+**Regla (Luma):** si la entrada está en Luma, manda la página pública de Luma (abajo). Side events: casi todos van por QR de Luma. Código: `api/_luma.js`, `api/listings.js` (lumaPlan), `api/_catalog.js` (LUMA_MAIN / LUMA), `api/_flows.js`,
 `api/_custody.js` (puerta de aceptación), `web/luma.js`, `tools/custodio_luma.py`. Migración: `supabase/schema_v18_luma.sql` (aplicada SOLO
 en la BD de pruebas «sides»). Catálogo de eventos: [eventos-luma.md](eventos-luma.md).
 
@@ -76,18 +80,24 @@ Con Proton + hydroxide el correo llega **reconstruido** y su DKIM no se puede ve
    fallida en Admin › Transfers. Con todo OK → `held` → a la venta.
 5. El veredicto de Proton (`custody_check.mailbox_auth`, `SIDES_CUSTODY_TRUST_MAILBOX`) queda como señal secundaria.
 
-Estado: **sin cuenta de Luma todavía** → `SIDES_LUMA_AUTOMATION` y `LUMA_WORKER_ENABLED` APAGADAS; los pasos del navegador siguen marcados
+Estado: **cuenta de Luma de Dentro (getdentro@proton.me) sin crear todavía** (5-dic 17h: luma.com pide un Cloudflare Turnstile
+interactivo antes de mandar el código y desde el servidor no se pasa: headless, clic en la casilla y API directa → 403
+`auth/additional-verification-required`. Vía preparada: Redox resuelve el captcha una vez en su móvil y nos pasa el token por el buzón de
+secretos → `proyectos/sides/tools/luma_entrar_con_token.py` crea/entra, pone el nombre «Dentro» y guarda la sesión en
+`~/.config/chain-detective/sides/luma-session.json` (600); el trabajador la carga y `python3 tools/custodio_luma.py --comprobar-sesion`
+dice si es válida) → `SIDES_LUMA_AUTOMATION` y `LUMA_WORKER_ENABLED` siguen APAGADAS; los pasos del navegador siguen marcados
 `VERIFY`. `python3 tools/custodio_luma.py --comprobar-codigo` (solo lectura) comprueba el buzón: 5-dic «buzón proton accesible · 10 mensajes
 recientes leídos · 0 correos de código de Luma».
 
 ## 4. App de pruebas
 
 - `SIDES_LUMA_ONLY=1` (pruebas; la principal sin ella = comportamiento anterior). `/api/config` expone `luma_only`.
-- Sell: caja «On Luma · <nombre> · open on Luma» + qué flujo toca (ya no se elige); «Not on Luma» (entrada principal de TOKEN2049, ETHDenver)
-  sin poder publicar; side event sin id → «Which Luma event is it?» + enlace (exige **misma ciudad y la semana del evento**: de 14 días antes
+- Sell: caja «On Luma · <nombre> · open on Luma» + qué flujo toca (ya no se elige); eventos no-Luma: caja «Tickets by <plataforma>» de su
+  perfil (qué subir, qué se comprueba, qué hacer tras la venta); ETHDenver (registro sin abrir): «Not open yet»; side event sin id → «Which Luma event is it?» + enlace (exige **misma ciudad y la semana del evento**: de 14 días antes
   del inicio a 2 días después del fin).
-- Catálogo: ETHDenver 2027 (solo side events), TOKEN2049 Dubai (entrada principal **fuera**: sus anuncios GA antiguos se **marcan** «Not on
-  Luma» y no se pueden comprar, no se borran), **Solana Breakpoint 2027** (nuevo, Luma con transferencia). Side events de ejemplo con ids
+- Catálogo (5-dic 17h, 14 eventos): Luma → Breakpoint y DAS NYC (transferencia), HK Web3 Festival, ETHConf, ETHPrague (QR); no-Luma con
+  perfil → TOKEN2049 Dubai y Singapur, EthCC, Consensus HK y Miami, BTC Prague, Bitcoin 2027, Devcon IX; ETHDenver solo side events hasta que
+  abra su registro. Los GA antiguos de TOKEN2049 vuelven a poder comprarse («Tickets by TOKEN2049»). Side events de ejemplo con ids
   `evt-SidesSample…` (marcados sample).
 - API: `GET /api/listings?luma_info=1&event=&kind=&side=` · `POST /api/listings?luma_link=1 {event_id,kind,side_id,url}` · `luma_url` al publicar.
   Errores: `event_not_on_luma`, `luma_link_needed|bad|not_luma|is_ticket|calendar|unknown|other_event`, `luma_unreachable`, `luma_needs_qr`,

@@ -35,6 +35,8 @@ Config: ~/.config/chain-detective/sides/luma-worker.env (600):
   LUMA_ACCOUNT_EMAIL=getdentro@proton.me
   LUMA_WORKER_ENABLED=1            (without it the script exits in silence, like the mailbox reader)
 Usage: python3 custodio_luma.py [--simular | --ejecutar] [--una ID]
+       python3 custodio_luma.py --comprobar-sesion   (read-only: is Dentro's saved Luma session valid? 5-dic: sign-in needs a Turnstile
+                                                      token from Redox once, proyectos/sides/tools/luma_entrar_con_token.py)
        python3 custodio_luma.py --comprobar-codigo   (read-only: can the worker reach the mailbox and see Luma code emails?
                                                       prints how many, never a code; works with the worker OFF)
 """
@@ -42,6 +44,10 @@ import json, os, re, sys, time, urllib.request, urllib.error
 
 CFG = os.path.expanduser("~/.config/chain-detective/sides/luma-worker.env")
 PERFIL = os.path.expanduser("~/.local/share/sides-privado/luma-perfil")
+# 5-dic: Dentro's Luma session (Playwright storage_state, 600, outside the repo). luma.com asks an interactive Cloudflare Turnstile
+# before it sends the sign-in code and the server can't pass it, so the first sign-in is done once with a token Redox solves on
+# his phone (proyectos/sides/tools/luma_entrar_con_token.py) and the worker reuses these cookies.
+SESION = os.path.expanduser("~/.config/chain-detective/sides/luma-session.json")
 OP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -214,6 +220,36 @@ def run_task(cfg, t, page):
     return None
 
 
+def cargar_sesion(ctx):
+    """add Dentro's saved Luma cookies to the browser context (never printed). -> number of cookies"""
+    try:
+        if os.stat(SESION).st_mode & 0o077:
+            sys.exit("permisos demasiado abiertos en " + SESION + " (usa chmod 600)")
+        cs = json.load(open(SESION)).get("cookies", [])
+    except FileNotFoundError:
+        return 0
+    if cs:
+        ctx.add_cookies(cs)
+    return len(cs)
+
+
+def comprobar_sesion():
+    """read-only (works with the worker OFF): is there a saved Luma session and is it signed in as Dentro? Prints no secret."""
+    try:
+        cs = json.load(open(SESION)).get("cookies", [])
+    except FileNotFoundError:
+        print("sin sesión de Luma guardada (" + SESION + "): falta el primer inicio de sesión (Turnstile)"); return 1
+    hdr = "; ".join("%s=%s" % (c["name"], c["value"]) for c in cs if "lu.ma" in c.get("domain", "") or "luma.com" in c.get("domain", ""))
+    rq = urllib.request.Request("https://api.lu.ma/user/profile", headers={"cookie": hdr, "accept": "application/json", "origin": "https://luma.com"})
+    try:
+        j = json.loads(OP.open(rq, timeout=20).read() or b"{}")
+    except urllib.error.HTTPError as e:
+        print("sesión NO válida: HTTP %s" % e.code); return 1
+    u = j.get("user") or j
+    print("sesión válida · cuenta %s · nombre %r" % ("de Dentro" if str(u.get("email", "")).lower() == "getdentro@proton.me" else "OTRA", u.get("name")))
+    return 0
+
+
 def comprobar_codigo():
     """read-only check of the code path (works with the worker OFF): mailbox reachable + how many Luma code emails it sees."""
     M, kind = mailbox()
@@ -232,6 +268,8 @@ def comprobar_codigo():
 def main():
     if "--comprobar-codigo" in sys.argv:
         return comprobar_codigo()
+    if "--comprobar-sesion" in sys.argv:
+        return comprobar_sesion()
     cfg = env_file(CFG)
     if cfg.get("LUMA_WORKER_ENABLED") != "1":
         return 0  # off (default): exit in silence
@@ -255,6 +293,7 @@ def main():
     os.makedirs(PERFIL, mode=0o700, exist_ok=True)
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(PERFIL, headless=True, args=["--no-proxy-server", "--disable-dev-shm-usage"])
+        cargar_sesion(ctx)
         page = ctx.new_page()
         for t in tasks:
             if t["status"] != "pending":
