@@ -126,8 +126,9 @@ window.openBuy = function (id, step) {
   const b = document.querySelector("#mBody [data-rbuy]"); if (!b || $("flMail")) return r;
   b.dataset.flbuy = b.dataset.rbuy; delete b.dataset.rbuy; // our click handler checks the email first, then continues to pay
   const lk = document.querySelector("#mBody .lock span"); if (lk && /moment you pay/.test(lk.textContent)) lk.textContent = "Right after you pay, Dentro transfers the ticket to your " + pn(l.plat) + " email. The seller is paid once you confirm it worked, or automatically a day after the event if you don't report a problem.";
-  const v = BUY[id] || localStorage.getItem("sides_tkmail") || (S.user && S.user.email) || "";
-  b.insertAdjacentHTML("beforebegin", '<div class="flbox" style="margin-top:0"><div class="hd"><i class=i-ticket></i><div><b>Where should Dentro send it?</b><div class="small mut">This ticket lives on ' + pn(l.plat) + '. After you pay, Dentro transfers it there to this email and ' + pn(l.plat) + ' emails you to claim it. Use the email of your ' + pn(l.plat) + ' account (or the one you\'ll sign in with).</div></div></div>'
+  const v = esc(BUY[id] || localStorage.getItem("sides_tkmail") || "") || (S.user && S.user.email) || ""; // S.user.email comes escaped from real.js
+  const nx = b.previousElementSibling && b.previousElementSibling.matches(".sub2") ? b.previousElementSibling : b; // the email comes before "Next: confirm…"
+  nx.insertAdjacentHTML("beforebegin", '<div class="flbox" style="margin-top:0"><div class="hd"><i class=i-ticket></i><div><b>Where should Dentro send it?</b><div class="small mut">This ticket lives on ' + pn(l.plat) + '. After you pay, Dentro transfers it there to this email and ' + pn(l.plat) + ' emails you to claim it. Use the email of your ' + pn(l.plat) + ' account (or the one you\'ll sign in with).</div></div></div>'
     + '<label for="flMail" class="small">Your email on ' + pn(l.plat) + '</label><input id="flMail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + v + '"></div>');
   return r;
 };
