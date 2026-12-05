@@ -1,5 +1,5 @@
 // Sides service worker: offline app shell. API calls are never cached.
-const V = "sides-shell-v16.117";
+const V = "sides-shell-v16.118";
 const SHELL = ["./", "index.html", "app.js", "real.js", "pay.js", "tickets.js", "custody.js", "visitor.js", "config.js", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 const RUNTIME = "sides-rt-v1";
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
