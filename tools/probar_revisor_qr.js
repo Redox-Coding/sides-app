@@ -13,7 +13,7 @@ function phone(text, qrPx, f) { // 1170x2532 "screenshot" with the QR in the mid
   for (let i = 3; i < o.data.length; i += 4) o.data[i] = 255;
   return "data:image/png;base64," + PNG.sync.write(o).toString("base64");
 }
-const OK = "https://luma.com/check-in/evt-SidesSampleT3?pk=g-Ab12Cd34Ef";
+const OK = "https://luma.com/check-in/evt-SidesSampleT3?pk=g-Ab12Cd34Ef56Gh7";
 const cases = [
   ["match", { qr: phone(OK, 330) }, "t3", [], r => r.ok && r.verdict === "match"],
   ["lu.ma normalised", { qr: du(OK.replace("luma.com", "lu.ma")) }, "t3", [], r => r.ok && r.verdict === "match"],

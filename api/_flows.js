@@ -80,21 +80,38 @@ function parseTicketFile(dataUrl, name) {
 // 5-dic (Redox: Luma only) opts.luma = { evt }: the ticket must be THAT Luma event's check-in QR (image or Wallet pass); PDFs are
 // out (Luma tickets are a QR). A Wallet pass is reduced to its QR: the buyer gets a clean QR, never the pass (it carries the
 // seller's name and a token for Luma's pass service). Same fingerprint for the image and the pass of one ticket.
+// 5-dic 16:37 (Redox) opts.profile = the event's ticket profile (api/_ticket_profiles.json) when its ticket is NOT on Luma: only
+// the file types it lists; a QR (image or Wallet pass) must not be another platform's ticket (a Luma QR for TOKEN2049 -> no) and
+// goes live only if it matches the profile's known format; otherwise (format not known yet, PDF that Dentro can't read) the
+// listing waits in custody "review" for Admin. Same fingerprints as below (duplicates across sellers/flows are caught).
+function proofOfProfile(f, prof) {
+  const PR = require("./_profiles"), acc = prof.accept || [], kindOk = f.ext === "pdf" ? acc.includes("pdf") : f.ext === "pkpass" ? acc.includes("pkpass") : acc.includes("image");
+  if (!kindOk) return { error: "ticket_file_type_event" };
+  let text = null, via = null, d = null;
+  if (f.ext === "pdf") return { kind: "pdf", fp: sha("custody-v1|file|" + sha256hex(f.buf)), review: "pdf_unchecked", code: { platform: prof.platform } };
+  if (f.ext === "pkpass") { const pm = Q.passMessage(f.buf); if (pm.error) return { error: pm.error }; text = pm.message; via = "pkpass"; }
+  else { d = Q.decode({ mime: f.mime, buf: f.buf }); if (!d.text) return { error: d.error || "ticket_unreadable" }; text = d.text; via = "image"; }
+  const c = PR.checkCode(prof, text); if (!c.ok) return { error: c.error, platform: c.platform };
+  return Object.assign({ kind: "qr", fp: sha("custody-v1|qr|" + text), clean: Q.regenPng(d && d.bytes && d.bytes.length ? d.bytes : text), review: c.review || null,
+    code: { platform: prof.platform, via, len: text.length, url: /^https?:\/\//i.test(text) ? (() => { try { return new URL(text).hostname; } catch (_) { return null; } })() : null } }, d ? { d } : {});
+}
 function proofOfUpload(f, opts) {
+  if (opts && !opts.luma && opts.profile) return proofOfProfile(f, opts.profile);
   const want = opts && opts.luma && opts.luma.evt;
   if (want && f.ext === "pdf") return { error: "ticket_not_luma_qr" };
   if (want && f.ext === "pkpass") {
     const pm = Q.passMessage(f.buf); if (pm.error) return { error: pm.error };
     const p = Q.parseLuma(pm.message); if (!p.ok) return { error: p.error };
     if (p.evt !== want) return { error: "qr_wrong_event", evt: p.evt };
-    return { kind: "qr", fp: sha("custody-v1|qr|" + pm.message), clean: Q.regenPng(pm.message), luma: { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "pkpass", pass: { manifest_ok: pm.manifest_ok, signed: pm.signed, pass_type: pm.pass_type, web_service_host: pm.web_service_host } } };
+    return { kind: "qr", fp: sha("custody-v1|qr|" + pm.message), clean: Q.regenPng(pm.message), review: p.odd || p.suspect || null, luma: { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "pkpass", pass: { manifest_ok: pm.manifest_ok, signed: pm.signed, pass_type: pm.pass_type, web_service_host: pm.web_service_host } } };
   }
   if (f.ext === "png" || f.ext === "jpg") {
     const d = Q.decode({ mime: f.mime, buf: f.buf });
     if (!d.text) return { error: d.error || "ticket_unreadable" };
     let luma = null;
-    if (want) { const p = Q.parseLuma(d.text); if (!p.ok) return { error: p.error }; if (p.evt !== want) return { error: "qr_wrong_event", evt: p.evt }; luma = { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "image" }; }
-    return Object.assign({ kind: "qr", fp: sha("custody-v1|qr|" + d.text), clean: Q.regenPng(d.bytes && d.bytes.length ? d.bytes : d.text), d }, luma ? { luma } : {});
+    let review = null;
+    if (want) { const p = Q.parseLuma(d.text); if (!p.ok) return { error: p.error }; if (p.evt !== want) return { error: "qr_wrong_event", evt: p.evt }; luma = { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "image" }; review = p.odd || p.suspect || null; }
+    return Object.assign({ kind: "qr", fp: sha("custody-v1|qr|" + d.text), clean: Q.regenPng(d.bytes && d.bytes.length ? d.bytes : d.text), d, review }, luma ? { luma } : {});
   }
   return { kind: f.ext, fp: sha("custody-v1|file|" + sha256hex(f.buf)) };
 }
@@ -110,12 +127,13 @@ async function storeUpload(listingId, f, pf) {
     await put(dir + "-0.png", pf.clean, "image/png"); files.push(dir + "-0.png");          // what the buyer gets: a clean QR
     await put(dir + "-orig." + f.ext, f.buf, f.mime); files.push(dir + "-orig." + f.ext);  // the seller's image: evidence only
   } else { await put(dir + "-0." + f.ext, f.buf, f.mime); files.push(dir + "-0." + f.ext); }
-  const check = Object.assign({ v: 1, flow: "upload", at: nowIso(), proof: pf.kind, files, bytes: f.buf.length }, pf.luma ? { luma: pf.luma } : {});
+  const check = Object.assign({ v: 1, flow: "upload", at: nowIso(), proof: pf.kind, files, bytes: f.buf.length }, pf.luma ? { luma: pf.luma } : {}, pf.code ? { code: pf.code } : {}, pf.review ? { review: pf.review } : {});
+  const custody = pf.review ? "review" : "held"; // 5-dic: format not known yet / PDF -> Admin checks it before it goes live
   let r;
   try {
-    r = await A.sb("listings?id=eq." + listingId + "&custody=eq.send&select=id,custody", { method: "PATCH", body: { custody: "held", custody_fp: pf.fp, custody_check: check, custody_at: nowIso(), custody_reason: null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+    r = await A.sb("listings?id=eq." + listingId + "&custody=eq.send&select=id,custody", { method: "PATCH", body: { custody, custody_fp: pf.fp, custody_check: check, custody_at: nowIso(), custody_reason: pf.review || null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
   } catch (e) { if (e.message === "conflict") { await del(files); throw A.err("ticket_duplicate", 409); } throw e; }
-  return { ok: !!(r && r.length), check };
+  return { ok: !!(r && r.length), check, custody, reason: pf.review || null };
 }
 // FLOW B cancelled / refunded: delete the files from storage. -> the paths deleted
 async function deleteUpload(l) {

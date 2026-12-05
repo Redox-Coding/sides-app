@@ -1,4 +1,7 @@
-# Catálogo de eventos y Luma (para Dentro, solo Luma)
+# Catálogo de eventos y Luma (para Dentro)
+
+> **5-dic 16:37 (Redox):** ya no es «solo Luma»: los eventos no-Luma de la tabla también están en el catálogo de pruebas, con su perfil de
+> entrada ([perfiles-entrada.md](perfiles-entrada.md), fechas recomprobadas). La sección 3 «Quedan fuera» es histórica.
 
 > Generado el 5-dic-2026 (investigación de solo lectura pública) y recomprobado en vivo con api/_luma.js: DAS NYC 2027 transfer ON; HK Web3 Festival, ETHConf y ETHPrague transfer off. Reglas y flujos: [luma.md](luma.md). En el catálogo de la app de pruebas hoy: Breakpoint 2027 (transferencia) y TOKEN2049/ETHDenver (entrada principal fuera). Añadir DAS NYC, HK Web3 Festival, ETHConf o ETHPrague = decisión de Redox.
 

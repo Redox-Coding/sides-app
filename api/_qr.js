@@ -79,7 +79,16 @@ function parseLuma(text) {
   else if (extra.length) odd = "extra_params";
   const canonical = odd ? String(text).trim() : "https://luma.com/check-in/" + evt + "?pk=" + pk;
   const hash = crypto.createHash("sha256").update("sides-qr-v1|" + evt + "|" + (odd ? canonical : pk)).digest("hex");
-  return { ok: true, evt, odd, canonical, hash, key_type: keyType, pk: odd ? null : pk };
+  return { ok: true, evt, odd, canonical, hash, key_type: keyType, pk: odd ? null : pk, suspect: suspectKey(keyType, pk) };
+}
+// 5-dic 16:37 (Redox: side events go by QR; keep the anti-fake checker strict): a key that LOOKS odd for Luma is not refused
+// (Luma may change its keys) but goes to a person first. Guest keys seen so far are "g-" + 15 characters (help.luma.com, real
+// emails); ticket keys are short alphanumerics. -> null | reason
+function suspectKey(kt, pk) {
+  if (kt === "other") return "odd_key_type";
+  if (kt === "guest" && pk.length !== 17) return "unusual_key_length";
+  if (kt === "ticket" && (pk.length < 6 || pk.length > 16)) return "unusual_key_length";
+  return null;
 }
 
 // 5-dic · Wallet pass (.pkpass = zip): the QR message of pass.json (barcodes[0].message, or the legacy barcode). Integrity:

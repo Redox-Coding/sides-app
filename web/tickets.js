@@ -149,7 +149,7 @@ async function draw(o, l) {
     + (img && (QO[o.id] || (!OT[o.id] && navigator.onLine)) ? '<button class="btn sec" data-tkorig="' + esc(o.id) + '" aria-expanded="' + !!(SHOWO[o.id] && QO[o.id]) + '">' + (SHOWO[o.id] && QO[o.id] ? "Hide original QR" : "Show original QR") + "</button>" : "")
     + (img && SHOWO[o.id] && QO[o.id] ? '<div class="tkorig"><img class="orig" src="' + QO[o.id] + '" alt="Original QR, cut from the seller\'s screenshot"><div class="tkoff">Original QR, cut from the seller\'s screenshot (same content as the clean one). Use it if the clean QR doesn\'t scan.</div></div>' : "") + "</div>";
   h += '<div class="lock ' + m[0] + '">' + m[1] + "</div>";
-  if (canReport(o, l)) h += '<button class="btn bad sec" style="width:100%;margin-top:12px" data-tkrep="' + esc(o.id) + '">⚠️ Report a problem</button><div class="small mut" style="margin-top:6px">QR rejected, already used, wrong event…? Report it until ' + fdt(rel) + '. We freeze the payment while Dentro checks.</div>';
+  if (canReport(o, l)) h += '<button class="btn bad sec" style="width:100%;margin-top:12px" data-tkrep="' + esc(o.id) + '">⚠️ Report a problem</button><div class="small mut" style="margin-top:6px">QR rejected, already used, wrong event…? Report it until ' + fdt(rel) + '. We freeze the payment while Dentro checks: if the ticket doesn\'t work, your money comes back to you.</div>';
   if (o.state === "dispute" || o.state === "issue") h += disputeBox(o, d, "buyer");
   if (o.state === "released" && !o.rated) h += '<label>Rate the seller</label><div class="thumbs" id="thumbs"><div data-th="up"><i class=i-up></i></div><div data-th="down"><i class=i-down></i></div></div><button class="btn" id="rateGo" data-rate="1" disabled>Send rating</button>';
   if (o.rated) h += '<div class="small mut" style="margin-top:8px">You rated ' + (o.rated === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + "</div>";
@@ -208,7 +208,7 @@ async function openReportSheet(oid) {
   RP = { r: null, photo: null, need: false, oid };
   if (!DET[oid] && navigator.onLine) await fetchDetail(oid, false).catch(() => {});
   RP.need = !!(DET[oid] && DET[oid].lost >= 2);
-  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">⚠️ Report a problem</h2><div class="small mut">We freeze the payment right away, so the seller can\'t be paid while Dentro checks. The seller can answer with evidence for 72 h and Dentro decides within 7 days: refund, pay the seller, or split.</div>'
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">⚠️ Report a problem</h2><div class="small mut"><b>If the ticket doesn\'t work, your money comes back to you.</b> We freeze the payment right away, so the seller can\'t be paid while Dentro checks. The seller can answer with evidence for 72 h and Dentro decides within 7 days: refund, pay the seller, or split.</div>'
     + (RP.need ? '<div class="tkwarn">Dentro rejected 2 of your earlier reports. You can still report, but a photo is required and Dentro will review it by hand.</div>' : "")
     + '<label>What happened?</label><div class="tkrep" role="radiogroup">' + REASONS.map((r, i) => '<label class="o" data-tkr="' + i + '"><input type="radio" name="tkr" value="' + i + '"> ' + r + "</label>").join("") + "</div>"
     + '<label for="tkTxt">Tell us more <span class="mut">(optional)</span></label><textarea id="tkTxt" maxlength="1000" placeholder="e.g. the scanner said Not valid at 21:05"></textarea>' + photoInput("tkPh")
