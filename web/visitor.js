@@ -45,6 +45,7 @@ async function load() {
     PUB = (j.listings || []).filter(x => x.seller && ev(x.event_id) && (x.kind !== "qr" || side(x.event_id, x.side_id)));
     if (!ON()) return;
     apply(); if (!$("m").classList.contains("on")) route();
+    dispatchEvent(new Event("sides:listings")); // app.js: a shared link (?l=) to a gone listing is told at once
   } catch (_) {} finally { BUSY = false; }
 }
 // stale public rows saved by an older visit are dropped at once (they come back fresh from the server)
