@@ -71,7 +71,9 @@ async function storagePut(path, img) {
 }
 async function publicList(evq) {
   const live = "or=(status.eq.active,and(status.eq.reserved,reserved_until.lt." + nowIso() + "))";
-  const rows = await A.sb("listings?" + live + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300");
+  const pq = c => "listings?" + live + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + c + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300";
+  // 5-dic: custody_flow / custody_platform (schema_v17) tell the buyer how the ticket reaches them (flow A asks for an email)
+  const rows = await A.sb(pq(",custody_flow,custody_platform")).catch(e => { if (e.message === "db_error") return A.sb(pq("")); throw e; });
   const ok = (rows || []).filter(r => r.seller && !r.seller.blocked_at);
   const st = await A.statsFor(ok.map(r => r.seller_id));
   // public read (also for visitors without an account): no client_id, QR, custody email, custody detail or payout wallet
@@ -80,16 +82,45 @@ async function publicList(evq) {
 }
 module.exports = async (req, res) => {
   try {
+    // 5-dic flow A automation worker (tools/custodio_luma.py on the server; only with SIDES_LUMA_AUTOMATION=1, OFF today).
+    // Same shared secret as the inbound webhook. GET ?custody_tasks=1 -> open tasks (+ the private claim link of claim tasks)
+    // POST ?custody_task=working|done|fail {id, error?}
+    if (A.q(req, "custody_tasks") || A.q(req, "custody_task")) {
+      const K = require("./_custody"), F = require("./_flows"), ok = K.authorized(req);
+      if (ok === null || !F.automation("luma")) return send(res, 404, { ok: false, error: "not_found" });
+      await A.guard(req, "custody_worker", 120, 60);
+      if (!ok) return send(res, 401, { ok: false, error: "unauthorized" });
+      if (req.method === "GET") {
+        const ts = (await A.sb("custody_tasks?status=in.(pending,working)&platform=eq.luma&select=" + F.TCOLS + "&order=id.asc&limit=20")) || [];
+        for (const t of ts) { const l = await K.custodyRow(t.listing_id).catch(() => null); if (t.action === "claim") t.claim_link = await K.claimLink(l).catch(() => null); else t.platform_ref = (l && l.custody_check && l.custody_check.platform_ref) || null; }
+        return send(res, 200, { ok: true, tasks: ts.filter(t => t.action !== "claim" || t.claim_link).filter(t => t.action === "claim" || t.to_email) });
+      }
+      const b = A.body(req), tid = Number(b.id), act = A.q(req, "custody_task");
+      if (!(tid > 0)) return send(res, 400, { ok: false, error: "bad_id" });
+      if (act === "working") { const r = await A.sb("custody_tasks?id=eq." + tid + "&status=eq.pending&select=id", { method: "PATCH", body: { status: "working", updated_at: nowIso() }, headers: { prefer: "return=representation" } }); return send(res, r && r.length ? 200 : 409, { ok: !!(r && r.length) }); }
+      if (act === "done") {
+        const t = await F.completeTask(tid, "worker");
+        // after a claim the worker reports where the ticket lives in Dentro's account (event page), needed to send it on later
+        if (t && t.action === "claim" && /^https:\/\/(luma\.com|lu\.ma)\/[A-Za-z0-9_\/?=&.-]{1,180}$/.test(String(b.ref || ""))) {
+          const l = await K.custodyRow(t.listing_id); if (l) await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { custody_check: Object.assign({}, l.custody_check || {}, { platform_ref: String(b.ref) }) } }).catch(() => null);
+        }
+        return send(res, t ? 200 : 409, { ok: !!t, task: t });
+      }
+      if (act === "fail") { const t = await F.failTask(tid, "worker", A.text(b.error, 0, 300) || "failed"); return send(res, t ? 200 : 409, { ok: !!t, task: t }); }
+      return send(res, 400, { ok: false, error: "bad_action" });
+    }
     if (req.method === "GET") {
       if (A.q(req, "mine")) {
         await A.guard(req);
         const { profile } = await A.requireUser(req, { allowBlocked: true });
         const q = "listings?seller_id=eq." + profile.id + "&status=neq.removed&order=created_at.desc&limit=200&select=" + COLS + ",payout_wallet,qr_path";
         // custody_reason/custody_at come with schema_v16; a database without it (main app before migrating) still answers
-        let rows = await A.sb(q + ",custody_reason,custody_at,custody_check").catch(e => { if (e.message === "db_error") return A.sb(q); throw e; });
+        // 5-dic: + custody_flow/custody_platform/return_email (schema_v17); older databases still answer
+        let rows = await A.sb(q + ",custody_reason,custody_at,custody_check,custody_flow,custody_platform,return_email").catch(e => { if (e.message === "db_error") return A.sb(q + ",custody_reason,custody_at,custody_check"); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(q); throw e; });
         const N = require("./_net").net(), K = require("./_custody");
         // 4-dic (Redox): a listing cancelled while Dentro held the ticket stays in the seller's list as "Returned to you"
-        const back = await A.sb("listings?seller_id=eq." + profile.id + "&status=eq.removed&kind=eq.transfer&custody_check->out->>to=eq.seller&order=updated_at.desc&limit=50&select=" + COLS + ",payout_wallet,qr_path,custody_reason,custody_at,custody_check").catch(() => []);
+        const bq = "listings?seller_id=eq." + profile.id + "&status=eq.removed&kind=eq.transfer&custody_check->out->>to=eq.seller&order=updated_at.desc&limit=50&select=" + COLS + ",payout_wallet,qr_path,custody_reason,custody_at,custody_check";
+        const back = await A.sb(bq + ",custody_flow,custody_platform,return_email").catch(() => A.sb(bq)).catch(() => []);
         rows = (rows || []).concat(back || []);
         // safety net: a refunded order's ticket must be back with the seller (the sweep and Admin already do it)
         const withBuyer = rows.filter(r => r.kind === "transfer" && r.status === "sold" && r.custody_check && r.custody_check.out && r.custody_check.out.to === "buyer");
@@ -107,9 +138,9 @@ module.exports = async (req, res) => {
         for (const r of rows) {
           r.has_qr = !!r.qr_path; delete r.qr_path;
           if (r.kind === "transfer") {
-            r.custody_email = require("./_net").custodyEmail(r.id, N);
+            r.custody_email = r.custody_flow === "upload" ? null : require("./_net").custodyEmail(r.id, N); // flow B: nothing to send
             const out = r.custody_check && r.custody_check.out;
-            r.custody_out = out ? { to: out.to, why: out.why, at: out.at } : null;
+            r.custody_out = out ? { to: out.to, why: out.why, at: out.at, deleted: !!out.deleted } : null;
             if (out && out.to === "seller") r.ticket = await K.ticketView(r, { role: "seller" }).catch(() => null);
           }
           delete r.custody_check; // private: file paths, sender, DKIM detail
@@ -178,7 +209,7 @@ module.exports = async (req, res) => {
       const note = A.text(b.note, 0, 280); if (note === null) return send(res, 400, { ok: false, error: "bad_note" });
       if (!profile.solana_address) return send(res, 409, { ok: false, error: "no_wallet" });
       const row = { seller_id: profile.id, client_id: b.client_id ? String(b.client_id) : null, event_id: String(b.event_id), kind, price_usdc: price, currency: cur, price_fiat: cur ? fiat : null, payout_wallet: profile.solana_address, note: note || null, updated_at: nowIso() };
-      let img = null, rq = null;
+      let img = null, rq = null, up = null;
       if (kind === "qr") {
         if (!C.hasSide(row.event_id, String(b.side_id || ""))) return send(res, 400, { ok: false, error: "bad_side" });
         row.side_id = String(b.side_id);
@@ -193,6 +224,21 @@ module.exports = async (req, res) => {
         if (e.sideOnly) return send(res, 400, { ok: false, error: "tickets_not_sold_for_this_event" });
         const t = String(b.tier || ""); if (!e.tiers.includes(t)) return send(res, 400, { ok: false, error: "bad_tier" });
         row.tier = t; row.custody = "send";
+        // 5-dic (Redox) two custody flows (api/_flows.js). A "platform": the ticket is tied to an email account (Luma, the event's
+        // site): the seller transfers it there to the listing's Dentro address and tells us their own email for a return.
+        // B "upload": a loose QR / PDF / Wallet pass uploaded now; it goes live at once. No flow = legacy email custody.
+        const F = require("./_flows");
+        if (b.flow === "platform") {
+          const P = String(b.platform || "luma"); if (!Object.prototype.hasOwnProperty.call(F.PLATFORMS, P)) return send(res, 400, { ok: false, error: "bad_platform" });
+          const re = F.normEmail(b.return_email); if (!re) return send(res, 400, { ok: false, error: "bad_return_email" });
+          row.custody_flow = "platform"; row.custody_platform = P; row.return_email = re;
+        } else if (b.flow === "upload") {
+          const tf = F.parseTicketFile(b.ticket_file, b.ticket_name);
+          if (tf.error) return send(res, tf.error === "ticket_file_too_big" ? 413 : 400, { ok: false, error: tf.error, max: F.MAX_UPLOAD });
+          const pf = F.proofOfUpload(tf); if (pf.error) return send(res, 422, { ok: false, error: pf.error });
+          if (await F.duplicateOf(pf.fp)) return send(res, 409, { ok: false, error: "ticket_duplicate" });
+          row.custody_flow = "upload"; up = { tf, pf };
+        } else if (b.flow !== undefined && b.flow !== null && b.flow !== "") return send(res, 400, { ok: false, error: "bad_flow" });
       }
       await A.limit("u:" + profile.id + ":listings", 15, 3600); // counted only for valid requests
       // live listings cap per user (anti-spam)
@@ -215,7 +261,11 @@ module.exports = async (req, res) => {
         if (crop) await storagePut(l.id + "-crop.png", { mime: "image/png", buf: crop });
         await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { qr_path: l.id + ".png", qr_orig_path: orig, qr_check: Object.assign({}, row.qr_check, { crop: !!crop }) } });
       }
-      if (l && l.kind === "transfer") l.custody_email = require("./_net").custodyEmail(l.id);
+      if (l && up) { // flow B: keep the file private and go live (a race on the same ticket -> 409 and the listing is withdrawn)
+        try { await require("./_flows").storeUpload(l.id, up.tf, up.pf); l.custody = "held"; }
+        catch (e) { await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { status: "removed", removed_reason: "duplicate", updated_at: nowIso() } }).catch(() => null); if (e.code === 409 || e.message === "ticket_duplicate") return send(res, 409, { ok: false, error: "ticket_duplicate" }); throw e; }
+      }
+      if (l && l.kind === "transfer") l.custody_email = up ? null : require("./_net").custodyEmail(l.id);
       return send(res, 201, { ok: true, listing: l, review: !!(rq && rq.verdict === "review") });
     }
     if (req.method === "PATCH") {
@@ -237,8 +287,15 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req);
       const id = A.q(req, "id");
       if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
-      const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,status", { method: "PATCH", body: { status: "removed", removed_reason: "seller", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,status,kind,qr_path,qr_orig_path", { method: "PATCH", body: { status: "removed", removed_reason: "seller", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
       if (!out || !out.length) return send(res, 404, { ok: false, error: "not_found_or_sold" });
+      // 5-dic (Redox) flow B for side-event QRs too: unsold and cancelled -> the seller still has it, Dentro deletes its copies
+      if (out[0].kind === "qr") {
+        const x = out[0], n = await require("./_flows").del([x.qr_path, x.qr_path ? x.id + "-crop.png" : null, x.qr_orig_path]);
+        if (n) await A.sb("listings?id=eq." + id, { method: "PATCH", body: { qr_path: null, qr_orig_path: null } }).catch(() => null);
+        return send(res, 200, { ok: true, listing: { id: x.id, status: x.status }, returned: false, deleted: n });
+      }
+      delete out[0].qr_path; delete out[0].qr_orig_path;
       // 4-dic (Redox): unsold and Dentro held the ticket -> it goes back to the seller ("Returned to you", downloadable)
       const back = await require("./_custody").returnToSeller(id, "cancelled", null).catch(() => null);
       return send(res, 200, { ok: true, listing: out[0], returned: !!back });

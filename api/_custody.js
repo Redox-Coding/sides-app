@@ -31,10 +31,17 @@ const RULES = {
 const SAMPLE_DOMAIN = "tickets.dentro.test", FAKE_DOMAIN = "token2049-tickets.example"; // test-app simulator only
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
 const nowIso = () => new Date().toISOString();
-function rulesFor(eventId, n) {
+function rulesFor(eventId, n, platform) {
   let r = Object.prototype.hasOwnProperty.call(RULES, eventId) ? RULES[eventId] : { senders: [], words: [], links: [] };
   try { const o = JSON.parse(process.env.SIDES_CUSTODY_RULES || "{}"); if (o && o[eventId]) r = Object.assign({}, r, o[eventId]); } catch (_) {}
   r = { senders: (r.senders || []).map(s => String(s).toLowerCase()), words: (r.words || []).map(w => String(w).toLowerCase()), links: (r.links || r.senders || []).map(s => String(s).toLowerCase()) };
+  // 5-dic flow A on Luma: the transfer email comes from Luma (not the organiser); the event's words still have to match.
+  // SIDES_CUSTODY_RULES {"luma":{"senders":[...],"links":[...]}} narrows it once a real transfer email is seen.
+  if (platform === "luma") {
+    const P = require("./_flows").PLATFORMS.luma; let o = {};
+    try { o = (JSON.parse(process.env.SIDES_CUSTODY_RULES || "{}") || {}).luma || {}; } catch (_) {}
+    r = { senders: (o.senders || P.senders).map(s => String(s).toLowerCase()), words: r.words, links: (o.links || P.links).map(s => String(s).toLowerCase()) };
+  }
   if ((n || net()).test) { r.senders.push(SAMPLE_DOMAIN); r.links.push(SAMPLE_DOMAIN); } // sample sender: test app only
   return r;
 }
@@ -80,7 +87,9 @@ function mailboxAuth(prov, n, m) {
 }
 async function listingFor(code) {
   const p = code.slice(0, 8) + "-" + code.slice(8, 12) + "-";
-  const r = await A.sb("listings?id=gte." + p + "0000-0000-000000000000&id=lte." + p + "ffff-ffff-ffffffffffff&select=id,seller_id,event_id,kind,tier,status,custody,custody_fp&limit=2");
+  const q = "listings?id=gte." + p + "0000-0000-000000000000&id=lte." + p + "ffff-ffff-ffffffffffff&select=id,seller_id,event_id,kind,tier,status,custody,custody_fp";
+  // custody_flow/custody_platform come with schema_v17; a database without it still answers (legacy flow)
+  const r = await A.sb(q + ",custody_flow,custody_platform,return_email&limit=2").catch(e => { if (e.message === "db_error") return A.sb(q + "&limit=2"); throw e; });
   return r || [];
 }
 function links(m, hosts) {
@@ -143,8 +152,8 @@ async function processInbound(m, opts) {
   if (ls.length !== 1) return done("unmatched", ls.length ? "alias_ambiguous" : "unknown_alias");
   const l = ls[0]; base.listing_id = l.id;
   if (l.kind !== "transfer" || !["active", "reserved"].includes(l.status)) return done("ignored", "listing_closed");
-  if (l.custody === "held") return done("ignored", "already_held");
-  const r = rulesFor(l.event_id, n), detail = Object.assign({ own_dkim: !!m.auth.own }, mbox ? { mailbox_auth: Object.assign({ by: mbox.by, dkim: mbox.dkim, spf: mbox.spf, dmarc: mbox.dmarc }, mbox.origin ? { origin: mbox.origin } : {}) } : {}, (opts && opts.detail) || {});
+  if (l.custody === "held" || l.custody === "claim") return done("ignored", "already_held");
+  const r = rulesFor(l.event_id, n, l.custody_flow === "platform" ? l.custody_platform : null), detail = Object.assign({ own_dkim: !!m.auth.own }, mbox ? { mailbox_auth: Object.assign({ by: mbox.by, dkim: mbox.dkim, spf: mbox.spf, dmarc: mbox.dmarc }, mbox.origin ? { origin: mbox.origin } : {}) } : {}, (opts && opts.detail) || {});
   // ---- checks (first failing one is the reason)
   let reason = null;
   const fromOk = allowed(m.from.domain, r.senders);
@@ -176,7 +185,9 @@ async function processInbound(m, opts) {
   if (m.raw && m.raw.length <= 4e6) { await put(dir + ".eml", m.raw, "message/rfc822"); saved.push(dir + ".eml"); }
   const check = Object.assign({ v: 1, at: nowIso(), provider: base.provider, from: base.from_addr, dkim: base.dkim, spf: base.spf, proof: pf ? pf.kind : null,
     link_host: pf && pf.link ? new URL(pf.link).hostname : null, files: saved, reason }, detail);
-  const verdict = reason ? "review" : "held";
+  // 5-dic flow A: a claim link (Luma) means Dentro still has to ACCEPT the ticket before it is Dentro's -> "claim" + a task;
+  // a ticket that arrives as a file (e-ticket) is already Dentro's. Legacy / no flow: as before.
+  const verdict = reason ? "review" : l.custody_flow === "platform" && pf.kind === "link" ? "claim" : "held";
   const body = { custody: verdict, custody_reason: reason, custody_check: check, custody_at: nowIso(), updated_at: nowIso() };
   if (!reason) body.custody_fp = pf.fp;
   let upd;
@@ -187,6 +198,7 @@ async function processInbound(m, opts) {
     return done("review", "duplicate_ticket", { fp: pf.fp, detail: check });
   }
   if (!upd || !upd.length) return done("ignored", "listing_changed", { fp: pf ? pf.fp : null });
+  if (verdict === "claim") await require("./_flows").addTask(Object.assign({}, l, { custody: "claim", custody_check: check }), "claim", null, null);
   return done(verdict, reason, { fp: pf ? pf.fp : null, detail: check });
 }
 // Shared secret of the webhook: header x-dentro-secret, Authorization Bearer/Basic (password) or ?key= (providers that only
@@ -234,8 +246,11 @@ function sampleEmail(l, to, scenario, code) {
 async function simulate(profile, listingId, scenario) {
   const n = net(); if (!n.custodySim) throw A.err("not_found", 404);
   scenario = ["valid", "link", "pdf", "fake_sender", "dkim_fail", "wrong_event", "duplicate"].includes(scenario) ? scenario : "valid";
-  const ls = await A.sb("listings?id=eq." + listingId + "&seller_id=eq." + profile.id + "&kind=eq.transfer&status=eq.active&select=id,event_id,tier,custody");
+  const lq = "listings?id=eq." + listingId + "&seller_id=eq." + profile.id + "&kind=eq.transfer&status=eq.active&select=id,event_id,tier,custody";
+  const ls = await A.sb(lq + ",custody_flow").catch(e => { if (e.message === "db_error") return A.sb(lq); throw e; });
   const l = ls && ls[0]; if (!l) throw A.err("not_found", 404);
+  if (l.custody_flow === "upload") throw A.err("not_found", 404); // nothing to send: the file was uploaded
+  if (l.custody_flow === "platform" && scenario === "valid") scenario = "link"; // a platform transfer (Luma) = a claim link
   const to = custodyEmail(l.id, n); if (!to) throw A.err("custody_not_open", 409);
   let code = crypto.randomBytes(9).toString("base64url");
   if (scenario === "duplicate") {
@@ -266,19 +281,21 @@ async function getObj(path) {
   return Buffer.from(await r.arrayBuffer());
 }
 async function custodyRow(id) {
-  const r = await A.sb("listings?id=eq." + id + "&select=id,seller_id,event_id,tier,kind,status,custody,custody_check&limit=1");
+  const q = "listings?id=eq." + id + "&select=id,seller_id,event_id,tier,kind,status,custody,custody_check";
+  const r = await A.sb(q + ",custody_flow,custody_platform,return_email&limit=1").catch(e => { if (e.message === "db_error") return A.sb(q + "&limit=1"); throw e; });
   return r && r[0] || null;
 }
 // files that can be handed over: [{i, name, ext, mime, path}] (order of custody_check.files, .eml and the link file excluded)
 function handFiles(l) {
   const ck = (l && l.custody_check) || {}, out = [];
+  if (l && l.custody_flow === "platform") return out; // flow A: the ticket moves inside the platform, never as a file
   for (const p of ck.files || []) {
     const m = /-(\d+)\.(png|jpg|pdf|pkpass)$/.exec(p); if (!m || !String(p).startsWith("custody/" + l.id + "/")) continue;
     out.push({ i: out.length, name: "ticket-" + (out.length + 1) + "." + m[2], ext: m[2], mime: OUT_EXT[m[2]], path: p });
   }
   return out;
 }
-const hasLink = l => ((l && l.custody_check && l.custody_check.files) || []).some(p => /-link\.txt$/.test(p));
+const hasLink = l => !(l && l.custody_flow === "platform") && ((l && l.custody_check && l.custody_check.files) || []).some(p => /-link\.txt$/.test(p));
 const hasProof = l => !!(handFiles(l).length || hasLink(l));
 async function setOut(l, out, filter) {
   const ck = Object.assign({}, l.custody_check || {}), hist = (ck.outs || []).concat([out]).slice(-10);
@@ -293,36 +310,79 @@ async function deliverToBuyer(listingId, orderId) {
   const cur = (l.custody_check || {}).out;
   if (cur) return cur.to === "buyer" && cur.order === orderId ? cur : null;
   const out = { to: "buyer", order: orderId, why: "sold", at: nowIso() };
-  if (await setOut(l, out, "&custody=eq.held&custody_check->out=is.null")) { await emailChannel(l, out); return out; }
+  if (await setOut(l, out, "&custody=eq.held&custody_check->out=is.null")) {
+    if (l.custody_flow === "platform") { // flow A: Dentro transfers it inside the platform to the email the buyer gave
+      const o = ((await A.sb("orders?id=eq." + orderId + "&select=ticket_email&limit=1").catch(() => [])) || [])[0];
+      await require("./_flows").addTask(l, "deliver", orderId, (o && o.ticket_email) || null);
+    } else await emailChannel(l, out);
+    return out;
+  }
   const again = ((await custodyRow(listingId)) || {}).custody_check;
   return again && again.out && again.out.to === "buyer" && again.out.order === orderId ? again.out : null;
 }
 // back to the seller: why "cancelled" (listing removed unsold; orderId null) or "refunded" (orderId = the refunded order)
 async function returnToSeller(listingId, why, orderId) {
   const l = await custodyRow(listingId);
+  if (l && l.kind === "transfer" && l.custody_flow === "platform") return returnPlatform(l, why, orderId);
   if (!l || l.kind !== "transfer" || !["held", "review"].includes(l.custody) || !hasProof(l)) return null;
   const cur = (l.custody_check || {}).out;
   if (cur && cur.to === "seller") return cur;
   if (cur && !(cur.to === "buyer" && orderId && cur.order === orderId)) return null; // with another order's buyer: not this call
   const filter = cur ? "&custody_check->out->>to=eq.buyer&custody_check->out->>order=eq." + orderId : "&custody_check->out=is.null";
   const out = { to: "seller", why, at: nowIso() }; if (orderId) out.order = orderId;
-  if (await setOut(l, out, filter)) { await emailChannel(l, out); return out; }
+  if (l.custody_flow === "upload") out.deleted = true; // flow B: the seller has the file; Dentro deletes its copy
+  if (await setOut(l, out, filter)) {
+    if (l.custody_flow === "upload") {
+      const gone = await require("./_flows").deleteUpload(l);
+      const ck = Object.assign({}, l.custody_check || {}, { out, outs: ((l.custody_check || {}).outs || []).concat([out]).slice(-10), files: [], files_deleted: { n: gone.length, at: nowIso() } });
+      await A.sb("listings?id=eq." + l.id, { method: "PATCH", body: { custody_check: ck, updated_at: nowIso() } }).catch(() => null);
+    } else await emailChannel(l, out);
+    return out;
+  }
   const again = ((await custodyRow(listingId)) || {}).custody_check;
   return again && again.out && again.out.to === "seller" ? again.out : null;
+}
+// 5-dic flow A: give it back = a transfer inside the platform to the seller's email (never a file). If Dentro never accepted it
+// (claim pending / review) the seller still owns it on the platform: just stop. If the buyer already got it, it can't be pulled
+// back: a failed "return" task tells the admin (refund decided after the transfer).
+async function returnPlatform(l, why, orderId) {
+  const F = require("./_flows"), cur = (l.custody_check || {}).out;
+  if (cur && cur.to === "seller") return cur;
+  if (!["held", "review", "claim"].includes(l.custody)) return null;
+  if (cur && !(cur.to === "buyer" && orderId && cur.order === orderId)) return null;
+  if (cur) {
+    const d = await F.findTask(l.id, "deliver", orderId);
+    if (d && (d.status === "done" || d.status === "working")) { await F.addTask(l, "return", orderId, l.return_email || null, { status: "failed", error: "already_transferred_to_buyer" }); return null; }
+    await F.cancelTasks(l.id, "deliver", orderId);
+  }
+  const unclaimed = l.custody !== "held";
+  const out = { to: "seller", why, at: nowIso() }; if (orderId) out.order = orderId; if (unclaimed) out.unclaimed = true;
+  const filter = cur ? "&custody_check->out->>to=eq.buyer&custody_check->out->>order=eq." + orderId : "&custody_check->out=is.null";
+  if (!(await setOut(l, out, filter))) { const again = ((await custodyRow(l.id)) || {}).custody_check; return again && again.out && again.out.to === "seller" ? again.out : null; }
+  if (unclaimed) await F.cancelTasks(l.id, "claim");
+  else await F.addTask(l, "return", orderId || null, l.return_email || null, l.return_email ? null : { status: "failed", error: "no_return_email" });
+  return out;
 }
 // What the holder sees (no file bytes): {status, kind, files:[{i,name,mime}], link, link_host, why, at}
 //   status: "delivered" (with this buyer) · "returned" (with the seller) · "held" (still with Dentro) · "manual" (held before
 //   the automatic custody: Dentro hands it over by hand) · "elsewhere" (not for this viewer)
 async function ticketView(l, viewer) {
   if (!l || l.kind !== "transfer") return null;
+  if (l.custody_flow === "platform") return require("./_flows").platformView(l, viewer);
   const ck = l.custody_check || {}, out = ck.out || null;
-  const base = { kind: ck.proof || null, why: out ? out.why : null, at: out ? out.at : null };
+  const base = { kind: ck.proof || null, why: out ? out.why : null, at: out ? out.at : null, flow: l.custody_flow || null, deleted: !!(out && out.deleted) };
   const mineNow = out && ((viewer.role === "buyer" && out.to === "buyer" && out.order === viewer.order) || (viewer.role === "seller" && out.to === "seller"));
   if (!mineNow) return Object.assign(base, { status: !out ? (hasProof(l) ? "held" : "manual") : viewer.role === "seller" && out.to === "buyer" ? "delivered" : "elsewhere" });
   let link = null;
   if (hasLink(l)) { const p = ck.files.find(x => /-link\.txt$/.test(x)); const b = await getObj(p).catch(() => null); if (b) { const s = b.toString("utf8").trim(); if (/^https:\/\/\S+$/.test(s)) link = s; } }
   let host = null; try { host = link ? new URL(link).hostname : null; } catch (_) {}
   return Object.assign(base, { status: viewer.role === "buyer" ? "delivered" : "returned", files: handFiles(l).map(f => ({ i: f.i, name: f.name, mime: f.mime })), link, link_host: host });
+}
+// flow A: the private claim link Dentro received (admin / automation worker only; never handed to buyers or sellers)
+async function claimLink(l) {
+  const ck = (l && l.custody_check) || {}, p = (ck.files || []).find(x => /-link\.txt$/.test(x));
+  if (!p) return null; const b = await getObj(p); if (!b) return null; const s = b.toString("utf8").trim();
+  return /^https:\/\/\S+$/.test(s) ? s : null;
 }
 async function ticketFile(l, i) {
   const f = handFiles(l)[Number(i)]; if (!f) return null;
@@ -341,4 +401,4 @@ async function emailChannel(l, out) {
   if (process.env.SIDES_TICKET_EMAIL !== "1") return { sent: false, reason: "email_off" };
   return { sent: false, reason: "no_provider" };
 }
-module.exports = { custodyRow, deliverToBuyer, returnToSeller, ticketView, ticketFile, sendFile, handFiles, hasProof, emailChannel, processInbound, authorized, simulate, rulesFor, aliasOf, proofOf, links, RULES, SAMPLE_DOMAIN, FAKE_DOMAIN, sampleEmail };
+module.exports = { custodyRow, claimLink, deliverToBuyer, returnToSeller, returnPlatform, ticketView, ticketFile, sendFile, handFiles, hasProof, emailChannel, processInbound, authorized, simulate, rulesFor, aliasOf, proofOf, links, RULES, SAMPLE_DOMAIN, FAKE_DOMAIN, sampleEmail };

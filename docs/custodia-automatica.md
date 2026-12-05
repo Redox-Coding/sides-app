@@ -1,5 +1,10 @@
 # Custodia automática de entradas (General Admission)
 
+> **5-dic-2026 · modelo en dos flujos (Redox):** A «In my account» (Luma / web del evento: el vendedor transfiere la entrada
+> dentro de la plataforma a la dirección del anuncio; Dentro la acepta, la transfiere al correo del comprador o la devuelve; nunca se
+> reenvía el correo ni su enlace) y B «As a file» (QR/PDF/pase subido; se borra al cancelar). El pipeline de correo de este documento
+> sigue siendo la detección de la transferencia del flujo A. Detalle, investigación de Luma y estados: [custodia-dos-flujos.md](custodia-dos-flujos.md).
+
 Decisión de Redox (4-dic-2026): **una dirección de custodia por anuncio** (`t-<12 hex del id>@SIDES_CUSTODY_DOMAIN`) y
 **verificación automática, nunca manual**: cuando el vendedor transfiere la entrada desde la web del evento a esa dirección, el
 servidor detecta el correo, comprueba que es auténtico y pone el anuncio a la venta solo. Si algo no cuadra, el anuncio queda en
@@ -212,3 +217,9 @@ Dentro guarda la entrada del vendedor (lo que guardó el pipeline: QR, PDF, pase
 - La verificación DKIM se contrastó con el firmador independiente de nodemailer (relaxed/relaxed, simple/simple, relaxed/simple).
 - E2E con Playwright: `proyectos/sides/auditoria/capturas-custodia-automatica/e2e_custodia.py` (local bajo el origen de
   sides-preview o `SIDES_LOCAL_OFF=1` contra la app desplegada).
+
+## 2d. Dos flujos (5-dic)
+Los anuncios nuevos llevan `custody_flow`: con `platform` (flujo A) el correo verificado con enlace de reclamación deja el anuncio en
+`claim` (no en venta) y crea una tarea de aceptar; la entrega/devolución es una **transferencia en la plataforma** (tareas `deliver`/`return`),
+nunca los ficheros/enlace de §2c. Con `upload` (flujo B) no hay correo: el archivo se sube al publicar y se borra al cancelar o reembolsar.
+Los anuncios anteriores (`custody_flow` NULL) siguen exactamente con la sección 2c. Ver [custodia-dos-flujos.md](custodia-dos-flujos.md).
