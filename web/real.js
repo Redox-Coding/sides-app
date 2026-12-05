@@ -175,12 +175,8 @@ window.renderMarket = function () {
   if (!S.real) return;
   const mv = document.querySelector('[data-mv="act"]'); if (mv) mv.remove();
   if (S.f.view === "act") { S.f.view = "list"; return renderMarket(); }
-  if (!document.querySelector("#listings .lst")) {
-    if (waiting()) { $("listings").innerHTML = holdH(3); return; }
-    const any = S.listings.some(l => l.ev === S.ev && vis(l));
-    $("listings").innerHTML = '<div style="grid-column:1/-1">' + (any ? emptyH("search", "No matches", "Try another search or clear the filters.", '<button class="btn sec" data-fclear="1">Clear filters</button>')
-      : emptyH("qr", "No QRs listed yet", "Real listings from real people show up here. Approved for a side event but can't go? Be the first.", '<a class="btn" href="#sell">Sell a QR</a>')) + "</div>";
-  }
+  // still loading → skeleton; otherwise keep app.js's empty state (nothing listed yet, no trusted sellers, nothing saved, offline…) instead of a generic "No matches"
+  if (!document.querySelector("#listings .lst") && waiting()) $("listings").innerHTML = holdH(3);
 };
 const _openListing = openListing;
 window.openListing = function (id) {
