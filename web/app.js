@@ -129,17 +129,20 @@ function renderMarket(){
  if(document.activeElement!==$("mQ"))$("mQ").value=F.q;$("mSort").value=F.sort;
  $("kindTabs").innerHTML=(e.sideOnly?[["qr","<i class=i-qr></i> Side event QRs"]]:[["all","All"],["transfer","<i class=i-ticket></i> Tickets"],["qr","<i class=i-qr></i> Side events"]]).map(([k,n])=>'<span class="chip'+(S.kind===k?' on':'')+'" data-k="'+k+'">'+n+'</span>').join("")+(S.focus&&side(S.ev,S.focus)?'<span class="chip on" data-unfocus="1" aria-label="Remove filter">'+side(S.ev,S.focus).name+' <i class=i-x></i></span>':'');
  $("kindTabs").style.display=e.sideOnly&&!S.focus?"none":"";
- const tiers=Object.keys(FACEV[S.ev]||{}),days=[...new Set(bySide(e).map(dayOf))];
+ // a main ticket is good for every day of the event, so "Apr 21" also finds the General Admission tickets, not only that day's side-event QRs
+ const mainDays=[];if(!e.sideOnly&&e.start&&e.end)for(let t=Date.parse(e.start+"T00:00:00Z");t<Date.parse(e.end);t+=864e5)mainDays.push(new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}));
+ const onDay=(l,d)=>l.kind==="qr"?dayOf(side(l.ev,l.side))===d:mainDays.includes(d);
+ const tiers=Object.keys(FACEV[S.ev]||{}),days=[...new Set([...bySide(e).map(dayOf),...mainDays])];
  // each option says how many listings of the open tab it has ("VIP · 0"), so nobody picks a type, day or price that only leads to "No matches"
  const base=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)),nOf=f=>base.filter(f).length;
  let fh='';
  if(S.kind!=="qr")fh+='<select aria-label="Ticket type" class="chip'+(F.tier!=="all"?' on':'')+'" data-f="tier"><option value="all">Ticket type</option>'+tiers.map(t=>'<option value="'+t+'"'+(F.tier===t?' selected':'')+'>'+t+' · '+nOf(l=>l.kind==="transfer"&&l.tier===t)+'</option>').join("")+'</select>';
- if(S.kind!=="transfer")fh+='<select aria-label="Day" class="chip'+(F.day!=="all"?' on':'')+'" data-f="day"><option value="all">Any day</option>'+days.map(d=>'<option value="'+d+'"'+(F.day===d?' selected':'')+'>'+d+' · '+nOf(l=>l.kind==="qr"&&dayOf(side(l.ev,l.side))===d)+'</option>').join("")+'</select>';
+ if(S.kind!=="transfer")fh+='<select aria-label="Day" class="chip'+(F.day!=="all"?' on':'')+'" data-f="day"><option value="all">Any day</option>'+days.map(d=>'<option value="'+d+'"'+(F.day===d?' selected':'')+'>'+d+' · '+nOf(l=>onDay(l,d))+'</option>').join("")+'</select>';
  fh+='<select aria-label="Max price" class="chip'+(F.max!=="any"?' on':'')+'" data-f="max"><option value="any">Any price</option>'+[50,100,250,500,1000].map(v=>'<option value="'+v+'"'+(F.max==String(v)?' selected':'')+'>Up to $'+v+' · '+nOf(l=>ep(l)<=v)+'</option>').join("")+'</select>';
  fh+=[["trusted","<i class=i-shield></i>Trusted sellers"],["saved","<i class=i-heart></i>Saved"]].map(([k,n])=>'<span class="chip'+(F[k]?' on':'')+'" data-fx="'+k+'">'+n+'</span>').join("")+'<span class="chip" data-alert="1"><i class=i-bell></i>Price alert'+((n=>n?' · '+n:'')(S.alerts.filter(a=>a.ev===S.ev).length))+'</span>';
  $("mFilters").innerHTML=fh;
  const qw=fold(F.q).split(/\s+/).filter(Boolean);
- let ls=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)&&(F.tier==="all"||S.kind==="qr"||(l.kind==="transfer"&&l.tier===F.tier))&&(F.day==="all"||S.kind==="transfer"||(l.kind==="qr"&&dayOf(side(l.ev,l.side))===F.day))&&(F.max==="any"||ep(l)<=+F.max)&&(!F.trusted||trusted(l.seller))&&(!F.saved||S.fav[l.id])&&(!qw.length||(h=>qw.every(w=>h.includes(w)))(fold(title(l)+" "+rep(l.seller).n+" "+(l.kind==="qr"?side(l.ev,l.side).host+" "+side(l.ev,l.side).place:l.tier)+" "+e.name+" "+e.city+" "+(e.venue||"")))));
+ let ls=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)&&(F.tier==="all"||S.kind==="qr"||(l.kind==="transfer"&&l.tier===F.tier))&&(F.day==="all"||S.kind==="transfer"||onDay(l,F.day))&&(F.max==="any"||ep(l)<=+F.max)&&(!F.trusted||trusted(l.seller))&&(!F.saved||S.fav[l.id])&&(!qw.length||(h=>qw.every(w=>h.includes(w)))(fold(title(l)+" "+rep(l.seller).n+" "+(l.kind==="qr"?side(l.ev,l.side).host+" "+side(l.ev,l.side).place:l.tier)+" "+e.name+" "+e.city+" "+(e.venue||"")))));
  const SO={deal:(a,b)=>dealR(a)-dealR(b)||ep(a)-ep(b),asc:(a,b)=>ep(a)-ep(b),desc:(a,b)=>ep(b)-ep(a),new:(a,b)=>lago(a)-lago(b),soon:(a,b)=>when(a).localeCompare(when(b))||ep(a)-ep(b),trust:(a,b)=>rep(b.seller).u-rep(a.seller).u};
  ls.sort(SO[F.sort]||SO.deal);
  $("mView").innerHTML='<span class="tab'+(F.view!=="act"?' on':'')+'" data-mv="list">Listings · '+ls.length+'</span><span class="tab'+(F.view==="act"?' on':'')+'" data-mv="act"><i class=i-chart></i>Recent sales</span>';
