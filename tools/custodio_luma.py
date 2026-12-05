@@ -141,7 +141,10 @@ def recent_headers(M, n=25):
             continue
         h = em.message_from_bytes(part[1])
         try:
-            when = eu.parsedate_to_datetime(h.get("Date")).timestamp()
+            dt = eu.parsedate_to_datetime(h.get("Date"))
+            if dt.tzinfo is None:  # "-0000" / no zone -> UTC, not the host's local time
+                dt = dt.replace(tzinfo=__import__("datetime").timezone.utc)
+            when = dt.timestamp()
         except Exception:
             when = 0
         out.append((eu.parseaddr(str(h.get("From", "")))[1], str(h.get("Subject", "")), when))
