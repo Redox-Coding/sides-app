@@ -12,6 +12,9 @@
 //! seller or the operator can withdraw it while the listing is unsold); lock_bond moves it under the order in the same
 //! transaction as create_order; settling the order settles the collateral: back to the seller, except when the ARBITER
 //! decides for the buyer, who then gets to_buyer_bps of it (pro rata to the refund share).
+//! 5 Dec 2026 22:00 (Redox): to_buyer_bps is fixed at 50 % (BOND_TO_BUYER_BPS), the collateral is at least 5 USDC
+//! (MIN_BOND) and what the buyer can get is computed on at most the order's price (the app also caps the deposit at the
+//! listing price; a bigger or topped-up vault only means more goes back to the seller).
 //!
 //! Money only ever leaves a vault to the buyer, the seller or the treasury recorded in that order. The token is fixed
 //! at compile time (USDC; the "mainnet" feature picks mainnet USDC and the mainnet program id). The admin is the
@@ -42,6 +45,8 @@ const MAX_RELEASE_DELAY: i64 = 30 * 86_400;
 const MAX_DISPUTE_TIMEOUT: i64 = 90 * 86_400;
 const MAX_HORIZON: i64 = 400 * 86_400; // event end at most ~400 days ahead
 const MAX_PRICE: u64 = 1_000_000_000_000; // 1,000,000 USDC
+const MIN_BOND: u64 = 5_000_000; // 5 USDC (6 decimals): smallest collateral (Redox, 5 Dec 2026)
+const BOND_TO_BUYER_BPS: u16 = 5_000; // the buyer gets 50 % of the collateral when Dentro refunds them in full (Redox, 5 Dec 2026)
 
 // Settled.reason (same numbers as the previous program, so the off-chain reader keeps their meaning).
 const BY_BUYER: u8 = 0;
@@ -165,7 +170,7 @@ pub mod sides_escrow {
     /// to_buyer_bps: share of the collateral the buyer gets if the arbiter refunds them in full (fixed now, shown to both).
     pub fn post_bond(ctx: Context<PostBond>, listing_id: u64, amount: u64, to_buyer_bps: u16) -> Result<()> {
         require!(!ctx.accounts.config.paused, SidesError::Paused);
-        require!(amount > 0 && amount <= MAX_PRICE && to_buyer_bps <= ALL, SidesError::InvalidArgs);
+        require!(amount >= MIN_BOND && amount <= MAX_PRICE && to_buyer_bps == BOND_TO_BUYER_BPS, SidesError::InvalidArgs);
         token::transfer(
             CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
@@ -273,7 +278,7 @@ fn settle(a: &Settle, share: u16, reason: u8) -> Result<()> {
 }
 
 /// The order's collateral, if any (PDA "bond" + order, created by lock_bond): back to the seller, except when the arbiter
-/// decided for the buyer: then the buyer gets to_buyer_bps of it, pro rata to the refund (share 0 = all of that part).
+/// decided for the buyer: then the buyer gets to_buyer_bps (50 %) of it, at most of the price, pro rata to the refund (share 0 = all of that part).
 /// Anyone-callable exits (auto release, dispute timed out) and the buyer withdrawing the complaint always return it.
 fn settle_bond(a: &Settle, share: u16, reason: u8) -> Result<()> {
     let info = a.bond.to_account_info();
@@ -285,7 +290,9 @@ fn settle_bond(a: &Settle, share: u16, reason: u8) -> Result<()> {
     require_keys_eq!(bond.rent_payer, a.order.rent_payer, SidesError::WrongAccount);
     require!(a.bond_vault.owner == &token::ID, SidesError::WrongAccount);
     let total = TokenAccount::try_deserialize(&mut &a.bond_vault.data.borrow()[..])?.amount;
-    let to_buyer = if reason == BY_ARBITER { bps(bps(total, bond.to_buyer_bps), ALL - share) } else { 0 };
+    // the buyer's part is computed on at most the order's price (anything above it, e.g. tokens donated to the vault, is the seller's)
+    let at_stake = total.min(a.order.price);
+    let to_buyer = if reason == BY_ARBITER { bps(bps(at_stake, bond.to_buyer_bps), ALL - share) } else { 0 };
     let to_seller = total - to_buyer;
 
     let order_key = a.order.key();
