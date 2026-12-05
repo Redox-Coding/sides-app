@@ -54,6 +54,9 @@ function net() {
     maxOrder: num("SIDES_MAX_ORDER_USDC", 0), maxOpen: num("SIDES_MAX_OPEN_USDC", 0), // 4-dic Redox: free market, 0 = no cap (both apps)
     custodyDomain: custodyDomain(main), custodyMode: custodyMode(), custodyMailbox: custodyMailbox(),
     custodySample: custodySample(main), // the receiving address is a sample (reserved domain): nothing really arrives
+    // 5-dic (Redox): only events that work with Luma (catalog LUMA_MAIN / LUMA, or a Luma link the seller pastes). Opt-in per
+    // app: SIDES_LUMA_ONLY=1 (test app). Off = the behaviour before (main app untouched).
+    lumaOnly: env("SIDES_LUMA_ONLY") === "1",
     custodySim: !main, // test app only: "I've sent it" -> sample transfer email through the real custody pipeline
     custodyAuto: !!custodyDomain(main) && (!main || env("SIDES_CUSTODY_INBOUND_SECRET").length >= 24), // automatic custody check
     sampleQr: !main,   // test app only: "Use a sample QR" for side events (api/listings.js ?sample_qr=1)
@@ -91,6 +94,6 @@ function publicNet() {
     faucet: n.faucet, label: n.label, cluster: n.cluster, max_order: n.maxOrder,
     // the wallet guard (privy-login/src/txguard.js) only signs a token transfer if it is exactly this charge to this account
     network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null,
-    custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr };
+    custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr, luma_only: n.lumaOnly };
 }
 module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };

@@ -18,6 +18,14 @@ Comprobación previa sin guardar nada: `POST /api/listings?check=1` (la usa el f
 - Bucket privado `qr`: `<id>.png` = QR limpio (contiene el pk, es lo que se vende) y `<id>-orig.<ext>` = captura del vendedor (puede llevar su nombre; prueba para Admin, nunca llega al comprador).
 - Migración: `supabase/schema_v13_qr.sql` (aditiva, aplicada por Management API el 2-dic).
 
+## Formato Luma (5-dic, Redox: solo Luma) · ver [luma.md](luma.md)
+- QR = `https://luma.com/check-in/evt-…?pk=…`; `pk` = clave de invitado `g-…` (correo, web, app y Wallet: el mismo) o clave de entrada corta (CSV /
+  acreditaciones). Sin firma. Se guarda el tipo de clave en `qr_check.key_type`.
+- Con `SIDES_LUMA_ONLY=1` el evt esperado sale del catálogo **o del enlace de Luma que pega el vendedor** (misma ciudad y semana): los side
+  events sin id ya no van a revisión, se pide el enlace. Las entradas principales de eventos sin transferencia de Luma también pasan por
+  este revisor (captura o **pase de Wallet**, del que se saca el QR de `pass.json`; el comprador nunca recibe el pase).
+- Capa 1b preparada y APAGADA (`SIDES_LUMA_PK_CHECK=1`): `qr_not_valid_on_luma` / revisión `luma_transfer_pending`.
+
 ## Límites
 - No sabe si el pk sigue válido en la puerta (eso solo lo sabe Luma con la clave del organizador). Un pk inventado con un evt correcto pasa la capa 1: la defensa es el escrow y la disputa.
 - Los side events del catálogo son de ejemplo y sus ids de Luma (`evt-SidesSample…`) también: hay que sustituirlos por los reales cuando salgan las listas oficiales. Solo s1, s2, t1 y t3 tienen id; el resto va a revisión.

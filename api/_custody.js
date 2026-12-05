@@ -27,6 +27,7 @@ const { net, custodyEmail } = require("./_net");
 const RULES = {
   token27: { senders: ["token2049.com"], words: ["token2049"], links: ["token2049.com"] },
   ethdenver27: { senders: ["ethdenver.com"], words: ["ethdenver"], links: ["ethdenver.com"] }, // side events only today
+  breakpoint27: { senders: ["luma-mail.com", "luma.com", "lu.ma"], words: ["breakpoint"], links: ["luma.com", "lu.ma"] }, // Luma, transfer on
 };
 const SAMPLE_DOMAIN = "tickets.dentro.test", FAKE_DOMAIN = "token2049-tickets.example"; // test-app simulator only
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
@@ -167,11 +168,20 @@ async function processInbound(m, opts) {
     if (mbOk) detail.auth_via = "mailbox";
     else if (!spfOk) reason = (m.auth.dkim || []).some(x => x.result === "pass") ? "dkim_not_aligned" : (m.auth.dkim || []).length ? "dkim_failed" : "dkim_missing";
   }
+  // 5-dic (Redox: Proton, no Gmail) · LUMA CLAIM GATE (SIDES_LUMA_CLAIM_GATE=1): for a Luma transfer the strong proof is not the
+  // email's signature but ACCEPTING the ticket on luma.com with Dentro's account and seeing it there (the claim task only ends
+  // "done" with that check, api/listings.js). So a missing/broken DKIM (always the case through hydroxide) no longer blocks: it is
+  // kept as a secondary signal (custody_check.auth_secondary) and the listing waits in "claim" - NOT on sale - until the ticket
+  // is verified in Dentro's Luma account. Sender domain, Proton's DMARC fail, event words, a luma.com link and duplicates still block.
+  if (reason && /^dkim_(missing|failed|not_aligned)$/.test(reason) && process.env.SIDES_LUMA_CLAIM_GATE === "1" && l.custody_flow === "platform" && l.custody_platform === "luma") {
+    detail.auth_secondary = reason; detail.gate = "luma_claim"; reason = null;
+  }
   if (!reason && mbox && mbox.dmarcFail) reason = "mailbox_auth_failed";
   const hay = (m.subject + " " + m.text + " " + strip(m.html)).toLowerCase();
   if (!reason && r.words.length && !r.words.some(w => hay.includes(w))) reason = "wrong_event";
   const pf = proofOf(m, r);
   if (!reason && !pf) reason = "no_ticket_found";
+  if (!reason && detail.gate === "luma_claim" && pf.kind !== "link") reason = detail.auth_secondary; // unverified email + a file: no gate
   if (!reason) {
     const dup = await A.sb("listings?custody_fp=eq." + pf.fp + "&id=neq." + l.id + "&status=in.(active,reserved,sold,review)&select=id&limit=1");
     if (dup && dup.length) { reason = "duplicate_ticket"; detail.duplicate_of = dup[0].id; }

@@ -1,7 +1,8 @@
 # Buzón de custodia GRATIS con Gmail (modo «plus») — guía para Redox
 
-> **5-dic-2026: Redox eligió Proton** (ver [proton-buzon.md](proton-buzon.md)); esta guía queda como alternativa. El lector
-> sigue soportando Gmail: basta con crear `custody-gmail.env` y no tener `custody-proton.env`.
+> **5-dic-2026 (tarde), decisión firme de Redox: NO se usa Gmail.** El buzón es Proton ([proton-buzon.md](proton-buzon.md)) y la
+> migración a Gmail queda retirada. Esta guía se conserva solo como referencia técnica: el lector sigue soportando Gmail (basta con
+> crear `custody-gmail.env` y no tener `custody-proton.env`).
 
 Para qué: que las entradas que los vendedores transfieren a Dentro lleguen a un correo real **sin comprar dominio** (0 €).
 Cada anuncio tiene su dirección: `dentro.tickets.custody+t-<código>@gmail.com`. Todas caen en el mismo Gmail; el servidor

@@ -13,8 +13,16 @@ What it does (one pass, cron */2 when enabled):
   any doubt -> POST ?custody_task=fail {id, error}: the task shows up in Admin > Transfers for a person.
 
 Luma sign-in: email + 6-digit code ("123456 is your Luma sign-in code", from support@luma.com, help.luma.com/p/signing-in).
-The code is read from Dentro's custody mailbox (the same IMAP the reader tools/leer_buzon_custodia.py uses), used once and
-never stored. The browser profile (cookies) lives in ~/.local/share/sides-privado/luma-perfil (700).
+5-dic (Redox: NO Gmail): Dentro's Luma account is the PROTON custody mailbox getdentro@proton.me. The code is read through
+hydroxide (127.0.0.1:1143, credentials ~/.config/chain-detective/sides/custody-proton.env, the same the mailbox reader uses);
+Gmail (custody-gmail.env) only as a fallback if that file is missing. The code is used once, never printed, logged or stored.
+The browser profile (cookies) lives in ~/.local/share/sides-privado/luma-perfil (700).
+
+LUMA CLAIM GATE (server SIDES_LUMA_CLAIM_GATE=1): with Proton the transfer email's DKIM can't be checked, so the proof that
+the ticket is real is ACCEPTING it on luma.com and SEEING it in Dentro's account. After "Claim" the worker reads the public
+event JSON with Dentro's session (api.lu.ma/event/get?event_api_id=<evt>, same call the event page makes): guest_data must
+show approval_status "approved" and at least one ticket. Only then it reports done {verified:true, evt}; the server refuses
+a claim "done" without it (claim_not_verified / claim_wrong_event) and the task goes to Admin > Transfers.
 
 NOT VERIFIED (no real account yet, Redox 5-dic): the exact buttons/labels of the transfer and claim screens, whether Luma asks a
 "Confirm Access" code for transfers (help.luma.com/p/confirming-sensitive-actions lists exports, sign-in changes and payouts),
@@ -24,9 +32,11 @@ touches nothing). --ejecutar exists for the first supervised run with Redox; eve
 Config: ~/.config/chain-detective/sides/luma-worker.env (600):
   DENTRO_APP=https://sides-preview.vercel.app
   DENTRO_INBOUND_SECRET_FILE=~/.config/chain-detective/sides/custody-inbound-preview.env
-  LUMA_ACCOUNT_EMAIL=send.dentro@gmail.com
+  LUMA_ACCOUNT_EMAIL=getdentro@proton.me
   LUMA_WORKER_ENABLED=1            (without it the script exits in silence, like the mailbox reader)
 Usage: python3 custodio_luma.py [--simular | --ejecutar] [--una ID]
+       python3 custodio_luma.py --comprobar-codigo   (read-only: can the worker reach the mailbox and see Luma code emails?
+                                                      prints how many, never a code; works with the worker OFF)
 """
 import json, os, re, sys, time, urllib.request, urllib.error
 
@@ -77,30 +87,94 @@ def plan(t):
 
 
 # ---------------------------------------------------------------- browser steps (VERIFY with the first real run)
-def luma_code(cfg, since):
-    """6-digit sign-in code from the custody mailbox (subject '<code> is your Luma sign-in code'). Never printed or stored."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import imaplib, email as em
-    g = env_file(os.path.expanduser("~/.config/chain-detective/sides/custody-gmail.env"))
+PROTON_ENV = os.path.expanduser("~/.config/chain-detective/sides/custody-proton.env")
+GMAIL_ENV = os.path.expanduser("~/.config/chain-detective/sides/custody-gmail.env")
+LUMA_CODE_FROM = "support@luma.com"
+CODE_RE = re.compile(r"^\s*(\d{6}) is your Luma sign-in code")
+
+
+def mailbox():
+    """IMAP connection to the custody mailbox: Proton through hydroxide (plain IMAP, ONLY on 127.0.0.1) or, if there is no
+    Proton file, Gmail over TLS. Same files as tools/leer_buzon_custodia.py; nothing is printed."""
+    import imaplib
+    p = env_file(PROTON_ENV)
+    if p.get("PROTON_ADDRESS"):
+        host, port = p.get("IMAP_HOST", "127.0.0.1"), int(p.get("IMAP_PORT", "1143"))
+        if host not in ("127.0.0.1", "localhost"):
+            raise RuntimeError("hydroxide IMAP must be local")
+        M = imaplib.IMAP4(host, port)
+        M.login(p.get("IMAP_USER", ""), p.get("IMAP_PASSWORD", ""))
+        return M, "proton"
+    g = env_file(GMAIL_ENV)
     user, pw = g.get("GMAIL_ADDRESS", ""), (g.get("GMAIL_APP_PASSWORD") or "").replace(" ", "")
     if not user or not pw:
         raise RuntimeError("no custody mailbox credentials")
+    M = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+    M.login(user, pw)
+    return M, "gmail"
+
+
+def pick_code(headers, since):
+    """headers = [(from, subject, date_ts)] oldest first -> the newest Luma sign-in code sent after since, or None."""
+    for frm, subj, when in reversed(headers):
+        if (frm or "").strip().lower() != LUMA_CODE_FROM:
+            continue
+        m = CODE_RE.match(subj or "")
+        if m and when >= since - 60:
+            return m.group(1)
+    return None
+
+
+def recent_headers(M, n=25):
+    """last n messages of INBOX (no SEARCH: hydroxide's is limited) -> [(from, subject, ts)], oldest first."""
+    import email as em
+    import email.utils as eu
+    typ, d = M.select("INBOX", readonly=True)
+    total = int((d[0] or b"0").decode() or 0) if typ == "OK" else 0
+    out = []
+    if not total:
+        return out
+    rng = "%d:%d" % (max(1, total - n + 1), total)
+    typ, data = M.fetch(rng, "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
+    for part in data or []:
+        if not isinstance(part, tuple):
+            continue
+        h = em.message_from_bytes(part[1])
+        try:
+            when = eu.parsedate_to_datetime(h.get("Date")).timestamp()
+        except Exception:
+            when = 0
+        out.append((eu.parseaddr(str(h.get("From", "")))[1], str(h.get("Subject", "")), when))
+    return out
+
+
+def luma_code(cfg, since):
+    """6-digit sign-in code from the custody mailbox (subject '<code> is your Luma sign-in code'). Never printed or stored."""
     for _ in range(30):
-        M = imaplib.IMAP4_SSL("imap.gmail.com", 993)
-        M.login(user, pw); M.select("INBOX", readonly=True)
-        typ, ids = M.search(None, '(FROM "support@luma.com" SUBJECT "Luma sign-in code")')
-        for i in reversed((ids[0] or b"").split()[-5:]):
-            typ, d = M.fetch(i, "(BODY.PEEK[HEADER.FIELDS (SUBJECT DATE)])")
-            h = em.message_from_bytes(d[0][1]); s = str(h.get("Subject", ""))
+        M, _kind = mailbox()
+        try:
+            code = pick_code(recent_headers(M), since)
+        finally:
             try:
-                when = em.utils.parsedate_to_datetime(h.get("Date")).timestamp()
+                M.logout()
             except Exception:
-                when = 0
-            m = re.match(r"^\s*(\d{6}) is your Luma sign-in code", s)
-            if m and when >= since - 60:
-                M.logout(); return m.group(1)
-        M.logout(); time.sleep(4)
+                pass
+        if code:
+            return code
+        time.sleep(4)
     raise RuntimeError("sign-in code did not arrive")
+
+def seen_in_account(page, evt):
+    """the ticket is in Dentro's Luma account for THIS event: the public event JSON read with Dentro's session.  # VERIFY
+    -> (ok, detail) ; detail never contains names or emails."""
+    if not re.match(r"^evt-[A-Za-z0-9]{6,40}$", evt or ""):
+        return False, "no_event"
+    r = page.request.get("https://api.lu.ma/event/get?event_api_id=" + evt, headers={"accept": "application/json"})
+    if not r.ok:
+        return False, "http_%s" % r.status
+    g = (r.json() or {}).get("guest_data") or {}
+    n = len(g.get("event_tickets") or [])
+    return (g.get("approval_status") == "approved" and n > 0), "approval=%s tickets=%d" % (g.get("approval_status"), n)
 
 
 def run_task(cfg, t, page):
@@ -122,7 +196,11 @@ def run_task(cfg, t, page):
         if page.locator("form [required]").count():
             raise RuntimeError("registration_questions")
         page.wait_for_timeout(3000)
-        return page.url if re.match(r"^https://(luma\.com|lu\.ma)/", page.url) else None
+        ok, why = seen_in_account(page, t.get("luma_evt"))
+        if not ok:
+            raise RuntimeError("claim_not_seen_in_account " + why)
+        ref = page.url if re.match(r"^https://(luma\.com|lu\.ma)/", page.url) else None
+        return {"ref": ref, "verified": True, "evt": t.get("luma_evt")}
     if not t.get("platform_ref"):
         raise RuntimeError("no_event_page")
     page.goto(t["platform_ref"], wait_until="domcontentloaded")
@@ -133,7 +211,24 @@ def run_task(cfg, t, page):
     return None
 
 
+def comprobar_codigo():
+    """read-only check of the code path (works with the worker OFF): mailbox reachable + how many Luma code emails it sees."""
+    M, kind = mailbox()
+    try:
+        hs = recent_headers(M)
+    finally:
+        try:
+            M.logout()
+        except Exception:
+            pass
+    n = sum(1 for f, s, _ in hs if (f or "").strip().lower() == LUMA_CODE_FROM and CODE_RE.match(s or ""))
+    print("buzón %s accesible · %d mensajes recientes leídos · %d correos de código de Luma (no se muestra ninguno)" % (kind, len(hs), n))
+    return 0
+
+
 def main():
+    if "--comprobar-codigo" in sys.argv:
+        return comprobar_codigo()
     cfg = env_file(CFG)
     if cfg.get("LUMA_WORKER_ENABLED") != "1":
         return 0  # off (default): exit in silence
@@ -164,9 +259,12 @@ def main():
             if api(cfg, sec, "/api/listings?custody_task=working", {"id": t["id"]})[0] != 200:
                 continue
             try:
-                ref = run_task(cfg, t, page)
-                api(cfg, sec, "/api/listings?custody_task=done", {"id": t["id"], "ref": ref} if ref else {"id": t["id"]})
-                print("#%s hecho" % t["id"])
+                res = run_task(cfg, t, page)
+                body = {"id": t["id"]}
+                if isinstance(res, dict):
+                    body.update(dict((k, v) for k, v in res.items() if v is not None))
+                st, _j = api(cfg, sec, "/api/listings?custody_task=done", body)
+                print("#%s %s" % (t["id"], "hecho" if st == 200 else "rechazado por el servidor (HTTP %s)" % st))
             except Exception as e:  # anything unexpected -> an admin does it (Admin > Transfers)
                 api(cfg, sec, "/api/listings?custody_task=fail", {"id": t["id"], "error": str(e)[:200]})
                 print("#%s fallo: %s" % (t["id"], str(e)[:120]))

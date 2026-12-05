@@ -238,6 +238,12 @@ module.exports = async (req, res) => {
       if (!l.seller || l.seller.blocked_at) return send(res, 404, { ok: false, error: "listing_unavailable" });
       if (l.kind === "transfer" && l.custody !== "held") return send(res, 409, { ok: false, error: "ticket_not_in_custody" });
       if (l.kind === "qr" && !l.qr_path) return send(res, 409, { ok: false, error: "listing_unavailable" });
+      // 5-dic (Redox: Luma only, net().lumaOnly): a main ticket of an event that is not on Luma (listed before the rule, e.g.
+      // TOKEN2049 General Admission) stays visible and marked, but can't be bought. Side-event QRs are Luma QRs by construction.
+      if (X.net().lumaOnly && l.kind === "transfer") {
+        const k = require("./_catalog").lumaFor(l.event_id, "transfer"), own = ((await A.sb("listings?id=eq." + lid + "&select=luma_evt").catch(() => [])) || [])[0];
+        if (!(own && own.luma_evt) && !k) return send(res, 409, { ok: false, error: "event_not_on_luma" });
+      }
       // 5-dic (Redox) flow A: the ticket is transferred inside the platform (Luma…) to the email the buyer gives here
       let ticketEmail = null;
       if (l.kind === "transfer") {

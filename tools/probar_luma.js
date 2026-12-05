@@ -1,0 +1,257 @@
+// Offline test of the Luma-only rules (5-dic-2026, Redox; api/_luma.js, docs/luma.md): event links and the public JSON, QR keys,
+// Wallet passes, flow chosen by Luma transfer, TOKEN2049 out, pasted side-event links, claim gate (Proton) + worker verification.
+// No network, no secrets: in-memory PostgREST mock + fake storage + fake api.lu.ma. Usage: node tools/probar_luma.js
+// No network, no secrets: in-memory PostgREST mock (+ unique indexes) and fake storage. Usage: node tools/probar_flujos.js
+process.env.SUPABASE_URL = "http://localhost"; process.env.SUPABASE_SERVICE_ROLE_KEY = "test"; process.env.SIDES_RATE_LIMIT = "off";
+process.env.SIDES_CUSTODY_INBOUND_SECRET = "s".repeat(32);
+const crypto = require("crypto");
+const A = require("../api/_auth");
+const DB = { listings: [], orders: [], profiles: [{ id: "seller-1", display_name: "Seller" }, { id: "seller-2", display_name: "Other" }], custody_tasks: [], custody_inbound: [], chat_messages: [] };
+let SEQ = 1;
+function getPath(r, k) { const parts = k.split(/->>?/); let x = r[parts[0]]; for (const p of parts.slice(1)) x = x && typeof x === "object" ? x[p] : undefined; return x === undefined || x === null ? null : typeof x === "object" ? JSON.stringify(x) : String(x); }
+function filt(rows, qs) {
+  for (const [k, v] of qs) {
+    if (["select", "order", "limit"].includes(k)) continue;
+    if (k === "or") { rows = rows.filter(r => r.status === "active"); continue; }
+    const [op, ...rest] = v.split("."), val = rest.join(".");
+    rows = rows.filter(r => { const x = getPath(r, k);
+      if (op === "eq") return x === val; if (op === "neq") return x !== val; if (op === "gte") return x !== null && x >= val; if (op === "lte") return x !== null && x <= val; if (op === "gt") return x !== null && x > val; if (op === "lt") return x !== null && x < val;
+      if (op === "in") return val.replace(/^\(|\)$/g, "").split(",").includes(x); if (op === "is") return val === "null" ? x === null : val === "true" ? x === "true" : true;
+      if (op === "not") return true; throw new Error("op " + op); });
+  }
+  const l = qs.find(x => x[0] === "limit"); if (l) rows = rows.slice(0, +l[1]);
+  return rows;
+}
+const clone = x => JSON.parse(JSON.stringify(x));
+function uniqueCheck(t, r) {
+  if (t === "custody_tasks" && r.status !== "cancelled" && DB.custody_tasks.some(x => x !== r && x.status !== "cancelled" && x.listing_id === r.listing_id && x.action === r.action && (x.order_id || null) === (r.order_id || null))) throw new Error("conflict");
+  if (t === "custody_inbound" && DB.custody_inbound.some(x => x !== r && x.msg_key === r.msg_key)) throw new Error("conflict");
+  if (t === "listings" && r.custody_fp && r.custody === "held" && ["active", "reserved", "sold"].includes(r.status) && DB.listings.some(x => x !== r && x.custody_fp === r.custody_fp && x.custody === "held" && ["active", "reserved", "sold"].includes(x.status))) throw new Error("conflict");
+}
+A.sb = async (path, init) => {
+  init = init || {}; const [t, q] = path.split("?"), qs = [...new URLSearchParams(q || "")];
+  if (t === "rpc/rl_hit") return { ok: true };
+  const T = DB[t]; if (!T) throw new Error("table " + t); const m = init.method || "GET";
+  if (m === "GET") return clone(filt(T, qs).map(r => t === "listings" && /seller:profiles/.test(q) ? Object.assign({}, r, { seller: DB.profiles.find(p => p.id === r.seller_id) }) : r));
+  if (m === "POST") {
+    const rows = [].concat(init.body).map(b => Object.assign(t === "custody_tasks" ? { id: SEQ++, status: "pending", attempts: 0, created_at: new Date().toISOString() } : t === "listings" ? { id: crypto.randomUUID(), status: "active", created_at: new Date().toISOString() } : { id: SEQ++ }, clone(b)));
+    for (const r of rows) { T.push(r); try { uniqueCheck(t, r); } catch (e) { T.splice(T.indexOf(r), 1); throw e; } }
+    return clone(rows);
+  }
+  if (m === "PATCH") {
+    const rows = filt(T, qs), saved = rows.map(r => clone(r));
+    try { for (const r of rows) { Object.assign(r, clone(init.body)); uniqueCheck(t, r); } }
+    catch (e) { rows.forEach((r, i) => { for (const k of Object.keys(r)) delete r[k]; Object.assign(r, saved[i]); }); throw e; }
+    return clone(rows);
+  }
+  throw new Error("method " + m);
+};
+A.guard = async () => {}; A.limit = async () => {};
+let USER = "seller-1";
+A.requireUser = async () => ({ profile: { id: USER, solana_address: "So1" + USER } });
+A.statsFor = async () => ({});
+const FILES = {}; let DELETED = [];
+global.fetch = async (url, init) => {
+  init = init || {};
+  if (!String(url).includes("/storage/v1/object/qr")) throw new Error("network " + url);
+  const p = decodeURIComponent(String(url).split("/storage/v1/object/qr/")[1] || "");
+  if ((init.method || "GET") === "DELETE") { const ps = JSON.parse(init.body).prefixes; for (const x of ps) { delete FILES[x]; DELETED.push(x); } return { ok: true, status: 200 }; }
+  if (init.method === "POST") { FILES[p] = Buffer.from(init.body); return { ok: true, status: 200 }; }
+  if (!FILES[p]) return { ok: false, status: 404 };
+  return { ok: true, arrayBuffer: async () => FILES[p] };
+};
+const K = require("../api/_custody"), F = require("../api/_flows"), Q = require("../api/_qr");
+const { PNG } = require("pngjs");
+const row = id => DB.listings.find(x => x.id === id);
+const tasks = (lid, action) => DB.custody_tasks.filter(t => t.listing_id === lid && (!action || t.action === action));
+function res() { return { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b; } }; }
+async function call(file, method, query, body, headers) { delete require.cache[require.resolve("../api/" + file)]; const H = require("../api/" + file); const r = res(); await H({ method, query: query || {}, body: body || {}, headers: Object.assign({ "x-real-ip": "1.1.1.1" }, headers || {}), url: "/api/" + file }, r); let j = null; try { j = JSON.parse(r.body); } catch (_) {} return { r, j, status: r.statusCode }; }
+const dataUrl = (mime, buf) => "data:" + mime + ";base64," + buf.toString("base64");
+const qrPng = t => Q.regenPng(t, 6);
+const blankPng = () => { const p = new PNG({ width: 220, height: 220 }); p.data.fill(255); return PNG.sync.write(p); };
+const pdf = s => Buffer.from("%PDF-1.4\n% Dentro test " + s + "\n" + "x".repeat(200) + "\n%%EOF\n");
+const publish = (body, who) => { USER = who || "seller-1"; return call("listings.js", "POST", {}, Object.assign({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 120 }, body)); };
+let ORDN = 0;
+function order(l, email) { const o = { id: crypto.randomUUID(), listing_id: l.id, buyer_id: "buyer-" + (++ORDN), seller_id: l.seller_id, state: "paid", ticket_email: email || null }; DB.orders.push(o); return o; }
+const cases = []; const T = (n, f) => cases.push([n, f]);
+
+
+// ---------------- Luma fixtures (public JSON shapes measured 5-dic on api.lu.ma)
+const ev = (evt, slug, name, city, start, transfer, extra) => Object.assign({ api_id: evt, event: { api_id: evt, url: slug, name, start_at: start, end_at: start, timezone: "UTC", geo_address_info: { city } }, ticket_transfer_enabled: transfer, ticket_types: [{ name: "General Admission", type: "fiat-price" }], guest_data: { email: null, name: null, approval_status: null, event_tickets: [], outgoing_transfers: [] } }, extra || {});
+const LUMA = {
+  "evt-7SkJQFspr9hB090": ev("evt-7SkJQFspr9hB090", "solana-breakpoint-2027", "Solana Breakpoint 2027", "San Francisco", "2027-09-08T23:00:00.000Z", true),
+  "evt-DenverSide000001": ev("evt-DenverSide000001", "rwa-dinner-denver", "RWA Founders Dinner (real)", "Denver", "2027-03-24T02:00:00.000Z", false),
+  "evt-LondonOther00001": ev("evt-LondonOther00001", "london-meetup", "London meetup", "London", "2027-03-24T18:00:00.000Z", false),
+};
+const SLUGS = { "solana-breakpoint-2027": "evt-7SkJQFspr9hB090", "rwa-dinner-denver": "evt-DenverSide000001", "london-meetup": "evt-LondonOther00001" };
+let LUMA_DOWN = false, LUMA_CALLS = [];
+const _fetch = global.fetch;
+global.fetch = async (url, init) => {
+  const u = String(url);
+  if (u.startsWith("https://api.lu.ma/")) {
+    LUMA_CALLS.push(u); if (LUMA_DOWN) throw new Error("down");
+    const q = new URL(u);
+    const json = j => ({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(j)) });
+    if (q.pathname === "/url") { const s = q.searchParams.get("url"); if (s === "ethdenver") return json({ kind: "calendar", data: {} }); const e = SLUGS[s]; return e ? json({ kind: "event", data: LUMA[e] }) : { ok: false, status: 404 }; }
+    if (q.pathname === "/event/get") { const e = LUMA[q.searchParams.get("event_api_id")]; return e ? json(e) : { ok: false, status: 404 }; }
+    return { ok: false, status: 404 };
+  }
+  return _fetch(url, init);
+};
+const L = require("../api/_luma");
+const M = require("../api/_mail");
+const zlib = require("zlib");
+// a real .pkpass-like zip (stored or deflated entries) with pass.json + manifest.json (+ signature)
+function zip(files, deflate) {
+  const parts = [], cd = []; let off = 0;
+  for (const [name, data0] of Object.entries(files)) {
+    const data = Buffer.from(data0), comp = deflate ? zlib.deflateRawSync(data) : data, nb = Buffer.from(name);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(deflate ? 8 : 0, 8); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nb.length, 26);
+    parts.push(lh, nb, comp);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(deflate ? 8 : 0, 10); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(nb.length, 28); ch.writeUInt32LE(off, 42);
+    cd.push(ch, nb); off += 30 + nb.length + comp.length;
+  }
+  const cdb = Buffer.concat(cd), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(files).length, 8); end.writeUInt16LE(Object.keys(files).length, 10); end.writeUInt32LE(cdb.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cdb, end]);
+}
+const sha1 = b => crypto.createHash("sha1").update(b).digest("hex");
+function pkpass(message, opts) {
+  opts = opts || {};
+  const pj = Buffer.from(JSON.stringify(Object.assign({ formatVersion: 1, passTypeIdentifier: "pass.com.example.luma", teamIdentifier: "TEAM123", organizationName: "Luma", webServiceURL: "https://api.lu.ma/wallet", authenticationToken: "SECRET-TOKEN-NOT-FOR-BUYERS", serialNumber: "1" },
+    opts.noQr ? {} : { barcodes: [{ format: "PKBarcodeFormatQR", message, messageEncoding: "iso-8859-1" }] })));
+  const man = Buffer.from(JSON.stringify({ "pass.json": opts.tamper ? "0".repeat(40) : sha1(pj) }));
+  return zip(Object.assign({ "pass.json": pj, "manifest.json": man }, opts.unsigned ? {} : { signature: Buffer.from("pkcs7") }), !!opts.deflate);
+}
+const checkin = (evt, pk) => "https://luma.com/check-in/" + evt + "?pk=" + pk;
+const BP = "evt-7SkJQFspr9hB090";
+const on = () => { process.env.SIDES_LUMA_ONLY = "1"; }, off = () => { delete process.env.SIDES_LUMA_ONLY; };
+const pub = (body, who) => { USER = who || "seller-1"; return call("listings.js", "POST", {}, body); };
+const bpPub = b => pub(Object.assign({ event_id: "breakpoint27", kind: "transfer", tier: "General Admission", price: 90 }, b));
+const sidePub = b => pub(Object.assign({ event_id: "ethdenver27", kind: "qr", side_id: "s3", price: 20 }, b));
+
+// ---------------- parsing
+T("links: lu.ma / luma.com slug, ?pk dropped, event/evt-, check-in = ticket, Luma pages and other sites refused", async () => {
+  const a = L.parseEventLink("lu.ma/solana-breakpoint-2027"), b = L.parseEventLink("https://luma.com/solana-breakpoint-2027?pk=g-SECRETKEY123456&utm=x");
+  const c = L.parseEventLink("https://luma.com/event/evt-7SkJQFspr9hB090"), d = L.parseEventLink("https://lu.ma/e/evt-7SkJQFspr9hB090?pk=g-x");
+  const e = L.parseEventLink("https://luma.com/check-in/evt-7SkJQFspr9hB090?pk=g-abc"), f = L.parseEventLink("https://luma.com/home"), g = L.parseEventLink("https://example.com/solana");
+  const h = L.parseEventLink("https://luma.com/a/b"), i = L.parseEventLink("");
+  return a.slug === "solana-breakpoint-2027" && b.slug === "solana-breakpoint-2027" && !JSON.stringify(b).includes("SECRET") && c.evt === BP && d.evt === BP
+    && e.error === "luma_link_is_ticket" && f.error === "luma_link_bad" && g.error === "luma_link_not_luma" && h.error === "luma_link_bad" && i.error === "luma_link_needed"; });
+T("resolve: slug and evt -> name, city, dates, transfer flag; calendar refused; unknown 404; Luma down -> luma_unreachable (not cached)", async () => {
+  L._cache.clear();
+  const a = await L.resolve("https://lu.ma/solana-breakpoint-2027"), b = await L.resolve(BP), c = await L.resolve("luma.com/ethdenver"), d = await L.resolve("luma.com/nope-nope");
+  L._cache.clear(); LUMA_DOWN = true; const e = await L.resolve("luma.com/rwa-dinner-denver"); LUMA_DOWN = false; const f = await L.resolve("luma.com/rwa-dinner-denver");
+  return a.ok && a.info.evt === BP && a.info.transfer === true && a.info.city === "San Francisco" && a.info.url === "https://luma.com/solana-breakpoint-2027" && a.info.paid === true
+    && b.ok && b.info.name === "Solana Breakpoint 2027" && c.error === "luma_link_calendar" && d.error === "luma_link_unknown" && e.error === "luma_unreachable" && f.ok && f.info.transfer === false; });
+T("fitsEvent: same city + inside the week; other city or other month -> no", async () => {
+  const den = require("../api/_catalog").ev("ethdenver27");
+  const a = L.fitsEvent({ city: "Denver", start_at: "2027-03-20T18:00:00Z" }, den), b = L.fitsEvent({ city: "London", start_at: "2027-03-24T18:00:00Z" }, den), c = L.fitsEvent({ city: "Denver", start_at: "2027-06-01T18:00:00Z" }, den);
+  return a.ok && !b.ok && !b.city && b.date && !c.ok && c.city && !c.date; });
+T("QR keys: g- = guest key (email/app/Wallet), short alnum = ticket key (CSV/badges), sample, http/extra params = odd", async () => {
+  const g = Q.parseLuma(checkin(BP, "g-AB1Ht3ZZUob9HRm")), t = Q.parseLuma(checkin(BP, "v8tFXjoUc4aRJRf")), s = Q.parseLuma(checkin(BP, "dentro-sample-abc"));
+  const h = Q.parseLuma("http://lu.ma/check-in/" + BP + "?pk=g-AB1Ht3ZZUob9HRm"), x = Q.parseLuma(checkin(BP, "g-AB1Ht3ZZUob9HRm") + "&utm=1"), n = Q.parseLuma("https://luma.com/solana-breakpoint-2027?pk=g-AB1Ht3ZZUob9HRm");
+  return g.key_type === "guest" && t.key_type === "ticket" && s.key_type === "sample" && h.odd === "not_https" && x.odd === "extra_params" && n.error === "qr_not_checkin" && g.evt === BP; });
+T("Wallet pass: QR message read from pass.json (stored and deflated), manifest SHA-1 checked, signature noted; no QR -> error", async () => {
+  const m = checkin(BP, "g-PASS00000000001");
+  const a = Q.passMessage(pkpass(m)), b = Q.passMessage(pkpass(m, { deflate: true })), c = Q.passMessage(pkpass(m, { tamper: true, unsigned: true })), d = Q.passMessage(pkpass(m, { noQr: true })), e = Q.passMessage(Buffer.from("PK\x03\x04garbage".padEnd(300, "x")));
+  return a.message === m && a.manifest_ok && a.signed && a.web_service_host === "api.lu.ma" && b.message === m && b.manifest_ok && c.message === m && !c.manifest_ok && !c.signed && d.error === "pass_without_qr" && e.error === "pass_unreadable"; });
+
+// ---------------- Luma only OFF: nothing changes
+T("Luma-only OFF (main app): TOKEN2049 GA still publishes with any QR file; luma_info says luma_only false", async () => {
+  off(); const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("NOT-LUMA-1")) });
+  const i = await call("listings.js", "GET", { luma_info: "1", event: "token27", kind: "transfer" });
+  return a.status === 201 && !row(a.j.listing.id).luma_evt && i.j.luma_only === false; });
+
+// ---------------- Luma only ON
+T("ON · TOKEN2049 General Admission (not on Luma) -> 409 event_not_on_luma, nothing saved; luma_info says the same", async () => {
+  on(); const n = DB.listings.length; const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("NOT-LUMA-2")) });
+  const i = await call("listings.js", "GET", { luma_info: "1", event: "token27", kind: "transfer" });
+  return a.status === 409 && a.j.error === "event_not_on_luma" && DB.listings.length === n && i.j.error === "event_not_on_luma"; });
+T("ON · Breakpoint (Luma transfer ON, read live) -> flow forced to the Luma transfer even if the seller asked for a file", async () => {
+  on(); L._cache.clear();
+  const i = await call("listings.js", "GET", { luma_info: "1", event: "breakpoint27", kind: "transfer" });
+  const a = await bpPub({ flow: "upload", ticket_file: dataUrl("image/png", qrPng(checkin(BP, "g-SHOULDNOTSTORE1"))), return_email: "seller@example.org" });
+  const l = a.j && row(a.j.listing.id);
+  return i.j.flow === "platform" && i.j.luma.transfer === true && i.j.luma.name === "Solana Breakpoint 2027" && a.status === 201 && l.custody_flow === "platform" && l.custody_platform === "luma" && l.luma_evt === BP && l.luma_transfer === true && l.luma_url === "https://luma.com/solana-breakpoint-2027" && a.j.listing.luma.flow === "platform" && !Object.keys(FILES).some(k => k.startsWith("custody/" + l.id)); });
+T("ON · Breakpoint with transfer turned OFF on Luma -> QR flow: no file 409 luma_needs_qr · PDF refused · QR of another event 422", async () => {
+  on(); L._cache.clear(); LUMA[BP].ticket_transfer_enabled = false;
+  const a = await bpPub({}), b = await bpPub({ flow: "upload", ticket_file: dataUrl("application/pdf", pdf("bp")), ticket_name: "t.pdf" });
+  const c = await bpPub({ flow: "upload", ticket_file: dataUrl("image/png", qrPng(checkin("evt-LondonOther00001", "g-OTHEREVENT00001"))) });
+  const d = await bpPub({ flow: "upload", ticket_file: dataUrl("image/png", qrPng("https://example.com/ticket/123")) });
+  return a.status === 409 && a.j.error === "luma_needs_qr" && b.status === 422 && b.j.error === "ticket_not_luma_qr" && c.status === 422 && c.j.error === "qr_wrong_event" && c.j.evt === "evt-LondonOther00001" && d.status === 422 && d.j.error === "qr_not_luma"; });
+T("ON · Breakpoint QR flow: the right Luma QR -> live; buyer copy = clean QR with the SAME content; the pk is not in the row", async () => {
+  on(); const m = checkin(BP, "g-RIGHTEVENT00001");
+  const a = await bpPub({ flow: "upload", ticket_file: dataUrl("image/png", qrPng(m)) }); const l = row(a.j.listing.id);
+  const clean = FILES["custody/" + l.id + "/upload-0.png"], back = clean && Q.decode({ mime: "image/png", buf: clean });
+  return a.status === 201 && l.custody === "held" && l.luma_evt === BP && l.luma_transfer === false && l.custody_check.luma.key_type === "guest" && back && back.text === m && !JSON.stringify(l).includes("g-RIGHTEVENT00001"); });
+T("ON · Breakpoint QR flow with a Wallet pass -> live; the buyer gets a clean QR (never the pass with its token); same ticket as image = duplicate", async () => {
+  on(); const m = checkin(BP, "g-WALLETPASS00001");
+  const a = await bpPub({ flow: "upload", ticket_file: dataUrl("application/vnd.apple.pkpass", pkpass(m, { deflate: true })), ticket_name: "Luma.pkpass" }); const l = row(a.j.listing.id);
+  const hf = K.handFiles(l), f = await K.ticketFile(l, 0), back = f && Q.decode({ mime: f.mime, buf: f.buf });
+  const dup = await bpPub({ flow: "upload", ticket_file: dataUrl("image/png", qrPng(m)) }, "seller-2");
+  const bad = await bpPub({ flow: "upload", ticket_file: dataUrl("application/vnd.apple.pkpass", pkpass(checkin("evt-LondonOther00001", "g-X0000000000001"))), ticket_name: "x.pkpass" });
+  LUMA[BP].ticket_transfer_enabled = true; L._cache.clear();
+  return a.status === 201 && l.custody_check.luma.via === "pkpass" && l.custody_check.luma.pass.manifest_ok === true && hf.length === 1 && hf[0].ext === "png" && back && back.text === m && !f.buf.includes(Buffer.from("SECRET-TOKEN"))
+    && dup.status === 409 && dup.j.error === "ticket_duplicate" && bad.status === 422 && bad.j.error === "qr_wrong_event"; });
+T("ON · side event without a Luma id: no link -> 409 luma_link_needed; other city -> 422; calendar link -> 422", async () => {
+  on(); const q = dataUrl("image/png", qrPng(checkin("evt-DenverSide000001", "g-SIDEQR000000001")));
+  const a = await sidePub({ qr: q }), b = await sidePub({ qr: q, luma_url: "https://lu.ma/london-meetup" }), c = await sidePub({ qr: q, luma_url: "luma.com/ethdenver" });
+  return a.status === 409 && a.j.error === "luma_link_needed" && b.status === 422 && b.j.error === "luma_link_other_event" && b.j.city_ok === false && c.status === 422 && c.j.error === "luma_link_calendar"; });
+T("ON · side event + its pasted Luma link (Denver, same week) -> QR checked against THAT event; a QR of another event -> 422", async () => {
+  on(); const lk = await (USER = "seller-1", call("listings.js", "POST", { luma_link: "1" }, { event_id: "ethdenver27", kind: "qr", side_id: "s3", url: "https://lu.ma/rwa-dinner-denver" }));
+  const a = await sidePub({ qr: dataUrl("image/png", qrPng(checkin("evt-DenverSide000001", "g-SIDEQR000000002"))), luma_url: "https://lu.ma/rwa-dinner-denver" });
+  const b = await sidePub({ qr: dataUrl("image/png", qrPng(checkin("evt-LondonOther00001", "g-SIDEQR000000003"))), luma_url: "https://lu.ma/rwa-dinner-denver" });
+  const l = a.j && row(a.j.listing.id);
+  return lk.status === 200 && lk.j.luma.evt === "evt-DenverSide000001" && lk.j.flow === "qr" && a.status === 201 && l.status !== "review" && l.qr_luma_evt === "evt-DenverSide000001" && l.luma_evt === "evt-DenverSide000001" && l.luma_name === "RWA Founders Dinner (real)" && l.qr_check.key_type === "guest"
+    && b.status === 422 && b.j.error === "qr_wrong_event"; });
+T("ON · public list: legacy TOKEN2049 GA marked luma:false (kept, not deleted); Breakpoint and side QRs carry their Luma event", async () => {
+  on(); const legacy = { id: crypto.randomUUID(), seller_id: "seller-2", event_id: "token27", kind: "transfer", tier: "General Admission", status: "active", custody: "held", price_usdc: 10, created_at: new Date().toISOString() }; DB.listings.push(legacy);
+  const g = await call("listings.js", "GET", {}); const ls = g.j.listings, lg = ls.find(x => x.id === legacy.id), bp = ls.find(x => x.event_id === "breakpoint27"), sd = ls.find(x => x.kind === "qr" && x.side_id === "s3");
+  return lg && lg.luma === false && bp && bp.luma && bp.luma.evt === BP && sd && sd.luma && sd.luma.evt === "evt-DenverSide000001" && !("luma_evt" in bp) && !("qr_luma_evt" in sd); });
+
+// ---------------- Task A: Luma claim gate (Proton: no DKIM we can check) + worker verification
+function lumaMail(l, opts) {
+  opts = opts || {}; const to = require("../api/_net").custodyEmail(l.id);
+  const body = "You have been sent tickets to Solana Breakpoint 2027.\r\nClaim Your Tickets: " + (opts.link || "https://luma.com/claim/" + crypto.randomBytes(6).toString("hex")) + "\r\n";
+  const raw = "From: Luma <" + (opts.from || "noreply@luma-mail.com") + ">\r\nTo: " + to + "\r\nSubject: You've received tickets to Solana Breakpoint 2027\r\nMessage-ID: <" + crypto.randomUUID() + "@luma-mail.com>\r\nDate: " + new Date().toUTCString() + "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + body;
+  return M.adaptRaw(Buffer.from(raw), "raw", [to]);
+}
+async function bpPlatform() { on(); const a = await bpPub({ return_email: "seller@example.org" }); return row(a.j.listing.id); }
+T("A gate OFF: a Luma transfer email we can't verify (no DKIM, as always through Proton/hydroxide) -> review dkim_missing", async () => {
+  delete process.env.SIDES_LUMA_CLAIM_GATE; const l = await bpPlatform(); const r = await K.processInbound(lumaMail(l));
+  return r.verdict === "review" && r.reason === "dkim_missing" && row(l.id).custody === "review"; });
+T("A gate ON: same email -> claim (NOT on sale), DKIM kept as secondary signal, a claim task; other sender still review", async () => {
+  process.env.SIDES_LUMA_CLAIM_GATE = "1"; const l = await bpPlatform(); const r = await K.processInbound(lumaMail(l));
+  const l2 = await bpPlatform(); const r2 = await K.processInbound(lumaMail(l2, { from: "tickets@evil.example" }));
+  const l3 = await bpPlatform(); const r3 = await K.processInbound(lumaMail(l3, { link: "https://evil.example/claim/1" }));
+  return r.verdict === "claim" && row(l.id).custody === "claim" && row(l.id).custody_check.auth_secondary === "dkim_missing" && row(l.id).custody_check.gate === "luma_claim" && tasks(l.id, "claim").length === 1
+    && r2.verdict === "review" && r2.reason === "sender_not_allowed" && r3.verdict === "review" && r3.reason === "no_ticket_found"; });
+T("A gate ON: worker 'done' without seeing the ticket in Dentro's Luma account -> 409, task failed (Admin), listing stays off sale", async () => {
+  process.env.SIDES_LUMA_CLAIM_GATE = "1"; process.env.SIDES_LUMA_AUTOMATION = "1";
+  const l = await bpPlatform(); await K.processInbound(lumaMail(l)); const t = tasks(l.id, "claim")[0], S = { "x-dentro-secret": process.env.SIDES_CUSTODY_INBOUND_SECRET };
+  const ls = await call("listings.js", "GET", { custody_tasks: "1" }, null, S); const lt = ls.j.tasks.find(x => x.id === t.id);
+  const a = await call("listings.js", "POST", { custody_task: "done" }, { id: t.id, ref: "https://luma.com/solana-breakpoint-2027" }, S);
+  delete process.env.SIDES_LUMA_AUTOMATION;
+  return lt && lt.luma_evt === BP && /^https:\/\/luma\.com\/claim\//.test(lt.claim_link) && a.status === 409 && a.j.error === "claim_not_verified" && tasks(l.id, "claim")[0].status === "failed" && row(l.id).custody === "claim"; });
+T("A gate ON: verified but another event -> 409 claim_wrong_event; verified + this event -> done, held, on sale", async () => {
+  process.env.SIDES_LUMA_CLAIM_GATE = "1"; process.env.SIDES_LUMA_AUTOMATION = "1"; const S = { "x-dentro-secret": process.env.SIDES_CUSTODY_INBOUND_SECRET };
+  const l = await bpPlatform(); await K.processInbound(lumaMail(l)); const t = tasks(l.id, "claim")[0];
+  const a = await call("listings.js", "POST", { custody_task: "done" }, { id: t.id, verified: true, evt: "evt-LondonOther00001" }, S);
+  const l2 = await bpPlatform(); await K.processInbound(lumaMail(l2)); const t2 = tasks(l2.id, "claim")[0];
+  const b = await call("listings.js", "POST", { custody_task: "done" }, { id: t2.id, verified: true, evt: BP, ref: "https://luma.com/solana-breakpoint-2027" }, S);
+  delete process.env.SIDES_LUMA_AUTOMATION; delete process.env.SIDES_LUMA_CLAIM_GATE;
+  return a.status === 409 && a.j.error === "claim_wrong_event" && row(l.id).custody === "claim" && b.status === 200 && row(l2.id).custody === "held" && row(l2.id).custody_check.platform_ref === "https://luma.com/solana-breakpoint-2027"; });
+T("A gate ON: an e-ticket FILE from an unverifiable email is not let through by the gate (review)", async () => {
+  process.env.SIDES_LUMA_CLAIM_GATE = "1"; const l = await bpPlatform(); const to = require("../api/_net").custodyEmail(l.id);
+  const png = qrPng(checkin(BP, "g-ATTACHED0000001")).toString("base64");
+  const raw = "From: Luma <noreply@luma-mail.com>\r\nTo: " + to + "\r\nSubject: Your Solana Breakpoint 2027 ticket\r\nMessage-ID: <" + crypto.randomUUID() + "@x>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\nBreakpoint ticket attached\r\n--B\r\nContent-Type: image/png; name=t.png\r\nContent-Disposition: attachment; filename=t.png\r\nContent-Transfer-Encoding: base64\r\n\r\n" + png + "\r\n--B--\r\n";
+  const r = await K.processInbound(M.adaptRaw(Buffer.from(raw), "raw", [to])); delete process.env.SIDES_LUMA_CLAIM_GATE;
+  return r.verdict === "review" && r.reason === "dkim_missing"; });
+T("pk check (capa 1b) is OFF by default and never runs without SIDES_LUMA_PK_CHECK", async () => {
+  LUMA_CALLS = []; const a = await L.pkStatus(BP, "g-ANY0000000000001"); const b = await L.pkStatus(BP, "g-ANY0000000000001", { force: true });
+  return a === null && b === null && LUMA_CALLS.length === 1 && /pk=g-ANY/.test(LUMA_CALLS[0]); });
+
+(async () => {
+  let ok = 0; for (const [n, f] of cases) { let r = false, err = null; try { r = await f(); } catch (e) { err = e; } console.log((r ? "ok  " : "FAIL") + " · " + n + (err ? " · " + (err.stack || err).toString().split("\n").slice(0, 3).join(" | ") : "")); if (r) ok++; }
+  console.log(ok + "/" + cases.length); process.exit(ok === cases.length ? 0 : 1);
+})();

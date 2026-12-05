@@ -23,6 +23,8 @@ document.head.appendChild(CSS);
 
 // ---------------------------------------------------------------- Sell: which flow
 const FL = { flow: "platform", file: null, name: "", size: 0 };
+// 5-dic (Redox: Luma only): luma.js sets the flow from the event's Luma page (transfer on -> platform, off -> upload) and
+// hides the choice; afterPaint lets it adjust the texts every time this block is rebuilt.
 function sellH() {
   const a = FL.flow === "platform";
   return '<div id="sFlowWrap"><label id="sFlowLbl">How do you have this ticket?</label><div class="seg" id="sFlow" role="group" aria-labelledby="sFlowLbl">'
@@ -44,6 +46,7 @@ function paintSell() {
   const plat = $("sPlat") ? $("sPlat").value : null;
   if (w) w.outerHTML = sellH(); else t.insertAdjacentHTML("afterend", sellH());
   if (plat && $("sPlat")) $("sPlat").value = plat;
+  if (window.DentroLuma) DentroLuma.afterPaint();
 }
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); paintSell(); };
@@ -82,6 +85,8 @@ window.DentroFlows = {
     if (!okMail(em)) throw new Error("Add your email on " + pn(p) + " · Dentro gives the ticket back there if it doesn't sell");
     FL.ret = em; return { flow: "platform", platform: p, return_email: em };
   },
+  setFlow(f) { if ((f === "platform" || f === "upload") && FL.flow !== f) { FL.flow = f; paintSell(); } },
+  flow: () => FL.flow,
   reset() { FL.file = null; FL.name = ""; FL.size = 0; const i = $("sTkFile"); if (i) i.value = ""; paintSell(); },
   orderExtra(id) { const l = S.listings.find(x => x.id === id); return l && l.flow === "platform" && BUY[id] ? { ticket_email: BUY[id] } : {}; },
   adminTab,
