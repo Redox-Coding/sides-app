@@ -3,7 +3,7 @@
 
 Dos proveedores; el modo lo decide el FICHERO DE CREDENCIALES (sin tocar código ni cron):
   - Proton (activo desde el 5-dic): ~/.config/chain-detective/sides/custody-proton.env con PROTON_ADDRESS, IMAP_HOST,
-    IMAP_PORT, IMAP_USER, IMAP_PASSWORD. Lee a través de hydroxide (bridge IMAP NO oficial, 127.0.0.1:1143, servicio
+    IMAP_PORT, IMAP_USER, IMAP_PASSWORD. Lee INBOX + Archive + Spam a través de hydroxide (bridge IMAP NO oficial, 127.0.0.1:1143, servicio
     trackers/vigilar_hydroxide.sh). hydroxide no guarda etiquetas propias: el estado de procesados va a un fichero local
     (~/.local/share/sides-privado/custodia-proton-estado.json) por carpeta+UIDVALIDITY+UID y por Message-ID.
     Guía: docs/custodia/proton-buzon.md.
@@ -195,8 +195,10 @@ class BuzonProton:
             nombres.append(n)
             if "\\Junk" in m.group("f") or n.lower() == "spam":
                 spam = n
-        todos = next((n for n in nombres if n.lower() == "all mail"), None)
-        return ['"%s"' % c for c in (todos or "INBOX", spam) if c]
+        # NO «All Mail»: en Proton incluye Enviados y Borradores (una copia enviada lleva el mismo Message-ID y el mismo To +t-:
+        # si llegara antes al webhook, el correo real quedaría como repetido). Bandeja de entrada + Archivo + Spam.
+        archivo = next((n for n in nombres if n.lower() == "archive"), None)
+        return ['"%s"' % c for c in ("INBOX", archivo, spam) if c]
 
     def pendientes(self):
         desde = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=DIAS)).strftime("%d-%b-%Y")
