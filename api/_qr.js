@@ -68,6 +68,10 @@ function parseLuma(text) {
   const m = /^\/check-in\/(evt-[A-Za-z0-9]{6,40})\/?$/.exec(u.pathname);
   if (!m) return { ok: false, error: "qr_not_checkin" };
   const evt = m[1], pk = u.searchParams.get("pk");
+  // 5-dic (help.luma.com/p/external-check-in-integration): the key is a GUEST key "g-…" (the QR in the email, the ticket page,
+  // the app and the Wallet pass: all the same) or a TICKET key (shorter, no prefix: CSV exports / pre-printed badges). No
+  // signature: the QR is just this URL; only the organiser's Luma key can tell if it's still valid.
+  const keyType = !pk ? null : /^dentro-sample-/.test(pk) ? "sample" : /^g-[A-Za-z0-9]{6,40}$/.test(pk) ? "guest" : /^[A-Za-z0-9]{4,40}$/.test(pk) ? "ticket" : "other";
   const extra = [...u.searchParams.keys()].filter(k => k !== "pk");
   let odd = false;
   if (!pk || !/^[A-Za-z0-9_-]{4,80}$/.test(pk)) odd = "odd_key";
@@ -75,7 +79,41 @@ function parseLuma(text) {
   else if (extra.length) odd = "extra_params";
   const canonical = odd ? String(text).trim() : "https://luma.com/check-in/" + evt + "?pk=" + pk;
   const hash = crypto.createHash("sha256").update("sides-qr-v1|" + evt + "|" + (odd ? canonical : pk)).digest("hex");
-  return { ok: true, evt, odd, canonical, hash };
+  return { ok: true, evt, odd, canonical, hash, key_type: keyType, pk: odd ? null : pk };
+}
+
+// 5-dic · Wallet pass (.pkpass = zip): the QR message of pass.json (barcodes[0].message, or the legacy barcode). Integrity:
+// manifest.json must list pass.json with its SHA-1 (what Wallet checks too). The Apple signature (file "signature", PKCS#7) is
+// only noted, not verified. The pass also carries the holder's name and an authenticationToken for Luma's pass web service
+// (api.lu.ma): it is NEVER handed to a buyer; Dentro gives a clean QR rebuilt from the message instead.
+const zlib = require("zlib");
+function unzip(buf, want) { // tiny zip reader: {name: Buffer} for the wanted names (stored or deflated; no zip64)
+  const out = {}; if (!Buffer.isBuffer(buf) || buf.length < 22 || buf.length > 6e6) return out;
+  let e = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65535); i--) if (buf.readUInt32LE(i) === 0x06054b50) { e = i; break; }
+  if (e < 0) return out;
+  const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16);
+  for (let k = 0; k < n && p + 46 <= buf.length; k++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), usize = buf.readUInt32LE(p + 24), nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
+    const name = buf.subarray(p + 46, p + 46 + nl).toString("utf8"); p += 46 + nl + xl + cl;
+    if (!want.includes(name) || usize > 2e6 || off + 30 > buf.length || buf.readUInt32LE(off) !== 0x04034b50) continue;
+    const ds = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28), data = buf.subarray(ds, ds + csize);
+    try { out[name] = method === 0 ? Buffer.from(data) : method === 8 ? zlib.inflateRawSync(data, { maxOutputLength: 2e6 }) : null; } catch (_) {}
+    if (!out[name]) delete out[name];
+  }
+  return out;
+}
+// -> { message, format, pass_type, team, org, web_service_host, manifest_ok, signed } | { error }
+function passMessage(buf) {
+  const f = unzip(buf, ["pass.json", "manifest.json", "signature"]);
+  if (!f["pass.json"]) return { error: "pass_unreadable" };
+  let j; try { j = JSON.parse(f["pass.json"].toString("utf8").replace(/^\uFEFF/, "")); } catch (_) { return { error: "pass_unreadable" }; }
+  const bc = (Array.isArray(j.barcodes) && j.barcodes[0]) || j.barcode || null;
+  if (!bc || typeof bc.message !== "string" || !bc.message) return { error: "pass_without_qr" };
+  let manifestOk = false; try { const m = JSON.parse(f["manifest.json"].toString("utf8")); manifestOk = m["pass.json"] === crypto.createHash("sha1").update(f["pass.json"]).digest("hex"); } catch (_) {}
+  let ws = null; try { ws = j.webServiceURL ? new URL(j.webServiceURL).hostname : null; } catch (_) {}
+  return { message: bc.message.trim(), format: String(bc.format || ""), pass_type: String(j.passTypeIdentifier || "").slice(0, 120), team: String(j.teamIdentifier || "").slice(0, 40),
+    org: String(j.organizationName || "").slice(0, 80), web_service_host: ws, manifest_ok: manifestOk, signed: !!f.signature };
 }
 
 // Clean QR (black on white, 4-module quiet zone) as a PNG buffer. data = decoded bytes (Buffer: encoded byte for byte, so the
@@ -136,4 +174,4 @@ async function cropFor(id, origPath) {
   return "data:image/png;base64," + buf.toString("base64");
 }
 
-module.exports = { decode, parseLuma, regenPng, cropPng, cropFor, lumaEvent, storageGet, MIN_QR_PX, MIN_IMG_PX };
+module.exports = { passMessage, unzip, decode, parseLuma, regenPng, cropPng, cropFor, lumaEvent, storageGet, MIN_QR_PX, MIN_IMG_PX };

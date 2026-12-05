@@ -87,6 +87,12 @@ aparte con un correo real externo que ya estaba en el buzón (bienvenida de x.co
 Más: el SMTP de hydroxide **no puede adjuntar ficheros** a destinatarios de Proton (`[2011] One or more attachments are missing a
 signature`): las pruebas de envío van sin adjunto.
 
+## Login de Luma con este buzón (5-dic, Redox: NO Gmail)
+La cuenta de Luma de Dentro será `getdentro@proton.me`. El código de 6 dígitos («123456 is your Luma sign-in code», de `support@luma.com`) lo
+lee `tools/custodio_luma.py` por hydroxide (mismo `custody-proton.env`; remitente exacto, solo correos posteriores a la petición; nunca se
+imprime ni se guarda). Esos correos no llevan `+t-`, así que el lector de custodia los ignora. Prueba de solo lectura:
+`python3 tools/custodio_luma.py --comprobar-codigo`. Ver [../luma.md](../luma.md) §3 (puerta de aceptación).
+
 ## Riesgos honestos
 
 - **hydroxide es no oficial** (un desarrollador, emersion). Si Proton cambia su API, deja de funcionar hasta que se actualice;

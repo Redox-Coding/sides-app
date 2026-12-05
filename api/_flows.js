@@ -77,11 +77,24 @@ function parseTicketFile(dataUrl, name) {
 }
 // the proof of one upload: images must contain a readable QR (the buyer gets a clean copy of it); PDF/pass as they are.
 // fingerprints are the SAME as the email pipeline's (api/_custody.js proofOf) so a ticket can't be both uploaded and emailed.
-function proofOfUpload(f) {
+// 5-dic (Redox: Luma only) opts.luma = { evt }: the ticket must be THAT Luma event's check-in QR (image or Wallet pass); PDFs are
+// out (Luma tickets are a QR). A Wallet pass is reduced to its QR: the buyer gets a clean QR, never the pass (it carries the
+// seller's name and a token for Luma's pass service). Same fingerprint for the image and the pass of one ticket.
+function proofOfUpload(f, opts) {
+  const want = opts && opts.luma && opts.luma.evt;
+  if (want && f.ext === "pdf") return { error: "ticket_not_luma_qr" };
+  if (want && f.ext === "pkpass") {
+    const pm = Q.passMessage(f.buf); if (pm.error) return { error: pm.error };
+    const p = Q.parseLuma(pm.message); if (!p.ok) return { error: p.error };
+    if (p.evt !== want) return { error: "qr_wrong_event", evt: p.evt };
+    return { kind: "qr", fp: sha("custody-v1|qr|" + pm.message), clean: Q.regenPng(pm.message), luma: { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "pkpass", pass: { manifest_ok: pm.manifest_ok, signed: pm.signed, pass_type: pm.pass_type, web_service_host: pm.web_service_host } } };
+  }
   if (f.ext === "png" || f.ext === "jpg") {
     const d = Q.decode({ mime: f.mime, buf: f.buf });
     if (!d.text) return { error: d.error || "ticket_unreadable" };
-    return { kind: "qr", fp: sha("custody-v1|qr|" + d.text), clean: Q.regenPng(d.bytes && d.bytes.length ? d.bytes : d.text), d };
+    let luma = null;
+    if (want) { const p = Q.parseLuma(d.text); if (!p.ok) return { error: p.error }; if (p.evt !== want) return { error: "qr_wrong_event", evt: p.evt }; luma = { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "image" }; }
+    return Object.assign({ kind: "qr", fp: sha("custody-v1|qr|" + d.text), clean: Q.regenPng(d.bytes && d.bytes.length ? d.bytes : d.text), d }, luma ? { luma } : {});
   }
   return { kind: f.ext, fp: sha("custody-v1|file|" + sha256hex(f.buf)) };
 }
@@ -97,7 +110,7 @@ async function storeUpload(listingId, f, pf) {
     await put(dir + "-0.png", pf.clean, "image/png"); files.push(dir + "-0.png");          // what the buyer gets: a clean QR
     await put(dir + "-orig." + f.ext, f.buf, f.mime); files.push(dir + "-orig." + f.ext);  // the seller's image: evidence only
   } else { await put(dir + "-0." + f.ext, f.buf, f.mime); files.push(dir + "-0." + f.ext); }
-  const check = { v: 1, flow: "upload", at: nowIso(), proof: pf.kind, files, bytes: f.buf.length };
+  const check = Object.assign({ v: 1, flow: "upload", at: nowIso(), proof: pf.kind, files, bytes: f.buf.length }, pf.luma ? { luma: pf.luma } : {});
   let r;
   try {
     r = await A.sb("listings?id=eq." + listingId + "&custody=eq.send&select=id,custody", { method: "PATCH", body: { custody: "held", custody_fp: pf.fp, custody_check: check, custody_at: nowIso(), custody_reason: null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
@@ -194,5 +207,6 @@ async function platformView(l, viewer) {
   return Object.assign(v, { status: l.custody === "held" ? "held" : l.custody === "claim" ? "claiming" : "waiting", claim: c ? tv(c) : null });
 }
 
-module.exports = { PLATFORMS, automation, normEmail, mask, put, del, parseTicketFile, proofOfUpload, duplicateOf, storeUpload, deleteUpload,
+const claimGate = () => env("SIDES_LUMA_CLAIM_GATE") === "1";
+module.exports = { claimGate, PLATFORMS, automation, normEmail, mask, put, del, parseTicketFile, proofOfUpload, duplicateOf, storeUpload, deleteUpload,
   addTask, findTask, completeTask, failTask, retryTask, cancelTasks, setBuyerEmail, platformView, simulated, pname, TCOLS, MAX_UPLOAD };

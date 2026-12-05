@@ -107,6 +107,7 @@ function mapL(r, k) {
   if (r.custody_out) l.cout = r.custody_out; if (r.ticket) l.tk = r.ticket;
   if (r.status === "review") l.review = true; // QR waiting for Dentro: only the seller sees it
   if (r.qr_verdict) l.qrv = r.qr_verdict;
+  if (r.luma !== undefined) l.luma = r.luma; // 5-dic: {evt,name,url,transfer} or false = not on Luma (luma.js marks it)
   if (r.status === "reserved" && k === ME) l.reserved = true;
   return l;
 }
@@ -497,7 +498,7 @@ function shrink(dataUrl) {
 }
 // ---------- QR reviewer in the Sell form: read the QR at once in the browser, then ask the server (the real check) ----------
 let QV = { key: "" }, JSQR = null;
-const qrKey = () => (qrData ? qrData.length + ":" + qrData.slice(-40) : "") + "|" + (($("sEvent") || {}).value || "") + "|" + (($("sSide") || {}).value || "");
+const qrKey = () => (qrData ? qrData.length + ":" + qrData.slice(-40) : "") + "|" + (($("sEvent") || {}).value || "") + "|" + (($("sSide") || {}).value || "") + "|" + (window.DentroLuma ? DentroLuma.key() : "");
 function loadJsQR() {
   if (window.jsQR) return Promise.resolve(window.jsQR);
   return JSQR || (JSQR = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "vendor/jsQR.js?v=1"; sc.onload = () => window.jsQR ? ok(window.jsQR) : ko(new Error("qr_reader")); sc.onerror = () => { JSQR = null; ko(new Error("qr_reader")); }; document.head.appendChild(sc); }));
@@ -550,7 +551,7 @@ async function checkQr() {
   if (!S.user) { QV.st = "local"; return paintVerdict(); }
   QV.st = "checking"; paintVerdict();
   try {
-    const body = { event_id: $("sEvent").value, side_id: $("sSide").value, qr: await shrink(qrData), qr_text: QV.text }; if (QV.crop) body.qr_crop = QV.crop;
+    const body = { event_id: $("sEvent").value, side_id: $("sSide").value, qr: await shrink(qrData), qr_text: QV.text }; if (QV.crop) body.qr_crop = QV.crop; if (window.DentroLuma) Object.assign(body, DentroLuma.extra(true)); // 5-dic: pasted Luma link (luma.js)
     const j = await call("/api/listings?check=1", { method: "POST", body, auth: "need" });
     if (QV.key !== key) return; QV.st = j.verdict === "match" ? "match" : "review";
   } catch (e) { if (QV.key !== key) return; QV.st = e.message === "rate_limited" ? "local" : "bad"; QV.msg = qrErr(e); }
@@ -578,7 +579,7 @@ window.renderSell = function () {
 async function useSampleQr() {
   if (!NET.sampleQr || BUSY) return;
   const b = $("qrSample"); if (b) b.disabled = true;
-  const get = () => call("/api/listings?sample_qr=1", { method: "POST", body: { event_id: $("sEvent").value, side_id: $("sSide").value }, auth: "need" });
+  const get = () => call("/api/listings?sample_qr=1", { method: "POST", body: Object.assign({ event_id: $("sEvent").value, side_id: $("sSide").value }, window.DentroLuma ? DentroLuma.sampleExtra() : {}), auth: "need" });
   try {
     let j;
     try { j = await get(); }
@@ -607,6 +608,7 @@ R.publish = async () => {
       if (QV.img === qrData && QV.text) { body.qr_text = QV.text; if (QV.crop) body.qr_crop = QV.crop; } // helps the server read small QRs; it decodes again anyway
     }
     else { if (ev(evid).sideOnly) throw new Error("tickets_not_sold_for_this_event"); body.tier = $("sTier").value; if (window.DentroFlows) Object.assign(body, await DentroFlows.sellExtra()); } // 5-dic: flow A / B (flows.js)
+    if (window.DentroLuma) Object.assign(body, DentroLuma.extra()); // 5-dic: Luma only (luma.js) · throws a readable error if the event isn't on Luma
     const j = await call("/api/listings", { method: "POST", body, auth: "need" });
     if (sKind === "qr") { QRC["l:" + j.listing.id] = body.qr; }
     qrData = null; $("qrFile").value = ""; renderQrBox(); if ($("sNote")) $("sNote").value = ""; if (window.DentroFlows) DentroFlows.reset();

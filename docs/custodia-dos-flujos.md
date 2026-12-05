@@ -117,13 +117,18 @@ recorte y la captura (antes se quedaban).
 - E2E Playwright (móvil 390 + escritorio 1280): `proyectos/sides/auditoria/capturas-dos-flujos/e2e_dos_flujos.py`.
 
 ## 5. Qué falta para que A sea automático de verdad (Luma)
-1. **Cuenta Luma de Dentro** con send.dentro@gmail.com (crearla es una acción de Redox o con su permiso) y la contraseña de aplicación
-   del Gmail en `custody-gmail.env` (para leer el código de acceso). Cambiar la app de pruebas de Proton a Gmail.
-2. **Un ensayo real supervisado**: Redox (o un amigo) con una entrada de un evento Luma con transfer activado → transferir a la
-   dirección del anuncio → ver el correo real (remitente, asunto, DKIM) y fijar `SIDES_CUSTODY_RULES.luma` → ejecutar
-   `custodio_luma.py --ejecutar --una <id>` mirando y ajustar los selectores marcados `VERIFY`.
+
+**5-dic tarde (Redox, firme): NO se usa Gmail.** El buzón de custodia es Proton (`getdentro@proton.me` por hydroxide) y Dentro **solo
+admite eventos de Luma** ([luma.md](luma.md)). La migración a Gmail queda retirada (el lector conserva el modo Gmail, sin usar). Con Proton
+el DKIM del correo no se puede comprobar, así que el anuncio sale a la venta cuando la **aceptación en Luma está confirmada** (puerta
+`SIDES_LUMA_CLAIM_GATE`, luma.md §3) y la señal de Proton/DKIM queda como secundaria. El flujo lo decide Luma, no el vendedor
+(transferencia activada → A; desactivada → B con QR de Luma verificado).
+1. **Cuenta Luma de Dentro** con `getdentro@proton.me` (crearla es una acción de Redox o con su permiso). El código de acceso lo lee
+   `custodio_luma.py` del buzón Proton (`--comprobar-codigo` ya probado en solo lectura).
+2. **Un ensayo real supervisado**: una entrada de un evento Luma con transfer activado (Breakpoint 2027, DAS NYC 2027) → transferir a la
+   dirección del anuncio → ver el correo real (remitente, asunto) y fijar `SIDES_CUSTODY_RULES.luma` → ejecutar
+   `custodio_luma.py --ejecutar --una <id>` mirando y ajustar los selectores marcados `VERIFY` y la comprobación «la veo en mi cuenta».
 3. Encender `SIDES_LUMA_AUTOMATION=1` (Vercel) y `LUMA_WORKER_ENABLED=1` + cron `*/2`.
-4. Marcar en el catálogo qué eventos tienen `ticket_transfer_enabled` (se puede leer solo de la página pública) para no ofrecer el
-   flujo A donde Luma no deja transferir.
+4. ~~Marcar en el catálogo qué eventos tienen `ticket_transfer_enabled`~~ HECHO: se lee de la página pública al publicar (luma.md).
 Mientras tanto: el flujo A funciona **con la cola de Admin** (una persona hace la transferencia en Luma y pulsa Done) y el flujo B es
 100 % automático.

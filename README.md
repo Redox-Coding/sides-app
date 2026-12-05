@@ -56,6 +56,7 @@ uses CoinGecko's public API for prices and GeckoTerminal's public API (CoinGecko
 - **Balances**: SPL Token and Token-2022 accounts + SOL read from mainnet RPC (Helius).
 - **Swap**: Jupiter Swap API (ExactOut to USDC), versioned transaction, simulated with `simulateTransaction` before the user signs, sent by the server only if it is byte-identical to what it built.
 - **Escrow**: minimal Anchor program `programa/programs/sides_escrow` (devnet `3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH`): pay into an order vault, auto release to the seller 24 h after the event, dispute → arbiter split (or the buyer withdraws), full refund if a dispute is not decided in 30 days. USDC fixed in the binary. See docs/escrow-minimo.md.
+- **Luma only (5-dic-2026)**: Dentro only takes events that work with Luma. The custody flow follows the event's public Luma page (ticket transfer on → the seller transfers it to Dentro, which accepts it and checks it shows in its Luma account; off → the seller uploads the Luma QR / Wallet pass, checked against that event and rebuilt clean). See docs/luma.md and docs/eventos-luma.md.
 
 ## Architecture
 
