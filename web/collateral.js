@@ -102,11 +102,12 @@ const badge = l => '<span class="tag coll" title="The seller locked this on-chai
 const _card = window.cardHtml;
 window.cardHtml = function (l) {
   let h = _card.apply(this, arguments);
-  if (!S.real || !has(l)) return h;
+  if (!has(l)) return h; // visitors too (visitor.js carries l.coll from the public listing)
   return /<div class="meta">/.test(h) ? h.replace(/<div class="meta">/, '<div class="meta">' + badge(l)) : h.replace(/(<div class="ttl"><h3>[\s\S]*?<\/h3>)/, "$1<div>" + badge(l) + "</div>");
 };
-const whyH = l => '<div class="collbox" id="collInfo"><b>🛡️ The seller locked ' + money(l.coll.usdc) + " " + UNIT + " as collateral.</b> It sits in Dentro's escrow program on-chain. If Dentro decides the ticket was fake or didn't work, you get "
-  + ((l.coll.to_buyer_pct === undefined ? TOB : l.coll.to_buyer_pct) >= 100 ? "it" : l.coll.to_buyer_pct + "% of it") + " on top of your refund; otherwise it goes back to the seller.</div>";
+const whyH = l => { const pct = l.coll.to_buyer_pct === undefined ? TOB : l.coll.to_buyer_pct;
+  return '<div class="collbox" id="collInfo"><b>🛡️ The seller locked ' + money(l.coll.usdc) + " " + UNIT + " as collateral.</b> It sits in Dentro's escrow program on-chain. If Dentro decides the ticket was fake or didn't work, you get "
+  + (pct >= 100 ? "it" : pct + "% of it") + " on top of your refund; otherwise it goes back to the seller.</div>"; };
 function ownH(l) {
   const c = l.coll && Object.assign({ state: "locked" }, l.coll); // the public copy of the listing has no state: it is shown, so it is locked
   if (!c) return l.sold || l.gone || l.review ? "" : '<div class="collbox" style="border-color:var(--bd);background:none"><b style="color:inherit">🛡️ No collateral</b> · add some so buyers trust your ticket more (optional).<button class="btn sec" style="width:100%;margin-top:8px" data-colladd="' + esc(l.id) + '">Add collateral</button></div>';
@@ -126,7 +127,7 @@ function inject(l, mine) {
 }
 for (const fn of ["openListing", "openCustody"]) {
   const _f = window[fn]; if (typeof _f !== "function") continue;
-  window[fn] = function (id) { const r = _f.apply(this, arguments); const l = S.real && S.listings.find(x => x.id === id); if (l) inject(l, l.seller === ME); return r; };
+  window[fn] = function (id) { const r = _f.apply(this, arguments); const l = S.listings.find(x => x.id === id); if (l) inject(l, !!S.real && l.seller === ME); return r; };
 }
 const _ob = window.openBuy;
 window.openBuy = function (id) {
