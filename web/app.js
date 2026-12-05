@@ -286,7 +286,7 @@ let sellEv=null;function renderSell(){const mv=sellEv!==S.ev,e0=mv?S.ev:$("sEven
 function renderQrBox(){const b=$("qrBox");if(qrData){b.removeAttribute("role");b.removeAttribute("tabindex");b.setAttribute("aria-label","Your QR, uploaded")}else{b.setAttribute("role","button");b.setAttribute("tabindex","0");b.setAttribute("aria-label","Upload QR screenshot")}
  b.innerHTML=qrData?'<img src="'+qrData+'" alt="Your QR screenshot"><div class="small">Hidden until sold</div><div class="qrbtns"><button class="btn sec" data-qrrep="1">Replace</button><button class="btn bad" data-qrdel="1">Remove</button></div>':'Tap to upload screenshot';}
 function sellGuard(){const e=ev($("sEvent").value);const tr=document.querySelector('#sKind [data-k="transfer"]');tr.classList.toggle("off",!!e.sideOnly);tr.setAttribute("aria-disabled",e.sideOnly?"true":"false");tr.querySelector(".small").textContent=e.sideOnly?"Not on ETHDenver · admission is free":"Held by Dentro until sold";if(e.sideOnly&&sKind==="transfer")document.querySelector('#sKind [data-k="qr"]').click()}
-function fillSides(){$("sSide").innerHTML=ev($("sEvent").value).sides.map(s=>'<option value="'+s.id+'">'+s.name+' · '+s.time+'</option>').join("")}
+function fillSides(){$("sSide").innerHTML=bySide(ev($("sEvent").value)).map(s=>'<option value="'+s.id+'">'+s.name+' · '+s.time+'</option>').join("")}
 function netCalc(){const p=+$("sPrice").value||0;$("sList").textContent=usd(p);$("sFee").textContent="−"+usd(p*FEE_S);$("sNet").textContent=usd(p*(1-FEE_S))}
 // Price check for the sell form (demo + real). Real mode may price in USD/EUR/AED/GBP: the 10,000 cap is in USDC, like api/listings.js.
 const PRICE_MAX=10000;
