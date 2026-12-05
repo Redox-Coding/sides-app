@@ -90,13 +90,16 @@ const GATES = [
   ["[data-alert],[data-want],[data-wantgo],[data-algo]", "Sign in to get alerts", "We tell you when a ticket you want shows up. You need a free account for that."],
   ["#sGo", "Sign in to sell", "Selling needs a free account: it's where you get paid."],
 ];
+// No "Look around first · no account" demo path in the sign-in sheet: the visitor is already looking at the real market,
+// and a demo account here was a dead end (every Buy, Save, Alert or Publish asked to "Sign in to …" again).
+const noDemo = b => b.querySelectorAll('[data-lg="demo"]').forEach(x => { const p = x.previousElementSibling; if (p && /Just exploring/.test(p.textContent)) p.remove(); x.remove(); });
+const _openLogin = openLogin;
+window.openLogin = function (then, step) { const r = _openLogin.apply(this, arguments); const b = $("mBody"); if (ON() && !step && b) noDemo(b); return r; };
 function gate(title, why) {
   closeM(); openLogin(null);
   const b = $("mBody"); if (!b) return;
   const h2 = b.querySelector("h2"); if (h2) h2.textContent = title;
   if (h2) h2.insertAdjacentHTML("afterend", '<div class="note small" role="note" style="margin:6px 0 4px"><i class=i-lock></i> ' + why + " It's free and takes a minute: your email and a code.</div>");
-  // no "look around" demo path here: the visitor is already looking at the real market
-  b.querySelectorAll('[data-lg="demo"]').forEach(x => { const p = x.previousElementSibling; if (p && /Just exploring/.test(p.textContent)) p.remove(); x.remove(); });
   const go = b.querySelector('[data-lg="privy"]'); if (go) setTimeout(() => go.focus(), 50);
 }
 document.addEventListener("click", e => {
