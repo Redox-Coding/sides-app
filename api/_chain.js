@@ -86,11 +86,55 @@ function ixSettle(c, name, caller, o, extra) {
   return new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc(name), extra || Buffer.alloc(0)]), keys: [
     M(caller, true, false), M(configPda(), false, false), M(order, false, true), M(vaultPda(order), false, true),
     M(ata(o.mint, o.buyer_wallet), false, true), M(ata(o.mint, o.seller_wallet), false, true), M(o.treasury, false, true), M(o.rent_payer, false, true),
-    M(spl().TOKEN_PROGRAM_ID, false, false)] });
+    M(spl().TOKEN_PROGRAM_ID, false, false),
+    // 5-dic: the order's collateral PDA + its vault, always passed (empty when the order has no collateral; the program settles it)
+    M(bondOrderPda(order), false, true), M(bondVaultPda(bondOrderPda(order)), false, true)] });
 }
 const bpsArg = n => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
 const ixAtaFor = (payer, mint, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(pk(payer), ata(mint, owner), pk(owner), pk(mint));
 const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
+
+// ---------------------------------------------------------------- 5-dic (Redox) optional seller collateral ("bond")
+// Program instructions post_bond / withdraw_bond / lock_bond (programa/README.md §Colateral). Listing phase: PDA
+// ("bond", seller, listing u64); locked to an order: PDA ("bond", order); its USDC in PDA ("bond_vault", bond).
+const u64le = n => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt.asUintN(64, BigInt(n))); return b; };
+// listing uuid -> u64 seed (first 16 hex digits). Unique per seller in practice; the PDA also contains the seller.
+const listingSeq = id => BigInt("0x" + String(id).replace(/-/g, "").slice(0, 16));
+const bondListingPda = (seller, lseq) => w3().PublicKey.findProgramAddressSync([Buffer.from("bond"), pk(seller).toBuffer(), u64le(lseq)], pid())[0];
+const bondOrderPda = order => w3().PublicKey.findProgramAddressSync([Buffer.from("bond"), pk(order).toBuffer()], pid())[0];
+const bondVaultPda = bond => w3().PublicKey.findProgramAddressSync([Buffer.from("bond_vault"), pk(bond).toBuffer()], pid())[0];
+// post_bond(listing_id, amount, to_buyer_bps): the seller signs (USDC out of their wallet), the operator co-signs and pays the rent.
+function ixPostBond(c, seller, lseq, units, toBuyerBps) {
+  const bond = bondListingPda(seller, lseq), d = Buffer.alloc(8 + 8 + 2);
+  u64le(lseq).copy(d, 0); d.writeBigUInt64LE(BigInt(units), 8); d.writeUInt16LE(toBuyerBps, 16);
+  return { bond, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("post_bond"), d]), keys: [
+    M(seller, true, false), M(c.operator, true, true), M(configPda(), false, false), M(c.mint, false, false), M(ata(c.mint, seller), false, true),
+    M(bond, false, true), M(bondVaultPda(bond), false, true), M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
+}
+// withdraw_bond: the seller or the operator; the money always goes to the seller's USDC account.
+const ixWithdrawBond = (c, caller, bond, seller, rentPayer) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("withdraw_bond"), keys: [
+  M(caller, true, false), M(configPda(), false, false), M(bond, false, true), M(bondVaultPda(bond), false, true), M(ata(c.mint, seller), false, true),
+  M(rentPayer, false, true), M(spl().TOKEN_PROGRAM_ID, false, false)] });
+// lock_bond: operator, right after create_order in the same transaction.
+function ixLockBond(c, order, listingBond, rentPayer) {
+  const nb = bondOrderPda(order);
+  return { bond: nb, ix: new (w3().TransactionInstruction)({ programId: pid(), data: disc("lock_bond"), keys: [
+    M(c.operator, true, true), M(configPda(), false, false), M(order, false, false), M(listingBond, false, true), M(bondVaultPda(listingBond), false, true),
+    M(nb, false, true), M(bondVaultPda(nb), false, true), M(rentPayer, false, true), M(c.mint, false, false),
+    M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
+}
+// Bond layout (after the discriminator, 116 B in total): seller, listing_id u64, order (default = listing phase), to_buyer_bps u16,
+// rent_payer, bump, vault_bump. amount = balance of its vault (base units). -> null if it doesn't exist.
+const BOND_SIZE = 116;
+async function readBond(addr) {
+  const a = await conn().getAccountInfo(pk(addr));
+  if (!a || !a.owner.equals(pid()) || a.data.length !== BOND_SIZE || !a.data.subarray(0, 8).equals(accDisc("Bond"))) return null;
+  const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
+  let amount = 0; try { const b = await conn().getTokenAccountBalance(bondVaultPda(addr)); amount = Number(b.value.amount); } catch (_) {}
+  const order = P(40);
+  return { address: pk(addr).toBase58(), seller: P(0).toBase58(), listing_id: d.readBigUInt64LE(32).toString(), order: order.equals(w3().PublicKey.default) ? null : order.toBase58(),
+    to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount };
+}
 
 // Reads the on-chain order (treasury / rent payer / fees / release time are fixed per order at creation).
 // Layout (after the 8-byte discriminator, 186 bytes in total): order_id, buyer, seller, treasury, rent_payer, price, buyer_fee,
@@ -178,4 +222,5 @@ async function faucet(owner, amount) {
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
 module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
+  listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, readBond, BOND_SIZE,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

@@ -60,6 +60,11 @@ function net() {
     custodySim: !main, // test app only: "I've sent it" -> sample transfer email through the real custody pipeline
     custodyAuto: !!custodyDomain(main) && (!main || env("SIDES_CUSTODY_INBOUND_SECRET").length >= 24), // automatic custody check
     sampleQr: !main,   // test app only: "Use a sample QR" for side events (api/listings.js ?sample_qr=1)
+    // 5-dic (Redox): optional seller collateral (api/_collateral.js). Opt-in per app: SIDES_COLLATERAL=1 (test app; needs the
+    // escrow build with post_bond/lock_bond, devnet 3cUV… since 5-dic). SIDES_COLLATERAL_TO_BUYER_BPS = share of it the buyer
+    // gets when Dentro refunds them in full (default 10000 = all of it; partial refunds pro rata). Fixed per listing when posted.
+    collateral: env("SIDES_COLLATERAL") === "1",
+    collateralToBuyerBps: Math.round(Math.min(10000, Math.max(0, num("SIDES_COLLATERAL_TO_BUYER_BPS", 10000)))),
   };
 }
 const DOMAIN_RE = /^(?=.{4,100}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
@@ -94,6 +99,7 @@ function publicNet() {
     faucet: n.faucet, label: n.label, cluster: n.cluster, max_order: n.maxOrder,
     // the wallet guard (privy-login/src/txguard.js) only signs a token transfer if it is exactly this charge to this account
     network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null,
-    custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr, luma_only: n.lumaOnly };
+    custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr, luma_only: n.lumaOnly,
+    collateral: n.collateral && n.escrow, collateral_to_buyer_pct: n.collateralToBuyerBps / 100 };
 }
 module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };

@@ -22,7 +22,9 @@
 //      pipeline (scenario valid | link | pdf | fake_sender | dkim_fail | wrong_event | duplicate). The main app answers 404.
 // PATCH ?id= {custody:"check"} -> "I've sent it". With automatic custody it changes nothing (just returns the listing: the app
 //      re-checks); only on an app without automatic custody (main app before its domain exists) it flags "check" for an admin.
-// DELETE ?id=<uuid>      -> remove your listing (only if not sold)
+// DELETE ?id=<uuid>      -> remove your listing (only if not sold); its collateral, if any, goes back to the seller on-chain
+// POST ?collateral=prepare {id, amount} -> 5-dic optional seller collateral: post_bond tx for the seller to sign (SIDES_COLLATERAL=1)
+// POST ?collateral=submit {id, tx} | ?collateral=withdraw {id}  -> send it / take it back while unsold (api/_collateral.js)
 // POST ?sample_qr=1 {event_id, side_id} -> TEST APP ONLY (net().sampleQr): a valid sample Luma check-in QR (PNG data URL)
 //      for that side event, with a fresh key "dentro-sample-…" so it passes the reviewer once and is never a duplicate.
 //      The main app answers 404 and its reviewer rejects any QR whose key starts with "dentro-sample-".
@@ -130,13 +132,15 @@ async function publicList(evq) {
   const live = "or=(status.eq.active,and(status.eq.reserved,reserved_until.lt." + nowIso() + "))";
   const pq = c => "listings?" + live + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + c + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300";
   // 5-dic: custody_flow / custody_platform (schema_v17) tell the buyer how the ticket reaches them (flow A asks for an email)
-  const rows = await A.sb(pq(",custody_flow,custody_platform,qr_luma_evt" + LUMA_COLS)).catch(e => { if (e.message === "db_error") return A.sb(pq(",custody_flow,custody_platform")); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(pq("")); throw e; });
+  const CC = require("./_collateral").enabled() ? ",collateral_usdc,collateral" : ""; // 5-dic collateral (schema_v19)
+  const rows = await A.sb(pq(",custody_flow,custody_platform,qr_luma_evt" + LUMA_COLS + CC)).catch(e => { if (e.message === "db_error" && CC) return A.sb(pq(",custody_flow,custody_platform,qr_luma_evt" + LUMA_COLS)); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(pq(",custody_flow,custody_platform")); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(pq("")); throw e; });
   const LO = require("./_net").net().lumaOnly;
   const ok = (rows || []).filter(r => r.seller && !r.seller.blocked_at);
   const st = await A.statsFor(ok.map(r => r.seller_id));
   // public read (also for visitors without an account): no client_id, QR, custody email, custody detail or payout wallet
   return ok.map(r => { const s = r.seller; delete r.seller_id; delete r.reserved_until; delete r.client_id; r.status = "active";
     r.seller = Object.assign(A.pubUser(s), st[s.id] || { u: 0, d: 0, sales: 0 });
+    if (CC) { r.collateral = require("./_collateral").pubView(r.collateral, r.collateral_usdc); delete r.collateral_usdc; }
     if (LO) r.luma = lumaView(r); delete r.luma_evt; delete r.luma_name; delete r.luma_url; delete r.luma_transfer; delete r.qr_luma_evt; return r; });
 }
 module.exports = async (req, res) => {
@@ -179,6 +183,21 @@ module.exports = async (req, res) => {
       if (act === "fail") { const t = await F.failTask(tid, "worker", A.text(b.error, 0, 300) || "failed"); return send(res, t ? 200 : 409, { ok: !!t, task: t }); }
       return send(res, 400, { ok: false, error: "bad_action" });
     }
+    if (req.method === "POST" && A.q(req, "collateral")) { // 5-dic (Redox) optional seller collateral (api/_collateral.js)
+      const Co = require("./_collateral");
+      if (!Co.enabled()) return send(res, 404, { ok: false, error: "not_found" });
+      await A.guard(req, "listings_collateral", 60, 60);
+      const { profile } = await A.requireUser(req);
+      await A.limit("u:" + profile.id + ":collateral", 40, 3600);
+      const b = A.body(req), id = String(b.id || ""), act = A.q(req, "collateral");
+      if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
+      try {
+        if (act === "prepare") return send(res, 200, Object.assign({ ok: true }, await Co.prepare(profile, id, b.amount)));
+        if (act === "submit") return send(res, 200, Object.assign({ ok: true }, await Co.submit(profile, id, b.tx)));
+        if (act === "withdraw") return send(res, 200, Object.assign({ ok: true }, await Co.withdrawMine(profile, id)));
+      } catch (e) { if (e.extra) return send(res, e.code || 400, Object.assign({ ok: false, error: e.message }, e.extra)); throw e; }
+      return send(res, 400, { ok: false, error: "bad_action" });
+    }
     if (req.method === "GET" && A.q(req, "luma_info")) { // 5-dic: Sell form · is this event on Luma, and which flow (public)
       await A.guard(req, "luma_info", 120, 60);
       if (!require("./_net").net().lumaOnly) return send(res, 200, { ok: true, luma_only: false });
@@ -198,7 +217,8 @@ module.exports = async (req, res) => {
         const q = "listings?seller_id=eq." + profile.id + "&status=neq.removed&order=created_at.desc&limit=200&select=" + COLS + ",payout_wallet,qr_path";
         // custody_reason/custody_at come with schema_v16; a database without it (main app before migrating) still answers
         // 5-dic: + custody_flow/custody_platform/return_email (schema_v17); older databases still answer
-        let rows = await A.sb(q + ",custody_reason,custody_at,custody_check,custody_flow,custody_platform,return_email,qr_luma_evt" + LUMA_COLS).catch(e => { if (e.message === "db_error") return A.sb(q + ",custody_reason,custody_at,custody_check,custody_flow,custody_platform,return_email"); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(q + ",custody_reason,custody_at,custody_check"); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(q); throw e; });
+        const CC = require("./_collateral").enabled() ? ",collateral_usdc,collateral" : ""; // 5-dic collateral (schema_v19)
+        let rows = await A.sb(q + ",custody_reason,custody_at,custody_check,custody_flow,custody_platform,return_email,qr_luma_evt" + LUMA_COLS + CC).catch(e => { if (e.message === "db_error" && CC) return A.sb(q + ",custody_reason,custody_at,custody_check,custody_flow,custody_platform,return_email,qr_luma_evt" + LUMA_COLS); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(q + ",custody_reason,custody_at,custody_check,custody_flow,custody_platform,return_email"); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(q + ",custody_reason,custody_at,custody_check"); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(q); throw e; });
         const N = require("./_net").net(), K = require("./_custody");
         // 4-dic (Redox): a listing cancelled while Dentro held the ticket stays in the seller's list as "Returned to you"
         const bq = "listings?seller_id=eq." + profile.id + "&status=eq.removed&kind=eq.transfer&custody_check->out->>to=eq.seller&order=updated_at.desc&limit=50&select=" + COLS + ",payout_wallet,qr_path,custody_reason,custody_at,custody_check";
@@ -217,7 +237,12 @@ module.exports = async (req, res) => {
           if (!f) return send(res, 404, { ok: false, error: "not_found" });
           return K.sendFile(res, f);
         }
-        for (const r of rows) {
+        for (let r of rows) {
+          if (CC && r.collateral) { // 5-dic: finish a collateral that was confirming / pulled out outside Dentro (chain = truth)
+            const Co = require("./_collateral");
+            if (["signing", "confirming", "returning"].includes(r.collateral.state)) { const x = await Co.reconcile({ id: r.id, status: r.status, collateral: r.collateral, collateral_usdc: r.collateral_usdc }).catch(() => null); if (x) { r.collateral = x.collateral; r.collateral_usdc = x.collateral_usdc; } }
+            r.collateral = Co.sellerView(r.collateral, r.collateral_usdc); delete r.collateral_usdc;
+          } else if (CC) delete r.collateral_usdc;
           r.has_qr = !!r.qr_path; delete r.qr_path;
           if (N.lumaOnly) r.luma = lumaView(r); delete r.luma_evt; delete r.luma_name; delete r.luma_url; delete r.luma_transfer;
           if (r.kind === "transfer") {
@@ -397,16 +422,20 @@ module.exports = async (req, res) => {
       if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
       const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,status,kind,qr_path,qr_orig_path", { method: "PATCH", body: { status: "removed", removed_reason: "seller", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
       if (!out || !out.length) return send(res, 404, { ok: false, error: "not_found_or_sold" });
+      // 5-dic (Redox) collateral: an unsold listing that is cancelled gives the seller their collateral back (operator signs)
+      let collBack = null;
+      if (require("./_collateral").enabled()) { const Co = require("./_collateral"), lc = ((await A.sb("listings?id=eq." + id + "&select=id,status,collateral,collateral_usdc").catch(() => [])) || [])[0];
+        if (lc && lc.collateral && lc.collateral.bond) collBack = await Co.withdraw(lc, "listing_removed").then(x => x ? Co.sellerView(x.collateral, x.collateral_usdc) : null).catch(() => ({ state: "return_failed" })); }
       // 5-dic (Redox) flow B for side-event QRs too: unsold and cancelled -> the seller still has it, Dentro deletes its copies
       if (out[0].kind === "qr") {
         const x = out[0], n = await require("./_flows").del([x.qr_path, x.qr_path ? x.id + "-crop.png" : null, x.qr_orig_path]);
         if (n) await A.sb("listings?id=eq." + id, { method: "PATCH", body: { qr_path: null, qr_orig_path: null } }).catch(() => null);
-        return send(res, 200, { ok: true, listing: { id: x.id, status: x.status }, returned: false, deleted: n });
+        return send(res, 200, { ok: true, listing: { id: x.id, status: x.status }, returned: false, deleted: n, collateral: collBack });
       }
       delete out[0].qr_path; delete out[0].qr_orig_path;
       // 4-dic (Redox): unsold and Dentro held the ticket -> it goes back to the seller ("Returned to you", downloadable)
       const back = await require("./_custody").returnToSeller(id, "cancelled", null).catch(() => null);
-      return send(res, 200, { ok: true, listing: out[0], returned: !!back });
+      return send(res, 200, { ok: true, listing: out[0], returned: !!back, collateral: collBack });
     }
     send(res, 405, { ok: false, error: "method_not_allowed" });
   } catch (e) { A.fail(res, e); }

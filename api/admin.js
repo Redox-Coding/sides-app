@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
         return send(res, 200, { ok: true, reports: r || [] });
       }
       if (v === "disputes") {
-        const r = await A.sb("orders?state=in.(issue,dispute)&select=id,listing_id,buyer_id,seller_id,price_usdc,fee_buyer_usdc,state,issue_at,dispute_at,dispute_reason,dispute_detail,escrow_order,review_due,evidence_due,claim_flag,listing:listings(event_id,kind,side_id,tier)&order=dispute_at.asc.nullslast&limit=200");
+        const r = await A.sb("orders?state=in.(issue,dispute)&select=id,listing_id,buyer_id,seller_id,price_usdc,fee_buyer_usdc,state,issue_at,dispute_at,dispute_reason,dispute_detail,escrow_order,review_due,evidence_due,claim_flag" + (require("./_net").net().collateral ? ",collateral" : "") + ",listing:listings(event_id,kind,side_id,tier)&order=dispute_at.asc.nullslast&limit=200"); // 5-dic: + seller collateral at stake
         const N = await names((r || []).flatMap(x => [x.buyer_id, x.seller_id]));
         for (const x of r || []) { x.item = x.listing ? C.itemName(x.listing) : "Order"; x.buyer = (N[x.buyer_id] || {}).display_name; x.seller = (N[x.seller_id] || {}).display_name;
           x.chat = ((await A.sb("chat_messages?room=eq.order:" + x.id + "&deleted_at=is.null&select=id,kind,body,author_id,created_at&order=id.asc&limit=100")) || []).map(m => ({ id: m.id, kind: m.kind, body: m.body, who: m.kind !== "user" ? m.kind : m.author_id === x.buyer_id ? "b" : m.author_id === x.seller_id ? "s" : "x", at: m.created_at })); }
@@ -185,6 +185,7 @@ module.exports = async (req, res) => {
       const to = pct === 0 ? "buyer" : pct === 100 ? "seller" : "split";
       await A.sb("orders?id=eq." + o.id + "&state=in.(dispute,issue)", { method: "PATCH", body: { state: pct === 0 ? "refunded" : "released", closed_at: nowIso(), updated_at: nowIso(), resolution: { to, pct, by: u.profile.display_name, at: nowIso(), sig, complaint: pct === 100 ? "lost" : pct === 0 ? "won" : "split" }, sigs: (o.sigs || []).concat([{ k: "resolve", sig, st: "confirmed", at: nowIso() }]) } });
       if (pct === 0) await require("./_custody").returnToSeller(o.listing_id, "refunded", o.id).catch(() => null); // 4-dic: the held ticket goes back to the seller
+      await require("./_collateral").onSettled(o.id, "arbiter_resolved", pct * 100, sig).catch(() => null); // 5-dic: seller's collateral (if any)
       await O.chatSys("order:" + o.id, "Dentro decision: " + (to === "split" ? pct + "% to the seller, the rest back to the buyer." : to === "buyer" ? "full refund to the buyer (no fees)." : "the seller is paid."), "sides");
       await O.chatSys("order:" + o.id, "Dispute resolved");
       return send(res, 200, { ok: true, state: pct === 0 ? "refunded" : "released", sig, url: X.explorer(sig), confirming: false });

@@ -77,6 +77,8 @@ async function syncRow(row, ev) {
   if (r && r[0]) { try { await A.sb("chat_messages", { method: "POST", body: { room: "order:" + row.id, body: CHAT[ev.reason] || "Order settled on-chain", kind: "sys" } }); } catch (_) {} }
   // 4-dic (Redox): refunded -> the ticket Dentro held goes back to the seller (once; api/_custody.js)
   if (r && r[0] && out.state === "refunded" && row.listing_id) await require("./_custody").returnToSeller(row.listing_id, "refunded", row.id).catch(() => null);
+  // 5-dic: the order's collateral settled in the same instruction (back to the seller unless the arbiter decided for the buyer)
+  if (r && r[0]) await require("./_collateral").onSettled(row.id, ev.reason, ev.seller_share_bps, ev.sig).catch(() => null);
   return r && r[0] ? out.state : null;
 }
 async function execute(name, addr, on) {

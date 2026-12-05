@@ -24,6 +24,14 @@ El dinero de un pedido solo puede salir hacia el comprador, el vendedor o la tes
 sus comisiones, su tesorería, su pagador de renta y su hora de liberación: cambiar la config no toca pedidos abiertos
 (sí el árbitro, que es quien decide las disputas abiertas, y el plazo de las disputas que se abran después).
 
+## Colateral opcional del vendedor (5-dic-2026, SOLO devnet)
+
+Tres instrucciones nuevas (`post_bond`, `withdraw_bond`, `lock_bond`) y la liquidación del colateral dentro de las tres salidas del
+pedido (`Settle` recibe siempre las cuentas `("bond", pedido)` y su bóveda; vacías si no hay colateral). El colateral solo va al
+comprador si el **árbitro** decide a su favor; en cualquier otra salida vuelve al vendedor. Desplegado en devnet (3cUV…) el 5-dic;
+mainnet NO. Pruebas: `scripts/pruebas_devnet_colateral.cjs` (74/74) + regresión `scripts/pruebas_devnet_escrow.cjs` (98/98).
+Detalle, riesgos y plan de mainnet: `docs/colateral.md`. Actualizar devnet: `scripts/upgrade_devnet.cjs`.
+
 ## Papeles
 
 | Papel | Puede | No puede |

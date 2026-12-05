@@ -1,0 +1,179 @@
+/* Dentro · optional seller collateral (Redox, 5-Dec-2026). Loaded last. Server: api/_collateral.js; program: post_bond /
+   withdraw_bond / lock_bond in the escrow (devnet). Only when /api/config says collateral:true (test app, SIDES_COLLATERAL=1).
+   - Sell: "Add collateral (optional)" with 25 % / 50 % / 100 % of the price or any amount; after publishing, the seller signs
+     once in their Dentro wallet and the USDC is locked ON-CHAIN in the escrow program (not with Dentro).
+   - Market: badge "🛡️ Collateral X USDC" on the card and in the detail; filter "With collateral" and sort "Collateral first".
+   - Sales: the state of each listing's / sale's collateral; take it back while unsold; removing the listing returns it.
+   - Buyer: shown before paying and on the order; if Dentro decides for the buyer, they get it on top of the refund. */
+(() => {
+"use strict";
+const R = window.RealUI, N = window.SIDES_NET || {};
+if (!R || !N.collateral) return;
+const esc = R.esc, call = R.call;
+const TOB = +N.collateral_to_buyer_pct >= 0 ? +N.collateral_to_buyer_pct : 100;
+const money = n => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const UNIT = window.NET && NET.test === false ? "USDC" : "test USDC";
+Object.assign(R.ERR, {
+  bad_collateral: "Collateral must be between 1 and 10,000 USDC",
+  collateral_exists: "This listing already has collateral",
+  collateral_changed: "The seller's collateral changed just now · check the listing again",
+  listing_not_live: "Collateral can only be added to a listing that is for sale",
+  listing_reserved: "Someone is paying for this listing right now · try again in a few minutes",
+  no_collateral: "This listing has no collateral to take back",
+  nothing_to_submit: "That collateral request expired · try again",
+});
+const CSS = document.createElement("style");
+CSS.textContent = ".tag.coll{background:rgba(34,197,94,.14);color:#4ade80;white-space:nowrap}#sColl{border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:10px 0;text-align:left}"
+  + "#sColl .ck{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer}#sColl .ck input{width:20px;height:20px;flex:none;margin:0}#sColl .opts{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}"
+  + "#sColl .opts button{flex:1 1 0;min-width:64px}#sColl .opts button.on{outline:2px solid var(--acc)}#sColl ul{margin:8px 0 0;padding-left:18px;line-height:1.45}#sCollAmt{width:100%}"
+  + ".collbox{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(34,197,94,.35);background:rgba(34,197,94,.07);font-size:13px;line-height:1.45}.collbox b{color:#4ade80}"
+  + ".collst{margin-top:4px;font-size:12px;color:#4ade80}.collst.off{color:var(--mut)}";
+document.head.appendChild(CSS);
+
+// ------------------------------------------------------------------------------------------------------------ Sell
+const ST = { on: false, pct: 50, amt: "" };
+const priceNow = () => { const p = +(($("sPrice") || {}).value || 0); if (!(p > 0)) return 0; const cur = ($("sCur") && $("sCur").value) || ""; return cur && window.PayAny && PayAny.toUsdc ? (PayAny.toUsdc(p, cur) || p) : p; };
+const sugg = pct => Math.max(1, Math.round(priceNow() * pct) / 100);
+function amount() { if (!ST.on) return 0; const a = ST.pct ? sugg(ST.pct) : +ST.amt; return a >= 1 && a <= 10000 ? Math.round(a * 100) / 100 : 0; }
+function boxH() {
+  const a = amount(), p = priceNow();
+  let h = '<label class="ck"><input type="checkbox" id="sCollOn"' + (ST.on ? " checked" : "") + '> 🛡️ Add collateral <span class="small mut" style="font-weight:400">(optional)</span></label>'
+    + '<div class="small mut" style="margin-top:4px">Lock some ' + UNIT + " from your Dentro wallet so buyers can trust your ticket is real. Never required.</div>";
+  if (!ST.on) return h;
+  h += '<div class="opts" role="group" aria-label="Collateral amount">' + [25, 50, 100].map(x => '<button type="button" class="btn sec' + (ST.pct === x ? " on" : "") + '" data-collpct="' + x + '" aria-pressed="' + (ST.pct === x) + '">' + x + "%" + (p ? '<br><span class="small">' + money(sugg(x)) + "</span>" : "") + "</button>").join("")
+    + '<button type="button" class="btn sec' + (!ST.pct ? " on" : "") + '" data-collpct="0" aria-pressed="' + !ST.pct + '">Other</button></div>';
+  if (!ST.pct) h += '<label for="sCollAmt" class="small">Amount (' + UNIT + ')</label><input id="sCollAmt" type="number" inputmode="decimal" min="1" max="10000" step="0.01" value="' + esc(String(ST.amt)) + '" placeholder="e.g. 20">';
+  h += '<ul class="small"><li><b>' + (a ? money(a) + " " + UNIT : "This amount") + "</b> stays locked on-chain in Dentro's escrow program, not in a Dentro wallet.</li>"
+    + "<li>It comes back to you when the sale completes with no problem, or if you remove the listing.</li>"
+    + "<li>If Dentro decides the ticket was fake or didn't work, the buyer gets " + (TOB >= 100 ? "it" : TOB + "% of it") + " on top of their refund.</li>"
+    + "<li>After publishing you approve it once in your Dentro wallet.</li></ul>";
+  if (S.user && S.user.bal !== undefined && a && S.user.bal < a) h += '<div class="small" role="alert" style="color:var(--warn,#f59e0b);margin-top:6px">Your wallet has ' + money(S.user.bal || 0) + " " + UNIT + (window.NET && NET.test ? " · get free test money in Account" : "") + "</div>";
+  return h;
+}
+function paint() {
+  if (!S.real || !S.user || !$("sPayTo")) return;
+  let b = $("sColl"); if (!b) { (($("sNoteWrap") || $("sPayTo"))).insertAdjacentHTML("beforebegin", '<div id="sColl" aria-live="polite"></div>'); b = $("sColl"); }
+  b.innerHTML = boxH();
+}
+const _rs = window.renderSell;
+window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
+document.addEventListener("change", e => { if (e.target && e.target.id === "sCollOn") { ST.on = e.target.checked; paint(); } });
+document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") ST.amt = e.target.value; else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-collpct],[data-colladd],[data-collback]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.collpct !== undefined) { ST.pct = +t.dataset.collpct; paint(); if (!ST.pct && $("sCollAmt")) $("sCollAmt").focus(); return; }
+  if (t.dataset.colladd) return addLater(t.dataset.colladd);
+  if (t.dataset.collback) return takeBack(t.dataset.collback, t);
+}, true);
+
+async function lock(lid, amt) {
+  toast("Locking " + money(amt) + " " + UNIT + " of collateral · approve in your Dentro wallet…");
+  const j = await call("/api/listings?collateral=prepare", { method: "POST", body: { id: lid, amount: amt }, auth: "need" });
+  const signed = await R.signTx(j.tx, j.sign_with);
+  return call("/api/listings?collateral=submit", { method: "POST", body: { id: lid, tx: signed }, auth: "need" });
+}
+const collErr = e => e && e.message === "insufficient_funds" && e.j ? "Not enough " + UNIT + " for the collateral (you have " + money(e.j.have || 0) + ")" : R.emsg(e);
+// called by R.publish (real.js) right after the listing is created; never throws (the listing is published anyway)
+async function afterPublish(listing) {
+  const a = amount(); if (!a || !listing || !listing.id) return;
+  try { const r = await lock(listing.id, a); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked · buyers see it on your listing" : " sent · confirming on-chain")); }
+  catch (e) { toast("Published, but the collateral wasn't locked · " + collErr(e) + " · you can add it from Sales"); }
+  finally { ST.on = false; ST.pct = 50; ST.amt = ""; }
+}
+async function addLater(lid) {
+  const l = S.listings.find(x => x.id === lid); if (!l) return;
+  const s = prompt("Collateral to lock for this listing (" + UNIT + "). Suggested: " + [25, 50, 100].map(x => money(Math.max(1, Math.round(l.price * x) / 100))).join(" / "), money(Math.max(1, Math.round(l.price * 50) / 100)));
+  if (s === null) return; const a = Math.round(+String(s).replace(",", ".") * 100) / 100;
+  if (!(a >= 1 && a <= 10000)) return toast(R.ERR.bad_collateral);
+  try { const r = await lock(lid, a); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
+  catch (e) { toast(collErr(e)); }
+}
+async function takeBack(lid, btn) {
+  if (!confirm("Take your collateral back? Your listing stays for sale without the 🛡️ badge.")) return;
+  if (btn) btn.disabled = true;
+  try { const j = await call("/api/listings?collateral=withdraw", { method: "POST", body: { id: lid }, auth: "need" }); toast(j.collateral && j.collateral.state === "returned" ? "Collateral back in your wallet" : "Returning your collateral · confirming"); closeM(); await R.sync(); }
+  catch (e) { toast(collErr(e)); if (btn) btn.disabled = false; }
+}
+
+// ------------------------------------------------------------------------------------------------------------ Market
+const has = l => !!(l && l.coll && +l.coll.usdc > 0 && (!l.coll.state || ["locked", "in_order"].includes(l.coll.state)));
+const badge = l => '<span class="tag coll" title="The seller locked this on-chain as a guarantee">🛡️ Collateral ' + money(l.coll.usdc) + " " + (UNIT === "USDC" ? "USDC" : "USDC") + "</span>";
+const _card = window.cardHtml;
+window.cardHtml = function (l) {
+  let h = _card.apply(this, arguments);
+  if (!S.real || !has(l)) return h;
+  return /<div class="meta">/.test(h) ? h.replace(/<div class="meta">/, '<div class="meta">' + badge(l)) : h.replace(/(<div class="ttl"><h3>[\s\S]*?<\/h3>)/, "$1<div>" + badge(l) + "</div>");
+};
+const whyH = l => '<div class="collbox" id="collInfo"><b>🛡️ The seller locked ' + money(l.coll.usdc) + " " + UNIT + " as collateral.</b> It sits in Dentro's escrow program on-chain. If Dentro decides the ticket was fake or didn't work, you get "
+  + ((l.coll.to_buyer_pct === undefined ? TOB : l.coll.to_buyer_pct) >= 100 ? "it" : l.coll.to_buyer_pct + "% of it") + " on top of your refund; otherwise it goes back to the seller.</div>";
+function ownH(l) {
+  const c = l.coll && Object.assign({ state: "locked" }, l.coll); // the public copy of the listing has no state: it is shown, so it is locked
+  if (!c) return l.sold || l.gone || l.review ? "" : '<div class="collbox" style="border-color:var(--bd);background:none"><b style="color:inherit">🛡️ No collateral</b> · add some so buyers trust your ticket more (optional).<button class="btn sec" style="width:100%;margin-top:8px" data-colladd="' + esc(l.id) + '">Add collateral</button></div>';
+  let h = '<div class="collbox"><b>🛡️ Collateral ' + money(c.usdc) + " " + UNIT + "</b> · " + esc(stTxt(c)) + (c.url ? ' · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">on-chain <i class=i-ext></i></a>' : "");
+  if (c.state === "locked") h += '<button class="btn sec" style="width:100%;margin-top:8px" data-collback="' + esc(l.id) + '">Take it back</button>';
+  if (["returned", "gone"].includes(c.state) && !l.sold && !l.gone) h += '<button class="btn sec" style="width:100%;margin-top:8px" data-colladd="' + esc(l.id) + '">Add collateral again</button>';
+  return h + "</div>";
+}
+const ST_TXT = { signing: "waiting for your approval", confirming: "confirming on-chain", locked: "locked · back to you if it doesn't sell", in_order: "locked in this sale · back to you if the buyer has no problem",
+  returning: "returning to your wallet", returned: "returned to your wallet", returned_after_sale: "returned to you after the sale", to_buyer: "paid to the buyer (Dentro's decision)", gone: "taken back outside Dentro", return_failed: "return pending · Dentro will retry" };
+const stTxt = c => ST_TXT[c.state] || c.state;
+function inject(l, mine) {
+  const B = $("mBody"); if (!B || $("collInfo") || !l) return;
+  const sub = B.querySelector("h2 + .small") || B.querySelector("h2"); if (!sub) return;
+  const h = mine ? ownH(l) : has(l) ? whyH(l) : ""; if (!h) return;
+  sub.insertAdjacentHTML("afterend", h.replace('class="collbox"', 'class="collbox" id="collInfo"').replace('id="collInfo" id="collInfo"', 'id="collInfo"'));
+}
+for (const fn of ["openListing", "openCustody"]) {
+  const _f = window[fn]; if (typeof _f !== "function") continue;
+  window[fn] = function (id) { const r = _f.apply(this, arguments); const l = S.real && S.listings.find(x => x.id === id); if (l) inject(l, l.seller === ME); return r; };
+}
+const _ob = window.openBuy;
+window.openBuy = function (id) {
+  const r = _ob.apply(this, arguments), l = S.real && S.listings.find(x => x.id === id);
+  if (l && has(l)) { const go = () => inject(l, false); go(); setTimeout(go, 60); setTimeout(go, 400); if (r && r.then) r.then(go, () => {}); }
+  return r;
+};
+// sort + filter
+if (typeof SO === "undefined") { /* app.js keeps SO inside renderMarket; the sort key is handled there (coll) */ }
+const _rm = window.renderMarket;
+window.renderMarket = function () {
+  const sel = $("mSort"); if (sel && !sel.querySelector('option[value="coll"]')) sel.insertAdjacentHTML("beforeend", '<option value="coll">🛡️ Collateral first</option>');
+  return _rm.apply(this, arguments);
+};
+
+// ------------------------------------------------------------------------------------------------------------ Sales + orders
+// Sales list and order page: tickets.js / real.js render them (sometimes asynchronously), so decorate whatever is in #ordList
+// whenever it changes (MutationObserver), instead of wrapping each renderer.
+function decorate() {
+  if (!S.real) return;
+  const L = $("ordList"); if (!L) return;
+  L.querySelectorAll("[data-lc]").forEach(el => { const l = S.listings.find(x => x.id === el.dataset.lc); if (!l || !l.coll || el.querySelector(".collst")) return;
+    const c = Object.assign({ state: "locked" }, l.coll), t = el.querySelector(".ttl") || el;
+    t.insertAdjacentHTML("beforeend", '<div class="collst' + (["locked", "in_order", "signing", "confirming"].includes(c.state) ? "" : " off") + '">🛡️ ' + money(c.usdc) + " " + UNIT + " · " + esc(stTxt(c)) + "</div>"); });
+  L.querySelectorAll("[data-o]").forEach(el => { if (el.closest("#collOrd")) return; const o = S.orders.find(x => x.id === el.dataset.o); if (!o || !o.coll || el.querySelector(".collst")) return;
+    const t = el.querySelector(".ttl") || el; t.insertAdjacentHTML("beforeend", '<div class="collst' + (o.coll.state === "locked" ? "" : " off") + '">🛡️ ' + esc(oTxt(o)) + "</div>"); });
+  const m = /^#orders\/([0-9a-f-]{36})$/.exec(location.hash), o = m && S.orders.find(x => x.id === m[1]);
+  if (o && o.coll && !$("collOrd")) { const anchor = L.querySelector(".lock") || L.querySelector("h1"); if (anchor) anchor.insertAdjacentHTML("afterend", '<div class="collbox" id="collOrd">🛡️ ' + esc(oTxt(o)) + "</div>"); }
+}
+let DT = null;
+const obs = new MutationObserver(() => { if (DT) return; DT = setTimeout(() => { DT = null; obs.disconnect(); try { decorate(); } finally { const L = $("ordList"); if (L) obs.observe(L, { childList: true, subtree: true }); } }, 30); });
+(function watch() { const L = $("ordList"); if (L) { obs.observe(L, { childList: true, subtree: true }); decorate(); } else setTimeout(watch, 500); })();
+function oTxt(o) {
+  const c = o.coll, me = o.seller === ME, res = c.result;
+  if (c.state === "to_buyer" && res) return me ? money(res.to_buyer_usdc) + " " + UNIT + " of your collateral went to the buyer" + (res.to_seller_usdc ? " · " + money(res.to_seller_usdc) + " back to you" : "") : "You got " + money(res.to_buyer_usdc) + " " + UNIT + " of the seller's collateral";
+  if (c.state === "returned") return "Collateral " + money(c.usdc) + " " + UNIT + (me ? " returned to you" : " returned to the seller");
+  if (c.state === "missing") return "Collateral not found on-chain · Dentro is checking";
+  return "Collateral " + money(c.usdc) + " " + UNIT + " locked in this sale" + (me ? " · back to you if the buyer has no problem" : " · yours if Dentro rules the ticket fake");
+}
+// Admin case: what the decision does to the collateral
+const _ac = R.adminCase;
+R.adminCase = function (x) {
+  if (_ac) _ac.apply(this, arguments);
+  const c = x && x.collateral; if (!c || !c.usdc || $("collAdm")) return;
+  const res = document.querySelector(".adm-res") || $("admList") || document.querySelector("main");
+  if (res) res.insertAdjacentHTML("beforebegin", '<div class="collbox" id="collAdm"><b>🛡️ Seller collateral at stake: ' + money(c.usdc) + " " + UNIT + "</b> · To buyer (full refund) → the buyer also gets " + Math.round((c.to_buyer_bps === undefined ? 10000 : c.to_buyer_bps) / 100) + "% of it; Split → pro rata to the refund; To seller → back to the seller. If nobody decides within 30 days it goes back to the seller.</div>");
+};
+
+window.DentroCollateral = { afterPublish, amount, state: () => Object.assign({}, ST) };
+})();
