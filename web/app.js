@@ -362,9 +362,9 @@ function renderMap(){
 }
 function openSide(eid,sid){
  const x=side(eid,sid),q=qrFor(eid,sid);S.want=S.want||{};const w=(S.want[sid]?1:0)+Math.round(x.going/25);const iw=S.want[sid];
- let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+x.name+'</h2><div class="small mut">'+x.host+'</div>';
+ let h='<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">'+x.name+'</h2><div class="small mut">'+x.host+(x.url?'':'<span class="smpt">Sample</span> placeholder event, not on Luma yet')+'</div>';
  h+='<div style="margin-top:12px"><div class="row"><span>When</span><span class="m">'+x.time+'</span></div><div class="row"><span>Where</span><span>'+x.place+'</span></div><div class="row"><span>Going</span><span class="m">'+x.going+'</span></div>'+(near()?'<div class="row"><span>From you</span><span>'+dist(x.ll)+'</span></div>':'')+'<span></span><div class="row"><span>Looking for a QR</span><span class="m">'+w+'</span></div></div>';
- h+='<div class="acts"><a class="btn sec" style="text-align:center" href="https://lu.ma/discover" target="_blank" rel="noopener">Open in Luma <i class=i-ext></i></a>';
+ h+='<div class="acts"><a class="btn sec" style="text-align:center" href="'+(x.url||'https://lu.ma/discover')+'" target="_blank" rel="noopener">'+(x.url?'Open in Luma':'Browse Luma')+' <i class=i-ext></i></a>'; // sample events have no Luma page: «Open in Luma» landed on Luma's generic discover page
  h+='<a class="btn sec" style="text-align:center" href="'+(IOS?'https://maps.apple.com/?daddr='+x.ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+x.ll.join(","))+'" target="_blank" rel="noopener">Directions <i class=i-ext></i></a>';
  if(q.length)h+='<button class="btn full" data-goqr="'+sid+'">'+q.length+' QR for sale · from '+usd(Math.min(...q.map(l=>l.price)))+'</button>';
  if(iw)h+='<div class="lock rel full"><i class=i-bell></i> We\'ll notify you by '+[iw.mail?'email':'',iw.tg?'Telegram':''].filter(Boolean).join(' + ')+' when someone lists a QR</div><button class="btn sec full" data-unwant="'+sid+'">Stop notifying me</button>';
