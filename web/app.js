@@ -612,6 +612,8 @@ if(PRIVY_ON&&S.real&&S.user&&S.user.real)loadPrivy().then(P=>P.ready).then(async
 const API=location.protocol.startsWith("http")?"/api":null;
 const TXC={};
 window.onhashchange=route;route();
+// "Skip to content" jumps to the open screen's heading, not to #main: that hash made route() show Market and the user lost the screen (Sell form, ticket, chat)
+document.querySelector(".skiplink").addEventListener("click",e=>{e.preventDefault();const s=document.querySelector("section.on"),t=s&&[...s.querySelectorAll("h1")].find(x=>x.getClientRects().length)||$("main");if(t.tagName==="H1")t.tabIndex=-1;t.focus();t.scrollIntoView({block:"nearest"})});
 // back gesture/button with the sheet open closes the sheet (showM pushes a history entry); a leftover entry from closeM()+navigate is skipped
 addEventListener("popstate",e=>{if($("m").classList.contains("on"))closeM(true);else if(e.state&&e.state.sheet)history.back()});
 // Share a listing: ?l=<id> opens its sheet (#38). Real listings load async, so retry for a few seconds.
