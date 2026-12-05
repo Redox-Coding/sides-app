@@ -139,7 +139,7 @@ servidor: cron */2 ─▶ tools/leer_buzon_custodia.py (IMAP + contraseña de ap
 - Buzón `getdentro@proton.me` → direcciones `getdentro+t-<código>@proton.me` (`SIDES_CUSTODY_MAILBOX=getdentro@proton.me`, modo plus).
   `proton.me`/`protonmail.com`/`protonmail.ch`/`pm.me` = mismo buzón también para el servidor.
 - Lectura por **hydroxide** (bridge IMAP no oficial, 127.0.0.1:1143) con el MISMO lector: el modo lo decide el fichero de
-  credenciales (`custody-proton.env` antes que `custody-gmail.env`). Carpetas «All Mail» + «Spam»; sin etiquetas ⇒ estado local.
+  credenciales (`custody-proton.env` antes que `custody-gmail.env`). Carpetas INBOX + Archive + Spam (nunca «All Mail»: lleva Enviados con el mismo Message-ID); sin etiquetas ⇒ estado local.
 - hydroxide **reconstruye** el correo ⇒ nuestro DKIM propio da `body_hash_mismatch` siempre. Con el parche local, el correo trae el
   bloque `Authentication-Results: mail.protonmail.ch` de Proton; `SIDES_CUSTODY_TRUST_MAILBOX=1` (puesto SOLO en pruebas) acepta ese
   veredicto (DMARC pass + DKIM pass confirmado/alineado/permitido + origen externo) en lugar del nuestro. Sin la variable ⇒ review.

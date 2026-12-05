@@ -9,7 +9,7 @@ Proton es solo de pago). Cuenta: `getdentro@proton.me`. Cada anuncio tiene su di
 vendedor ─transfiere─▶ getdentro+t-<código>@proton.me ─▶ MX de Proton (añade Received «by mailinNNN.protonmail.ch» y
                                                           un Authentication-Results por comprobación: dmarc, spf, arc, dkim)
 servidor: hydroxide serve (127.0.0.1:1143 IMAP, :1025 SMTP; vigilante cron */5 + @reboot)
-          cron */2 ─▶ tools/leer_buzon_custodia.py (modo Proton: «All Mail» + «Spam», solo +t-, estado local)
+          cron */2 ─▶ tools/leer_buzon_custodia.py (modo Proton: INBOX + Archive + Spam, solo +t-, estado local)
           ─POST crudo + x-dentro-secret + x-dentro-rcpt─▶ /api/custody-inbound/raw ─▶ el MISMO processInbound()
 ```
 
@@ -30,7 +30,9 @@ hydroxide; si no, usa `custody-gmail.env` (Gmail, [gmail-buzon.md](gmail-buzon.m
 ## Lo que hydroxide hace distinto (medido el 5-dic)
 
 - **Carpetas reales** (LIST): `INBOX`, `All Mail`, `Archive`, `Drafts`, `Sent`, `Spam`, `Starred`, `Trash`. El lector lee
-  `All Mail` (incluye la bandeja de entrada y lo archivado) + `Spam`. Mismo correo en dos carpetas = una sola entrega (Message-ID).
+  `INBOX` + `Archive` + `Spam`. **Nunca `All Mail`**: en Proton incluye Enviados y Borradores, y la copia enviada de un correo lleva el
+  mismo Message-ID y el mismo `To: …+t-…`; si llegara antes al webhook, el correo real quedaría como «repetido» (pasó en la primera
+  prueba: hydroxide guardó un borrador de un envío fallido y el lector lo cogió). Mismo correo en dos carpetas = una sola entrega.
 - **Sin etiquetas**: hydroxide no guarda keywords propias, así que lo procesado va al estado local por
   `<carpeta>:<UIDVALIDITY>:<UID>` y por `mid:<Message-ID>` (poda a los 40 días). El servidor también es idempotente por Message-ID.
 - **IMAP sin TLS, solo local**: el lector se niega a hablar IMAP plano con algo que no sea 127.0.0.1.
@@ -66,9 +68,24 @@ DKIM ni Authentication-Results).
   origen externo** ⇒ `held` con `custody_check.auth_via = "mailbox"`. Sin la variable ⇒ review `dkim_failed` (revisión manual).
   **App de pruebas: puesta a 1. App principal: SIN poner, decisión de Redox** (ver riesgos).
 
-## Prueba real (5-dic)
+## Prueba real (5-dic, 00:04 UTC)
 
-Ver la sección «Resultado de la prueba real» en el CEREBRO del proyecto y abajo.
+Anuncio GA de TOKEN2049 de la cuenta **Test** (BD de pruebas, devnet) → correo **real** enviado por el SMTP de hydroxide desde
+`getdentro@proton.me` a `getdentro+t-<código>@proton.me` → Proton lo entrega en INBOX en segundos (con `X-Original-To` = la dirección
+«+») → lector (modo Proton) → webhook con el código de main (servidor local `tools/dev_server.js` contra la BD de pruebas, porque
+el cupo diario de despliegues de Vercel estaba agotado) → **casa el anuncio**:
+
+| Envío | Resultado | Por qué |
+|---|---|---|
+| A · reglas normales del evento | `review sender_not_allowed` | el remitente es proton.me, no token2049.com (correcto) |
+| B · regla de pruebas (`SIDES_CUSTODY_RULES` con proton.me permitido, solo ese servidor local) | `review dkim_missing` | Proton→Proton es correo **interno**: no lleva DKIM ni el bloque Authentication-Results del MX (`X-Pm-Origin: internal`) |
+
+Así que con un envío desde el propio Proton **no se puede** llegar a `held`: hace falta un remitente externo con DKIM. Comprobado
+aparte con un correo real externo que ya estaba en el buzón (bienvenida de x.com): Proton escribió `dmarc=pass`, `spf=pass` y
+`dkim=pass header.d=x.com header.b="WL02kCyF"`; `protonAuth()` lo da por **confirmado**, y nuestro DKIM propio da
+`fail (body_hash_mismatch)` por la reconstrucción de hydroxide. El primer correo real de una plataforma de entradas cerrará la prueba.
+Más: el SMTP de hydroxide **no puede adjuntar ficheros** a destinatarios de Proton (`[2011] One or more attachments are missing a
+signature`): las pruebas de envío van sin adjunto.
 
 ## Riesgos honestos
 
