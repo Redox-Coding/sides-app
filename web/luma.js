@@ -134,7 +134,7 @@ window.DentroLuma = {
 const _card = window.cardHtml;
 window.cardHtml = function (l) {
   let h = _card.apply(this, arguments);
-  if (!S.real || !l || l.luma === undefined) return h;
+  if (!l || l.luma === undefined) return h; // signed in (real.js) or visitor (visitor.js): both carry l.luma
   if (l.luma === false) {
     h = h.replace(/<div class="meta">/, '<div class="meta"><span class="tag lumaoff"><i class=i-info></i>Not on Luma</span>');
     h = h.replace(/<button class="btn" data-buy="[^"]*">[^<]*<\/button>/, '<button class="btn sec" disabled title="Dentro only takes events that work with Luma">Not on Luma</button>');
@@ -142,5 +142,16 @@ window.cardHtml = function (l) {
   return h;
 };
 const _ob = window.openBuy;
-window.openBuy = function (id) { const l = S.listings && S.listings.find(x => x.id === id); if (S.real && l && l.luma === false) return toast(R.ERR.event_not_on_luma); return _ob.apply(this, arguments); };
+window.openBuy = function (id) { const l = S.listings && S.listings.find(x => x.id === id); if (l && l.luma === false) return toast(R.ERR.event_not_on_luma); return _ob.apply(this, arguments); };
+// the listing sheet too: no Buy / Make offer on a listing that can't be bought, say why instead
+const _ol = window.openListing;
+window.openListing = function (id) {
+  _ol.apply(this, arguments);
+  const l = S.listings && S.listings.find(x => x.id === id), b = $("mBody");
+  if (!l || l.luma !== false || l.seller === ME || !b) return;
+  b.querySelectorAll("[data-offer]").forEach(x => x.remove());
+  const by = b.querySelector("[data-buy]"); if (!by) return;
+  by.outerHTML = '<button class="btn sec" disabled>Not on Luma</button>';
+  const a2 = b.querySelector(".acts2"); if (a2) { a2.style.gridTemplateColumns = "1fr 48px 48px"; a2.insertAdjacentHTML("beforebegin", '<div class="lock" style="margin:12px 0"><i class=i-info></i> <span>' + esc(R.ERR.event_not_on_luma) + ". This listing stays visible but can't be bought.</span></div>"); }
+};
 })();
