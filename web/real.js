@@ -25,7 +25,7 @@ const ERR = {
   qr_duplicate: "This QR is already listed or sold on Dentro · each ticket can only be sold once",
   qr_duplicate_mine: "You already listed this QR · find it in Orders → Listed",
   qr_mismatch: "The QR changed while uploading · pick the screenshot again", bad_side: "Pick a side event", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance", escrow_closed: "This order is already settled on-chain", dispute_window_closed: "Too late to freeze the payment · the window ends 24 h after the event", already_submitted: "Still confirming the last step · wait a few seconds",
-  no_session: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Dentro custody yet", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
+  no_session: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Dentro custody yet", ticket_duplicate: "This ticket is already listed on Dentro", ticket_file_type: "Use a QR image (PNG/JPG), a PDF or a Wallet pass", ticket_file_too_big: "That file is too big · max 1.5 MB", bad_ticket_file: "Couldn't read that file", ticket_unreadable: "We couldn't find a QR in that image · upload a clearer one or the PDF", bad_return_email: "Add your email on the ticket site", bad_platform: "Pick where the ticket is", ticket_email_needed: "Add the email where you want the ticket", bad_email: "That email doesn't look right", ticket_already_transferred: "The ticket was already sent to your email", transfer_in_progress: "Dentro is sending it right now · try again in a minute", task_changed: "Someone already handled this transfer", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
   tickets_not_sold_for_this_event: "ETHDenver admission is free · sell side event QRs", bad_note: "Note: 280 characters max", bad_body: "Message: 1 to 1000 characters", not_found: "Not found", forbidden: "Not allowed",
   payments_not_configured: "Payments aren't configured", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
 };
@@ -100,7 +100,7 @@ R.leave = (m, wipe) => {
 // ---------- server -> local state ----------
 function mapL(r, k) {
   const l = { id: r.id, real: 1, ev: r.event_id, kind: r.kind, price: +r.price_usdc, seller: k, ts: Date.parse(r.created_at) || Date.now(), note: r.note || "" };
-  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; l.cmail = r.custody_email || null; l.creason = r.custody_reason || null; }
+  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; l.cmail = r.custody_email || null; l.creason = r.custody_reason || null; l.flow = r.custody_flow || null; l.plat = r.custody_platform || null; l.retmail = r.return_email || null; } // 5-dic: flows.js
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } // v12: priced in a local currency
   if (r.status === "sold") l.sold = true;
   if (r.status === "removed") { l.sold = true; l.gone = true; } // 4-dic: cancelled while Dentro held the ticket -> "Returned to you" (custody.js)
@@ -129,7 +129,7 @@ R.sync = () => {
       const [pub, mine, ords, me] = await Promise.all([call("/api/listings", { auth: false }), call("/api/listings?mine=1", { auth: "need" }), call("/api/orders", { auth: "need" }), call("/api/social?profile=" + S.user.pid, { auth: false }).catch(() => null)]);
       const users = {}, L = [];
       for (const r of pub.listings || []) { if (!okL(r) || !r.seller) continue; const k = r.seller.id === S.user.pid ? ME : "u:" + r.seller.id; if (k !== ME) users[k] = userOf(r.seller); L.push(mapL(r, k)); }
-      for (const r of mine.listings || []) { if (!okL(r)) continue; const ex = L.find(x => x.id === r.id); if (ex) { if (r.custody_email) ex.cmail = r.custody_email; ex.creason = r.custody_reason || null; continue; } L.push(mapL(r, ME)); } // the public row has no custody_email
+      for (const r of mine.listings || []) { if (!okL(r)) continue; const ex = L.find(x => x.id === r.id); if (ex) { if (r.custody_email) ex.cmail = r.custody_email; ex.creason = r.custody_reason || null; if (r.return_email) ex.retmail = r.return_email; continue; } L.push(mapL(r, ME)); } // the public row has no custody_email
       // 4-dic automatic custody: tell the seller when the ticket arrived (listed) or needs a look, without them asking
       for (const l of L) { if (l.seller !== ME || l.kind !== "transfer") continue; const was = CSEEN[l.id]; CSEEN[l.id] = l.custody; if (was && was !== l.custody) { if (l.custody === "held") toast("<i class=i-ok></i> Ticket received · " + title(l) + " is live on the market"); else if (l.custody === "review") toast("Ticket email received · Dentro needs to review it"); } }
       const O = [];
@@ -254,7 +254,7 @@ async function pay(id) {
   let oid = null;
   try {
     status("Reserving the listing…");
-    const j = await call("/api/orders", { method: "POST", body: { listing_id: id }, auth: "need" });
+    const j = await call("/api/orders", { method: "POST", body: Object.assign({ listing_id: id }, window.DentroFlows ? DentroFlows.orderExtra(id) : {}), auth: "need" }); // 5-dic flow A: buyer's email
     oid = j.order.id;
     status("Approve the payment in your Dentro wallet…");
     let signed;
@@ -343,7 +343,7 @@ window.renderOrders = function () {
   if (!S.real || location.hash.split("/")[1]) return;
   const box = $("ordList"); if (waiting() && !box.querySelector(".ord")) box.innerHTML = holdH(2);
   if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
-  box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "check" ? "Dentro is checking" : l.custody === "review" ? "Needs review" : l.cmail ? (NET.custodyAuto ? "Waiting for the ticket" : "Send ticket") : "Custody not open yet"; });
+  box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "claim" ? "Dentro is accepting it" : l.custody === "check" ? "Dentro is checking" : l.custody === "review" ? "Needs review" : l.cmail ? (NET.custodyAuto ? "Waiting for the ticket" : "Send ticket") : "Custody not open yet"; });
 };
 R.signTx = (b64, addr) => signTx(b64, addr); R.submit = (oid, signed) => submit(oid, signed); R.busy = v => { if (v === undefined) return BUSY; BUSY = v; };
 async function confirmFlow(o) {
@@ -606,10 +606,10 @@ R.publish = async () => {
       if (!qrData) throw new Error("Upload your QR"); body.side_id = $("sSide").value; body.qr = await shrink(qrData);
       if (QV.img === qrData && QV.text) { body.qr_text = QV.text; if (QV.crop) body.qr_crop = QV.crop; } // helps the server read small QRs; it decodes again anyway
     }
-    else { if (ev(evid).sideOnly) throw new Error("tickets_not_sold_for_this_event"); body.tier = $("sTier").value; }
+    else { if (ev(evid).sideOnly) throw new Error("tickets_not_sold_for_this_event"); body.tier = $("sTier").value; if (window.DentroFlows) Object.assign(body, await DentroFlows.sellExtra()); } // 5-dic: flow A / B (flows.js)
     const j = await call("/api/listings", { method: "POST", body, auth: "need" });
     if (sKind === "qr") { QRC["l:" + j.listing.id] = body.qr; }
-    qrData = null; $("qrFile").value = ""; renderQrBox(); if ($("sNote")) $("sNote").value = "";
+    qrData = null; $("qrFile").value = ""; renderQrBox(); if ($("sNote")) $("sNote").value = ""; if (window.DentroFlows) DentroFlows.reset();
     await R.sync();
     S.role = "seller"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "seller"));
     if (sKind === "transfer") { location.hash = "#orders"; openCustody(j.listing.id); }
@@ -763,7 +763,7 @@ window.renderAdmin = function (id) {
   if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Dentro team only", "This page is for Dentro moderators.", "", 1); return; }
   if (id) return adminDispute(id);
   B.innerHTML = '<h1 style="margin-bottom:2px">Dentro admin</h1><div class="small mut">Real data · moderation and arbitration · payments on ' + NET.name + '. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
-    + [["disputes", "Disputes"], ["qr_review", "QR review"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
+    + [["disputes", "Disputes"], ["qr_review", "QR review"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"], ["transfers", "Transfers"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
   call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b style="color:var(--warn)">' + (s.qr_review || 0) + '</b><span>QR review</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => { const k = $("admKpi"); if (k) k.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the counters · ' + esc(emsg(e)) + "</div>"; });
   adminTab();
 };
@@ -792,6 +792,7 @@ async function adminTab() {
       const j = await call("/api/admin?view=users" + (q ? "&q=" + encodeURIComponent(q) : ""), { auth: "need" });
       L.innerHTML = '<div class="chatbar"><input id="radQ" placeholder="Search by name or profile id" value="' + esc(q) + '"><button class="btn sec" data-radsearch="1">Search</button></div>' + (j.users.length ? "" : emptyH("search", q ? "No users match" : "No users yet", q ? "Try a name, email or profile id." : "")) + '<div class="lst" style="margin-top:10px">' + j.users.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>' + esc(x.display_name) + '</b><div class="small mut" style="overflow-wrap:anywhere">' + esc(x.email || "") + " · " + esc(x.solana_address ? short(x.solana_address) : "no wallet") + " · since " + esc(mon(x.created_at)) + (x.blocked_at ? ' · <b style="color:var(--neg)">blocked</b> (' + esc(x.blocked_reason || "") + ")" : "") + "</div></div>"
         + (x.id === S.user.pid ? '<span class="small mut">you</span>' : x.blocked_at ? '<button class="btn sec" data-radact="unblock:' + esc(x.id) + '">Unblock</button>' : '<button class="btn bad" data-radact="block:' + esc(x.id) + '">Block</button>') + "</div>").join("") + "</div>";
+    } else if (AD.tab === "transfers" && window.DentroFlows) { await DentroFlows.adminTab(L); // 5-dic flow A (flows.js)
     } else {
       const j = await call("/api/admin?view=custody", { auth: "need" });
       L.innerHTML = j.listings.length ? '<div class="lst">' + j.listings.map(x => '<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(x.tier) + " · " + esc((ev(x.event_id) || {}).name || x.event_id) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + esc(x.seller || "") + " · " + (x.custody === "check" ? "seller says sent" : x.custody === "review" ? "needs review · " + esc(x.custody_reason || "") + (x.custody_check && x.custody_check.from ? " · from " + esc(x.custody_check.from) + " · dkim " + esc(x.custody_check.dkim || "") : "") : "waiting for the ticket") + (x.custody_email ? " · to " + esc(x.custody_email) : "") + '</div></div><button class="btn" data-radact="custody_held:' + esc(x.id) + '">Ticket received</button></div>').join("") + "</div>" : emptyH("ok", "No tickets waiting", "");
@@ -868,7 +869,7 @@ document.addEventListener("click", async e => {
         CSIM[id] = 1; again();
         const j = await call("/api/listings?custody_sim=1", { method: "POST", body: { id, scenario: d.rsim }, auth: "need" });
         delete CSIM[id]; await R.sync(); again();
-        toast(j.verdict === "held" ? "<i class=i-ok></i> Sample ticket received · listed automatically" : j.verdict === "review" ? "Sample email checked · not listed: " + esc(CREASON[j.reason] || j.reason || "") : "Sample email: " + esc(j.verdict + (j.reason ? " · " + j.reason : "")));
+        toast(j.verdict === "claim" ? "<i class=i-ok></i> Sample transfer received · Dentro accepted it · listed" : j.verdict === "held" ? "<i class=i-ok></i> Sample ticket received · listed automatically" : j.verdict === "review" ? "Sample email checked · not listed: " + esc(CREASON[j.reason] || j.reason || "") : "Sample email: " + esc(j.verdict + (j.reason ? " · " + j.reason : "")));
         return;
       }
       if (NET.custodyAuto) { // automatic custody: "I've sent it" only checks again

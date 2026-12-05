@@ -238,6 +238,12 @@ module.exports = async (req, res) => {
       if (!l.seller || l.seller.blocked_at) return send(res, 404, { ok: false, error: "listing_unavailable" });
       if (l.kind === "transfer" && l.custody !== "held") return send(res, 409, { ok: false, error: "ticket_not_in_custody" });
       if (l.kind === "qr" && !l.qr_path) return send(res, 409, { ok: false, error: "listing_unavailable" });
+      // 5-dic (Redox) flow A: the ticket is transferred inside the platform (Luma…) to the email the buyer gives here
+      let ticketEmail = null;
+      if (l.kind === "transfer") {
+        const fl = ((await A.sb("listings?id=eq." + lid + "&select=custody_flow,custody_platform").catch(() => [])) || [])[0];
+        if (fl && fl.custody_flow === "platform") { ticketEmail = require("./_flows").normEmail(b.ticket_email); if (!ticketEmail) return send(res, 400, { ok: false, error: "ticket_email_needed" }); }
+      }
       const e = C.ev(l.event_id); if (!e) return send(res, 409, { ok: false, error: "listing_unavailable" });
       const buyerW = profile.solana_address, sellerW = l.payout_wallet;
       if (!buyerW || !X.isAddr(buyerW)) return send(res, 409, { ok: false, error: "no_wallet" });
@@ -279,9 +285,9 @@ module.exports = async (req, res) => {
       const releaseIso = new Date((end + cfg.releaseDelay) * 1000).toISOString();
       let o;
       try {
-        o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: { listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, usdc_rate: rate,
+        o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: Object.assign({ listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, usdc_rate: rate,
           fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: feeS, state: "pending", event_id: l.event_id, network: X.net().network,
-          buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until, release_at: releaseIso } }))[0];
+          buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until, release_at: releaseIso }, ticketEmail ? { ticket_email: ticketEmail } : {}) }))[0];
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
@@ -422,6 +428,17 @@ module.exports = async (req, res) => {
       return send(res, 201, { ok: true, logged: rows.length });
     }
 
+    if (action === "ticket_email") { // 5-dic flow A: the buyer sets / changes where Dentro transfers the ticket (until it is done)
+      await A.guard(req, "orders_ticket_email", 30, 60);
+      const { u, o } = await mineOrder(req, b.id);
+      if (o.buyer_id !== u.profile.id) return send(res, 403, { ok: false, error: "forbidden" });
+      if (!["pending", ...PAIDST].includes(o.state)) return send(res, 409, { ok: false, error: "bad_state" });
+      const F = require("./_flows"), email = F.normEmail(b.email); if (!email) return send(res, 400, { ok: false, error: "bad_email" });
+      const l = await require("./_custody").custodyRow(o.listing_id);
+      if (!l || l.custody_flow !== "platform") return send(res, 409, { ok: false, error: "not_a_platform_ticket" });
+      const t = await F.setBuyerEmail(o, email, l);
+      return send(res, 200, { ok: true, email, transfer: t ? { state: t.status, to: t.to_email } : null });
+    }
     if (action === "cancel") {
       await A.guard(req, "orders_cancel", 20, 60);
       const { u, o } = await mineOrder(req, b.id);

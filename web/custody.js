@@ -94,7 +94,7 @@ R.afterTicket = async (o, l, box) => {
 
 // ---------- seller: tickets that came back ----------
 const backL = () => S.listings.filter(l => l.real && l.seller === ME && l.kind === "transfer" && l.cout && l.cout.to === "seller");
-const backWhy = l => l.cout.why === "refunded" ? "Order refunded · ticket returned to you" : "Listing cancelled · ticket returned to you";
+const backWhy = l => l.cout.deleted ? (l.cout.why === "refunded" ? "Order refunded · file deleted from Dentro" : "Listing cancelled · file deleted from Dentro") : l.cout.why === "refunded" ? "Order refunded · ticket returned to you" : "Listing cancelled · ticket returned to you";
 const _ro = window.renderOrders;
 window.renderOrders = function () {
   _ro.apply(this, arguments);
@@ -106,6 +106,7 @@ window.renderOrders = function () {
 };
 function openReturned(lid) {
   const l = S.listings.find(x => x.id === lid); if (!l || !l.cout) return;
+  if (R.openReturnedFlow && R.openReturnedFlow(l)) return; // 5-dic: flow A (back on the platform) / flow B (file deleted), flows.js
   const t = l.tk || {}, files = t.files || [];
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Your ticket is back</h2><div class="small mut">' + esc(title(l)) + " · " + esc(ev(l.ev).name) + "</div>";
   h += '<div class="lock rel" style="margin-top:12px"><i class=i-undo></i><span class="tkm"><b>' + backWhy(l) + "</b>" + (l.cout.why === "refunded" ? "The buyer got the money back, so Dentro gave the ticket back to you." : "You cancelled the listing before anyone bought it, so Dentro gave the ticket back to you.") + (l.cout.at ? " " + esc(fdt(Date.parse(l.cout.at))) + "." : "") + "</span></div>";

@@ -40,3 +40,12 @@ Si la entrada la guardaba Dentro (custodia automática), al pagar pasa al compra
 - Comprar, ofertar, guardar, chatear, alertas y vender abren el inicio de sesión con un mensaje claro («Sign in to buy», «Sign in to
   make an offer», «Sign in to save tickets», «Sign in to chat», «Sign in to get alerts», «Sign in to sell») y sin la vía «demo».
   El servidor ya exigía sesión en todas esas acciones (`requireUser`). Sin Privy (demo local) todo sigue como antes.
+
+## Dos flujos de custodia (5-dic, Redox)
+- **Flujo A (Luma / web del evento)**: en el checkout el comprador escribe **su correo en esa plataforma**; tras pagar, My tickets muestra
+  «Dentro is transferring your ticket» → «Sent to <correo> on Luma» con los pasos para reclamarla («Claim Your Tickets», cualquier cuenta).
+  Se puede cambiar el correo mientras no se haya transferido. No hay fichero ni enlace: la entrada pasa a su cuenta de la plataforma.
+  Avisos también en el chat del pedido.
+- **Flujo B (archivo)**: igual que las entradas en custodia de antes (QR limpio regenerado, PDF o pase; guardado en el móvil). Si se
+  reembolsa, Dentro borra el archivo.
+- Detalle: [custodia-dos-flujos.md](custodia-dos-flujos.md).

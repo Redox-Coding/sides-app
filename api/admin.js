@@ -81,8 +81,18 @@ module.exports = async (req, res) => {
         const N = await names((r || []).map(x => x.seller_id)); for (const x of r || []) { x.seller = (N[x.seller_id] || {}).display_name; x.custody_email = require("./_net").custodyEmail(x.id); }
         return send(res, 200, { ok: true, listings: r || [] });
       }
+      if (v === "transfers") { // 5-dic flow A: platform transfers Dentro must do (accept / send to buyer / send back)
+        const F = require("./_flows"), K = require("./_custody");
+        const ts = (await A.sb("custody_tasks?status=in.(pending,working,failed)&select=" + F.TCOLS + "&order=id.asc&limit=200")) || [];
+        const ls = ts.length ? (await A.sb("listings?id=in.(" + [...new Set(ts.map(t => t.listing_id))].join(",") + ")&select=id,event_id,tier,kind,side_id,price_usdc,status,custody,seller_id,custody_platform,custody_check")) || [] : [];
+        const LM = Object.fromEntries(ls.map(x => [x.id, x])), N = await names(ls.map(x => x.seller_id));
+        for (const t of ts) { const l = LM[t.listing_id]; t.item = l ? C.itemName(l) : "?"; t.price = l ? +l.price_usdc : null; t.listing_status = l ? l.status : null; t.seller = l ? (N[l.seller_id] || {}).display_name : null;
+          if (t.action === "claim" && l) { t.claim_link = await K.claimLink(Object.assign({ custody_flow: "platform" }, l)).catch(() => null); t.dentro_email = require("./_net").custodyEmail(l.id); }
+          else if (l) t.platform_ref = (l.custody_check && l.custody_check.platform_ref) || null; }
+        return send(res, 200, { ok: true, automation: F.automation("luma"), tasks: ts });
+      }
       const cnt = async p => { const r = await A.sb(p + "&select=id&limit=1000"); return (r || []).length; };
-      return send(res, 200, { ok: true, me: u.profile.display_name, summary: { open_reports: await cnt("reports?status=eq.open"), disputes: await cnt("orders?state=eq.dispute"), issues: await cnt("orders?state=eq.issue"), blocked: await cnt("profiles?blocked_at=not.is.null"), custody: await cnt("listings?kind=eq.transfer&custody=in.(check,review)&status=eq.active"), qr_review: await cnt("listings?status=eq.review") } });
+      return send(res, 200, { ok: true, me: u.profile.display_name, summary: { open_reports: await cnt("reports?status=eq.open"), disputes: await cnt("orders?state=eq.dispute"), issues: await cnt("orders?state=eq.issue"), blocked: await cnt("profiles?blocked_at=not.is.null"), custody: await cnt("listings?kind=eq.transfer&custody=in.(check,review)&status=eq.active"), transfers: await cnt("custody_tasks?status=in.(pending,working,failed)").catch(() => 0), qr_review: await cnt("listings?status=eq.review") } });
     }
     if (req.method !== "POST") return send(res, 405, { ok: false, error: "method_not_allowed" });
     const b = A.body(req), act = b.action;
@@ -126,6 +136,12 @@ module.exports = async (req, res) => {
       // 4-dic: with automatic custody this is only for emails the pipeline left in "review" (an admin looked at the evidence)
       const r = await A.sb("listings?id=eq." + b.listing_id + "&kind=eq.transfer&custody=in.(send,check,review)&select=id", { method: "PATCH", body: { custody: "held", custody_reason: null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
       return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
+    }
+    if (act === "transfer_done" || act === "transfer_failed" || act === "transfer_retry") { // 5-dic flow A, Admin › Transfers
+      const F = require("./_flows"), tid = Number(b.task_id); if (!(tid > 0)) return send(res, 400, { ok: false, error: "bad_id" });
+      const who = String(u.profile.display_name || "admin");
+      const t = act === "transfer_done" ? await F.completeTask(tid, who) : act === "transfer_retry" ? await F.retryTask(tid) : await F.failTask(tid, who, A.text(b.reason, 0, 300) || "failed");
+      return t ? send(res, 200, { ok: true, task: t }) : send(res, 409, { ok: false, error: "task_changed" });
     }
     if (act === "say") {
       if (!A.UUID.test(String(b.order_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
