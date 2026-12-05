@@ -107,6 +107,7 @@ function mapL(r, k) {
   if (r.custody_out) l.cout = r.custody_out; if (r.ticket) l.tk = r.ticket;
   if (r.status === "review") l.review = true; // QR waiting for Dentro: only the seller sees it
   if (r.qr_verdict) l.qrv = r.qr_verdict;
+  if (r.collateral) l.coll = r.collateral; // 5-dic: seller collateral (collateral.js)
   if (r.luma !== undefined) l.luma = r.luma; // 5-dic: {evt,name,url,transfer} or false = not on Luma (luma.js marks it)
   if (r.status === "reserved" && k === ME) l.reserved = true;
   return l;
@@ -119,7 +120,7 @@ function mapO(o, k, prev) {
     dispAt: o.dispute_at ? Date.parse(o.dispute_at) : 0, reason: esc(o.dispute_reason || ""), det: esc(o.dispute_detail || ""),
     res: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, at: Date.parse(o.resolution.at) || Date.now() } : null,
     rel: Date.parse(o.release_at || "") || 0, revDue: Date.parse(o.review_due || "") || 0, evDue: Date.parse(o.evidence_due || "") || 0, // v13 My tickets
-    rated: o.rated || null, sigs: (o.sigs || []).filter(x => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(x.sig)), escrow: o.escrow_order, confirming: !!o.confirming, unread: 0 };
+    rated: o.rated || null, sigs: (o.sigs || []).filter(x => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(x.sig)), escrow: o.escrow_order, confirming: !!o.confirming, unread: 0, coll: o.collateral || null };
 }
 const userOf = s => ({ n: esc(s.name || "Dentro user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
 R.sync = () => {
@@ -611,6 +612,7 @@ R.publish = async () => {
     if (window.DentroLuma) Object.assign(body, DentroLuma.extra()); // 5-dic: Luma only (luma.js) · throws a readable error if the event isn't on Luma
     const j = await call("/api/listings", { method: "POST", body, auth: "need" });
     if (sKind === "qr") { QRC["l:" + j.listing.id] = body.qr; }
+    if (window.DentroCollateral && !j.existing) await DentroCollateral.afterPublish(j.listing); // 5-dic: optional seller collateral (never throws)
     qrData = null; $("qrFile").value = ""; renderQrBox(); if ($("sNote")) $("sNote").value = ""; if (window.DentroFlows) DentroFlows.reset();
     await R.sync();
     S.role = "seller"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "seller"));

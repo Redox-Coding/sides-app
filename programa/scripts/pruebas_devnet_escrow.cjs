@@ -49,7 +49,9 @@ function ixCreate({buyerK=buyer.publicKey,buyerSigns=true,operatorK=op.publicKey
 const ixDispute=(b,order)=>new TransactionInstruction({programId:PID,data:disc('open_dispute'),keys:[M(b,true,false),M(cfgPda,false,false),M(order,false,true)]});
 function ixSettle(name,caller,order,o={}){
  return new TransactionInstruction({programId:PID,data:Buffer.concat([disc(name),o.extra||Buffer.alloc(0)]),keys:[M(caller,true,false),M(cfgPda,false,false),M(order,false,true),M(o.vault||vaultPda(order),false,true),
- M(o.buyerToken||ata(MINT,buyer.publicKey),false,true),M(o.sellerToken||ata(MINT,seller.publicKey),false,true),M(o.treasury||CFG.treasury,false,true),M(o.rentPayer||op.publicKey,false,true),M(o.tokenProgram||TOKEN,false,false)]});}
+ M(o.buyerToken||ata(MINT,buyer.publicKey),false,true),M(o.sellerToken||ata(MINT,seller.publicKey),false,true),M(o.treasury||CFG.treasury,false,true),M(o.rentPayer||op.publicKey,false,true),M(o.tokenProgram||TOKEN,false,false),
+ // 5-dic: seller collateral accounts of the order (PDA "bond"+order and its vault), always passed; empty when there is none
+ ...(()=>{const b=PublicKey.findProgramAddressSync([Buffer.from('bond'),order.toBuffer()],PID)[0];return [M(b,false,true),M(PublicKey.findProgramAddressSync([Buffer.from('bond_vault'),b.toBuffer()],PID)[0],false,true)];})()]});}
 const bps=n=>{const b=Buffer.alloc(2);b.writeUInt16LE(n);return b};
 function ixConfigure(signerK,{operator=CFG.operator,arbiter=CFG.arbiter,treasury=CFG.treasury,treasuryAcc,bfee=CFG.bfee,sfee=CFG.sfee,delay=CFG.delay,timeout=CFG.timeout,paused=false,program=PID,programData=PROGDATA}={}){
  const d=Buffer.alloc(32*3+2+2+8+8+1);let o=0;operator.toBuffer().copy(d,o);o+=32;arbiter.toBuffer().copy(d,o);o+=32;treasury.toBuffer().copy(d,o);o+=32;d.writeUInt16LE(bfee,o);o+=2;d.writeUInt16LE(sfee,o);o+=2;d.writeBigInt64LE(BigInt(delay),o);o+=8;d.writeBigInt64LE(BigInt(timeout),o);o+=8;d[o]=paused?1:0;

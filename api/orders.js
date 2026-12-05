@@ -17,7 +17,8 @@ const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
 const X = require("./_chain");
-const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,currency,price_fiat,fee_buyer_usdc,fee_seller_usdc,fee_network_usdc,state,tx_sig,created_at,updated_at,event_id,network,buyer_wallet,seller_wallet,escrow_order,pending_kind,pending_msg_hash,pending_until,paid_at,issue_at,dispute_at,dispute_reason,dispute_detail,resolution,closed_at,sigs,release_at,review_due,evidence_due,claim_flag";
+const COLL = () => require("./_collateral"); // 5-dic optional seller collateral
+const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,currency,price_fiat,fee_buyer_usdc,fee_seller_usdc,fee_network_usdc,state,tx_sig,created_at,updated_at,event_id,network,buyer_wallet,seller_wallet,escrow_order,pending_kind,pending_msg_hash,pending_until,paid_at,issue_at,dispute_at,dispute_reason,dispute_detail,resolution,closed_at,sigs,release_at,review_due,evidence_due,claim_flag" + (require("./_net").net().collateral ? ",collateral" : "");
 const LCOLS = "id,event_id,kind,side_id,tier,price_usdc,currency,price_fiat,custody,note,qr_path,status";
 const G = require("./_coingecko");
 const QR_FAILED = "QR didn't work";
@@ -58,12 +59,14 @@ async function finalize(o, kind, sig) {
     await A.sb("listings?id=eq." + o.listing_id, { method: "PATCH", body: { status: "sold", reserved_until: null, updated_at: nowIso() } });
     // 4-dic (Redox): a General Admission ticket that Dentro holds goes to this buyer now (once; api/_custody.js)
     if (u) await require("./_custody").deliverToBuyer(o.listing_id, o.id).catch(() => null);
+    if (u && u.collateral) await COLL().onPaid(u).catch(() => null); // 5-dic: the seller's collateral now belongs to this order
     if (u) await chatSys(room, "Paid · " + o.price_usdc + (X.net().test ? " test USDC locked in the escrow (devnet)." : " USDC locked in the escrow.") + " The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
     return u;
   }
   if (kind === "confirm") {
     const u = await patchOrder(o.id, ["paid", "issue", "dispute"], Object.assign(base, { state: "released", closed_at: nowIso(), resolution: o.state === "dispute" ? { to: "seller", pct: 100, by: "buyer", at: nowIso() } : o.resolution }));
     if (u) await chatSys(room, o.state === "paid" ? "Buyer confirmed it worked · seller paid" : "Marked as solved · seller paid");
+    if (u && u.collateral) await COLL().onSettled(o.id, "buyer_confirmed", 10000, sig).catch(() => null); // collateral back to the seller
     return u;
   }
   if (kind === "dispute") return escalate(o, base);
@@ -133,6 +136,7 @@ function view(o, me, l, other, st, extra) {
     release_at: releaseAt(o, l), review_due: o.review_due || null, evidence_due: o.evidence_due || null, confirming: !!(o.pending_kind && (o.sigs || []).some(x => x.st === "sent")),
     sigs: (o.sigs || []).filter(x => x.st === "confirmed").map(x => ({ k: x.k, sig: x.sig, url: X.explorer(x.sig) })),
     listing: l ? { id: l.id, event_id: l.event_id, kind: l.kind, side_id: l.side_id, tier: l.tier, note: l.note, custody: l.custody } : null,
+    collateral: o.collateral ? { usdc: +o.collateral.usdc, to_buyer_pct: Math.round((o.collateral.to_buyer_bps === undefined ? 10000 : o.collateral.to_buyer_bps) / 100), state: o.collateral.state, result: o.collateral.result ? { to_buyer_usdc: o.collateral.result.to_buyer_usdc, to_seller_usdc: o.collateral.result.to_seller_usdc, reason: o.collateral.result.reason } : null } : null,
     other: other ? Object.assign(A.pubUser(other), st || {}) : null };
   return Object.assign(v, extra || {});
 }
@@ -299,9 +303,17 @@ module.exports = async (req, res) => {
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
-      const t = await X.userTx(feeN > 0 ? [ix, X.ixNetworkFee(cfg, buyerW, X.units(feeN))] : [ix], buyerW);
-      await patchOrder(o.id, "pending", { escrow_order: order.toBase58(), pending_msg_hash: t.hash });
-      return send(res, 201, { ok: true, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, fee_network: feeN, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until, release_at: releaseIso }, tx: t.tx, sign_with: buyerW });
+      // 5-dic (Redox) seller collateral: lock_bond in the SAME transaction (atomic). If the bond the buyer saw is gone, refuse.
+      let lk = null; try { lk = await COLL().lockFor(lid, cfg, order); } catch (_) { lk = null; }
+      if (lk && lk.gone) {
+        await patchOrder(o.id, "pending", { state: "expired", pending_kind: null, pending_until: null });
+        await A.sb("listings?id=eq." + lid + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });
+        return send(res, 409, { ok: false, error: "collateral_changed" });
+      }
+      const ixs = [ix].concat(lk ? [lk.ix] : [], feeN > 0 ? [X.ixNetworkFee(cfg, buyerW, X.units(feeN))] : []);
+      const t = await X.userTx(ixs, buyerW);
+      await patchOrder(o.id, "pending", Object.assign({ escrow_order: order.toBase58(), pending_msg_hash: t.hash }, lk ? { collateral: lk.info } : {}));
+      return send(res, 201, { ok: true, collateral: lk ? { usdc: lk.info.usdc, to_buyer_pct: lk.info.to_buyer_bps / 100 } : null, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, fee_network: feeN, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until, release_at: releaseIso }, tx: t.tx, sign_with: buyerW });
     }
 
     if (action === "submit") {

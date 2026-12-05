@@ -8,6 +8,11 @@
 //!    (resolve_dispute), or the buyer withdraws the complaint (resolve_dispute at 100 % to the seller). If nobody
 //!    decided within dispute_timeout, ANYONE can refund the buyer in full (refund_stale_dispute).
 //!
+//! Optional seller collateral (5 Dec 2026, devnet only so far): post_bond locks USDC from the seller for one listing (the
+//! seller or the operator can withdraw it while the listing is unsold); lock_bond moves it under the order in the same
+//! transaction as create_order; settling the order settles the collateral: back to the seller, except when the ARBITER
+//! decides for the buyer, who then gets to_buyer_bps of it (pro rata to the refund share).
+//!
 //! Money only ever leaves a vault to the buyer, the seller or the treasury recorded in that order. The token is fixed
 //! at compile time (USDC; the "mainnet" feature picks mainnet USDC and the mainnet program id). The admin is the
 //! program upgrade authority: there is no separate admin key to lose or rotate.
@@ -155,6 +160,78 @@ pub mod sides_escrow {
         require!(Clock::get()?.unix_timestamp >= ctx.accounts.order.refund_at, SidesError::TooEarly);
         settle(&ctx.accounts, 0, DISPUTE_TIMED_OUT)
     }
+
+    /// Seller locks optional collateral for one listing (the operator co-signs and pays the rent, which it gets back).
+    /// to_buyer_bps: share of the collateral the buyer gets if the arbiter refunds them in full (fixed now, shown to both).
+    pub fn post_bond(ctx: Context<PostBond>, listing_id: u64, amount: u64, to_buyer_bps: u16) -> Result<()> {
+        require!(!ctx.accounts.config.paused, SidesError::Paused);
+        require!(amount > 0 && amount <= MAX_PRICE && to_buyer_bps <= ALL, SidesError::InvalidArgs);
+        token::transfer(
+            CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                Transfer {
+                    from: ctx.accounts.seller_token.to_account_info(),
+                    to: ctx.accounts.vault.to_account_info(),
+                    authority: ctx.accounts.seller.to_account_info(),
+                },
+            ),
+            amount,
+        )?;
+        ctx.accounts.bond.set_inner(Bond {
+            seller: ctx.accounts.seller.key(),
+            listing_id,
+            order: Pubkey::default(),
+            to_buyer_bps,
+            rent_payer: ctx.accounts.operator.key(),
+            bump: ctx.bumps.bond,
+            vault_bump: ctx.bumps.vault,
+        });
+        Ok(())
+    }
+
+    /// Unsold listing: the seller (or the operator, e.g. when the listing is cancelled) returns the collateral to the seller.
+    pub fn withdraw_bond(ctx: Context<WithdrawBond>) -> Result<()> {
+        let a = &ctx.accounts;
+        let caller = a.caller.key();
+        require!(caller == a.bond.seller || caller == a.config.operator, SidesError::Unauthorized);
+        let b = &a.bond;
+        let id = b.listing_id.to_le_bytes();
+        let bump = [b.bump];
+        let seeds: &[&[&[u8]]] = &[&[b"bond", b.seller.as_ref(), &id, &bump]];
+        let program = a.token_program.to_account_info();
+        if a.vault.amount > 0 {
+            let accounts = Transfer { from: a.vault.to_account_info(), to: a.seller_token.to_account_info(), authority: b.to_account_info() };
+            token::transfer(CpiContext::new_with_signer(program.clone(), accounts, seeds), a.vault.amount)?;
+        }
+        let accounts = CloseAccount { account: a.vault.to_account_info(), destination: a.rent_payer.to_account_info(), authority: b.to_account_info() };
+        token::close_account(CpiContext::new_with_signer(program, accounts, seeds))
+    }
+
+    /// Operator, in the same transaction as create_order: the listing's collateral now belongs to that order (the seller
+    /// can no longer withdraw it). Fails if the seller already withdrew it, so a purchase "with collateral" is atomic.
+    pub fn lock_bond(ctx: Context<LockBond>) -> Result<()> {
+        let a = &ctx.accounts;
+        let b = &a.bond;
+        let id = b.listing_id.to_le_bytes();
+        let bump = [b.bump];
+        let seeds: &[&[&[u8]]] = &[&[b"bond", b.seller.as_ref(), &id, &bump]];
+        let program = a.token_program.to_account_info();
+        let accounts = Transfer { from: a.vault.to_account_info(), to: a.new_vault.to_account_info(), authority: b.to_account_info() };
+        token::transfer(CpiContext::new_with_signer(program.clone(), accounts, seeds), a.vault.amount)?;
+        let accounts = CloseAccount { account: a.vault.to_account_info(), destination: a.rent_payer.to_account_info(), authority: b.to_account_info() };
+        token::close_account(CpiContext::new_with_signer(program, accounts, seeds))?;
+        let locked = Bond {
+            seller: b.seller,
+            listing_id: b.listing_id,
+            order: a.order.key(),
+            to_buyer_bps: b.to_buyer_bps,
+            rent_payer: a.operator.key(),
+            bump: ctx.bumps.new_bond,
+            vault_bump: ctx.bumps.new_vault,
+        };
+        ctx.accounts.new_bond.set_inner(locked);
+        Ok(())
+    }
 }
 
 /// amount * bps / 10000, rounded down. bps <= 10000, so the result never exceeds amount.
@@ -192,6 +269,44 @@ fn settle(a: &Settle, share: u16, reason: u8) -> Result<()> {
     };
     token::close_account(CpiContext::new_with_signer(program, accounts, seeds))?;
     emit!(Settled { order: o.key(), reason, share_bps: share, to_seller, to_buyer, to_treasury });
+    settle_bond(a, share, reason)
+}
+
+/// The order's collateral, if any (PDA "bond" + order, created by lock_bond): back to the seller, except when the arbiter
+/// decided for the buyer: then the buyer gets to_buyer_bps of it, pro rata to the refund (share 0 = all of that part).
+/// Anyone-callable exits (auto release, dispute timed out) and the buyer withdrawing the complaint always return it.
+fn settle_bond(a: &Settle, share: u16, reason: u8) -> Result<()> {
+    let info = a.bond.to_account_info();
+    if info.owner != &crate::ID || info.data_is_empty() {
+        return Ok(()); // no collateral on this order
+    }
+    let bond = Bond::try_deserialize(&mut &info.data.borrow()[..])?;
+    require_keys_eq!(bond.order, a.order.key(), SidesError::WrongAccount);
+    require_keys_eq!(bond.rent_payer, a.order.rent_payer, SidesError::WrongAccount);
+    require!(a.bond_vault.owner == &token::ID, SidesError::WrongAccount);
+    let total = TokenAccount::try_deserialize(&mut &a.bond_vault.data.borrow()[..])?.amount;
+    let to_buyer = if reason == BY_ARBITER { bps(bps(total, bond.to_buyer_bps), ALL - share) } else { 0 };
+    let to_seller = total - to_buyer;
+
+    let order_key = a.order.key();
+    let bump = [bond.bump];
+    let seeds: &[&[&[u8]]] = &[&[b"bond", order_key.as_ref(), &bump]];
+    let program = a.token_program.to_account_info();
+    for (to, amount) in [(a.seller_token.to_account_info(), to_seller), (a.buyer_token.to_account_info(), to_buyer)] {
+        if amount > 0 {
+            let accounts = Transfer { from: a.bond_vault.to_account_info(), to, authority: info.clone() };
+            token::transfer(CpiContext::new_with_signer(program.clone(), accounts, seeds), amount)?;
+        }
+    }
+    let accounts = CloseAccount { account: a.bond_vault.to_account_info(), destination: a.rent_payer.to_account_info(), authority: info.clone() };
+    token::close_account(CpiContext::new_with_signer(program, accounts, seeds))?;
+    // close the Bond account itself (rent back to the operator that paid it)
+    let dest = a.rent_payer.to_account_info();
+    **dest.lamports.borrow_mut() = dest.lamports().checked_add(info.lamports()).ok_or(SidesError::InvalidArgs)?;
+    **info.lamports.borrow_mut() = 0;
+    info.assign(&anchor_lang::system_program::ID);
+    info.resize(0)?;
+    emit!(BondSettled { order: order_key, to_seller, to_buyer });
     Ok(())
 }
 
@@ -266,6 +381,81 @@ pub struct Settle<'info> {
     #[account(mut)]
     pub rent_payer: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
+    /// CHECK: this order's collateral (PDA "bond" + order). Always passed; empty when the order has no collateral.
+    #[account(mut, seeds = [b"bond", order.key().as_ref()], bump)]
+    pub bond: UncheckedAccount<'info>,
+    /// CHECK: the collateral's token vault (PDA "bond_vault" + bond); checked in settle_bond when the bond exists.
+    #[account(mut, seeds = [b"bond_vault", bond.key().as_ref()], bump)]
+    pub bond_vault: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+#[instruction(listing_id: u64)]
+pub struct PostBond<'info> {
+    pub seller: Signer<'info>,
+    #[account(mut, address = config.operator @ SidesError::Unauthorized)]
+    pub operator: Signer<'info>,
+    pub config: Account<'info, Config>,
+    #[account(address = usdc::ID @ SidesError::WrongMint)]
+    pub mint: Account<'info, Mint>,
+    /// CHECK: the seller's USDC account; the token program debits it only with the seller's signature, into a USDC vault.
+    #[account(mut)]
+    pub seller_token: UncheckedAccount<'info>,
+    #[account(init, payer = operator, space = 8 + Bond::INIT_SPACE,
+        seeds = [b"bond", seller.key().as_ref(), &listing_id.to_le_bytes()], bump)]
+    pub bond: Account<'info, Bond>,
+    #[account(init, payer = operator, seeds = [b"bond_vault", bond.key().as_ref()], bump,
+        token::mint = mint, token::authority = bond)]
+    pub vault: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct WithdrawBond<'info> {
+    pub caller: Signer<'info>,
+    pub config: Account<'info, Config>,
+    #[account(mut, close = rent_payer, has_one = rent_payer @ SidesError::WrongAccount,
+        constraint = bond.order == Pubkey::default() @ SidesError::Locked,
+        seeds = [b"bond", bond.seller.as_ref(), &bond.listing_id.to_le_bytes()], bump = bond.bump)]
+    pub bond: Account<'info, Bond>,
+    #[account(mut, seeds = [b"bond_vault", bond.key().as_ref()], bump = bond.vault_bump)]
+    pub vault: Account<'info, TokenAccount>,
+    #[account(mut, constraint = seller_token.owner == bond.seller @ SidesError::WrongOwner)]
+    pub seller_token: Account<'info, TokenAccount>,
+    /// CHECK: only receives the rent back; must be the bond's rent payer (has_one).
+    #[account(mut)]
+    pub rent_payer: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
+pub struct LockBond<'info> {
+    #[account(mut, address = config.operator @ SidesError::Unauthorized)]
+    pub operator: Signer<'info>,
+    pub config: Account<'info, Config>,
+    #[account(constraint = order.seller == bond.seller @ SidesError::WrongOwner,
+        constraint = order.refund_at == 0 @ SidesError::Disputed,
+        constraint = order.rent_payer == operator.key() @ SidesError::WrongAccount)]
+    pub order: Account<'info, Order>,
+    #[account(mut, close = rent_payer, has_one = rent_payer @ SidesError::WrongAccount,
+        constraint = bond.order == Pubkey::default() @ SidesError::Locked,
+        seeds = [b"bond", bond.seller.as_ref(), &bond.listing_id.to_le_bytes()], bump = bond.bump)]
+    pub bond: Account<'info, Bond>,
+    #[account(mut, seeds = [b"bond_vault", bond.key().as_ref()], bump = bond.vault_bump)]
+    pub vault: Account<'info, TokenAccount>,
+    #[account(init, payer = operator, space = 8 + Bond::INIT_SPACE, seeds = [b"bond", order.key().as_ref()], bump)]
+    pub new_bond: Account<'info, Bond>,
+    #[account(init, payer = operator, seeds = [b"bond_vault", new_bond.key().as_ref()], bump,
+        token::mint = mint, token::authority = new_bond)]
+    pub new_vault: Account<'info, TokenAccount>,
+    /// CHECK: only receives the listing bond's rent back; must be its rent payer (has_one).
+    #[account(mut)]
+    pub rent_payer: UncheckedAccount<'info>,
+    #[account(address = usdc::ID @ SidesError::WrongMint)]
+    pub mint: Account<'info, Mint>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
 }
 
 // ------------------------------------------------------------------------------------------------------------ state
@@ -307,6 +497,27 @@ pub struct Order {
     pub vault_bump: u8,
 }
 
+/// Optional seller collateral. Listing phase: PDA ("bond", seller, listing_id), order == default. Locked to an order: PDA
+/// ("bond", order). Its USDC sits in the PDA ("bond_vault", bond); the amount is the vault balance.
+#[account]
+#[derive(InitSpace)]
+pub struct Bond {
+    pub seller: Pubkey,
+    pub listing_id: u64,
+    pub order: Pubkey,
+    pub to_buyer_bps: u16,
+    pub rent_payer: Pubkey,
+    pub bump: u8,
+    pub vault_bump: u8,
+}
+
+#[event]
+pub struct BondSettled {
+    pub order: Pubkey,
+    pub to_seller: u64,
+    pub to_buyer: u64,
+}
+
 #[event]
 pub struct Settled {
     pub order: Pubkey,
@@ -329,4 +540,5 @@ pub enum SidesError {
     Disputed,
     TooEarly,
     TooLate,
+    Locked,
 }
