@@ -50,6 +50,30 @@ async function load() {
 // stale public rows saved by an older visit are dropped at once (they come back fresh from the server)
 if (ON() && S.listings.some(l => l.pub)) { S.listings = S.listings.filter(l => !l.pub); try { route(); } catch (_) {} }
 
+// ---------- real listings: no sample numbers ----------
+// The demo's "Price history · 14 days" is a made-up line, "Typical price" and "Recent sales" mix in the sample sales, and offers
+// don't exist on real listings: next to a real listing a visitor took them as facts. Signed in, real.js already drops them; do the same here.
+const REAL = () => ON() && PUB && PUB.length;
+const _renderMarket = window.renderMarket;
+window.renderMarket = function () {
+  // a class, not removing the tab: pay.js re-renders the market when the rates arrive through the function it wrapped before this one
+  document.body.classList.toggle("vreal", !!REAL());
+  if (REAL() && S.f.view === "act") S.f.view = "list";
+  _renderMarket();
+};
+const _openListing = window.openListing;
+window.openListing = function (id) {
+  _openListing(id);
+  const l = S.listings.find(x => x.id === id);
+  if (!REAL() || !l || !l.pub) return;
+  const b = $("mBody");
+  b.querySelectorAll("[data-offer]").forEach(x => x.remove());
+  const a2 = b.querySelector(".acts2"); if (a2) a2.style.gridTemplateColumns = "1fr 48px 48px"; // Buy takes the offer's space
+  const lab = [...b.querySelectorAll("label")].find(x => /Price history/.test(x.textContent)); if (lab) { const sv = lab.nextElementSibling; if (sv && sv.tagName === "svg") sv.remove(); lab.remove(); }
+  [...b.querySelectorAll(".row")].forEach(r => { if (/Typical price/.test(r.textContent)) r.remove(); });
+  const lk = b.querySelector(".lock"); if (lk && l.note) lk.insertAdjacentHTML("afterend", '<div class="note"><b class="small mut">Seller note</b><br>' + R0.esc(l.note) + "</div>");
+};
+
 // ---------- actions that need an account ----------
 const GATES = [
   ["[data-buy],[data-rbuy],[data-rpay]", "Sign in to buy", "Buying keeps your money safe with Dentro until the event. You need a free account for that."],
