@@ -678,8 +678,8 @@ function renderPublicProfile(k) {
   }
   const u = P.u, tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
   let h = back + '<div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (!u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
-  h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Email or wallet (Privy)</span></div>';
-  h += '<div class="kpis" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div><div><b>—</b><span>Replies in</span></div></div>';
+  h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Verified email or wallet</span></div>';
+  h += '<div class="kpis k3" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div></div>';
   // since #166 the signed-out market shows the real listings (visitor.js): list this seller's here too, as the market does
   const ls = S.listings.filter(l => l.pub && l.seller === k && vis(l));
   h += "<h2>For sale · " + (ls.length || (P.n === null ? "—" : P.n)) + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : '<div class="small mut">' + (P.n ? "Sign in to see this seller's tickets and buy with escrow protection." : P.n === 0 ? "Nothing listed right now" : "Couldn't load listings right now") + "</div>");
@@ -693,8 +693,8 @@ window.renderProfile = function (k) {
   const pid = k === ME ? S.user.pid : k.slice(2), u = S.users[k] || { n: k === ME ? S.user.name : "…", u: 0, d: 0, sales: 0, since: "—" };
   const tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
   let h = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a><div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (k !== ME && S.users[k] && !u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
-  h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Email or wallet (Privy)</span></div>';
-  h += '<div class="kpis" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div><div><b>—</b><span>Replies in</span></div></div>';
+  h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Verified email or wallet</span></div>';
+  h += '<div class="kpis k3" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div></div>';
   if (k === ME) h += '<div class="acts" style="margin-top:8px"><button class="btn sec" data-acct="1"><i class=i-user></i> Edit name & wallet</button></div>';
   const ls = S.listings.filter(l => l.seller === k && vis(l));
   // #40: before the first sync an empty list means "not loaded yet", not "nothing for sale"
