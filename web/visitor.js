@@ -9,7 +9,8 @@ if (!window.SIDES_PRIVY_APP_ID || typeof SEED === "undefined") return; // no rea
 const ON = () => !S.real;
 const SEEDIDS = new Set(SEED.map(l => l.id));
 let PUB = null, BUSY = false, FIRST = true, PEND = null;
-const onMarket = () => (location.hash || "#market") === "#market";
+// Market is on screen: #market, or any hash route() doesn't know (#main skip link, old or mistyped links) since it falls back to Market
+const onMarket = () => { const h = (location.hash || "#market").slice(1).split("/")[0]; return h === "market" || !document.getElementById("s-" + h); };
 const nEv = id => S.listings.filter(l => l.ev === id && vis(l)).length;
 // the event with most listings, when the open one has none
 const busy = () => { if (nEv(S.ev)) return null; const b = EVENTS.map(e => [e.id, nEv(e.id)]).sort((a, b) => b[1] - a[1])[0]; return b && b[1] ? b[0] : null; };
