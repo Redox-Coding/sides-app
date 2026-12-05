@@ -23,6 +23,7 @@ function mapPub(r) {
   if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; }
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; }
   if (r.qr_verdict) l.qrv = r.qr_verdict;
+  if (r.collateral && +r.collateral.usdc > 0) l.coll = r.collateral; // collateral.js: 🛡️ badge, detail box, filter for visitors too
   if (r.luma !== undefined) l.luma = r.luma; // luma.js marks «Not on Luma» for visitors too (else Buy → sign in → can't buy)
   return l;
 }
