@@ -352,7 +352,7 @@ module.exports = async (req, res) => {
       if (op === "confirm") { // "Solved, it works now": the buyer withdraws the complaint -> resolve_dispute at 100 % to the seller
         if (!["issue", "dispute"].includes(o.state) || on.status !== "disputed") return send(res, 409, { ok: false, error: "bad_state" });
         if (Date.now() / 1000 >= on.dispute_refund_at - 60) return send(res, 409, { ok: false, error: "bad_state" });
-        ixs = [X.ixAta(cfg, o.seller_wallet), X.ixSettle(cfg, "resolve_dispute", o.buyer_wallet, full, X.bpsArg(10000))];
+        ixs = [X.ixAta(cfg, o.seller_wallet), X.ixAta(cfg, o.buyer_wallet), X.ixSettle(cfg, "resolve_dispute", o.buyer_wallet, full, X.bpsArg(10000))]; // 6-dic: both USDC ATAs must exist (the program only pays to ATAs)
       } else if (op === "dispute") {
         if (!["paid", "issue"].includes(o.state)) return send(res, 409, { ok: false, error: "bad_state" });
         const reason = REASONS.includes(b.reason) ? b.reason : null; if (!reason) return send(res, 400, { ok: false, error: "bad_reason" });

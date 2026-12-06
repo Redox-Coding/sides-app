@@ -175,7 +175,8 @@ module.exports = async (req, res) => {
       const cfg = await X.config(), arb = X.key("SIDES_ARBITER_KEY");
       const bps = Buffer.alloc(2); bps.writeUInt16LE(pct * 100);
       const full = Object.assign({}, o, { mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer });
-      const sig = await X.serverTx([X.ixAta(cfg, o.seller_wallet), X.ixSettle(cfg, "resolve_dispute", arb.publicKey, full, bps)], [arb]);
+      // 6-dic review: the program only pays to the buyer's / seller's USDC ATA -> create both if missing (a buyer who closed theirs still gets the refund)
+      const sig = await X.serverTx([X.ixAta(cfg, o.seller_wallet), X.ixAta(cfg, o.buyer_wallet), X.ixSettle(cfg, "resolve_dispute", arb.publicKey, full, bps)], [arb]);
       const st = await X.waitSig(sig, 18000);
       if (st === "failed") return send(res, 502, { ok: false, error: "tx_failed", url: X.explorer(sig) });
       // Audit 2026-12-03: Supabase only records the decision once it is confirmed on-chain. If it is still confirming, the

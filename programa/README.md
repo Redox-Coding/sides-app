@@ -31,6 +31,8 @@ pedido (`Settle` recibe siempre las cuentas `("bond", pedido)` y su bóveda; vac
 comprador si el **árbitro** decide a su favor; en cualquier otra salida vuelve al vendedor. Desplegado en devnet (3cUV…) el 5-dic;
 mainnet NO. Pruebas: `scripts/pruebas_devnet_colateral.cjs` (74/74) + regresión `scripts/pruebas_devnet_escrow.cjs` (98/98).
 Detalle, riesgos y plan de mainnet: `docs/colateral.md`. Actualizar devnet: `scripts/upgrade_devnet.cjs`.
+Revisión de seguridad del 6-dic (`docs/revision-contrato-colateral.md`): los pagos al comprador y al vendedor (precio, reembolso y
+colateral) van SOLO a su ATA USDC (antes valía cualquier cuenta USDC suya y un tercero podía desviarlos a una que su wallet no muestra).
 
 ## Papeles
 
