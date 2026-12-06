@@ -599,7 +599,9 @@ document.addEventListener("click", e => { if (e.target.closest && e.target.close
 R.publish = async () => {
   if (BUSY) return; if (S.user.blocked) return toast(ERR.account_blocked);
   const p = Math.round(+$("sPrice").value * 100) / 100, evid = $("sEvent").value, cur = ($("sCur") && $("sCur").value) || "";
-  if (!(p >= 1 && (cur ? (!window.PayAny || PayAny.toUsdc(p, cur) === null || PayAny.toUsdc(p, cur) <= 10000) : p <= 10000))) return toast("Set a price between 1 and 10,000 USDC");
+  const bad = (w, t) => window.sellBad ? sellBad(w, t) : toast(t); // field marked + cursor on it instead of a toast only (app.js)
+  if (!(p >= 1 && (cur ? (!window.PayAny || PayAny.toUsdc(p, cur) === null || PayAny.toUsdc(p, cur) <= 10000) : p <= 10000))) return bad("price", $("sPrice").value.trim() ? "Set a price between 1 and 10,000 USDC" : "Enter a price");
+  if (sKind === "qr" && !qrData) return bad("qr", "Upload your QR screenshot");
   const note = ($("sNote") && $("sNote").value || "").trim(); if (note.length > 280) return toast(ERR.bad_note);
   const body = { client_id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), event_id: evid, kind: sKind, price: p, note };
   if (cur) body.currency = cur;
