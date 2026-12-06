@@ -657,6 +657,10 @@ const TXC={};
 window.onhashchange=route;route();
 // "Skip to content" jumps to the open screen's heading, not to #main: that hash made route() show Market and the user lost the screen (Sell form, ticket, chat)
 document.querySelector(".skiplink").addEventListener("click",e=>{e.preventDefault();const s=document.querySelector("section.on"),t=s&&[...s.querySelectorAll("h1")].find(x=>x.getClientRects().length)||$("main");if(t.tagName==="H1")t.tabIndex=-1;t.focus();t.scrollIntoView({block:"nearest"})});
+// offline (venue wifi, metro): the app kept showing the listings saved on the phone as if they were live and only said so after a failed tap
+// → a bar under the top nav says so while offline, and «Back online» for 3 s when the connection returns (visitor.js/tickets.js already reload on "online")
+function netBar(on){const b=$("netBar");if(!b)return;clearTimeout(netBar.t);if(!on){document.documentElement.classList.add("off");b.className="netbar";b.innerHTML='<i class=i-info></i>You\'re offline · showing what\'s saved on this phone. Buying, selling and chat need a connection.'}else if(b.textContent){b.className="netbar ok";b.textContent="Back online";netBar.t=setTimeout(()=>{b.textContent="";b.className="netbar";document.documentElement.classList.remove("off")},3000)}}
+addEventListener("offline",()=>netBar(false));addEventListener("online",()=>netBar(true));if(!navigator.onLine)netBar(false);
 // back gesture/button with the sheet open closes the sheet (showM pushes a history entry); a leftover entry from closeM()+navigate is skipped
 addEventListener("popstate",e=>{if($("m").classList.contains("on"))closeM(true);else if(e.state&&e.state.sheet)history.back()});
 // Share a listing: ?l=<id> opens its sheet (#38). Real listings load async, so retry for a few seconds.
