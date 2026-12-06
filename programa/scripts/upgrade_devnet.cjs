@@ -39,10 +39,11 @@ const step = (n, sig, x) => { log.steps.push(Object.assign({ n, sig: sig || null
   if (!pdAcc || !pdAcc.owner.equals(BPF)) die("ProgramData no encontrado");
   const curAuth = pdAcc.data[12] ? new PublicKey(pdAcc.data.subarray(13, 45)) : null;
   if (!curAuth || !curAuth.equals(auth.publicKey)) die("la upgrade authority no es " + auth.publicKey.toBase58());
-  const curLen = pdAcc.data.length - 45, extra = Math.max(0, so.length - curLen);
+  // the loader refuses ExtendProgram below 10,240 B (devnet, 5-dic 22:14): grow by at least that much
+  const curLen = pdAcc.data.length - 45, extra = (d => d > 0 ? Math.max(d, 10240) : 0)(so.length - curLen);
   const bufSize = 37 + so.length;
   const rBuf = await c.getMinimumBalanceForRentExemption(bufSize);
-  const rExt = extra ? (await c.getMinimumBalanceForRentExemption(45 + so.length)) - pdAcc.lamports : 0;
+  const rExt = extra ? (await c.getMinimumBalanceForRentExemption(45 + curLen + extra)) - pdAcc.lamports : 0;
   const nW = Math.ceil(so.length / TROZO), feeW = 10000; // 2 signatures (payer + buffer authority)
   const need = Math.max(0, rExt) + rBuf + nW * feeW + 50000;
   let bal = await c.getBalance(payer.publicKey);
@@ -86,7 +87,7 @@ const step = (n, sig, x) => { log.steps.push(Object.assign({ n, sig: sig || null
   if (!arg("--buffer") && bal < need) die("saldo insuficiente: " + sol(bal) + " < " + sol(need));
 
   // 1. extend ProgramData (ExtendProgramChecked = 9, signed by the upgrade authority; older clusters: ExtendProgram = 6)
-  if (extra > 0 && !bf) {
+  if (extra > 0 && !arg("--buffer")) {
     const mk = (ix, withAuth) => { const d = Buffer.alloc(8); d.writeUInt32LE(ix, 0); d.writeUInt32LE(extra, 4);
       const keys = [{ pubkey: pd, isSigner: false, isWritable: true }, { pubkey: PROGRAM, isSigner: false, isWritable: true }];
       if (withAuth) keys.push({ pubkey: auth.publicKey, isSigner: true, isWritable: false });

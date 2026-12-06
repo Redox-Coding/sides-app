@@ -10,11 +10,13 @@
 const R = window.RealUI, N = window.SIDES_NET || {};
 if (!R || !N.collateral) return;
 const esc = R.esc, call = R.call;
-const TOB = +N.collateral_to_buyer_pct >= 0 ? +N.collateral_to_buyer_pct : 100;
+const TOB = +N.collateral_to_buyer_pct >= 0 ? +N.collateral_to_buyer_pct : 50;
+const MINC = +N.collateral_min > 0 ? +N.collateral_min : 5; // 5-dic 22:00 (Redox): 5 USDC .. the ticket price
 const money = n => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
 const UNIT = window.NET && NET.test === false ? "USDC" : "test USDC";
 Object.assign(R.ERR, {
-  bad_collateral: "Collateral must be between 1 and 10,000 USDC",
+  bad_collateral: "Collateral must be at least " + MINC + " USDC and no more than the ticket price",
+  collateral_price_too_low: "Collateral needs a ticket price of at least " + MINC + " USDC",
   collateral_exists: "This listing already has collateral",
   collateral_changed: "The seller's collateral changed just now · check the listing again",
   listing_not_live: "Collateral can only be added to a listing that is for sale",
@@ -33,19 +35,23 @@ document.head.appendChild(CSS);
 // ------------------------------------------------------------------------------------------------------------ Sell
 const ST = { on: false, pct: 50, amt: "" };
 const priceNow = () => { const p = +(($("sPrice") || {}).value || 0); if (!(p > 0)) return 0; const cur = ($("sCur") && $("sCur").value) || ""; return cur && window.PayAny && PayAny.toUsdc ? (PayAny.toUsdc(p, cur) || p) : p; };
-const sugg = pct => Math.max(1, Math.round(priceNow() * pct) / 100);
-function amount() { if (!ST.on) return 0; const a = ST.pct ? sugg(ST.pct) : +ST.amt; return a >= 1 && a <= 10000 ? Math.round(a * 100) / 100 : 0; }
+const sugg = pct => Math.round(priceNow() * pct) / 100;
+const okAmt = (a, p) => a >= MINC && a <= p + 1e-9; // 5 USDC .. the ticket price (the server and the program check it too)
+function amount() { if (!ST.on) return 0; const p = priceNow(), a = Math.round((ST.pct ? sugg(ST.pct) : +ST.amt) * 100) / 100; return okAmt(a, p) ? a : 0; }
 function boxH() {
   const a = amount(), p = priceNow();
   let h = '<label class="ck"><input type="checkbox" id="sCollOn"' + (ST.on ? " checked" : "") + '> 🛡️ Add collateral <span class="small mut" style="font-weight:400">(optional)</span></label>'
     + '<div class="small mut" style="margin-top:4px">Lock some ' + UNIT + " from your Dentro wallet so buyers can trust your ticket is real. Never required.</div>";
   if (!ST.on) return h;
-  h += '<div class="opts" role="group" aria-label="Collateral amount">' + [25, 50, 100].map(x => '<button type="button" class="btn sec' + (ST.pct === x ? " on" : "") + '" data-collpct="' + x + '" aria-pressed="' + (ST.pct === x) + '">' + x + "%" + (p ? '<br><span class="small">' + money(sugg(x)) + "</span>" : "") + "</button>").join("")
+  if (p && p < MINC) return h + '<div class="small" role="alert" id="sCollLow" style="color:var(--warn,#f59e0b);margin-top:8px">Collateral needs a ticket price of at least ' + MINC + " USDC.</div>";
+  if (ST.pct && p && sugg(ST.pct) < MINC) ST.pct = [50, 100].find(x => sugg(x) >= MINC) || 100;
+  h += '<div class="opts" role="group" aria-label="Collateral amount">' + [25, 50, 100].map(x => { const off = p && sugg(x) < MINC; return '<button type="button" class="btn sec' + (ST.pct === x ? " on" : "") + '" data-collpct="' + x + '" aria-pressed="' + (ST.pct === x) + '"' + (off ? ' disabled title="Less than ' + MINC + ' USDC"' : "") + ">" + x + "%" + (p ? '<br><span class="small">' + money(sugg(x)) + "</span>" : "") + "</button>"; }).join("")
     + '<button type="button" class="btn sec' + (!ST.pct ? " on" : "") + '" data-collpct="0" aria-pressed="' + !ST.pct + '">Other</button></div>';
-  if (!ST.pct) h += '<label for="sCollAmt" class="small">Amount (' + UNIT + ')</label><input id="sCollAmt" type="number" inputmode="decimal" min="1" max="10000" step="0.01" value="' + esc(String(ST.amt)) + '" placeholder="e.g. 20">';
+  if (!ST.pct) h += '<label for="sCollAmt" class="small">Amount (' + UNIT + ', ' + MINC + ' to ' + (p ? money(p) : "the ticket price") + ')</label><input id="sCollAmt" type="number" inputmode="decimal" min="' + MINC + '" max="' + (p ? Math.round(p * 100) / 100 : 10000) + '" step="0.01" value="' + esc(String(ST.amt)) + '" placeholder="' + MINC + ' to ' + (p ? money(p) : "price") + '">'
+    + (ST.amt !== "" && p && !okAmt(+ST.amt, p) ? '<div class="small" role="alert" id="sCollBad" style="color:var(--warn,#f59e0b)">Between ' + MINC + " and " + money(p) + " " + UNIT + " (the ticket price).</div>" : "");
   h += '<ul class="small"><li><b>' + (a ? money(a) + " " + UNIT : "This amount") + "</b> stays locked on-chain in Dentro's escrow program, not in a Dentro wallet.</li>"
     + "<li>It comes back to you when the sale completes with no problem, or if you remove the listing.</li>"
-    + "<li>If Dentro decides the ticket was fake or didn't work, the buyer gets " + (TOB >= 100 ? "it" : TOB + "% of it") + " on top of their refund.</li>"
+    + "<li>If Dentro decides the ticket was fake or didn't work, the buyer gets " + (TOB >= 100 ? "it" : TOB + "% of it") + " on top of their refund" + (TOB < 100 ? " and the rest comes back to you" : "") + ".</li>"
     + "<li>After publishing you approve it once in your Dentro wallet.</li></ul>";
   if (S.user && S.user.bal !== undefined && a && S.user.bal < a) h += '<div class="small" role="alert" style="color:var(--warn,#f59e0b);margin-top:6px">Your wallet has ' + money(S.user.bal || 0) + " " + UNIT + (window.NET && NET.test ? " · get free test money in Account" : "") + "</div>";
   return h;
@@ -58,7 +64,7 @@ function paint() {
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
 document.addEventListener("change", e => { if (e.target && e.target.id === "sCollOn") { ST.on = e.target.checked; paint(); } });
-document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") ST.amt = e.target.value; else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
+document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") { ST.amt = e.target.value; const f = e.target, pos = f.selectionStart; clearTimeout(ST.t); ST.t = setTimeout(() => { paint(); const g = $("sCollAmt"); if (g && document.activeElement !== g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (_) {} } }, 400); } else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-collpct],[data-colladd],[data-collback]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
@@ -83,9 +89,11 @@ async function afterPublish(listing) {
 }
 async function addLater(lid) {
   const l = S.listings.find(x => x.id === lid); if (!l) return;
-  const s = prompt("Collateral to lock for this listing (" + UNIT + "). Suggested: " + [25, 50, 100].map(x => money(Math.max(1, Math.round(l.price * x) / 100))).join(" / "), money(Math.max(1, Math.round(l.price * 50) / 100)));
+  if (!(+l.price >= MINC)) return toast(R.ERR.collateral_price_too_low);
+  const sg = [25, 50, 100].map(x => Math.round(l.price * x) / 100).filter(x => x >= MINC);
+  const s = prompt("Collateral to lock for this listing (" + UNIT + ", " + MINC + " to " + money(l.price) + "). Suggested: " + sg.map(money).join(" / "), money(sg[0] || MINC));
   if (s === null) return; const a = Math.round(+String(s).replace(",", ".") * 100) / 100;
-  if (!(a >= 1 && a <= 10000)) return toast(R.ERR.bad_collateral);
+  if (!okAmt(a, +l.price)) return toast(R.ERR.bad_collateral);
   try { const r = await lock(lid, a); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
   catch (e) { toast(collErr(e)); }
 }
@@ -107,7 +115,7 @@ window.cardHtml = function (l) {
 };
 const whyH = l => { const pct = l.coll.to_buyer_pct === undefined ? TOB : l.coll.to_buyer_pct;
   return '<div class="collbox" id="collInfo"><b>🛡️ The seller locked ' + money(l.coll.usdc) + " " + UNIT + " as collateral.</b> It sits in Dentro's escrow program on-chain. If Dentro decides the ticket was fake or didn't work, you get "
-  + (pct >= 100 ? "it" : pct + "% of it") + " on top of your refund; otherwise it goes back to the seller.</div>"; };
+  + (pct >= 100 ? "it" : pct + "% of it") + " on top of your refund" + (pct < 100 ? " (the rest goes back to the seller)" : "") + "; otherwise it all goes back to the seller.</div>"; };
 function ownH(l) {
   const c = l.coll && Object.assign({ state: "locked" }, l.coll); // the public copy of the listing has no state: it is shown, so it is locked
   if (!c) return l.sold || l.gone || l.review ? "" : '<div class="collbox" style="border-color:var(--bd);background:none"><b style="color:inherit">🛡️ No collateral</b> · add some so buyers trust your ticket more (optional).<button class="btn sec" style="width:100%;margin-top:8px" data-colladd="' + esc(l.id) + '">Add collateral</button></div>';
@@ -173,7 +181,7 @@ R.adminCase = function (x) {
   if (_ac) _ac.apply(this, arguments);
   const c = x && x.collateral; if (!c || !c.usdc || $("collAdm")) return;
   const res = document.querySelector(".adm-res") || $("admList") || document.querySelector("main");
-  if (res) res.insertAdjacentHTML("beforebegin", '<div class="collbox" id="collAdm"><b>🛡️ Seller collateral at stake: ' + money(c.usdc) + " " + UNIT + "</b> · To buyer (full refund) → the buyer also gets " + Math.round((c.to_buyer_bps === undefined ? 10000 : c.to_buyer_bps) / 100) + "% of it; Split → pro rata to the refund; To seller → back to the seller. If nobody decides within 30 days it goes back to the seller.</div>");
+  if (res) res.insertAdjacentHTML("beforebegin", '<div class="collbox" id="collAdm"><b>🛡️ Seller collateral at stake: ' + money(c.usdc) + " " + UNIT + "</b> · To buyer (full refund) → the buyer also gets " + Math.round((c.to_buyer_bps === undefined ? 10000 : c.to_buyer_bps) / 100) + "% of it (at most of the price), the rest back to the seller; Split → pro rata to the refund; To seller → back to the seller. If nobody decides within 30 days it goes back to the seller.</div>");
 };
 
 window.DentroCollateral = { afterPublish, amount, state: () => Object.assign({}, ST) };
