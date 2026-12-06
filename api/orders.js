@@ -304,11 +304,13 @@ module.exports = async (req, res) => {
       await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
       // 5-dic (Redox) seller collateral: lock_bond in the SAME transaction (atomic). If the bond the buyer saw is gone, refuse.
-      let lk = null; try { lk = await COLL().lockFor(lid, cfg, order); } catch (_) { lk = null; }
-      if (lk && lk.gone) {
+      // 6-dic review: fail CLOSED. Before, an RPC error while reading the bond sold the ticket WITHOUT lock_bond although the
+      // buyer had been shown the collateral (and the bond then went back to the seller as "sold without lock").
+      let lk = null, lkErr = false; try { lk = await COLL().lockFor(lid, cfg, order, sellerW); } catch (_) { lkErr = true; }
+      if (lkErr || (lk && lk.gone)) {
         await patchOrder(o.id, "pending", { state: "expired", pending_kind: null, pending_until: null });
         await A.sb("listings?id=eq." + lid + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });
-        return send(res, 409, { ok: false, error: "collateral_changed" });
+        return lkErr ? send(res, 503, { ok: false, error: "escrow_unavailable" }) : send(res, 409, { ok: false, error: "collateral_changed" });
       }
       const ixs = [ix].concat(lk ? [lk.ix] : [], feeN > 0 ? [X.ixNetworkFee(cfg, buyerW, X.units(feeN))] : []);
       const t = await X.userTx(ixs, buyerW);

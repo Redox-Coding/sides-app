@@ -95,6 +95,15 @@ T("purchase: lock_bond instruction with the listing's bond (atomic with the paym
   return k && k.ix.k === "lock" && k.ix.lb === row(l.id).collateral.bond && k.info.usdc === 15 && k.info.to_buyer_bps === 5000 && k.info.bond === "OB:ORDER1"; });
 T("purchase: the seller pulled the collateral out outside Dentro -> refused (gone), badge removed", async () => { const l = listing(); await postAndLock(l, 15); delete BONDS[row(l.id).collateral.bond];
   const k = await Co.lockFor(l.id, {}, "ORDER2"); return k && k.gone && row(l.id).collateral.state === "gone" && row(l.id).collateral_usdc === null; });
+T("REVISION 6-dic: chain unreadable while buying (RPC error) -> lockFor throws, the listing keeps its collateral (never sold without lock_bond)", async () => { const l = listing(); await postAndLock(l, 15); const rb = X.readBond;
+  X.readBond = async () => { throw new Error("rpc down"); }; let threw = false; try { await Co.lockFor(l.id, {}, "ORDER4", WALLET); } catch (_) { threw = true; } X.readBond = rb;
+  return threw && row(l.id).collateral.state === "locked" && row(l.id).collateral_usdc === 15; });
+T("REVISION 6-dic: api/orders.js refuses the purchase (503 escrow_unavailable) when lockFor throws, instead of selling without the collateral", async () => {
+  const src = require("fs").readFileSync(require.resolve("../api/orders.js"), "utf8");
+  return !/lockFor\([^)]*\); \} catch \(_\) \{ lk = null; \}/.test(src) && /catch \(_\) \{ lkErr = true; \}/.test(src) && /lkErr \? send\(res, 503, \{ ok: false, error: "escrow_unavailable" \}\)/.test(src) && /lockFor\(lid, cfg, order, sellerW\)/.test(src); });
+T("REVISION 6-dic: bond posted from another wallet than the order's payout wallet -> returned to its owner, purchase refused", async () => { const l = listing(); await postAndLock(l, 15); const bond = row(l.id).collateral.bond;
+  const k = await Co.lockFor(l.id, {}, "ORDER5", "NewWallet111"); return k && k.gone && !BONDS[bond] && row(l.id).collateral.state === "returned" && row(l.id).collateral.ret_why === "wallet_changed" && row(l.id).collateral_usdc === null; });
+T("same wallet -> normal lock", async () => { const l = listing(); await postAndLock(l, 6); const k = await Co.lockFor(l.id, {}, "ORDER6", WALLET); return k && k.ix && k.ix.k === "lock"; });
 T("purchase of a listing without collateral -> no lock", async () => { const l = listing(); return (await Co.lockFor(l.id, {}, "O3")) === null; });
 // orders + settlement
 function paidOrder(l, usdc, bps, units) { const id = crypto.randomUUID(), esc = "ESC" + id.slice(0, 6); BONDS["OB:" + esc] = { address: "OB:" + esc, seller: WALLET, order: esc, to_buyer_bps: bps, rent_payer: "OP", amount: Math.round(usdc * 1e6) };

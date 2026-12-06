@@ -167,21 +167,21 @@ pub mod sides_escrow {
     pub fn auto_release(ctx: Context<Settle>) -> Result<()> {
         require!(ctx.accounts.order.refund_at == 0, SidesError::Disputed);
         require!(Clock::get()?.unix_timestamp >= ctx.accounts.order.release_at, SidesError::TooEarly);
-        settle(&ctx.accounts, ALL, AUTO_RELEASED)
+        settle(ctx.accounts, ALL, AUTO_RELEASED)
     }
 
     /// Anyone, once a dispute is older than dispute_timeout: the buyer gets everything back (no fees).
     pub fn refund_stale_dispute(ctx: Context<Settle>) -> Result<()> {
         require!(ctx.accounts.order.refund_at != 0, SidesError::NotDisputed);
         require!(Clock::get()?.unix_timestamp >= ctx.accounts.order.refund_at, SidesError::TooEarly);
-        settle(&ctx.accounts, 0, DISPUTE_TIMED_OUT)
+        settle(ctx.accounts, 0, DISPUTE_TIMED_OUT)
     }
 
     /// Seller locks optional collateral for one listing (the operator co-signs and pays the rent, which it gets back).
     /// to_buyer_bps: share of the collateral the buyer gets if the arbiter refunds them in full (fixed now, shown to both).
     pub fn post_bond(ctx: Context<PostBond>, listing_id: u64, amount: u64, to_buyer_bps: u16) -> Result<()> {
         require!(!ctx.accounts.config.paused, SidesError::Paused);
-        require!(amount >= MIN_BOND && amount <= MAX_PRICE && to_buyer_bps == BOND_TO_BUYER_BPS, SidesError::InvalidArgs);
+        require!((MIN_BOND..=MAX_PRICE).contains(&amount) && to_buyer_bps == BOND_TO_BUYER_BPS, SidesError::InvalidArgs);
         token::transfer(
             CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),

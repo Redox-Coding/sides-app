@@ -130,7 +130,9 @@ async function readBond(addr) {
   const a = await conn().getAccountInfo(pk(addr));
   if (!a || !a.owner.equals(pid()) || a.data.length !== BOND_SIZE || !a.data.subarray(0, 8).equals(accDisc("Bond"))) return null;
   const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
-  let amount = 0; try { const b = await conn().getTokenAccountBalance(bondVaultPda(addr)); amount = Number(b.value.amount); } catch (_) {}
+  // 6-dic review: an RPC error here used to read as "0 USDC" (the purchase then marked the collateral "gone"); now it throws.
+  // The bond's vault always exists while the bond exists (created and closed together by the program).
+  const amount = Number((await conn().getTokenAccountBalance(bondVaultPda(addr))).value.amount);
   const order = P(40);
   return { address: pk(addr).toBase58(), seller: P(0).toBase58(), listing_id: d.readBigUInt64LE(32).toString(), order: order.equals(w3().PublicKey.default) ? null : order.toBase58(),
     to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount };

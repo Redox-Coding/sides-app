@@ -124,11 +124,15 @@ async function withdrawMine(profile, id) {
 }
 // Purchase (api/orders.js): the lock_bond instruction for this listing's collateral, or null if it has none.
 // -> { ix, info } | { gone: true } (the bond the buyer saw is not on-chain any more: the order is refused, the listing updated)
-async function lockFor(lid, cfg, orderPda) {
+// Throws if the chain can't be read: the caller must then refuse the purchase (never sell "with collateral" without lock_bond).
+// sellerW: the payout wallet of the order. 6-dic review: a bond posted from another wallet (the seller changed wallet) can't be
+// locked by the program (WrongOwner) and would make every purchase fail -> it goes back to its owner and the purchase is refused.
+async function lockFor(lid, cfg, orderPda, sellerW) {
   if (!enabled()) return null;
   const l = await listingRow(lid); const c = l && l.collateral;
   if (!c || c.state !== "locked" || !c.bond) return null;
   const b = await X.readBond(c.bond);
+  if (b && !b.order && sellerW && String(b.seller) !== String(sellerW)) { await withdraw(l, "wallet_changed"); return { gone: true }; }
   if (!b || b.order || !(b.amount > 0)) { await patchListing(l.id, { collateral: Object.assign({}, c, { state: "gone", at: nowIso() }), collateral_usdc: null }); return { gone: true }; }
   const { bond, ix } = X.ixLockBond(cfg, orderPda, X.pk(b.address), X.pk(b.rent_payer));
   return { ix, info: { usdc: b.amount / 1e6, units: String(b.amount), to_buyer_bps: b.to_buyer_bps, bond: bond.toBase58(), from: b.address, state: "pending" } };
