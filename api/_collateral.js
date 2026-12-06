@@ -4,7 +4,9 @@
 // Dentro's operator returns it to the seller (withdraw_bond). Sold: lock_bond moves it under the order in the SAME transaction
 // as the payment (atomic: if the seller pulled it out meanwhile, the purchase fails instead of selling "with collateral" that
 // isn't there). The order's settlement settles it: back to the seller, except when Dentro's ARBITER decides for the buyer,
-// who then gets to_buyer_bps of it, pro rata to the refund (100 % refund -> all of it with the default 10000 bps).
+// who then gets to_buyer_bps of it, pro rata to the refund. 5-dic 22:00 (Redox): to_buyer_bps = 5000 (50 %), amount 5 USDC .. the
+// listing price (MIN here + the price check in prepare; the program also refuses < 5 USDC or another bps, and computes the buyer's
+// part on at most the order price).
 // Database (schema_v19_collateral.sql, test DB only): listings.collateral_usdc (what buyers see; null = none) + listings.collateral
 // (jsonb: state, usdc, units, to_buyer_bps, bond, sigs) and orders.collateral (jsonb: usdc, units, to_buyer_bps, bond, state, result).
 //   listing states: signing -> confirming -> locked -> in_order | returned | gone (pulled out outside Dentro)
@@ -13,7 +15,7 @@ const A = require("./_auth");
 const X = require("./_chain");
 const NET = require("./_net");
 const nowIso = () => new Date().toISOString();
-const MIN = 1, MAX = 10000;
+const MIN = 5, MAX = 10000; // 5-dic 22:00 (Redox): at least 5 USDC and at most the listing price (MAX = the listing cap)
 const enabled = () => NET.net().collateral;
 const toBuyerBps = () => NET.net().collateralToBuyerBps;
 const r2 = n => Math.round(n * 100) / 100;
@@ -31,10 +33,12 @@ function sellerView(c, usdc) {
   if (c.err) v.error = c.err;
   return v;
 }
-// bond -> result of a settlement (same arithmetic as settle_bond in the program; units)
-function split(units, bps, reason, shareBps) {
+// bond -> result of a settlement (same arithmetic as settle_bond in the program; units). priceUnits: the order price (the
+// buyer's part is computed on at most it; omitted = no cap, for callers that don't know it)
+function split(units, bps, reason, shareBps, priceUnits) {
   const u = BigInt(units), byArb = reason === "arbiter_resolved";
-  const toBuyer = byArb ? (u * BigInt(bps) / 10000n) * BigInt(10000 - shareBps) / 10000n : 0n;
+  const base = priceUnits !== undefined && priceUnits !== null && BigInt(priceUnits) < u ? BigInt(priceUnits) : u;
+  const toBuyer = byArb ? (base * BigInt(bps) / 10000n) * BigInt(10000 - shareBps) / 10000n : 0n;
   return { to_buyer: Number(toBuyer), to_seller: Number(u - toBuyer) };
 }
 async function listingRow(id, sellerId) {
@@ -54,8 +58,8 @@ async function prepare(profile, id, amount) {
   if (!live(l.status)) throw A.err("listing_not_live", 409);
   const c = l.collateral || {};
   if (["locked", "confirming", "in_order"].includes(c.state)) throw A.err("collateral_exists", 409);
-  const usdc = r2(Number(amount));
-  if (!(usdc >= MIN && usdc <= MAX)) throw A.err("bad_collateral", 400);
+  const usdc = r2(Number(amount)), top = r2(Math.min(MAX, +l.price_usdc || 0));
+  if (!(usdc >= MIN && usdc <= top)) { const e = A.err(top < MIN ? "collateral_price_too_low" : "bad_collateral", 400); e.extra = { min: MIN, max: top }; throw e; }
   const seller = profile.solana_address;
   if (!seller || !X.isAddr(seller) || seller !== l.payout_wallet) throw A.err("no_wallet", 409);
   const cfg = await X.config(); if (cfg.paused) throw A.err("payments_paused", 503);
@@ -142,9 +146,9 @@ async function onPaid(o) {
 // reason: buyer_confirmed | arbiter_resolved | auto_released | dispute_timed_out ; shareBps: seller share of the price.
 async function onSettled(orderId, reason, shareBps, sig) {
   if (!enabled()) return null;
-  const o = ((await A.sb("orders?id=eq." + orderId + "&select=id,listing_id,collateral").catch(() => [])) || [])[0];
+  const o = ((await A.sb("orders?id=eq." + orderId + "&select=id,listing_id,price_usdc,collateral").catch(() => [])) || [])[0];
   const c = o && o.collateral; if (!c || !["locked", "pending", "missing"].includes(c.state) || !c.units) return null;
-  const sp = split(c.units, c.to_buyer_bps, reason, shareBps === null || shareBps === undefined ? (reason === "dispute_timed_out" ? 0 : 10000) : shareBps);
+  const sp = split(c.units, c.to_buyer_bps, reason, shareBps === null || shareBps === undefined ? (reason === "dispute_timed_out" ? 0 : 10000) : shareBps, +o.price_usdc > 0 ? units(+o.price_usdc) : null);
   const result = { to_buyer_usdc: sp.to_buyer / 1e6, to_seller_usdc: sp.to_seller / 1e6, reason, share_bps: shareBps, sig: sig || null, at: nowIso() };
   const nc = Object.assign({}, c, { state: sp.to_buyer > 0 ? "to_buyer" : "returned", result });
   await A.sb("orders?id=eq." + o.id, { method: "PATCH", body: { collateral: nc } }).catch(() => null);

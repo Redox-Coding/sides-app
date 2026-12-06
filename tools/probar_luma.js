@@ -201,6 +201,18 @@ T("profiles data: every catalogue event has one; Luma ones match LUMA_MAIN, othe
     if ((p.receive === "luma") !== !!(m && m.evt)) bad.push(id + ":luma");
     if (p.code && p.code.regex) try { new RegExp(p.code.regex); } catch (_) { bad.push(id + ":regex"); } }
   if (bad.length) console.log("   bad:", bad.join(" ")); return !bad.length; });
+T("CONSENSUS OUT (Redox 5-dic 22:00): not in the catalogue -> publish 400 bad_listing; no profile; research kept under retired", async () => {
+  on(); const C = require("../api/_catalog"), PR = require("../api/_profiles"); const n = DB.listings.length;
+  const a = await pub({ event_id: "consensus27", kind: "transfer", tier: "Conference pass", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("CONS-REF-1")) });
+  const b = await pub({ event_id: "consensushk27", kind: "transfer", tier: "Conference pass", price: 50, flow: "upload", ticket_file: dataUrl("application/pdf", pdf("c")) });
+  return a.status === 400 && a.j.error === "bad_listing" && b.status === 400 && DB.listings.length === n && !C.ev("consensus27") && !C.ev("consensushk27") && !PR.get("consensus27") && !PR.get("consensushk27")
+    && PR.DATA.retired && PR.DATA.retired.events.consensus27 && PR.all().every(p => !/consensus/.test(p.event)); });
+T("ETHCONF ONLY LUMA (Redox 5-dic 22:00): an ETHGlobal checkout QR / a PDF are refused, never sent to review; checkCode says another platform", async () => {
+  on(); L._cache.clear(); LUMA_DOWN = true; const n = DB.listings.length;
+  const a = await pub({ event_id: "ethconf27", kind: "transfer", tier: "General Pass", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("https://checkout.ethglobal.com/tickets/ETHCONF-ABC123")) });
+  const b = await pub({ event_id: "ethconf27", kind: "transfer", tier: "General Pass", price: 50, flow: "upload", ticket_file: dataUrl("application/pdf", pdf("eg")), ticket_name: "t.pdf" });
+  LUMA_DOWN = false; const PR = require("../api/_profiles"), p = PR.get("ethconf27"), c = PR.checkCode(p, "https://checkout.ethglobal.com/tickets/ETHCONF-ABC123");
+  return a.status === 422 && b.status === 422 && DB.listings.length === n && c.ok === false && c.error === "qr_other_platform" && c.platform === "ETHGlobal" && p.receive === "luma" && !(p.issuer_hosts || []).some(h => /ethglobal/.test(h)); });
 T("checkCode: control characters / spaces -> review odd_content; plain http -> review; issuer host is fine", async () => {
   const PR = require("../api/_profiles"), p = PR.get("token27");
   const a = PR.checkCode(p, "REF\u0007123"), b = PR.checkCode(p, " REF123"), c = PR.checkCode(p, "http://checkout.token2049.com/t/ABC"), d = PR.checkCode(p, "https://checkout.token2049.com/t/ABC"), e = PR.checkCode(PR.get("ethcc27"), "https://lu.ma/check-in/evt-x?pk=g-1");

@@ -11,11 +11,11 @@ const EVENTS = {
   // 5-dic (Redox, corrects "Luma only"): the big events are ALL taken; how Dentro receives each ticket follows its ticket profile
   // (api/_ticket_profiles.json). Dates checked on the official site / public Luma page on 5-dic (docs/perfiles-entrada.md);
   // start = local 00:00 of day 1, end = local 00:00 after the last day. Tiers = the public ticket types (generic when not public).
+  // 5-dic 22:00 (Redox): Consensus Hong Kong + Miami are OUT of the catalogue (resale banned in its terms, photo ID): an event that
+  // is not here can't be listed (bad_listing) or bought (listing_unavailable). Their research stays in _ticket_profiles.json "retired".
   dasnyc27: { name: "Digital Asset Summit NYC 2027", sideOnly: false, city: "New York", start: "2027-03-30T04:00:00Z", end: "2027-04-02T04:00:00Z", tiers: ["General Admission", "GA Plus", "VIP"], sides: {} },
   ethcc27: { name: "EthCC[10]", sideOnly: false, city: "Cannes", start: "2027-04-11T22:00:00Z", end: "2027-04-15T22:00:00Z", tiers: ["Full Pass", "Day Pass"], sides: {} },
   hkweb3fest27: { name: "Hong Kong Web3 Festival 2027", sideOnly: false, city: "Hong Kong", start: "2027-04-18T16:00:00Z", end: "2027-04-21T16:00:00Z", tiers: ["Three Day Pass"], sides: {} },
-  consensushk27: { name: "Consensus Hong Kong 2027", sideOnly: false, city: "Hong Kong", start: "2027-01-31T16:00:00Z", end: "2027-02-03T16:00:00Z", tiers: ["Conference pass"], sides: {} },
-  consensus27: { name: "Consensus Miami 2027", sideOnly: false, city: "Miami Beach", start: "2027-05-04T04:00:00Z", end: "2027-05-07T04:00:00Z", tiers: ["Conference pass"], sides: {} },
   btcprague27: { name: "BTC Prague 2027", sideOnly: false, city: "Prague", start: "2027-05-05T22:00:00Z", end: "2027-05-08T22:00:00Z", tiers: ["Bitcoin Expo", "2-day All Access", "3-day All Access", "VIP"], sides: {} },
   ethprague27: { name: "ETHPrague 2027", sideOnly: false, city: "Prague", start: "2027-05-27T22:00:00Z", end: "2027-05-30T22:00:00Z", tiers: ["Standard"], sides: {} },
   ethconf27: { name: "ETHConf 2027", sideOnly: false, city: "New York", start: "2027-06-14T04:00:00Z", end: "2027-06-17T04:00:00Z", tiers: ["General Pass", "Pro Pass", "VIP Pass"], sides: {} },
@@ -36,7 +36,7 @@ const LUMA_MAIN = {
   ethconf27: { evt: "evt-r6tADv4L8KdncKD", url: "https://luma.com/ethconf2027", transfer: false, checked: "2026-12-05" },
   ethprague27: { evt: "evt-LGmKOaBYFAGc1Er", url: "https://luma.com/5buoxqr1", transfer: false, checked: "2026-12-05" },
   // not on Luma: the ticket profile says how the ticket is received (api/_ticket_profiles.json)
-  ethcc27: false, consensushk27: false, consensus27: false, btcprague27: false, bitcoin27: false, token2049sg27: false, devcon9: false,
+  ethcc27: false, btcprague27: false, bitcoin27: false, token2049sg27: false, devcon9: false,
 };
 // 3-dic (Redox) · reference date of a side event = ITS OWN day, not the main conference's. Each side event has a day and the
 // time zone where it happens; the escrow's event_end for a side-event QR is the END of that local day (23:59:59), so a time
@@ -47,8 +47,8 @@ const SIDE_WHEN = {
   ethdenver27: { tz: "America/Denver", s5: "2027-03-20", s1: "2027-03-21", s6: "2027-03-22", s7: "2027-03-22", s2: "2027-03-23", s8: "2027-03-24", s3: "2027-03-24", s4: "2027-03-25" },
   token27: { tz: "Asia/Dubai", t4: "2027-04-19", t2: "2027-04-20", t3: "2027-04-21", t1: "2027-04-22" },
   breakpoint27: { tz: "America/Los_Angeles" }, // no side events in the catalogue yet
-  dasnyc27: { tz: "America/New_York" }, ethcc27: { tz: "Europe/Paris" }, hkweb3fest27: { tz: "Asia/Hong_Kong" }, consensushk27: { tz: "Asia/Hong_Kong" },
-  consensus27: { tz: "America/New_York" }, btcprague27: { tz: "Europe/Prague" }, ethprague27: { tz: "Europe/Prague" }, ethconf27: { tz: "America/New_York" },
+  dasnyc27: { tz: "America/New_York" }, ethcc27: { tz: "Europe/Paris" }, hkweb3fest27: { tz: "Asia/Hong_Kong" },
+  btcprague27: { tz: "Europe/Prague" }, ethprague27: { tz: "Europe/Prague" }, ethconf27: { tz: "America/New_York" },
   bitcoin27: { tz: "America/Chicago" }, token2049sg27: { tz: "Asia/Singapore" }, devcon9: { tz: "Europe/Lisbon" },
 };
 // ms offset of time zone tz at instant utcMs (local wall clock - UTC)

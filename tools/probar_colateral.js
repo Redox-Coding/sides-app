@@ -63,19 +63,25 @@ const cases = []; const T = (n, f) => cases.push([n, f]);
 async function postAndLock(l, amount) { const p = await call("POST", { collateral: "prepare" }, { id: l.id, amount }); if (p.s !== 200) throw new Error("prepare " + JSON.stringify(p.j));
   const s = await call("POST", { collateral: "submit" }, { id: l.id, tx: p.j.tx }); if (s.s !== 200) throw new Error("submit " + JSON.stringify(s.j)); return { p, s }; }
 
-T("prepare: amount outside 1..10000 -> 400 bad_collateral", async () => { const l = listing(); const a = await call("POST", { collateral: "prepare" }, { id: l.id, amount: 0.5 }), b = await call("POST", { collateral: "prepare" }, { id: l.id, amount: 10001 }); return a.s === 400 && a.j.error === "bad_collateral" && b.j.error === "bad_collateral"; });
+T("LIMITS (Redox 5-dic 22:00): < 5 USDC or > the listing price (40) -> 400 bad_collateral with min/max; 4.99, 40.01, 10001 refused", async () => { const l = listing();
+  const r = []; for (const amount of [0.5, 4.99, 40.01, 10001]) r.push(await call("POST", { collateral: "prepare" }, { id: l.id, amount }));
+  return r.every(x => x.s === 400 && x.j.error === "bad_collateral" && x.j.min === 5 && x.j.max === 40) && row(l.id).collateral === null; });
+T("LIMITS: exactly 5 USDC and exactly the price (40) are accepted", async () => { const a = await call("POST", { collateral: "prepare" }, { id: listing().id, amount: 5 }), b = await call("POST", { collateral: "prepare" }, { id: listing().id, amount: 40 });
+  return a.s === 200 && b.s === 200 && a.j.usdc === 5 && b.j.usdc === 40; });
+T("LIMITS: a listing priced under 5 USDC can't have collateral -> 400 collateral_price_too_low", async () => { const r = await call("POST", { collateral: "prepare" }, { id: listing({ price_usdc: 4 }).id, amount: 4 }); return r.s === 400 && r.j.error === "collateral_price_too_low" && r.j.min === 5 && r.j.max === 4; });
+T("50 % (Redox 5-dic 22:00): the post_bond instruction always carries to_buyer_bps 5000", async () => { const l = listing(); await postAndLock(l, 10); return row(l.id).collateral.to_buyer_bps === 5000 && BONDS[row(l.id).collateral.bond].to_buyer_bps === 5000; });
 T("prepare: someone else's listing -> 404", async () => { const l = listing({ seller_id: "seller-2" }); const r = await call("POST", { collateral: "prepare" }, { id: l.id, amount: 10 }); return r.s === 404; });
 T("prepare: sold / removed / reserved listing -> 409 listing_not_live", async () => { for (const st of ["sold", "removed", "reserved"]) { const r = await call("POST", { collateral: "prepare" }, { id: listing({ status: st }).id, amount: 10 }); if (r.j.error !== "listing_not_live") return false; } return true; });
 T("prepare: payout wallet is not the signing wallet -> 409 no_wallet", async () => { const r = await call("POST", { collateral: "prepare" }, { id: listing({ payout_wallet: "Other111" }).id, amount: 10 }); return r.j.error === "no_wallet"; });
 T("prepare: not enough USDC -> 402 with need/have (vendedor con poco saldo)", async () => { BAL = 3; const r = await call("POST", { collateral: "prepare" }, { id: listing().id, amount: 10 }); BAL = 100; return r.s === 402 && r.j.error === "insufficient_funds" && r.j.need === 10 && r.j.have === 3; });
 T("prepare: tx for the SELLER to sign; nothing visible to buyers yet (state signing, no badge)", async () => { const l = listing(); const r = await call("POST", { collateral: "prepare" }, { id: l.id, amount: 20 });
-  return r.s === 200 && r.j.sign_with === WALLET && r.j.to_buyer_pct === 100 && row(l.id).collateral.state === "signing" && row(l.id).collateral_usdc === null; });
+  return r.s === 200 && r.j.sign_with === WALLET && r.j.to_buyer_pct === 50 && row(l.id).collateral.state === "signing" && row(l.id).collateral_usdc === null; });
 T("submit: a different transaction than the one prepared -> 400 tx_mismatch", async () => { const l = listing(); await call("POST", { collateral: "prepare" }, { id: l.id, amount: 20 });
   const r = await call("POST", { collateral: "submit" }, { id: l.id, tx: Buffer.from(JSON.stringify([{ k: "post", s: WALLET, n: "1", units: "1", bps: 0 }])).toString("base64") }); return r.s === 400 && r.j.error === "tx_mismatch"; });
 T("submit confirmed -> locked on-chain, buyers see '20 USDC' (public list) and the seller sees state + link", async () => { const l = listing(); const { s } = await postAndLock(l, 20);
   const pub = await call("GET", {}, {}), mine = await call("GET", { mine: "1" }, {});
   const pl = pub.j.listings.find(x => x.id === l.id), ml = mine.j.listings.find(x => x.id === l.id);
-  return s.j.state === "locked" && row(l.id).collateral_usdc === 20 && pl.collateral.usdc === 20 && pl.collateral.to_buyer_pct === 100 && !pl.collateral.state && ml.collateral.state === "locked" && /explorer/.test(ml.collateral.url); });
+  return s.j.state === "locked" && row(l.id).collateral_usdc === 20 && pl.collateral.usdc === 20 && pl.collateral.to_buyer_pct === 50 && !pl.collateral.state && ml.collateral.state === "locked" && /explorer/.test(ml.collateral.url); });
 T("submit: the transaction failed on-chain -> no collateral, nothing shown", async () => { const l = listing(); const p = await call("POST", { collateral: "prepare" }, { id: l.id, amount: 5 }); NEXT = "failed";
   const r = await call("POST", { collateral: "submit" }, { id: l.id, tx: p.j.tx }); NEXT = "confirmed"; return r.s === 400 && row(l.id).collateral === null && row(l.id).collateral_usdc === null; });
 T("prepare twice on a locked listing -> 409 collateral_exists", async () => { const l = listing(); await postAndLock(l, 10); const r = await call("POST", { collateral: "prepare" }, { id: l.id, amount: 10 }); return r.j.error === "collateral_exists"; });
@@ -86,29 +92,31 @@ T("RETIRADO: removing the listing returns the collateral on-chain (operator sign
   const r = await call("DELETE", { id: l.id }, {}); return r.s === 200 && r.j.collateral && r.j.collateral.state === "returned" && row(l.id).collateral.ret_why === "listing_removed" && !BONDS[row(l.id).collateral.bond]; });
 T("take back while a buyer is paying (reserved) -> 409 listing_reserved", async () => { const l = listing(); await postAndLock(l, 8); row(l.id).status = "reserved"; const r = await call("POST", { collateral: "withdraw" }, { id: l.id }); return r.j.error === "listing_reserved"; });
 T("purchase: lock_bond instruction with the listing's bond (atomic with the payment)", async () => { const l = listing(); await postAndLock(l, 15); const k = await Co.lockFor(l.id, {}, "ORDER1");
-  return k && k.ix.k === "lock" && k.ix.lb === row(l.id).collateral.bond && k.info.usdc === 15 && k.info.to_buyer_bps === 10000 && k.info.bond === "OB:ORDER1"; });
+  return k && k.ix.k === "lock" && k.ix.lb === row(l.id).collateral.bond && k.info.usdc === 15 && k.info.to_buyer_bps === 5000 && k.info.bond === "OB:ORDER1"; });
 T("purchase: the seller pulled the collateral out outside Dentro -> refused (gone), badge removed", async () => { const l = listing(); await postAndLock(l, 15); delete BONDS[row(l.id).collateral.bond];
   const k = await Co.lockFor(l.id, {}, "ORDER2"); return k && k.gone && row(l.id).collateral.state === "gone" && row(l.id).collateral_usdc === null; });
 T("purchase of a listing without collateral -> no lock", async () => { const l = listing(); return (await Co.lockFor(l.id, {}, "O3")) === null; });
 // orders + settlement
-function paidOrder(l, usdc, bps) { const id = crypto.randomUUID(), esc = "ESC" + id.slice(0, 6); BONDS["OB:" + esc] = { address: "OB:" + esc, seller: WALLET, order: esc, to_buyer_bps: bps, rent_payer: "OP", amount: Math.round(usdc * 1e6) };
-  const o = { id, listing_id: l.id, escrow_order: esc, state: "paid", collateral: { usdc, units: String(Math.round(usdc * 1e6)), to_buyer_bps: bps, bond: "OB:" + esc, from: row(l.id).collateral && row(l.id).collateral.bond, state: "pending" } }; DB.orders.push(o); return o; }
+function paidOrder(l, usdc, bps, units) { const id = crypto.randomUUID(), esc = "ESC" + id.slice(0, 6); BONDS["OB:" + esc] = { address: "OB:" + esc, seller: WALLET, order: esc, to_buyer_bps: bps, rent_payer: "OP", amount: Math.round(usdc * 1e6) };
+  const o = { id, listing_id: l.id, escrow_order: esc, state: "paid", price_usdc: l.price_usdc, collateral: { usdc, units: String(units || Math.round(usdc * 1e6)), to_buyer_bps: bps, bond: "OB:" + esc, from: row(l.id).collateral && row(l.id).collateral.bond, state: "pending" } }; DB.orders.push(o); return o; }
 const ord = id => DB.orders.find(x => x.id === id);
 T("payment confirmed -> order collateral locked, listing 'in_order'", async () => { const l = listing(); await postAndLock(l, 10); const o = paidOrder(l, 10, 10000); await Co.onPaid(clone(o)); return ord(o.id).collateral.state === "locked" && row(l.id).collateral.state === "in_order"; });
-const settleCase = (name, usdc, bps, reason, share, buyer, seller) => T(name, async () => { const l = listing(); await postAndLock(l, usdc); const o = paidOrder(l, usdc, bps); await Co.onPaid(clone(o));
+const settleCase = (name, usdc, bps, reason, share, buyer, seller, over) => T(name, async () => { const l = listing(over && over.price ? { price_usdc: over.price } : {}); await postAndLock(l, usdc); const o = paidOrder(l, usdc, bps, over && over.units); await Co.onPaid(clone(o));
   const r = await Co.onSettled(o.id, reason, share, "sigX"); const c = ord(o.id).collateral;
   const ok = r && c.result.to_buyer_usdc === buyer && c.result.to_seller_usdc === seller && c.state === (buyer > 0 ? "to_buyer" : "returned") && row(l.id).collateral.state === (buyer > 0 ? "to_buyer" : "returned_after_sale");
   const again = await Co.onSettled(o.id, reason, share, "sigX"); // DOUBLE: a second sync (sweep + admin) changes nothing
   return ok && again === null && DB.chat_messages.filter(m => m.room === "order:" + o.id).length === 1; });
-settleCase("VENDIDO OK (auto release): all back to the seller", 10, 10000, "auto_released", null, 0, 10);
-settleCase("QUEJA GANADA POR EL COMPRADOR (arbiter 0 %): buyer gets all the collateral", 10, 10000, "arbiter_resolved", 0, 10, 0);
-settleCase("QUEJA GANADA POR EL VENDEDOR (arbiter 100 %): back to the seller", 10, 10000, "arbiter_resolved", 10000, 0, 10);
-settleCase("split 70 % to seller: buyer gets 30 % of it", 10, 10000, "arbiter_resolved", 7000, 3, 7);
-settleCase("proportion configurable: to_buyer 50 % + full refund -> half and half", 10, 5000, "arbiter_resolved", 0, 5, 5);
-settleCase("buyer withdraws the complaint ('it works now'): back to the seller", 10, 10000, "buyer_confirmed", 10000, 0, 10);
-settleCase("dispute timed out (nobody decided in 30 days): back to the seller", 10, 10000, "dispute_timed_out", null, 0, 10);
-T("split() = the program's integer arithmetic (1,000 random cases, base units, rounded down)", async () => { for (let i = 0; i < 1000; i++) { const u = BigInt(Math.floor(Math.random() * 1e10)), b = Math.floor(Math.random() * 10001), s = Math.floor(Math.random() * 10001);
-  const r = Co.split(u.toString(), b, "arbiter_resolved", s), want = (u * BigInt(b) / 10000n) * BigInt(10000 - s) / 10000n; if (BigInt(r.to_buyer) !== want || BigInt(r.to_buyer + r.to_seller) !== u) return false; } return true; });
+settleCase("VENDIDO OK (auto release): all back to the seller", 10, 5000, "auto_released", null, 0, 10);
+settleCase("QUEJA GANADA POR EL COMPRADOR (arbiter 0 %): buyer gets 50 % (5), the other 5 back to the seller", 10, 5000, "arbiter_resolved", 0, 5, 5);
+settleCase("QUEJA GANADA POR EL VENDEDOR (arbiter 100 %): all back to the seller", 10, 5000, "arbiter_resolved", 10000, 0, 10);
+settleCase("REPARTO 70 % to seller: buyer gets 50 % x 30 % = 1.5, seller 8.5", 10, 5000, "arbiter_resolved", 7000, 1.5, 8.5);
+settleCase("REPARTO 50 %: buyer 2.5, seller 7.5", 10, 5000, "arbiter_resolved", 5000, 2.5, 7.5);
+settleCase("buyer withdraws the complaint ('it works now'): back to the seller", 10, 5000, "buyer_confirmed", 10000, 0, 10);
+settleCase("dispute timed out (nobody decided in 30 days): back to the seller", 10, 5000, "dispute_timed_out", null, 0, 10);
+settleCase("old devnet bond posted at 100 % (before 22:00) keeps its own rule: buyer 10", 10, 10000, "arbiter_resolved", 0, 10, 0);
+settleCase("CAP: vault above the price (20 USDC order, 30 in the vault, e.g. donated) -> buyer 50 % of the PRICE = 10, seller 20", 20, 5000, "arbiter_resolved", 0, 10, 20, { price: 20, units: 30e6 });
+T("split() = the program's integer arithmetic incl. the price cap (1,000 random cases, base units, rounded down)", async () => { for (let i = 0; i < 1000; i++) { const u = BigInt(Math.floor(Math.random() * 1e10)), b = Math.floor(Math.random() * 10001), s = Math.floor(Math.random() * 10001), pr = BigInt(Math.floor(Math.random() * 1e10)) + 1n;
+  const base = pr < u ? pr : u; const r = Co.split(u.toString(), b, "arbiter_resolved", s, pr.toString()), want = (base * BigInt(b) / 10000n) * BigInt(10000 - s) / 10000n; if (BigInt(r.to_buyer) !== want || BigInt(r.to_buyer + r.to_seller) !== u) return false; } return true; });
 T("a bond still in the listing phase on a listing sold WITHOUT it is returned to the seller", async () => { const l = listing(); await postAndLock(l, 9); row(l.id).status = "sold";
   const x = await Co.reconcile(clone(row(l.id))); return x && x.collateral.state === "returned" && x.collateral.ret_why === "sold_without_lock" && !BONDS[row(l.id).collateral.bond]; });
 T("feature off (main app): every collateral route is 404 and no query asks for the collateral columns (DB without schema_v19)", async () => { process.env.SIDES_COLLATERAL = "0"; const l = listing(); const r = await call("POST", { collateral: "prepare" }, { id: l.id, amount: 10 });

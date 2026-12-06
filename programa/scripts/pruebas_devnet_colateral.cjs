@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Devnet battery of the OPTIONAL SELLER COLLATERAL (5-dic-2026, Redox): post_bond / withdraw_bond / lock_bond and how each
+// Devnet battery of the OPTIONAL SELLER COLLATERAL (5-dic-2026, Redox; v2 22:00: >= 5 USDC, buyer gets 50 %, buyer part capped at the price): post_bond / withdraw_bond / lock_bond and how each
 // order exit settles the collateral. Runs against the test app's program 3cUV… (devnet only) with real transactions; every
 // failing case is sent with skipPreflight so it lands on-chain with a signature. Uses a TEMPORARY config (release 0 s,
-// dispute timeout 25 s) and restores the original, checked field by field. Keys: ~/.config/chain-detective/sides (600).
+// dispute timeout 150 s) and restores the original, checked field by field. Keys: ~/.config/chain-detective/sides (600).
 //   NODE_PATH=<dir with @solana/web3.js + spl-token> node pruebas_devnet_colateral.cjs [--out pruebas/colateral-devnet.json]
 const { W, spl, fs, ld, c, disc } = require("./_devnet_helper.cjs");
 const { PublicKey, Transaction, TransactionInstruction, SystemProgram, Keypair, ComputeBudgetProgram } = W;
@@ -45,9 +45,9 @@ const ixLock = (opPk, order, bond, newBond) => { const nb = newBond || bondO(ord
 const ixCreate = (b, id, s, price, end) => { const o = orderPda(b.publicKey, id); return { o, ix: new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("create_order"), u64(id), new PublicKey(s).toBuffer(), u64(price), i64(end)]),
   keys: [M(b.publicKey, true, false), M(op.publicKey, true, true), M(configPda, false, false), M(MINT, false, false), M(ata(b.publicKey), false, true), M(o, false, true), M(vaultPda(o), false, true), M(TOKEN, false, false), M(SystemProgram.programId, false, false)] }) }; };
 const ixDispute = (b, o) => new TransactionInstruction({ programId: PID, data: disc("open_dispute"), keys: [M(b.publicKey, true, false), M(configPda, false, false), M(o, false, true)] });
-const ixSettle = (name, caller, o, treasury, extra, bond, bondVault, sellerPk) => new TransactionInstruction({ programId: PID, data: Buffer.concat([disc(name), extra || Buffer.alloc(0)]),
-  keys: [M(caller, true, false), M(configPda, false, false), M(o, false, true), M(vaultPda(o), false, true), M(ata(buyer.publicKey), false, true), M(ata(sellerPk || seller.publicKey), false, true), M(treasury, false, true), M(op.publicKey, false, true), M(TOKEN, false, false),
-    M(bond || bondO(o), false, true), M(bondVault || bvault(bond || bondO(o)), false, true)] });
+const ixSettle = (name, caller, o, treasury, extra, bond, bondVault, sellerPk, sw) => { sw = sw || {}; return new TransactionInstruction({ programId: PID, data: Buffer.concat([disc(name), extra || Buffer.alloc(0)]),
+  keys: [M(caller, true, false), M(configPda, false, false), M(o, false, true), M(vaultPda(o), false, true), M(sw.buyerTok || ata(buyer.publicKey), false, true), M(sw.sellerTok || ata(sellerPk || seller.publicKey), false, true), M(treasury, false, true), M(sw.rentPayer || op.publicKey, false, true), M(TOKEN, false, false),
+    M(bond || bondO(o), false, true), M(bondVault || bvault(bond || bondO(o)), false, true)] }); };
 
 async function send(ixs, signers) {
   for (let k = 0; k < 4; k++) {
@@ -83,101 +83,124 @@ const U = n => Math.round(n * 1e6);
   const T = orig.treasury;
   // setup: USDC for seller + buyer, ATAs, SOL for the attacker
   const mint = (o, n) => spl.createMintToCheckedInstruction(MINT, ata(o), faucet.publicKey, BigInt(U(n)), 6);
-  await test("setup", "faucet 200 test USDC to seller and buyer + attacker ATA + 0.02 SOL to attacker", [
+  await test("setup", "faucet 300 test USDC to seller and buyer, 10 to the attacker (donations) + attacker ATA + 0.02 SOL", [
     spl.createAssociatedTokenAccountIdempotentInstruction(op.publicKey, ata(seller.publicKey), seller.publicKey, MINT), spl.createAssociatedTokenAccountIdempotentInstruction(op.publicKey, ata(buyer.publicKey), buyer.publicKey, MINT),
-    spl.createAssociatedTokenAccountIdempotentInstruction(op.publicKey, ata(att.publicKey), att.publicKey, MINT), mint(seller.publicKey, 200), mint(buyer.publicKey, 200),
+    spl.createAssociatedTokenAccountIdempotentInstruction(op.publicKey, ata(att.publicKey), att.publicKey, MINT), mint(seller.publicKey, 300), mint(buyer.publicKey, 300), mint(att.publicKey, 10),
     SystemProgram.transfer({ fromPubkey: op.publicKey, toPubkey: att.publicKey, lamports: 20000000 })], [faucet], "SUCCESS");
   const base = BigInt(Date.now()) * 1000n; let n = 0; const nid = () => (base + BigInt(++n)).toString();
 
-  // ---- P: post_bond
+  // ---- P: post_bond (Redox 5-dic 22:00: >= 5 USDC, to_buyer_bps exactly 5000)
   const L1 = nid();
-  await test("P1", "post_bond 10 USDC (seller signs, operator co-signs) for listing L1", [ixPost(seller.publicKey, op.publicKey, L1, U(10), 10000)], [seller], "SUCCESS");
+  await test("P1", "post_bond 10 USDC, bps 5000 (seller signs, operator co-signs) for listing L1", [ixPost(seller.publicKey, op.publicKey, L1, U(10), 5000)], [seller], "SUCCESS");
   check("P1b", "bond vault holds exactly 10 USDC", Number((await c.getTokenAccountBalance(bvault(bondL(seller.publicKey, L1)))).value.amount) === U(10));
-  await test("P2", "post_bond again for the same listing (PDA in use)", [ixPost(seller.publicKey, op.publicKey, L1, U(1), 10000)], [seller], 0);
-  await test("P3", "post_bond co-signed by a non-operator", [ixPost(seller.publicKey, att.publicKey, nid(), U(1), 10000)], [seller, att], "Unauthorized");
-  await test("P4", "post_bond amount 0", [ixPost(seller.publicKey, op.publicKey, nid(), 0, 10000)], [seller], "InvalidArgs");
-  await test("P5", "post_bond to_buyer_bps 10001", [ixPost(seller.publicKey, op.publicKey, nid(), U(1), 10001)], [seller], "InvalidArgs");
-  await test("P6", "post_bond paid from someone else's USDC account (token program OwnerMismatch)", [ixPost(seller.publicKey, op.publicKey, nid(), U(1), 10000, ata(buyer.publicKey))], [seller], 4);
+  await test("P2", "post_bond again for the same listing (PDA in use)", [ixPost(seller.publicKey, op.publicKey, L1, U(5), 5000)], [seller], 0);
+  await test("P3", "post_bond co-signed by a non-operator", [ixPost(seller.publicKey, att.publicKey, nid(), U(5), 5000)], [seller, att], "Unauthorized");
+  await test("P4", "post_bond amount 0", [ixPost(seller.publicKey, op.publicKey, nid(), 0, 5000)], [seller], "InvalidArgs");
+  await test("P4b", "MINIMO: post_bond 4.999999 USDC (1 unit under 5)", [ixPost(seller.publicKey, op.publicKey, nid(), U(5) - 1, 5000)], [seller], "InvalidArgs");
+  await test("P4c", "MINIMO: post_bond 1 USDC (the old minimum)", [ixPost(seller.publicKey, op.publicKey, nid(), U(1), 5000)], [seller], "InvalidArgs");
+  const L5 = nid(); await test("P4d", "MINIMO: exactly 5 USDC is accepted", [ixPost(seller.publicKey, op.publicKey, L5, U(5), 5000)], [seller], "SUCCESS");
+  await test("P5", "50 %: post_bond with to_buyer_bps 10000 (the old 100 %)", [ixPost(seller.publicKey, op.publicKey, nid(), U(5), 10000)], [seller], "InvalidArgs");
+  await test("P5b", "50 %: post_bond with to_buyer_bps 4999", [ixPost(seller.publicKey, op.publicKey, nid(), U(5), 4999)], [seller], "InvalidArgs");
+  await test("P5c", "50 %: post_bond with to_buyer_bps 0", [ixPost(seller.publicKey, op.publicKey, nid(), U(5), 0)], [seller], "InvalidArgs");
+  await test("P5d", "post_bond to_buyer_bps 10001", [ixPost(seller.publicKey, op.publicKey, nid(), U(5), 10001)], [seller], "InvalidArgs");
+  await test("P6", "post_bond paid from someone else's USDC account (token program OwnerMismatch)", [ixPost(seller.publicKey, op.publicKey, nid(), U(5), 5000, ata(buyer.publicKey))], [seller], 4);
   // ---- W: withdraw (unsold listing)
   const b1 = bondL(seller.publicKey, L1);
-  await test("W1", "withdraw_bond signed by an attacker", [ixWithdraw(att.publicKey, b1, ata(seller.publicKey))], [att], "Unauthorized");
-  await test("W2", "withdraw_bond to the attacker's USDC account", [ixWithdraw(seller.publicKey, b1, ata(att.publicKey))], [seller], "WrongOwner");
-  await test("W3", "withdraw_bond with an attacker as rent receiver", [ixWithdraw(seller.publicKey, b1, ata(seller.publicKey), att.publicKey)], [seller], "WrongAccount");
+  await test("W1", "ROBO: withdraw_bond signed by an attacker", [ixWithdraw(att.publicKey, b1, ata(seller.publicKey))], [att], "Unauthorized");
+  await test("W2", "ROBO: withdraw_bond to the attacker's USDC account", [ixWithdraw(seller.publicKey, b1, ata(att.publicKey))], [seller], "WrongOwner");
+  await test("W2b", "ROBO: the OPERATOR withdraws to the attacker's USDC account", [ixWithdraw(op.publicKey, b1, ata(att.publicKey))], [], "WrongOwner");
+  await test("W3", "ROBO: withdraw_bond with an attacker as rent receiver", [ixWithdraw(seller.publicKey, b1, ata(seller.publicKey), att.publicKey)], [seller], "WrongAccount");
   let s0 = await bal(seller.publicKey);
   await test("W4", "RETIRADO: seller takes the collateral back (unsold listing)", [ixWithdraw(seller.publicKey, b1, ata(seller.publicKey))], [seller], "SUCCESS");
   check("W4b", "seller +10 USDC, bond and its vault closed", (await bal(seller.publicKey)) - s0 === U(10) && !(await exists(b1)) && !(await exists(bvault(b1))));
-  await test("W5", "DOUBLE: withdraw_bond again", [ixWithdraw(seller.publicKey, b1, ata(seller.publicKey))], [seller], "AccountNotInitialized");
-  const L2 = nid(); await test("W6a", "post_bond 5 USDC for listing L2", [ixPost(seller.publicKey, op.publicKey, L2, U(5), 10000)], [seller], "SUCCESS");
+  await test("W5", "DOBLE: withdraw_bond again", [ixWithdraw(seller.publicKey, b1, ata(seller.publicKey))], [seller], "AccountNotInitialized");
   s0 = await bal(seller.publicKey);
-  await test("W6", "RETIRADO by Dentro: the operator returns it (listing cancelled), money to the seller", [ixWithdraw(op.publicKey, bondL(seller.publicKey, L2), ata(seller.publicKey))], [], "SUCCESS");
+  await test("W6", "RETIRADO by Dentro: the operator returns the 5 USDC one (listing cancelled), money to the seller", [ixWithdraw(op.publicKey, bondL(seller.publicKey, L5), ata(seller.publicKey))], [], "SUCCESS");
   check("W6b", "seller +5 USDC", (await bal(seller.publicKey)) - s0 === U(5));
 
   // ---- temporary config: release 0 s after event end, dispute timeout 25 s
-  const tmp = Object.assign({}, orig, { release_delay: 0, dispute_timeout: 25 });
-  await test("cfg", "temporary config (release 0 s, dispute timeout 25 s)", [ixConfigure(tmp)], [admin], "SUCCESS");
+  const tmp = Object.assign({}, orig, { release_delay: 0, dispute_timeout: 150 }); // 150 s: room for the attacks before each decision
+  await test("cfg", "temporary config (release 0 s, dispute timeout 150 s)", [ixConfigure(tmp)], [admin], "SUCCESS");
   let restored = false;
   const restore = async () => { if (restored) return; restored = true; await test("cfg-restore", "restore the original config", [ixConfigure(orig)], [admin], "SUCCESS");
     const now = readCfg((await c.getAccountInfo(configPda)).data); check("cfg-check", "config restored field by field", JSON.stringify(Object.entries(now).map(([k, v]) => [k, v && v.toBase58 ? v.toBase58() : v])) === JSON.stringify(Object.entries(orig).map(([k, v]) => [k, v && v.toBase58 ? v.toBase58() : v]))); };
   try {
-    // helper: listing bond + order (create_order + lock_bond in ONE transaction)
-    const mk = async (tag, coll, bps, endIn, price) => {
-      const lid = nid(), oid = nid(); await test(tag + "-post", "post_bond " + coll + " USDC (bps " + bps + ")", [ixPost(seller.publicKey, op.publicKey, lid, U(coll), bps)], [seller], "SUCCESS");
-      const end = (await chainNow()) + endIn; const { o, ix } = ixCreate(buyer, oid, seller.publicKey, U(price || 2), end);
-      await test(tag + "-buy", "create_order + lock_bond in the same transaction", [ix, ixLock(op.publicKey, o, bondL(seller.publicKey, lid))], [buyer], "SUCCESS");
+    // helper: listing bond (bps 5000) + order (create_order + lock_bond in ONE transaction). Price 10 USDC unless given.
+    const mk = async (tag, coll, endIn, price, before) => {
+      const lid = nid(), oid = nid(); await test(tag + "-post", "post_bond " + coll + " USDC (bps 5000)", [ixPost(seller.publicKey, op.publicKey, lid, U(coll), 5000)], [seller], "SUCCESS");
+      if (before) await before(bondL(seller.publicKey, lid));
+      const end = (await chainNow()) + endIn; const { o, ix } = ixCreate(buyer, oid, seller.publicKey, U(price || 10), end);
+      await test(tag + "-buy", "create_order (" + (price || 10) + " USDC) + lock_bond in the same transaction", [ix, ixLock(op.publicKey, o, bondL(seller.publicKey, lid))], [buyer], "SUCCESS");
       return { lid, oid, o, lb: bondL(seller.publicKey, lid), ob: bondO(o) };
     };
     // L: lock
-    const A = await mk("A", 10, 10000, 8);
+    const A = await mk("A", 10, 8);
     check("L1", "listing bond closed, order bond holds 10 USDC", !(await exists(A.lb)) && Number((await c.getTokenAccountBalance(bvault(A.ob))).value.amount) === U(10));
-    await test("L2", "seller tries to withdraw the locked collateral (listing PDA gone)", [ixWithdraw(seller.publicKey, A.lb, ata(seller.publicKey))], [seller], "AccountNotInitialized");
-    await test("L3", "seller tries withdraw_bond on the ORDER's bond", [ixWithdraw(seller.publicKey, A.ob, ata(seller.publicKey))], [seller], ["Locked", "ConstraintSeeds"]);
-    const L9 = nid(); await test("L4a", "post_bond 3 USDC (L9)", [ixPost(seller.publicKey, op.publicKey, L9, U(3), 10000)], [seller], "SUCCESS");
-    const oY = nid(), cy = ixCreate(buyer, oY, seller.publicKey, U(1), (await chainNow()) + 600);
+    await test("L2", "ROBO: seller tries to withdraw the locked collateral (listing PDA gone)", [ixWithdraw(seller.publicKey, A.lb, ata(seller.publicKey))], [seller], "AccountNotInitialized");
+    await test("L3", "ROBO: seller tries withdraw_bond on the ORDER's bond", [ixWithdraw(seller.publicKey, A.ob, ata(seller.publicKey))], [seller], ["Locked", "ConstraintSeeds"]);
+    const L9 = nid(); await test("L4a", "post_bond 5 USDC (L9)", [ixPost(seller.publicKey, op.publicKey, L9, U(5), 5000)], [seller], "SUCCESS");
+    const oY = nid(), cy = ixCreate(buyer, oY, seller.publicKey, U(10), (await chainNow()) + 600);
     await test("L4a2", "order Y of the seller without collateral", [cy.ix], [buyer], "SUCCESS");
-    await test("L4", "lock_bond by a non-operator (attacker pays the rent and signs as operator)", [ixLock(att.publicKey, cy.o, bondL(seller.publicKey, L9))], [att], "Unauthorized");
+    await test("L4", "ROBO: lock_bond by a non-operator (attacker pays the rent and signs as operator)", [ixLock(att.publicKey, cy.o, bondL(seller.publicKey, L9))], [att], "Unauthorized");
     await test("L5", "lock a second collateral into an order that already has one", [ixLock(op.publicKey, A.o, bondL(seller.publicKey, L9))], [], 0);
-    // order of ANOTHER seller (buyer sells to attacker): the seller's bond can't be locked into it
-    const oX = nid(), endX = (await chainNow()) + 600, cx = ixCreate(buyer, oX, att.publicKey, U(1), endX);
+    const oX = nid(), endX = (await chainNow()) + 600, cx = ixCreate(buyer, oX, att.publicKey, U(10), endX);
     await test("L6a", "order X from the buyer to another seller (no collateral)", [cx.ix], [buyer], "SUCCESS");
-    await test("L6", "lock the seller's collateral into another seller's order", [ixLock(op.publicKey, cx.o, bondL(seller.publicKey, L9))], [], "WrongOwner");
-    await test("L7", "settle passing ANOTHER order's bond (A's) for X", [ixSettle("auto_release", att.publicKey, cx.o, T, null, A.ob, bvault(A.ob), att.publicKey)], [att], "ConstraintSeeds");
+    await test("L6", "ROBO: lock the seller's collateral into another seller's order", [ixLock(op.publicKey, cx.o, bondL(seller.publicKey, L9))], [], "WrongOwner");
+    await test("L7", "ROBO: settle passing ANOTHER order's bond (A's) for X", [ixSettle("auto_release", att.publicKey, cx.o, T, null, A.ob, bvault(A.ob), att.publicKey)], [att], "ConstraintSeeds");
     await test("L8", "Dentro returns L9's collateral (listing cancelled)", [ixWithdraw(op.publicKey, bondL(seller.publicKey, L9), ata(seller.publicKey))], [], "SUCCESS");
 
-    // S1 VENDIDO OK: auto release with collateral -> back to the seller
-    const B = await mk("S2", 6, 10000, 300); // dispute won by the buyer
-    const C2 = await mk("S3", 7, 10000, 300); // dispute won by the seller
-    const D = await mk("S4", 8, 10000, 300);  // split 50 %
-    const E = await mk("S5", 4, 10000, 300);  // buyer withdraws the complaint
-    const F = await mk("S6", 5, 10000, 300);  // dispute timed out
-    const G = await mk("S7", 10, 5000, 300);  // to_buyer_bps 5000, full refund
-    for (const [k, x] of [["S2", B], ["S3", C2], ["S4", D], ["S5", E], ["S6", F], ["S7", G]]) await test(k + "-dsp", "buyer opens a dispute", [ixDispute(buyer, x.o)], [buyer], "SUCCESS");
+    // settlement cases (price 10 USDC, fees 2.5 % + 2.5 %: the buyer paid 10.25, the seller nets 9.75)
+    const B = await mk("S2", 10, 300);   // buyer wins
+    const C2 = await mk("S3", 7, 300);   // seller wins
+    const D = await mk("S4", 8, 300);    // split 50 %
+    const D2 = await mk("S4b", 10, 300); // split 70 % to the seller
+    const E = await mk("S5", 6, 300);    // buyer withdraws the complaint
+    const F = await mk("S6", 5, 300);    // dispute timed out
+    const H = await mk("S12", 10, 300, 6); // TOPE: collateral above the price (bypassing the app) -> buyer's part on the price
+    const I = await mk("S13", 10, 300);  // donation into the ORDER's collateral vault
+    const J = await mk("S14", 5, 300, 10, async lb => { await test("S14-don", "a third party donates 1 USDC into the LISTING's collateral vault", [spl.createTransferCheckedInstruction(ata(att.publicKey), MINT, bvault(lb), att.publicKey, BigInt(U(1)), 6)], [att], "SUCCESS"); });
+    await test("S13-don", "a third party donates 3 USDC into order S13's collateral vault", [spl.createTransferCheckedInstruction(ata(att.publicKey), MINT, bvault(I.ob), att.publicKey, BigInt(U(3)), 6)], [att], "SUCCESS");
+    check("S14b", "the donated listing vault was locked whole: order bond holds 6", Number((await c.getTokenAccountBalance(bvault(J.ob))).value.amount) === U(6));
+    for (const [k, x] of [["S2", B], ["S3", C2], ["S4", D], ["S4b", D2], ["S5", E], ["S6", F], ["S12", H], ["S13", I], ["S14", J]]) await test(k + "-dsp", "buyer opens a dispute", [ixDispute(buyer, x.o)], [buyer], "SUCCESS");
     const run = async (id, name, x, ixs, signers, exp) => { const sb = await bal(seller.publicKey), bb = await bal(buyer.publicKey); await test(id, name, ixs, signers, "SUCCESS");
       const ds = (await bal(seller.publicKey)) - sb, db = (await bal(buyer.publicKey)) - bb; const gone = !(await exists(x.ob)) && !(await exists(bvault(x.ob))) && !(await exists(x.o));
       check(id + "b", "seller " + (ds / 1e6) + " / buyer " + (db / 1e6) + " USDC; order + collateral accounts closed", ds === exp[0] && db === exp[1] && gone, { seller: ds, buyer: db, expected: exp }); };
-    // fees 2.5 % + 2.5 % on price 2 USDC: seller gets 1.95 of the price, buyer paid 2.05
-    await run("S2", "QUEJA GANADA POR EL COMPRADOR: arbiter 0 % to seller -> refund 2.05 + collateral 6", B, [ixSettle("resolve_dispute", arb.publicKey, B.o, T, u16(0))], [arb], [0, U(2.05) + U(6)]);
-    await run("S3", "QUEJA GANADA POR EL VENDEDOR: arbiter 100 % -> seller 1.95 + collateral 7 back", C2, [ixSettle("resolve_dispute", arb.publicKey, C2.o, T, u16(10000))], [arb], [U(1.95) + U(7), 0]);
-    await run("S4", "split 50 %: seller 0.975 + 4 of the collateral, buyer 1.025 + 4", D, [ixSettle("resolve_dispute", arb.publicKey, D.o, T, u16(5000))], [arb], [U(0.975) + U(4), U(1.025) + U(4)]);
-    await run("S5", "buyer withdraws the complaint ('it works now'): collateral back to the seller", E, [ixSettle("resolve_dispute", buyer.publicKey, E.o, T, u16(10000))], [buyer], [U(1.95) + U(4), 0]);
-    await run("S7", "to_buyer_bps 5000 + full refund: buyer 2.05 + 5, seller gets 5 back", G, [ixSettle("resolve_dispute", arb.publicKey, G.o, T, u16(0))], [arb], [U(5), U(2.05) + U(5)]);
-    await test("S8", "DOUBLE: arbiter settles S2 again", [ixSettle("resolve_dispute", arb.publicKey, B.o, T, u16(0))], [arb], "AccountNotInitialized");
-    await test("S9", "the buyer can't refund themselves (0 %)", [ixSettle("resolve_dispute", buyer.publicKey, F.o, T, u16(0))], [buyer], "Unauthorized");
+    // attacks before any decision
+    await test("R1", "ROBO: an attacker signs resolve_dispute 0 % as if arbiter", [ixSettle("resolve_dispute", att.publicKey, C2.o, T, u16(0))], [att], "Unauthorized");
+    await test("R2", "ROBO: arbiter decision but the BUYER's account swapped for the attacker's", [ixSettle("resolve_dispute", arb.publicKey, C2.o, T, u16(0), null, null, null, { buyerTok: ata(att.publicKey) })], [arb], "WrongOwner");
+    await test("R3", "ROBO: arbiter decision but the SELLER's account swapped for the attacker's", [ixSettle("resolve_dispute", arb.publicKey, C2.o, T, u16(10000), null, null, null, { sellerTok: ata(att.publicKey) })], [arb], "WrongOwner");
+    await test("R4", "ROBO: rent receiver swapped for the attacker", [ixSettle("resolve_dispute", arb.publicKey, C2.o, T, u16(10000), null, null, null, { rentPayer: att.publicKey })], [arb], ["WrongAccount", "ConstraintHasOne"]);
+    await test("R5", "ROBO: settle S3 passing S2's collateral accounts", [ixSettle("resolve_dispute", arb.publicKey, C2.o, T, u16(0), B.ob, bvault(B.ob))], [arb], "ConstraintSeeds");
+    await test("S9", "ROBO: the buyer can't refund themselves (0 %)", [ixSettle("resolve_dispute", buyer.publicKey, F.o, T, u16(0))], [buyer], "Unauthorized");
+    await test("S9b", "ROBO: the buyer can't split in their favour (50 %)", [ixSettle("resolve_dispute", buyer.publicKey, F.o, T, u16(5000))], [buyer], "Unauthorized");
+    await run("S2", "QUEJA GANADA POR EL COMPRADOR: arbiter 0 % -> refund 10.25 + 50 % of the collateral (5); the other 5 back to the seller", B, [ixSettle("resolve_dispute", arb.publicKey, B.o, T, u16(0))], [arb], [U(5), U(10.25) + U(5)]);
+    await run("S3", "QUEJA GANADA POR EL VENDEDOR: arbiter 100 % -> seller 9.75 + collateral 7 back", C2, [ixSettle("resolve_dispute", arb.publicKey, C2.o, T, u16(10000))], [arb], [U(9.75) + U(7), 0]);
+    await run("S4", "REPARTO 50 %: seller 4.875 + 6 of the collateral, buyer 5.125 + 2 (50 % x 50 % of 8)", D, [ixSettle("resolve_dispute", arb.publicKey, D.o, T, u16(5000))], [arb], [U(4.875) + U(6), U(5.125) + U(2)]);
+    await run("S4b", "REPARTO 70 % to the seller: seller 6.825 + 8.5, buyer 3.075 + 1.5 (50 % x 30 % of 10)", D2, [ixSettle("resolve_dispute", arb.publicKey, D2.o, T, u16(7000))], [arb], [U(6.825) + U(8.5), U(3.075) + U(1.5)]);
+    await run("S5", "buyer withdraws the complaint ('it works now'): seller 9.75 + collateral 6 back", E, [ixSettle("resolve_dispute", buyer.publicKey, E.o, T, u16(10000))], [buyer], [U(9.75) + U(6), 0]);
+    await run("S12", "TOPE: 10 USDC collateral on a 6 USDC order, buyer wins -> refund 6.15 + 3 (50 % of the PRICE), seller 7 back", H, [ixSettle("resolve_dispute", arb.publicKey, H.o, T, u16(0))], [arb], [U(7), U(6.15) + U(3)]);
+    await run("S13", "DONACION: 13 USDC in the vault (10 + 3 donated), buyer wins -> buyer 10.25 + 5 (50 % of the price), seller 8", I, [ixSettle("resolve_dispute", arb.publicKey, I.o, T, u16(0))], [arb], [U(8), U(10.25) + U(5)]);
+    await run("S14", "donated listing vault (6), seller wins -> seller 9.75 + 6", J, [ixSettle("resolve_dispute", arb.publicKey, J.o, T, u16(10000))], [arb], [U(9.75) + U(6), 0]);
+    await test("S8", "DOBLE EJECUCION: arbiter settles S2 again", [ixSettle("resolve_dispute", arb.publicKey, B.o, T, u16(0))], [arb], "AccountNotInitialized");
+    await test("S8b", "DOBLE EJECUCION: arbiter settles S3 again the other way (0 %)", [ixSettle("resolve_dispute", arb.publicKey, C2.o, T, u16(0))], [arb], "AccountNotInitialized");
     // S1 sold OK: A's event end was +8 s
     while ((await chainNow()) < (await c.getAccountInfo(A.o)).data.readBigInt64LE(8 + 160) + 1n) await sleep(2000);
-    await run("S1", "VENDIDO OK: anyone runs auto_release after the event -> seller 1.95 + collateral 10 back", A, [ixSettle("auto_release", att.publicKey, A.o, T)], [att], [U(1.95) + U(10), 0]);
-    await test("S1c", "DOUBLE: auto_release again", [ixSettle("auto_release", att.publicKey, A.o, T)], [att], "AccountNotInitialized");
-    // S6 dispute timed out (25 s): buyer refunded in full, collateral back to the seller (only an arbiter decision moves it)
-    await sleep(26000);
-    await run("S6", "dispute timed out: anyone refunds the buyer 2.05; collateral 5 back to the seller", F, [ixSettle("refund_stale_dispute", att.publicKey, F.o, T)], [att], [U(5), U(2.05)]);
+    await test("S1a", "ROBO: an arbiter decision on an order WITHOUT a dispute", [ixSettle("resolve_dispute", arb.publicKey, A.o, T, u16(0))], [arb], "NotDisputed");
+    await run("S1", "VENDIDO OK: anyone runs auto_release after the event -> seller 9.75 + collateral 10 back", A, [ixSettle("auto_release", att.publicKey, A.o, T)], [att], [U(9.75) + U(10), 0]);
+    await test("S1c", "DOBLE EJECUCION: auto_release again", [ixSettle("auto_release", att.publicKey, A.o, T)], [att], "AccountNotInitialized");
+    // S6 dispute timed out (150 s): buyer refunded in full, collateral back to the seller (only an arbiter decision moves it)
+    const refAt = Number((await c.getAccountInfo(F.o)).data.readBigInt64LE(8 + 168)); while ((await chainNow()) < refAt + 1) await sleep(2000);
+    await test("S6a", "after the timeout the arbiter can't decide any more", [ixSettle("resolve_dispute", arb.publicKey, F.o, T, u16(0))], [arb], "TooLate");
+    await run("S6", "dispute timed out: anyone refunds the buyer 10.25; collateral 5 back to the seller", F, [ixSettle("refund_stale_dispute", att.publicKey, F.o, T)], [att], [U(5), U(10.25)]);
+    await test("S6c", "DOBLE EJECUCION: refund_stale_dispute again", [ixSettle("refund_stale_dispute", att.publicKey, F.o, T)], [att], "AccountNotInitialized");
     // S10 order WITHOUT collateral still settles (empty bond PDAs): order X to the attacker
     const ab = await bal(att.publicKey);
-    while ((await chainNow()) < endX) { await test("S10-early", "auto_release before the event end (X)", [ixSettle("auto_release", att.publicKey, cx.o, T, null, null, null, att.publicKey)], [att], "TooEarly"); break; }
+    await test("S10-early", "auto_release before the event end (X)", [ixSettle("auto_release", att.publicKey, cx.o, T, null, null, null, att.publicKey)], [att], "TooEarly");
     await test("S11-dsp", "dispute on Y (cleanup)", [ixDispute(buyer, cy.o)], [buyer], "SUCCESS");
     await test("S11", "Y without collateral: arbiter refunds the buyer (cleanup, empty bond accounts)", [ixSettle("resolve_dispute", arb.publicKey, cy.o, T, u16(0))], [arb], "SUCCESS");
     await test("S10-dsp", "dispute on X", [ixDispute(buyer, cx.o)], [buyer], "SUCCESS");
-    const r10 = await test("S10", "order without collateral settles with the empty bond accounts (arbiter 100 % to seller)", [new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("resolve_dispute"), u16(10000)]),
-      keys: [M(arb.publicKey, true, false), M(configPda, false, false), M(cx.o, false, true), M(vaultPda(cx.o), false, true), M(ata(buyer.publicKey), false, true), M(ata(att.publicKey), false, true), M(T, false, true), M(op.publicKey, false, true), M(TOKEN, false, false), M(bondO(cx.o), false, true), M(bvault(bondO(cx.o)), false, true)] })], [arb], "SUCCESS");
-    check("S10b", "seller of X got 0.975", (await bal(att.publicKey)) - ab === U(0.975));
+    await test("S10", "order without collateral settles with the empty bond accounts (arbiter 100 % to seller)", [ixSettle("resolve_dispute", arb.publicKey, cx.o, T, u16(10000), null, null, att.publicKey)], [arb], "SUCCESS");
+    check("S10b", "seller of X got 9.75", (await bal(att.publicKey)) - ab === U(9.75));
   } finally { await restore(); }
   const p = out.results.filter(r => r.pass).length; out.summary = p + "/" + out.results.length;
   fs.mkdirSync(require("path").dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
