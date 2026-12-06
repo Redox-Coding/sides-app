@@ -41,6 +41,12 @@ async function openEscrowUsdc() {
   return rows.filter(o => o.state !== "pending" || (o.pending_until && Date.parse(o.pending_until) > Date.now())).reduce((s, o) => s + (+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0), 0);
 }
 
+// 6-dic: the seller's bell says it sold (test app, SIDES_INBOX=1; never throws, nothing on the main app)
+async function inboxSold(o) {
+  const I = require("./_inbox"); if (!I.on()) return;
+  const l = ((await A.sb("listings?id=eq." + o.listing_id + "&select=event_id,kind,side_id,tier").catch(() => null)) || [])[0];
+  await I.notify(o.seller_id, "sold", "Sold: " + (l ? C.itemName(l) : "your listing"), "The money is locked in the escrow. You get paid 24 h after the event unless the buyer reports a problem.", "#orders/" + o.id, "order:" + o.id);
+}
 async function chatSys(room, body, kind) { try { await A.sb("chat_messages", { method: "POST", body: { room, body: body.slice(0, 1000), kind: kind || "sys" } }); } catch (_) {} }
 async function getOrder(id) { const o = await A.sb("orders?id=eq." + id + "&select=" + OCOLS + "&limit=1"); return o && o[0] || null; }
 async function patchOrder(id, expectState, body) {
@@ -60,6 +66,7 @@ async function finalize(o, kind, sig) {
     // 4-dic (Redox): a General Admission ticket that Dentro holds goes to this buyer now (once; api/_custody.js)
     if (u) await require("./_custody").deliverToBuyer(o.listing_id, o.id).catch(() => null);
     if (u && u.collateral) await COLL().onPaid(u).catch(() => null); // 5-dic: the seller's collateral now belongs to this order
+    if (u) await inboxSold(o);
     if (u) await chatSys(room, "Paid · " + o.price_usdc + (X.net().test ? " test USDC locked in the escrow (devnet)." : " USDC locked in the escrow.") + " The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
     return u;
   }
@@ -86,6 +93,7 @@ async function escalate(o, base) {
   const due = { review_due: new Date(t + REVIEW_MS).toISOString(), evidence_due: new Date(t + EVIDENCE_MS).toISOString() };
   const u = await patchOrder(o.id, ["paid", "issue"], Object.assign(base || {}, { state: "dispute", dispute_at: nowIso() }, due, base ? {} : { dispute_reason: o.dispute_reason, dispute_detail: o.dispute_detail }));
   if (!u) return u; // already finalized by a parallel request (submit + order polling both confirm the same signature)
+  await require("./_inbox").notify(o.seller_id, "info", "The buyer reported a problem", "The payment is frozen while Dentro checks. Add your evidence on the order within 72 h.", "#orders/" + o.id, "dispute:" + o.id);
   await chatSys(room, "⚠️ The buyer reported a problem · " + (o.dispute_reason || "Other") + (o.dispute_detail ? " — " + o.dispute_detail : ""));
   await chatSys(room, "Hi both, Dentro here. The payment is frozen in the escrow, so nobody can move it while we check. Seller: you can add your evidence on the order page for the next 72 h. We decide within 7 days. If Dentro hasn't decided within 30 days of the freeze, the buyer gets a full refund on-chain.", "sides");
   return u;
