@@ -67,6 +67,9 @@ function net() {
     collateral: env("SIDES_COLLATERAL") === "1",
     collateralToBuyerBps: 5000,
     collateralMin: 5,
+    // 6-dic (Redox): floating "Feedback" button + screenshot (web/feedback.js, api/_feedback.js). Opt-in per app: SIDES_FEEDBACK=1
+    // (test app). The main app never shows it.
+    feedback: env("SIDES_FEEDBACK") === "1",
     // 6-dic (Redox): in-app notifications (bell) + offers (api/_inbox.js, schema_v20_inbox.sql, test DB only). Opt-in per app:
     // SIDES_INBOX=1 (test app). Off = no bell, no offers, no notification writes (main app untouched).
     inbox: env("SIDES_INBOX") === "1",
@@ -107,6 +110,7 @@ function publicNet() {
     network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null,
     custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr, luma_only: n.lumaOnly,
     collateral: n.collateral && n.escrow, collateral_to_buyer_pct: n.collateralToBuyerBps / 100, collateral_min: n.collateralMin,
+    feedback: n.feedback,
     inbox: n.inbox, guide: n.guide };
 }
 module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };

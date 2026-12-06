@@ -89,6 +89,12 @@ module.exports = async (req, res) => {
         }
         return send(res, 200, { ok: true, reason: l.custody_reason || null, code: ck.code || null, profile: require("./_profiles").view(l.event_id), files });
       }
+      if (v === "feedback") { // the Feedback tab (web/feedback.js), opt-in per app (api/_feedback.js)
+        return send(res, 200, { ok: true, feedback: await require("./_feedback").adminList(req) });
+      }
+      if (v === "feedback_img") {
+        return send(res, 200, { ok: true, image: await require("./_feedback").adminImage(req) });
+      }
       if (v === "custody") {
         const cq = "listings?kind=eq.transfer&status=eq.active&order=created_at.asc&limit=100&select=id,event_id,tier,price_usdc,custody,created_at,seller_id";
         const r = await A.sb(cq + ",custody_reason,custody_check&custody=in.(send,check,review)").catch(e => { if (e.message === "db_error") return A.sb(cq + "&custody=in.(send,check)"); throw e; }); // schema_v16 or not
@@ -156,6 +162,10 @@ module.exports = async (req, res) => {
       const who = String(u.profile.display_name || "admin");
       const t = act === "transfer_done" ? await F.completeTask(tid, who) : act === "transfer_retry" ? await F.retryTask(tid) : await F.failTask(tid, who, A.text(b.reason, 0, 300) || "failed");
       return t ? send(res, 200, { ok: true, task: t }) : send(res, 409, { ok: false, error: "task_changed" });
+    }
+    if (act === "feedback_status") {
+      await require("./_feedback").adminStatus(b);
+      return send(res, 200, { ok: true });
     }
     if (act === "say") {
       if (!A.UUID.test(String(b.order_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
