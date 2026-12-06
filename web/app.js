@@ -76,7 +76,13 @@ const $=id=>document.getElementById(id);
 const ev=id=>EVENTS.find(e=>e.id===id);
 const side=(e,s)=>ev(e).sides.find(x=>x.id===s);
 const usd=n=>"$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:(Math.round(n*100)%100)?2:0,maximumFractionDigits:2});
-const toast=t=>{const x=$("toast");x.innerHTML=t;x.style.display="flex";clearTimeout(x._t);x._t=setTimeout(()=>x.style.display="none",2200)};
+// Toasts stay up long enough to read (~60 ms per character, 2.2–10 s; a fixed 2.2 s cut ~100-character messages mid-sentence), pause while hovered, tap to dismiss.
+// The live region is never display:none (it left the accessibility tree, so screen readers could miss the message) and a repeated message is re-inserted so it is announced again.
+const toastOff=()=>{const x=$("toast");clearTimeout(x._t);x.classList.remove("on");x._c=setTimeout(()=>{if(!x.classList.contains("on"))x.innerHTML=""},250)};
+const toastArm=ms=>{const x=$("toast");clearTimeout(x._t);x._t=setTimeout(toastOff,ms)};
+const toast=t=>{const x=$("toast");clearTimeout(x._c);clearTimeout(x._r);const put=()=>{x.innerHTML=t;x.classList.add("on");x._ms=Math.min(10000,Math.max(2200,x.textContent.trim().length*60));toastArm(x._ms)};
+ if(x.classList.contains("on")&&x.innerHTML===t){x.innerHTML="";x._r=setTimeout(put,120)}else put()};
+(()=>{const x=$("toast");if(!x)return;x.addEventListener("mouseenter",()=>clearTimeout(x._t));x.addEventListener("mouseleave",()=>{if(x.classList.contains("on"))toastArm(2000)});x.addEventListener("click",toastOff)})();
 // demo QR: announced as an image with a name, like the real one in tickets.js
 const qrSvg=()=>{let s='<svg width="150" height="150" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="Your ticket QR">';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14<7&&y%14<7)&&((x%14==0||x%14==6||y%14==0||y%14==6)||(x%14>1&&x%14<5&&y%14>1&&y%14<5))):((x*7+y*13+x*y)%3==0);if(on)s+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}return s+'</svg>'};
 // demo sample address: reserved .test domain (RFC 2606, receives nothing), same as the test app default (api/_net.js); never a real domain
