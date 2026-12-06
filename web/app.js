@@ -319,16 +319,21 @@ function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)retur
 function amtErr(i){if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "Enter an amount";const p=+v;if(!Number.isFinite(p)||p<=0)return "Enter an amount above 0";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";return ""}
 function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
 const TITLE0=document.title,PAGE_T={map:"Side events map",sell:"Sell a ticket",chats:"Chats",u:"Profile",admin:"Admin",orders:"My tickets"};
-let ROUTES=0;
+let ROUTES=0,HK=0,HCUR=null;const HPOS={};
+// Back from a profile/order put you at the top of the Market feed: every route() did scrollTo(0,0). Each history entry gets a key;
+// route() remembers how far the screen it leaves was scrolled and Back/Forward (or a re-render of the same screen) returns there; new screens still open at the top
+try{history.scrollRestoration="manual"}catch(_){}
 function route(){
+ if(HCUR!=null)HPOS[HCUR]=scrollY;
+ let hs=history.state||{};if(hs.k==null){hs=Object.assign({},hs,{k:Date.now()+"."+(++HK)});try{history.replaceState(hs,"",location.href)}catch(_){}}HCUR=hs.k;
  let h=(location.hash||"#market").slice(1).split("/")[0];
  if(!document.getElementById("s-"+h))h="market"; // skip link (#main), old or mistyped links: show Market instead of a blank page
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+h));
  document.querySelectorAll("a[data-s]").forEach(a=>{const on=a.dataset.s===h||(h==="u"&&a.dataset.s==="market");a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
- window.scrollTo(0,0);
  document.title=(PAGE_T[h]?PAGE_T[h]+" · Dentro":TITLE0); // each screen gets its own tab/history/switcher title (Market keeps the share title)
  renderTop();if(h==="chats")renderChats((location.hash.split("/")[1])||null);if(h==="market")renderMarket();if(h==="map")renderMap();if(h==="orders")renderOrders();if(h==="sell")renderSell();if(h==="u")renderProfile(location.hash.split("/")[1]||ME);if(h==="admin")renderAdmin(location.hash.split("/")[1]||null);
  if(window.RealUI)RealUI.afterRoute(h);
+ const y=HPOS[HCUR]||0;window.scrollTo(0,y);if(y)requestAnimationFrame(()=>window.scrollTo(0,y));
  // in-page links (Back, a profile, an order) hide the section holding focus → it fell to <body> and a screen reader restarted at «Skip to content»; land on the new screen's heading instead (the first visible h1: an open order hides #ordTitle and has its own h1)
  const fa=document.activeElement;if(ROUTES++&&!$("m").classList.contains("on")&&(!fa||fa===document.body||!fa.getClientRects().length)){const t=[...$("s-"+h).querySelectorAll("h1")].find(x=>x.getClientRects().length)||$("main");if(t.tagName==="H1")t.tabIndex=-1;t.focus({preventScroll:true})}
 }
@@ -397,7 +402,7 @@ function openSide(eid,sid){
 let LASTF=null;
 function closeM(pop){const wasOn=$("m").classList.contains("on");$("m").classList.remove("on","lite");if(wasOn&&!pop)setTimeout(()=>{if(history.state&&history.state.sheet&&!$("m").classList.contains("on"))history.back()},0);if(wasOn&&LASTF&&LASTF.focus&&document.contains(LASTF))try{LASTF.focus({preventScroll:true})}catch(_){}document.querySelectorAll(".pin.sel").forEach(p=>p.classList.remove("sel"));if(location.hash==="#map"&&MAP&&MAP._list&&MAP._list.length&&$("mBody").dataset.s){MAP.flyToBounds(L.latLngBounds(MAP._list.map(x=>x.ll)).pad(.35),{maxZoom:15,duration:.5,animate:!RM})}delete $("mBody").dataset.s}
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),BIO=IOS?"Face ID":"fingerprint";
-function showM(h,lite){const b=$("mBody");b.innerHTML='<div class="grab"></div>'+h;delete b.dataset.o;delete b.dataset.l;delete b.dataset.s;if(!$("m").classList.contains("on")){LASTF=document.activeElement;if(!(history.state&&history.state.sheet))try{history.pushState({sheet:1},"",location.href)}catch(_){}}$("m").classList.add("on");$("m").classList.toggle("lite",!!lite);const h2=b.querySelector("h2,b");b.setAttribute("aria-label",h2?h2.textContent:"Details");if(!lite){b.setAttribute("tabindex","-1");b.focus({preventScroll:true})}}
+function showM(h,lite){const b=$("mBody");b.innerHTML='<div class="grab"></div>'+h;delete b.dataset.o;delete b.dataset.l;delete b.dataset.s;if(!$("m").classList.contains("on")){LASTF=document.activeElement;if(!(history.state&&history.state.sheet))try{history.pushState({sheet:1,k:history.state&&history.state.k},"",location.href)}catch(_){}}$("m").classList.add("on");$("m").classList.toggle("lite",!!lite);const h2=b.querySelector("h2,b");b.setAttribute("aria-label",h2?h2.textContent:"Details");if(!lite){b.setAttribute("tabindex","-1");b.focus({preventScroll:true})}}
 let wantOpen=null,NT={mail:true,tg:false},TH=null,RS=null;
 const short=a=>a.slice(0,4)+"…"+a.slice(-4);
 function genAddr(){const c="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let s="";for(let i=0;i<44;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
