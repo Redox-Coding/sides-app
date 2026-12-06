@@ -86,7 +86,7 @@ function emptyH(ic,t,txt,btn,h1){return '<div class="empty"><span class="eic" ar
 function evWhere(e){const c=new RegExp('\\b'+e.city+'\\b','i').test(e.name)?'':e.city;return [c,e.venue].filter(Boolean).join(' \u00b7 ')||e.city}
 function evMetaH(e){return '<span><i class=i-cal></i>'+e.dates+'</span><span><i class=i-pin></i>'+e.city+(e.venue?' \u00b7 '+e.venue:'')+'</span>'+(e.prov?'<span class="prov">'+e.prov+'</span>':'')+(e.free?'<span><i class=i-info></i>Official admission is free with registration</span>':'')}
 function title(l){return l.kind==="transfer"?l.tier:side(l.ev,l.side).name}
-function sellerHtml(k){const s=rep(k);return '<div class="seller" data-u="'+k+'" style="cursor:pointer"><span class="av">'+s.n[0].toUpperCase()+'</span>'+s.n+(s.u+s.d?' · <span class="rep"><i class=i-up></i> '+s.u+'</span> <span class="mut"><i class=i-down></i> '+s.d+'</span>':'')+'</div>'}
+function sellerHtml(k){const s=rep(k);return '<div class="seller" data-u="'+k+'" style="cursor:pointer"><span class="av">'+s.n[0].toUpperCase()+'</span><span class="sn">'+s.n+'</span>'+(s.u+s.d?'<span aria-hidden="true">·</span><span class="rep"><i class=i-up></i> '+s.u+'</span> <span class="mut"><i class=i-down></i> '+s.d+'</span>':'')+'</div>'}
 const vis=l=>!l.sold&&!l.review&&(l.kind==="qr"||l.custody==="held")&&!(l.kind==="transfer"&&ev(l.ev).sideOnly);
 const ep=l=>l.offer&&l.offer.st==="accepted"&&l.offer.by===ME?l.offer.amt:l.price;
 const gk=l=>l.kind==="transfer"?"t|"+l.tier:"q|"+l.side;
