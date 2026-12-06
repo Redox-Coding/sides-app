@@ -80,14 +80,23 @@ Con Proton + hydroxide el correo llega **reconstruido** y su DKIM no se puede ve
    fallida en Admin › Transfers. Con todo OK → `held` → a la venta.
 5. El veredicto de Proton (`custody_check.mailbox_auth`, `SIDES_CUSTODY_TRUST_MAILBOX`) queda como señal secundaria.
 
-Estado: **cuenta de Luma de Dentro (getdentro@proton.me) sin crear todavía** (5-dic 17h: luma.com pide un Cloudflare Turnstile
-interactivo antes de mandar el código y desde el servidor no se pasa: headless, clic en la casilla y API directa → 403
-`auth/additional-verification-required`. Vía preparada: Redox resuelve el captcha una vez en su móvil y nos pasa el token por el buzón de
-secretos → `proyectos/sides/tools/luma_entrar_con_token.py` crea/entra, pone el nombre «Dentro» y guarda la sesión en
-`~/.config/chain-detective/sides/luma-session.json` (600); el trabajador la carga y `python3 tools/custodio_luma.py --comprobar-sesion`
-dice si es válida) → `SIDES_LUMA_AUTOMATION` y `LUMA_WORKER_ENABLED` siguen APAGADAS; los pasos del navegador siguen marcados
-`VERIFY`. `python3 tools/custodio_luma.py --comprobar-codigo` (solo lectura) comprueba el buzón: 5-dic «buzón proton accesible · 10 mensajes
-recientes leídos · 0 correos de código de Luma».
+Estado (6-dic): **cuenta de Luma de Dentro (getdentro@proton.me) creada, nombre «Dentro», con sesión guardada** en
+`~/.config/chain-detective/sides/luma-session.json` (600, formato storage_state: cookie `luma.auth-session-key` para `.luma.com` y `.lu.ma`).
+`SIDES_LUMA_AUTOMATION` y `LUMA_WORKER_ENABLED` siguen APAGADAS; los pasos del navegador siguen marcados `VERIFY`.
+
+**Iniciar sesión (método probado 6-dic, sin token de captcha ni userscript):**
+1. Redox abre https://luma.com/signin en su móvil, escribe getdentro@proton.me y pide el código (el Turnstile lo pasa su navegador
+   sin más). Se para en la pantalla del código: **no lo escribe**.
+2. En el servidor: `python3 proyectos/sides/tools/luma_entrar_con_codigo.py [horas=3]` (workspace, fuera del repo) espera el correo de
+   support@luma.com en el buzón Proton, hace `POST api.lu.ma/auth/email/sign-in-with-code {email, code}` y guarda la cookie de sesión.
+   Nunca imprime código ni cookie.
+3. Comprobar: `python3 tools/custodio_luma.py --comprobar-sesion` → `OK · sesión válida · cuenta de Dentro · nombre 'Dentro'`.
+   Usa `GET api.lu.ma/user` (lo que llama luma.com; `/user/profile` no existe → 400) con la cookie una sola vez y un user-agent de
+   navegador. El 403 anterior venía de mandar la cookie duplicada + un `__cf_bm` caducado y el user-agent de Python (Cloudflare).
+4. Acciones web: `cargar_sesion` inyecta la cookie en `.luma.com` y `.lu.ma` del contexto de Playwright (sin `__cf_bm`).
+
+La vía antigua (token Turnstile desde el móvil por el buzón de secretos, `luma_entrar_con_token.py`) queda de respaldo; no hace falta.
+`python3 tools/custodio_luma.py --comprobar-codigo` (solo lectura) comprueba el buzón sin mostrar códigos.
 
 ## 4. App de pruebas
 
