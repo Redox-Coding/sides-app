@@ -2,7 +2,7 @@
 // Not an endpoint (leading "_"): POST /api/feedback is a rewrite to /api/social?feedback=1 (Hobby plan: 12 functions max),
 // and the admin views live in api/admin.js (view=feedback, view=feedback_img, action feedback_status).
 // Opt-in per app: SIDES_FEEDBACK=1 (test app). Without it everything here answers 404, so the main app is untouched.
-// Table "feedback" + private bucket "feedback": supabase/schema_v20_feedback.sql (TEST database only).
+// Table "feedback" + private bucket "feedback": supabase/schema_v21_feedback.sql (TEST database only).
 // Telegram: the server never holds a bot token. A job on Dentro's server (tools/avisar_feedback_telegram.py) picks rows with
 // notified_at null and posts them with the picture to the Dentro group, then sets notified_at.
 const crypto = require("crypto");

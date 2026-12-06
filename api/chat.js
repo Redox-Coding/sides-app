@@ -54,6 +54,10 @@ module.exports = async (req, res) => {
       if (R.type === "order" && !(await canOrderRoom(u, R.order))) return send(res, 404, { ok: false, error: "not_found" });
       const kind = u.admin && b.as === "sides" ? "sides" : "user";
       const m = await A.sb("chat_messages?select=" + MC, { method: "POST", body: { room, body: text, kind, author_id: u.profile.id }, headers: { prefer: "return=representation" } });
+      if (R.type === "order") { // 6-dic: the other side's bell (test app, SIDES_INBOX=1; one unread per room)
+        const I = require("./_inbox");
+        if (I.on()) { const o = ((await A.sb("orders?id=eq." + R.order + "&select=buyer_id,seller_id").catch(() => null)) || [])[0]; if (o) for (const pid of [o.buyer_id, o.seller_id]) if (pid !== u.profile.id) await I.notifyChat(pid, room, u.profile.display_name, text); }
+      }
       return send(res, 201, { ok: true, message: out(m[0], u.profile.id) });
     }
     if (req.method === "DELETE") {
