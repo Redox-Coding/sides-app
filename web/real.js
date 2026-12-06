@@ -440,11 +440,11 @@ window.renderChats = function (id) {
   const o = isOrder ? S.orders.find(x => x.id === room.slice(6)) : null;
   if (isOrder && !o) { location.hash = "#chats"; return; }
   if (!isOrder && !/^(ev:[A-Za-z0-9_-]+|side:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+)$/.test(room)) { location.hash = "#chats"; return; }
-  let h = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="#chats" class="back icon" aria-label="Back to chats"><i class=i-left></i></a><div style="flex:1;min-width:0">';
+  let h = '<h1 class="vh">' + (o ? "Chat with " + (o.buyer === ME ? "the seller" : "the buyer") : roomName(room)) + '</h1><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="#chats" class="back icon" aria-label="Back to chats"><i class=i-left></i></a><div style="flex:1;min-width:0">';
   if (o) { const l = S.listings.find(x => x.id === o.listing); const buyer = o.buyer === ME; h += "<b>" + linkU(buyer ? o.seller : o.buyer) + '</b><div class="small mut">' + (l ? title(l) : "") + " · " + usd(o.price) + ' · <a href="#orders/' + esc(o.id) + '">order</a></div></div><span class="st">' + LABEL[o.state] + "</span></div>";
     h += '<div class="lock ' + (["issue", "dispute"].includes(o.state) ? "dis" : "rel") + '" style="margin-bottom:10px">' + ({ issue: "<i class=i-pause></i> Payment frozen on-chain while you sort it out", dispute: "<i class=i-shield></i> Dentro is in the chat · escrow frozen", released: "<i class=i-ok></i> Seller paid", refunded: "<i class=i-undo></i> Refunded to buyer" }[o.state] || "<i class=i-lock></i> Money in the escrow") + "</div>" + dispH(o); }
   else h += "<b>" + roomName(room) + '</b><div class="small mut">Public to everyone on Dentro · be kind, no spam</div></div></div>';
-  h += '<div class="thread" id="rthread" aria-live="polite"><div class="msg sys"><i class="i-spin"></i> Loading…</div></div>';
+  h += '<div class="thread" id="rthread" aria-live="polite" tabindex="0" aria-label="Messages"><div class="msg sys"><i class="i-spin"></i> Loading…</div></div>';
   h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" placeholder="Message" maxlength="1000" aria-label="Message"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
   if (o && ["issue", "dispute"].includes(o.state)) {
     h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">';
@@ -453,7 +453,8 @@ window.renderChats = function (id) {
     if (o.state === "issue" && o.buyer !== ME) h += '<button class="btn bad" data-rrep="order:' + esc(o.id) + '"><i class=i-shield></i> Ask Dentro to look at it</button>';
     h += "</div>";
   }
-  B.innerHTML = h; B.dataset.o = o ? o.id : "";
+  B.innerHTML = h; B.dataset.cur = o ? o.id : ""; // data-o would make the whole chat a click target that opens the order
+  requestAnimationFrame(() => { const i = $("rchatIn"); if (i) i.scrollIntoView({ block: "nearest" }); }); // phone sideways: keep the reply box in view
   startPoll(room);
 };
 async function sendMsg(room) {
@@ -914,7 +915,7 @@ R.click = (d, t, e) => {
     if (d.act === "ask") { o.state = "ask"; save(); openOrder(o.id); return true; }
     if (d.act === "released") { confirmFlow(o); return true; }
     if (d.act === "issue") { issueFlow(o); return true; } return true; }
-  if (d.act2) { const o = S.orders.find(x => x.id === $("chatsBody").dataset.o); if (!o || !o.real) return false; if (d.act2 === "released" && o.buyer === ME) confirmFlow(o); return true; }
+  if (d.act2) { const o = S.orders.find(x => x.id === $("chatsBody").dataset.cur); if (!o || !o.real) return false; if (d.act2 === "released" && o.buyer === ME) confirmFlow(o); return true; }
   if (d.askx) { const o = S.orders.find(x => x.id === d.askx); if (o && o.real && o.buyer !== ME) { openReport("order:" + o.id); return true; } return false; }
   if (d.rsgo) { const o = S.orders.find(x => x.id === d.rsgo); if (!o || !o.real) return false; if (RS === null) return true; disputeFlow(o, REASONS[RS], ($("rsTxt").value || "").trim().slice(0, 1000)); return true; }
   if (d.rate) { const o = S.orders.find(x => x.id === CURO); if (!o || !o.real || !TH) return !!(o && o.real);
