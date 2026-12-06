@@ -134,7 +134,7 @@ document.addEventListener("click", async e => {
   const t = e.target.closest("[data-ctopen],[data-ctdl],[data-ctcopy],[data-ctret],[data-ctsell]"); if (!t) return;
   const d = t.dataset; e.preventDefault(); e.stopPropagation();
   if (d.ctret) return openReturned(d.ctret);
-  if (d.ctcopy) { try { await navigator.clipboard.writeText(d.ctcopy); toast("Link copied"); } catch (_) { toast("Couldn't copy · press and hold the button instead"); } return; }
+  if (d.ctcopy) { try { await navigator.clipboard.writeText(d.ctcopy); toast("Link copied"); } catch (_) { toast("Couldn't copy · press and hold Claim your ticket and choose Copy link"); } return; }
   if (d.ctsell) { const [lid, i] = d.ctsell.split(":"), l = S.listings.find(x => x.id === lid), f = l && l.tk && (l.tk.files || [])[+i];
     try { toast("Downloading…"); saveBlob(await getBlob("/api/listings?mine=1&ticket=" + encodeURIComponent(lid) + "&file=" + (+i)), f ? f.name : "ticket"); } catch (er) { toast("Couldn't download · " + emsg(er)); } return; }
   const [oid, i] = (d.ctopen || d.ctdl).split(":"), v = await local(oid), f = v && v.files.find(x => String(x.i) === i);

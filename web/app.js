@@ -595,7 +595,7 @@ document.addEventListener("click",e=>{
   const v=d.lg.slice(5);if(v!=="Apple"&&v!=="Google"){connectExt(v).then(a=>{if(!a)toast(v+" not found on this device · using a demo address");finishLogin(v,a||genAddr());if(a){S.user.watch=a;save()}});return}return finishLogin(v,v==="Apple"?"Apple ID":"Google")}
  if(d.exp){toast("<i class=i-lock></i> Confirm with "+BIO+" to reveal your key (prototype)");return}
  if(d.logout){if(S.user&&S.user.real)privyOut();S.user=null;save();closeM();route();toast("Signed out");return}
- if(d.cpw){const f=$(d.cpw==="1"?"wAddr":d.cpw),w=f.id==="custMail"?["Email","email"]:["Address","address"],no=()=>{f.focus();f.select();toast("Couldn't copy · "+w[1]+" selected, copy it by hand")};try{navigator.clipboard.writeText(f.value).then(()=>toast("<i class=i-ok></i> "+w[0]+" copied"),no)}catch(_){no()}return}
+ if(d.cpw){const f=$(d.cpw==="1"?"wAddr":d.cpw),w=f.id==="custMail"?["Email","email"]:f.id==="shUrl"?["Link","link"]:["Address","address"],no=()=>{f.focus();f.select();toast("Couldn't copy · "+w[1]+" selected, copy it by hand")};try{navigator.clipboard.writeText(f.value).then(()=>toast("<i class=i-ok></i> "+w[0]+" copied"),no)}catch(_){no()}return}
  if(d.wd){toast("Prototype: withdrawal sent");return}
  if(d.topup){S.user.bal+=500;save();renderTop();openBuy(d.topup,1);return}
  if(d.nt){const im=$("ntMail"),it=$("ntTg");if(im)NT.mv=im.value;if(it)NT.tv=it.value;NT[d.nt]=!NT[d.nt];const [e1,s1]=$("mBody").dataset.s.split("|");openSide._same=1;openSide(e1,s1);openSide._same=0;const nb=document.querySelector('#ntf [data-nt="'+d.nt+'"]');if(nb)nb.focus();return}
@@ -665,16 +665,19 @@ function listingUrl(id){return location.origin+location.pathname+"?l="+encodeURI
 // demo: Report asks what happened (as Real mode does) instead of thanking you on a single tap; reported profiles say so
 function openReportU(k){if(!k||k===ME)return;
  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Report '+escH(rep(k).n)+'</h2><div class="small mut">Dentro reviews every report. Fake QRs, scams, harassment or spam.</div><label for="repTxt">What happened?</label><textarea id="repTxt" maxlength="500" placeholder="A few words help us act faster"></textarea><button class="btn bad" style="width:100%;margin-top:12px" data-repgo="'+escH(k)+'">Send report</button>');setTimeout(()=>{const t=$("repTxt");if(t)t.focus()},50)}
+// no share sheet and no clipboard (http, old WebView, permission denied): the link went into a 2.2 s toast nobody could copy → a sheet with the link selected and a Copy button
+function copyLink(url,ok){const no=()=>{showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Copy this link</h2><label for="shUrl">Couldn\'t copy it automatically. Press and hold the link to copy it.</label><div class="chatbar" style="margin-top:0"><textarea id="shUrl" class="addr" rows="3" readonly autocomplete="off" spellcheck="false">'+escH(url)+'</textarea><button class="btn sec" data-cpw="shUrl" aria-label="Copy link">Copy</button></div>');setTimeout(()=>{const f=$("shUrl");if(f){f.focus();f.select()}},50)};
+ try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> "+ok),no)}catch(_){no()}}
 function shareProfile(){const k=decodeURIComponent(location.hash.split("/")[1]||ME),own=k===ME;
  if(own&&!(S.real&&S.user&&S.user.pid))return toast("Demo profiles live on this phone only · sign in with Real mode to share yours");
  const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Dentro";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
- try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> Profile link copied"),()=>toast("Copy this link: "+url))}catch(_){toast("Copy this link: "+url)}}
+ copyLink(url,"Profile link copied")}
 function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;
  if(l.seller===ME&&!l.real&&!l.remote)return toast("Demo listings live on this phone only · sign in with Real mode to share yours"); // a local id: the receiver would wait 8 s for "isn't available anymore"
  const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Dentro";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
- try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> Link copied"),()=>toast("Copy this link: "+url))}catch(_){toast("Copy this link: "+url)}}
+ copyLink(url,"Link copied")}
 ;(()=>{const id=new URLSearchParams(location.search).get("l");if(!id)return;let n=0;
  const clear=()=>{try{history.replaceState(null,"",location.pathname+location.hash)}catch(_){}};
  const t=setInterval(()=>{const l=S.listings.find(x=>x.id===id);
