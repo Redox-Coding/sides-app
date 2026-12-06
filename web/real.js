@@ -76,12 +76,14 @@ const holdH = n => SERR && !SYNC ? '<div style="grid-column:1/-1">' + emptyH("al
 // ---------- enter / leave real mode ----------
 function banner() {
   let b = $("betaBar");
-  if (S.real && S.user) {
+  // 6-dic (Redox): the test app shows this bar to everyone (visitors too) instead of yellow TEST pills that looked like the old
+  // Test/Real switch; the main app keeps it for signed-in users only.
+  if ((S.real && S.user) || NET.test) {
     if (!b) { b = document.createElement("div"); b.id = "betaBar"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "App status"); document.body.insertBefore(b, document.body.firstChild); }
-    b.innerHTML = S.user.blocked ? "Your account is paused by Dentro moderation · you can still read your orders" : (NET.test ? "Test app · free test money · nothing real is charged" : SOON ? "Beta · payments coming soon" : "Beta · real money · USDC on Solana");
+    b.innerHTML = S.user && S.user.blocked ? "Your account is paused by Dentro moderation · you can still read your orders" : (NET.test ? "Test app · free test money · nothing real is charged" : SOON ? "Beta · payments coming soon" : "Beta · real money · USDC on Solana");
   } else if (b) b.remove();
   const db = document.querySelector(".logo .demo-b"); if (db) db.textContent = S.real ? (NET.test ? "Test" : "Beta") : "Demo";
-  if (window.PayAny && PayAny.applyMode) PayAny.applyMode(); // v13: Test / Real mode texts
+  if (window.PayAny && PayAny.applyMode) PayAny.applyMode(); // texts of this deployment (test app / main app)
 }
 R.enter = (p, wk, adm) => {
   if (!S.real) { save(); localStorage.setItem("sides_mode", "real"); S = loadS(true); }
@@ -724,7 +726,7 @@ const _openAccount = openAccount;
 window.openAccount = function () {
   if (!S.real || !S.user) return _openAccount();
   const u = S.user;
-  let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Real account · Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Dentro admin</a>' : "") + "</div>" + BETA;
+  let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Signed in with Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Dentro admin</a>' : "") + "</div>" + BETA;
   h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname"><button class="btn sec" data-rname="1">Save</button></div>';
   h += '<label>Your Dentro wallet · ' + NET.name + '</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">' + NET.usdc + '</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
   h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + (NET.test ? " On the test network the tokens have no value." : " Only send USDC on Solana to this address.") + "</div>";
@@ -746,7 +748,7 @@ function refreshBal() {
 const _renderTop = renderTop;
 window.renderTop = function () {
   _renderTop();
-  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0"><span class="vh">Account, </span><span class="av" aria-hidden="true">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + '<span class="vh"> ' + NET.usdc + '</span>' + (NET.test ? '<span class="tst">TEST</span>' : "") + "</span>";
+  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0"><span class="vh">Account, </span><span class="av" aria-hidden="true">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + '<span class="vh"> ' + NET.usdc + '</span>' + "" + "</span>";
 };
 
 // ---------- reports ----------
@@ -769,7 +771,7 @@ window.renderAdmin = function (id) {
   const B = $("admBody");
   if (!S.user || !S.user.admin) { B.innerHTML = emptyH("lock", "Dentro team only", "This page is for Dentro moderators.", "", 1); return; }
   if (id) return adminDispute(id);
-  B.innerHTML = '<h1 style="margin-bottom:2px">Dentro admin</h1><div class="small mut">Real data · moderation and arbitration · payments on ' + NET.name + '. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
+  B.innerHTML = '<h1 style="margin-bottom:2px">Dentro admin</h1><div class="small mut">Moderation and arbitration · payments on ' + NET.name + '. Promise: answer disputes within 72 h; on-chain safety net refunds the buyer after 30 days.</div><div id="admKpi"></div><div class="rtabs" role="tablist">'
     + [["disputes", "Disputes"], ["qr_review", "QR review"], ["reports", "Reports"], ["users", "Users"], ["custody", "Custody"], ["transfers", "Transfers"]].map(([k, n]) => '<span class="tab' + (AD.tab === k ? " on" : "") + '" role="tab" data-radtab="' + k + '">' + n + "</span>").join("") + '</div><div id="admList">' + skelH(3) + "</div>";
   call("/api/admin?view=summary", { auth: "need" }).then(j => { const s = j.summary, k = $("admKpi"); if (k) k.innerHTML = '<div class="kpis k5" style="margin-top:12px"><div><b>' + s.disputes + '</b><span>Disputes</span></div><div><b>' + s.issues + '</b><span>Talking</span></div><div><b style="color:var(--warn)">' + s.open_reports + '</b><span>Reports</span></div><div><b style="color:var(--warn)">' + (s.qr_review || 0) + '</b><span>QR review</span></div><div><b>' + s.blocked + "</b><span>Blocked</span></div></div>"; }).catch(e => { const k = $("admKpi"); if (k) k.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the counters · ' + esc(emsg(e)) + "</div>"; });
   adminTab();
