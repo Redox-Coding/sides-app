@@ -10,6 +10,8 @@ const A = require("./_auth");
 const C = require("./_catalog");
 module.exports = async (req, res) => {
   try {
+    // /api/feedback (vercel.json rewrite: a Hobby-plan deployment is capped at 12 functions, so this is not its own file)
+    if (A.q(req, "feedback") === "1") return await require("./_feedback").post(req, res);
     if (req.method === "GET") {
       await A.guard(req, "social_get", 90, 60);
       const wl = A.q(req, "waitlist");

@@ -679,7 +679,7 @@ function openReportU(k){if(!k||k===ME)return;
 function copyLink(url,ok){const no=()=>{showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Copy this link</h2><label for="shUrl">Couldn\'t copy it automatically. Press and hold the link to copy it.</label><div class="chatbar" style="margin-top:0"><textarea id="shUrl" class="addr" rows="3" readonly autocomplete="off" spellcheck="false">'+escH(url)+'</textarea><button class="btn sec" data-cpw="shUrl" aria-label="Copy link">Copy</button></div>');setTimeout(()=>{const f=$("shUrl");if(f){f.focus();f.select()}},50)};
  try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> "+ok),no)}catch(_){no()}}
 function shareProfile(){const k=decodeURIComponent(location.hash.split("/")[1]||ME),own=k===ME;
- if(own&&!(S.real&&S.user&&S.user.pid))return toast("Demo profiles live on this phone only · sign in with Real mode to share yours");
+ if(own&&!(S.real&&S.user&&S.user.pid))return toast("Demo profiles live on this phone only · sign in to share yours");
  const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Dentro";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
  copyLink(url,"Profile link copied")}

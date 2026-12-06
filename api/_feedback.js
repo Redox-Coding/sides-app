@@ -8,7 +8,7 @@
 const crypto = require("crypto");
 const A = require("./_auth");
 const { send } = require("./_helius");
-const BUCKET = "feedback";
+const BUCKET = "qr"; // reuses the existing private bucket (no new bucket to create); path prefix "feedback/"
 const MAX_IMG = 1.5e6;        // bytes after base64 decoding
 const on = () => String(process.env.SIDES_FEEDBACK || "") === "1";
 const storage = p => process.env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + BUCKET + "/" + String(p).split("/").map(encodeURIComponent).join("/");
@@ -58,7 +58,7 @@ async function post(req, res) {
     ip_hash: crypto.createHash("sha256").update("dentro-fb:" + A.ip(req)).digest("hex").slice(0, 16),
     client_at: (t => Number.isFinite(t) && Math.abs(t - now.getTime()) < 7 * 864e5 ? new Date(t).toISOString() : null)(Date.parse(b.client_at)) };
   if (!img.none) {
-    const path = now.toISOString().slice(0, 7) + "/" + id + "." + img.ext;
+    const path = "feedback/" + now.toISOString().slice(0, 7) + "/" + id + "." + img.ext;
     let r;
     try { r = await fetch(storage(path), { method: "POST", headers: { apikey: skey(), authorization: "Bearer " + skey(), "content-type": img.mime, "x-upsert": "false" }, body: img.buf }); }
     catch (_) { throw A.err("storage_unreachable", 502); }

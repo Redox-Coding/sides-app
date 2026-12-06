@@ -55,7 +55,7 @@ function applyMode() {
   // test app: no mode chip, always Test texts
   const c = $("modeChip"); if (c) c.remove();
   const b = $("betaBar");
-  if (b && S.real && S.user && !S.user.blocked) { b.textContent = TXT.barTest; b.classList.remove("realbar"); }
+  if (b && S.real && S.user && !S.user.blocked) { b.textContent = TXT.barTest; }
   const ft = $("foot"); if (ft) ft.textContent = TXT.footTest;
   document.documentElement.dataset.paymode = mode();
 }

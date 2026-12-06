@@ -67,6 +67,9 @@ function net() {
     collateral: env("SIDES_COLLATERAL") === "1",
     collateralToBuyerBps: 5000,
     collateralMin: 5,
+    // 6-dic (Redox): floating "Feedback" button + screenshot (web/feedback.js, api/_feedback.js). Opt-in per app: SIDES_FEEDBACK=1
+    // (test app). The main app never shows it.
+    feedback: env("SIDES_FEEDBACK") === "1",
   };
 }
 const DOMAIN_RE = /^(?=.{4,100}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
@@ -102,6 +105,7 @@ function publicNet() {
     // the wallet guard (privy-login/src/txguard.js) only signs a token transfer if it is exactly this charge to this account
     network_fee: n.networkFee, treasury: n.escrow && n.treasury ? n.treasury : null,
     custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr, luma_only: n.lumaOnly,
-    collateral: n.collateral && n.escrow, collateral_to_buyer_pct: n.collateralToBuyerBps / 100, collateral_min: n.collateralMin };
+    collateral: n.collateral && n.escrow, collateral_to_buyer_pct: n.collateralToBuyerBps / 100, collateral_min: n.collateralMin,
+    feedback: n.feedback };
 }
 module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };
