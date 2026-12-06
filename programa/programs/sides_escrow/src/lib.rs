@@ -16,6 +16,11 @@
 //! (MIN_BOND) and what the buyer can get is computed on at most the order's price (the app also caps the deposit at the
 //! listing price; a bigger or topped-up vault only means more goes back to the seller).
 //!
+//! 6 Dec 2026 (review before mainnet): payouts to the buyer and the seller only go to their USDC ASSOCIATED token account
+//! (the one every wallet shows). Before, any USDC account owned by them was accepted, and since anyone may run auto_release /
+//! refund_stale_dispute, a third party could open a token account in the seller's (or buyer's) name and send the money
+//! there, where Dentro and most wallets don't show it.
+//!
 //! Money only ever leaves a vault to the buyer, the seller or the treasury recorded in that order. The token is fixed
 //! at compile time (USDC; the "mainnet" feature picks mainnet USDC and the mainnet program id). The admin is the
 //! program upgrade authority: there is no separate admin key to lose or rotate.
@@ -37,6 +42,12 @@ pub mod usdc {
     declare_id!("4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn");
     #[cfg(feature = "mainnet")]
     declare_id!("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+}
+
+/// The associated token account program: payouts go to usdc_ata(owner).
+pub mod ata_program {
+    use super::*;
+    declare_id!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 }
 
 const ALL: u16 = 10_000; // basis points
@@ -244,6 +255,11 @@ fn bps(amount: u64, bps: u16) -> u64 {
     (amount as u128 * bps as u128 / ALL as u128) as u64
 }
 
+/// owner's USDC associated token account (the address wallets and Dentro show).
+fn usdc_ata(owner: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[owner.as_ref(), token::ID.as_ref(), usdc::ID.as_ref()], &ata_program::ID).0
+}
+
 /// Pays share of the price to the seller (fees pro rata to that share) and everything else in the vault, including
 /// any dust donated by third parties, to the buyer. Then closes the vault and the order (rent back to the rent payer).
 fn settle(a: &Settle, share: u16, reason: u8) -> Result<()> {
@@ -377,9 +393,11 @@ pub struct Settle<'info> {
     pub order: Account<'info, Order>,
     #[account(mut, seeds = [b"vault", order.key().as_ref()], bump = order.vault_bump)]
     pub vault: Account<'info, TokenAccount>,
-    #[account(mut, constraint = buyer_token.owner == order.buyer @ SidesError::WrongOwner)]
+    /// The buyer's USDC ATA (not just any account they own: anyone can run the refund exits).
+    #[account(mut, constraint = buyer_token.owner == order.buyer && buyer_token.key() == usdc_ata(&order.buyer) @ SidesError::WrongOwner)]
     pub buyer_token: Account<'info, TokenAccount>,
-    #[account(mut, constraint = seller_token.owner == order.seller @ SidesError::WrongOwner)]
+    /// The seller's USDC ATA (anyone can run auto_release).
+    #[account(mut, constraint = seller_token.owner == order.seller && seller_token.key() == usdc_ata(&order.seller) @ SidesError::WrongOwner)]
     pub seller_token: Account<'info, TokenAccount>,
     /// CHECK: must be the order's treasury (has_one); the token program checks it holds the vault's mint.
     #[account(mut)]
@@ -428,7 +446,7 @@ pub struct WithdrawBond<'info> {
     pub bond: Account<'info, Bond>,
     #[account(mut, seeds = [b"bond_vault", bond.key().as_ref()], bump = bond.vault_bump)]
     pub vault: Account<'info, TokenAccount>,
-    #[account(mut, constraint = seller_token.owner == bond.seller @ SidesError::WrongOwner)]
+    #[account(mut, constraint = seller_token.owner == bond.seller && seller_token.key() == usdc_ata(&bond.seller) @ SidesError::WrongOwner)]
     pub seller_token: Account<'info, TokenAccount>,
     /// CHECK: only receives the rent back; must be the bond's rent payer (has_one).
     #[account(mut)]
