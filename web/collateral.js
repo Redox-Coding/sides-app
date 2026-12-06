@@ -63,7 +63,7 @@ function paint() {
 }
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
-document.addEventListener("change", e => { if (e.target && e.target.id === "sCollOn") { ST.on = e.target.checked; paint(); } });
+document.addEventListener("change", e => { if (!e.target) return; if (e.target.id === "sCollOn") { ST.on = e.target.checked; paint(); } else if (e.target.id === "sCur" && ST.on) paint(); }); // the currency changes the price in USDC: suggested amounts, 5 USDC floor and the max follow it
 document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") { ST.amt = e.target.value; const f = e.target, pos = f.selectionStart; clearTimeout(ST.t); ST.t = setTimeout(() => { paint(); const g = $("sCollAmt"); if (g && document.activeElement !== g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (_) {} } }, 400); } else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-collpct],[data-colladd],[data-collback]"); if (!t) return;
@@ -181,7 +181,7 @@ R.adminCase = function (x) {
   if (_ac) _ac.apply(this, arguments);
   const c = x && x.collateral; if (!c || !c.usdc || $("collAdm")) return;
   const res = document.querySelector(".adm-res") || $("admList") || document.querySelector("main");
-  if (res) res.insertAdjacentHTML("beforebegin", '<div class="collbox" id="collAdm"><b>🛡️ Seller collateral at stake: ' + money(c.usdc) + " " + UNIT + "</b> · To buyer (full refund) → the buyer also gets " + Math.round((c.to_buyer_bps === undefined ? 10000 : c.to_buyer_bps) / 100) + "% of it (at most of the price), the rest back to the seller; Split → pro rata to the refund; To seller → back to the seller. If nobody decides within 30 days it goes back to the seller.</div>");
+  if (res) res.insertAdjacentHTML("beforebegin", '<div class="collbox" id="collAdm"><b>🛡️ Seller collateral at stake: ' + money(c.usdc) + " " + UNIT + "</b> · To buyer (full refund) → the buyer also gets " + Math.round((c.to_buyer_bps === undefined ? TOB * 100 : c.to_buyer_bps) / 100) + "% of it (at most of the price), the rest back to the seller; Split → pro rata to the refund; To seller → back to the seller. If nobody decides within 30 days it goes back to the seller.</div>");
 };
 
 window.DentroCollateral = { afterPublish, amount, state: () => Object.assign({}, ST) };
