@@ -34,7 +34,9 @@ document.head.appendChild(CSS);
 
 // ------------------------------------------------------------------------------------------------------------ Sell
 const ST = { on: false, pct: 50, amt: "" };
-const priceNow = () => { const p = +(($("sPrice") || {}).value || 0); if (!(p > 0)) return 0; const cur = ($("sCur") && $("sCur").value) || ""; return cur && window.PayAny && PayAny.toUsdc ? (PayAny.toUsdc(p, cur) || p) : p; };
+const curNow = () => ($("sCur") && $("sCur").value) || "";
+const noRate = () => { const cur = curNow(); return !!(cur && cur !== "USD" && window.PayAny && PayAny.toUsdc && PayAny.toUsdc(1, cur) === null); }; // EUR/AED/GBP before the live rate loads (or offline)
+const priceNow = () => { const p = +(($("sPrice") || {}).value || 0); if (!(p > 0) || noRate()) return 0; const cur = curNow(); return cur && window.PayAny && PayAny.toUsdc ? (PayAny.toUsdc(p, cur) || p) : p; }; // never the unconverted EUR/AED/GBP figure as if it were USDC
 const sugg = pct => Math.round(priceNow() * pct) / 100;
 const okAmt = (a, p) => a >= MINC && a <= p + 1e-9; // 5 USDC .. the ticket price (the server and the program check it too)
 function amount() { if (!ST.on) return 0; const p = priceNow(), a = Math.round((ST.pct ? sugg(ST.pct) : +ST.amt) * 100) / 100; return okAmt(a, p) ? a : 0; }
@@ -43,6 +45,7 @@ function boxH() {
   let h = '<label class="ck"><input type="checkbox" id="sCollOn"' + (ST.on ? " checked" : "") + '> 🛡️ Add collateral <span class="small mut" style="font-weight:400">(optional)</span></label>'
     + '<div class="small mut" style="margin-top:4px">Lock some ' + UNIT + " from your Dentro wallet so buyers can trust your ticket is real. Never required.</div>";
   if (!ST.on) return h;
+  if (noRate()) return h + '<div class="small mut" id="sCollWait" style="margin-top:8px">Loading the live ' + esc(curNow()) + " rate to work out the collateral in USDC…</div>";
   if (p && p < MINC) return h + '<div class="small" role="alert" id="sCollLow" style="color:var(--warn,#f59e0b);margin-top:8px">Collateral needs a ticket price of at least ' + MINC + " USDC.</div>";
   if (ST.pct && p && sugg(ST.pct) < MINC) ST.pct = [50, 100].find(x => sugg(x) >= MINC) || 100;
   h += '<div class="opts" role="group" aria-label="Collateral amount">' + [25, 50, 100].map(x => { const off = p && sugg(x) < MINC; return '<button type="button" class="btn sec' + (ST.pct === x ? " on" : "") + '" data-collpct="' + x + '" aria-pressed="' + (ST.pct === x) + '"' + (off ? ' disabled title="Less than ' + MINC + ' USDC"' : "") + ">" + x + "%" + (p ? '<br><span class="small">' + money(sugg(x)) + "</span>" : "") + "</button>"; }).join("")
@@ -60,6 +63,7 @@ function paint() {
   if (!S.real || !S.user || !$("sPayTo")) return;
   let b = $("sColl"); if (!b) { (($("sNoteWrap") || $("sPayTo"))).insertAdjacentHTML("beforebegin", '<div id="sColl" aria-live="polite"></div>'); b = $("sColl"); }
   b.innerHTML = boxH();
+  clearTimeout(ST.rt); if (ST.on && noRate() && (ST.tries = (ST.tries || 0) + 1) <= 40) ST.rt = setTimeout(paint, 500); else if (!noRate()) ST.tries = 0; // repaint once the rate arrives (pay.js loads it async)
 }
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
@@ -82,7 +86,8 @@ async function lock(lid, amt) {
 const collErr = e => e && e.message === "insufficient_funds" && e.j ? "Not enough " + UNIT + " for the collateral (you have " + money(e.j.have || 0) + ")" : R.emsg(e);
 // called by R.publish (real.js) right after the listing is created; never throws (the listing is published anyway)
 async function afterPublish(listing) {
-  const a = amount(); if (!a || !listing || !listing.id) return;
+  const a = amount(); if (!listing || !listing.id) return;
+  if (!a) { if (ST.on) { toast("Published without collateral · " + (noRate() ? "the live " + curNow() + " rate didn't load" : "the amount wasn't valid") + " · you can add it from Sales"); ST.on = false; ST.pct = 50; ST.amt = ""; } return; }
   try { const r = await lock(listing.id, a); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked · buyers see it on your listing" : " sent · confirming on-chain")); }
   catch (e) { toast("Published, but the collateral wasn't locked · " + collErr(e) + " · you can add it from Sales"); }
   finally { ST.on = false; ST.pct = 50; ST.amt = ""; }
