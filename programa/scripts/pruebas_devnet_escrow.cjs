@@ -124,9 +124,10 @@ const base=BigInt(Date.now())*1000n+BigInt(Math.floor(Math.random()*1000));let n
  await send([ixSettle('resolve_dispute',arb.publicKey,A.order,{extra:bps(65535)})],[arb],{name:'B27 split 65535 bps',expect:'InvalidArgs'});
  await send([ixSettle('refund_stale_dispute',evil.publicKey,A.order)],[evil],{name:'B28 safety-net refund before the timeout',expect:'TooEarly'});
  await send([ixDispute(buyer.publicKey,A.order)],[buyer],{name:'B29 open dispute twice',expect:'Disputed'});
- await send([ixSettle('resolve_dispute',arb.publicKey,A.order,{extra:bps(3333),buyerToken:fbATA})],[arb],{name:'B29b refund into the buyer\'s token account of a fake mint (token MintMismatch 0x3)',expect:'"Custom":3'});
+ await send([ixSettle('resolve_dispute',arb.publicKey,A.order,{extra:bps(3333),buyerToken:fbATA})],[arb],{name:'B29b refund into the buyer\'s token account of a fake mint (6-dic: refused by the program\'s ATA check, WrongOwner, before the token program\'s MintMismatch)',expect:'WrongOwner'});
  const rs=await send([ixSettle('resolve_dispute',arb.publicKey,A.order,{extra:bps(3333)})],[arb],{name:'B30 arbiter splits A 33.33 % to the seller (rounding)'});
- const b1={buyer:await bal(bATA),seller:await bal(sATA),tre:await bal(CFG.treasury)};
+ let b1={buyer:await bal(bATA),seller:await bal(sATA),tre:await bal(CFG.treasury)};
+ for(let k=0;k<10&&(b1.seller===b0.seller||b1.tre===b0.tre);k++){await new Promise(r=>setTimeout(r,1500));b1={buyer:await bal(bATA),seller:await bal(sATA),tre:await bal(CFG.treasury)};} // 6-dic: RPC read lag right after confirmation
  const price=1_234_567n,bf=price*250n/10000n,sf=price*250n/10000n,sg=price*3333n/10000n,sfp=sf*3333n/10000n,bfp=bf*3333n/10000n;
  const exp={seller:sg-sfp,tre:sfp+bfp,buyerNet:-(price+bf)+(price+bf-(sg-sfp)-(sfp+bfp))-1_025_000n};
  const got={seller:b1.seller-b0.seller,tre:b1.tre-b0.tre,buyerNet:b1.buyer-b0.buyer};

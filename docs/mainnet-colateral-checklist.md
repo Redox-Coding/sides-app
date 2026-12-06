@@ -1,5 +1,8 @@
 # Mainnet prep · colateral + reglas 5-dic 22:00 (Chain Detective, 6-dic-2026) · NADA EJECUTADO EN MAINNET
 
+> **Actualizado 6-dic tras la revisión de seguridad** (`docs/revision-contrato-colateral.md`): 2 fallos medios y 3 bajos
+> arreglados, binario nuevo (§2) y coste MEDIDO (§3). Las cifras de abajo sustituyen a las del primer borrador.
+
 Este documento prepara el paso a mainnet del escrow con colateral (min 5 USDC, reparto 50/50) para que Redox
 firme cuando quiera. No se ha enviado ni una transacción real a mainnet. Programa mainnet: `D6xpwqfm3hgZ6ZKNy5BqiLN4Co4LACB5bPYZcvtEKFk5`
 (aún no desplegado; sigue sin existir en mainnet).
@@ -23,13 +26,23 @@ firme cuando quiera. No se ha enviado ni una transacción real a mainnet. Progra
 - [x] 108/108 batería de ataques de colateral + 98/98 regresión de escrow, ejecutadas HOY contra el programa devnet YA
   actualizado (`3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH`, binario idéntico byte a byte al que se desplegaría en
   mainnet salvo el mint fijado — mismo sha256 de origen, mismo `lib.rs`).
+- [x] Revisión de seguridad propia a fondo (6-dic, `docs/revision-contrato-colateral.md`): H1 (media, programa: pagos solo a la
+  ATA USDC del comprador/vendedor) y H2 (media, API: compra con colateral falla cerrada si el RPC falla) arreglados y probados en
+  devnet; H3–H5 bajos arreglados; clippy 0 avisos.
+- [x] `cargo clippy` y `cargo audit`: ahora en el CI (`programa.yml`) en cada push. Clippy 0 avisos; audit: 2 vulnerabilidades y 5
+  avisos en dependencias de Anchor 0.32.3, ninguno alcanzable en cadena (detalle en la revisión §3).
 - [ ] Auditoría externa (humana, de alguien que no sea Chain Detective): NO hecha. Recomendado antes de aceptar
   dinero real de terceros (no solo las pruebas de Redox con 20 $).
-- [ ] `cargo audit` / clippy de esta rama: no se ha podido correr aquí (no hay toolchain Rust local en este host);
-  el CI `.github/workflows/programa.yml` sí lo corre en cada push — comprobar el run más reciente en GitHub Actions
-  antes de firmar.
 
-## 2. Build verificado (CI, run 47594370055, commit 441a3df — este mismo branch)
+
+## 2. Build verificado
+
+**Vigente (6-dic, tras la revisión; CI run 47634010660):** mainnet **360.504 B**, sha256
+`339619639b004d3598aa2428e25a287d49ad8f85406a6c847016e9269d009a17`; devnet 331.392 B, sha256
+`e81d2dab0cbe8afff25e5ba96e36f69740e0fc480aa7c56b30a0928ac037ec35` (desplegado en `3cUV…` el 6-dic,
+`programa/pruebas/upgrade-devnet-2026-12-06-revision.json`). La tabla de abajo es la del primer borrador (ya NO se usa).
+
+Histórico (CI run 47594370055, commit 441a3df):
 
 | | devnet | mainnet |
 |---|---|---|
@@ -41,7 +54,14 @@ sha256 que `programa/pruebas/upgrade-devnet-2026-12-05-v2.json`). Es decir: lo q
 (108/108 + 98/98) es exactamente la lógica que llevaría el binario de mainnet (`mainnet rebuild is byte-identical`
 confirmado por el propio CI), solo cambia qué mint USDC lleva fijado y el program id.
 
-## 3. Coste en SOL (estimado; falta medir el número final con getMinimumBalanceForRentExemption en mainnet real)
+## 3. Coste en SOL — MEDIDO (6-dic 09:39 UTC, getMinimumBalanceForRentExemption en mainnet, binario 360.504 B)
+
+- ProgramData 1,83223916 + programa 0,00083312 + config 0,00128524 + ATA de tesorería 0,00148844 = **1,83584596 SOL de depósitos**.
+- + comisiones de las 3 firmas 0,000032 = **1,83587796 SOL salen de 7Z2r** (el buffer del paso A, 1,83219852, vuelve en el paso B).
+- **Saldo mínimo exacto en 7Z2r: 1,8365282 SOL → tener 1,84 SOL.** Servidor 8YfL: enviar 0,007 SOL (comisiones de 418 escrituras).
+- Tabla completa: `docs/revision-contrato-colateral.md` §5.
+
+### 3b. Estimación del primer borrador (sustituida por la medida de arriba)
 
 Referencia real medida el 3-dic (antes del colateral): binario mainnet 294.904 B → renta ProgramData 1,498991160 SOL
 (`despliegue/sin-custodia/mainnet/estado.json`). El binario de HOY es 359.632 B (+21,96 %). Escalando linealmente
@@ -64,8 +84,8 @@ ENSAYADO 10/10 en devnet real y DOCUMENTADO en `proyectos/sides/despliegue/sin-c
 hoy respecto al 3-dic es solo el binario (ahora con colateral) y sus cifras de renta (§3). Pasos para que el
 servidor prepare las páginas (nada se ejecuta todavía):
 
-1. Servidor: `node sides_sin_custodia.cjs preparar --red mainnet --so out/sides_escrow_mainnet.so --sha256 180678a1…`
-   (descarga el artefacto del run 47594370055, mide la renta real, genera las 3 transacciones sin firmar).
+1. Servidor: `node sides_sin_custodia.cjs preparar --red mainnet --so out/sides_escrow_mainnet.so --sha256 339619639b004d3598aa2428e25a287d49ad8f85406a6c847016e9269d009a17`
+   (descarga el artefacto del run 47634010660 —o el del último commit de main que toque programa/, con el mismo sha256—, mide la renta real, genera las 3 transacciones sin firmar).
 2. Servidor: `node generar_paginas.cjs --red mainnet --desplegar` → URL pública de las 3 páginas en Vercel
    (consume 1 proyecto del cupo Vercel, no cuenta como deploy de sides-preview/sides-app).
 3. Redox revisa la página 1 (debe decir claramente "deploy del programa de escrow, red mainnet, cuenta 7Z2r…,
@@ -108,7 +128,10 @@ tope de 20 $. Pendiente de escribir ese caso 5 (no es código complejo: mismo pa
 
 ## 8. Resumen para firmar
 
-Lo único que falta para que Redox pueda firmar el despliegue de mainnet:
-(a) decidir si quiere este número de SOL confirmado con precisión antes de enviarlo (paso 1 de §4, sin firmar nada), y
-(b) decir cuándo generar las páginas de firma (paso 2–3 de §4).
+Lo único que falta para que Redox pueda firmar el despliegue de mainnet (6-dic, tras la revisión):
+(a) el coste ya está medido: **1,84 SOL en 7Z2r** (salen exactamente 1,83587796; casi todo es depósito de renta) + **0,007 SOL a 8YfL**;
+    el servidor lo vuelve a medir al preparar las páginas (paso 1 de §4, sin firmar nada) por si cambia la renta de la red;
+(b) decir cuándo generar las páginas de firma (paso 2–3 de §4);
+(c) recomendado, no bloqueante para las pruebas propias ≤ 20 $: revisión externa humana antes de abrir a terceros, y añadir el caso 5
+    (colateral 5 USDC) a `plan_pruebas_mainnet.py` (§7).
 Nada de esto mueve fondos hasta que él firme la página 1.

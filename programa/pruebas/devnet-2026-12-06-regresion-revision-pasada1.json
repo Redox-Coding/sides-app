@@ -1,0 +1,685 @@
+{
+ "at": "2026-12-06T09:47:45.376Z",
+ "program": "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH",
+ "config": "BzDX5P5qyLSS8gigRHg39yyu6SLmZqqV1XDa48twFnRT",
+ "results": [
+  {
+   "name": "setup: fund buyer 50 test USDC + ATAs + 0.03 SOL to the attacker",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "5r2wG1AQcdvGud5xeN8mjUm7b9GBgXHWKzSfbJ4dRpMiEtSWpPcD89xyRCtsBhKty3WvDBA2ZGWViQjp8xhKrwsU"
+  },
+  {
+   "name": "setup: attacker fake mint",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "67C2dqfvyjJoyqSyqUxEv97EFX3o2HDQSKT6Qu2CPW9WfrK8wMbK62eHC7xpNMtRXRpBF4JGx3A83CSaRNRE4Lu6"
+  },
+  {
+   "name": "A1 create_order co-signed by a non-operator (attacker picks seller/dates)",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "4EorhEMCzxWoJjE9iVaWCTPGqR5kt2qNXXU5yevXSPv9cCNWST6QXNTZ74kE3TBZSahQ4q5jxa2wBzAZ5epWtmsU"
+  },
+  {
+   "name": "A2 create_order with an attacker mint",
+   "expect": "WrongMint",
+   "got": "WrongMint :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1773",
+   "pass": true,
+   "sig": "uexxxG3dQtiF3erUvmcoDwFr1ZG577VmfhUcQ4s66G1bGDbKQbCpbWjiQ4zyH36pGMyGqMxjjivzjkoVNvCNiby"
+  },
+  {
+   "name": "A3 pay from a token account of another mint (token program MintMismatch 0x3)",
+   "expect": "\"Custom\":3",
+   "got": "{\"InstructionError\":[0,{\"Custom\":3}]} :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x3",
+   "pass": true,
+   "sig": "5isy3os559HcMXmsjbSSVr6o9M3ndTK99NDJaTDWZWpxi49piX5XuHZoDeGyr5StDAsREVkbn33W1DrnfpSWwF7L"
+  },
+  {
+   "name": "A4 debit the seller token account (token program OwnerMismatch 0x4)",
+   "expect": "\"Custom\":4",
+   "got": "{\"InstructionError\":[0,{\"Custom\":4}]} :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x4",
+   "pass": true,
+   "sig": "3qsHdiZwTHP1FbGSVGfQa3jyCj7UcZ3FsFMdswJmqKkgs9iPGdWbZhN9EnarXhfXzM3X7EHb5EAMHKMAxtBw9KiJ"
+  },
+  {
+   "name": "A5 seller == buyer",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "VmzXH5ZaSU2ETbPhb1hBK73gL2SLZ8vd1R5nxEbKNtiSRerpR2BzD12uUo2eFnWSDvRy9T8kRmQrbiJMUrxhyK8"
+  },
+  {
+   "name": "A6 seller = 111…1 (default key)",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "b9uQKawpvthKqY9oi7CHiYBjo37kswiM9AdFiyG44aNDHTuN8KpmRsAGvrBduQkJLQwfnaJAMXzZS4TKaNrqgW3"
+  },
+  {
+   "name": "A7 price 0",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "4FNc33G8G77MeiifTm7oNQPsbkLmEjXdc7e6RNmrMKJZ8QQSFWNunBUXEyBcMj6SzWZiLxL71oKJNZ4EL5Sx8THM"
+  },
+  {
+   "name": "A8 price above MAX_PRICE",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "3SqAkkj8sJqUZmnHeqwKVMgk9QmcAyBJCYbCEp25dQMwtyXcFp48CxUPxGsg8n6FVPrW1hK9KUa5JUY8UpANFbyw"
+  },
+  {
+   "name": "A9 price u64::MAX (overflow attempt)",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "9TSRWZpJyMFu7XjezXh1GEuLrYsA7DoVqCAc8RNAFvVjFmRHEQZLroiLhykVkntNX3ejmeWsSn4wiDYo5w6fRtN"
+  },
+  {
+   "name": "A10 event end in the past (instant release)",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "514jQ1WLzBbfyqrzuSUwzcXrnuUepYCZaNiMm2Haq4DMoqsd8tP7oi3dffAmbcrt5z71JucAhQk6hmLk6kwnctRY"
+  },
+  {
+   "name": "A11 event end beyond the 400-day horizon",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "5bJbtMCCM7tYqQQmCJFFh2CkibLhRBLFiuKecwC84gpHN3EpFw3rk9efm18yXTtymqNSQbvbHxg6dAQWmMQPJvYa"
+  },
+  {
+   "name": "A12 price above buyer balance (token program InsufficientFunds 0x1)",
+   "expect": "\"Custom\":1",
+   "got": "{\"InstructionError\":[0,{\"Custom\":1}]} :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1",
+   "pass": true,
+   "sig": "4EgiaKvJxq1aC7UETN8x4vtMFDCiJ7EimkbM99f8MZx2gMtAiSktBiQe2yrFo3FktWo5oPS3pgc3xE433mpTHpgJ"
+  },
+  {
+   "name": "A13 Token-2022 program passed as token_program",
+   "expect": "InvalidProgramId",
+   "got": "InvalidProgramId :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc0",
+   "pass": true,
+   "sig": "5ZNtZ6cvSWTeHcgHYjckDwZWHFEsTDaD88odvn94qMke4E7F98TTjy8nW3TGgqbe9Gs2NjjaRVYu1M2n4Ci6RUhz"
+  },
+  {
+   "name": "A14 operator alone (buyer does not sign) tries to debit the buyer",
+   "expect": "AccountNotSigner",
+   "got": "AccountNotSigner :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc2",
+   "pass": true,
+   "sig": "4TMZRzhnivoQDsRaCoREffwnivFGVj8T9vHna7r1m21ZMbt65QyB9LCx4Yahof3w85KU6X1u3HkK5d9qAM6KP3oZ"
+  },
+  {
+   "name": "A17 vault at an address that is not the order's vault PDA",
+   "expect": "ConstraintSeeds",
+   "got": "ConstraintSeeds :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x7d6",
+   "pass": true,
+   "sig": "4Xt9iVDGBKavhWgr69YBm5TzAfZvmuXeWooFj7p4btUdqChXBL32pamtJkz76BUNgnW84pXhUJqZT4KA1TDaKxZh"
+  },
+  {
+   "name": "A18 order PDA of another buyer (seeds mismatch)",
+   "expect": "ConstraintSeeds",
+   "got": "ConstraintSeeds :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x7d6",
+   "pass": true,
+   "sig": "vpGbwMzRDbL98d9bGhUPTRdGGvcS7E1gT1Gm9s8u16NXHHFhYAizPRiLQEwFR5ySWqcDVi8Xo1s96QFZe6kNpvR"
+  },
+  {
+   "name": "A15 fake config (system account) passed as config",
+   "expect": "AccountOwnedByWrongProgram",
+   "got": "AccountOwnedByWrongProgram :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbbf",
+   "pass": true,
+   "sig": "2UUE9DbyusMGqgKL1gvsebaedaai3iJ4ZEy3sshWQgu63e3jMhs739sF4pwDExNMbsC2EJY7Z3SQfaghXvuPTw26"
+  },
+  {
+   "name": "B0 create order A (1.234567 USDC, event in 3 days)",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "42C7NVD8qzDz9Y12jyAoSxTBYcVGA8LvRqZwXgMBneFmvKhN1Mxa6irUWmvnsSPvhwDhMpenm9EsuyuiVr8vBNjG"
+  },
+  {
+   "name": "A16 an Order account passed as config (type confusion)",
+   "expect": "AccountDiscriminatorMismatch",
+   "got": "AccountDiscriminatorMismatch :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbba",
+   "pass": true,
+   "sig": "27a3xAFhJ5E7bhwumwYZjGbS58uLoAwQt64CAqJsbe4HMDS18d1irzLGXgbSBGCQb8QhzJtkpk8DU9zG1TVNZALm"
+  },
+  {
+   "name": "B1 reuse order id while open (System Program 0x0 = account already in use)",
+   "expect": "\"Custom\":0",
+   "got": "{\"InstructionError\":[0,{\"Custom\":0}]} :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x0",
+   "pass": true,
+   "sig": "2AHXiG8fxj6NVabRVTpDNtHDCUN22ugoBJVPwH3dYazMEJviDWTXK8LqSgTsyVaiHMSUTehV8qKLeQs98eVNWbhR"
+  },
+  {
+   "name": "B1b the logs of B1 say \"already in use\"",
+   "expect": "true",
+   "got": "true",
+   "pass": true
+  },
+  {
+   "name": "B2 removed instruction mark_delivered does not exist",
+   "expect": "InstructionFallbackNotFound",
+   "got": "InstructionFallbackNotFound :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x65",
+   "pass": true,
+   "sig": "423RnzAYKmThjV29MwcDYZZY8SGhep6pq2KCi9p1L8F88AYRESj2eDNudW1zogcE19PUe2pCPDHAFDU2b6UopLzK"
+  },
+  {
+   "name": "B2 removed instruction confirm_received does not exist",
+   "expect": "InstructionFallbackNotFound",
+   "got": "InstructionFallbackNotFound :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x65",
+   "pass": true,
+   "sig": "5nFq28jdMsp6GBmnTiYqMehuiYTZzf1roB6yhU47tBqcRknKctrucB4GyULCwapoUPqdYwootEVw6WjphFFeFrZZ"
+  },
+  {
+   "name": "B2 removed instruction cancel_by_seller does not exist",
+   "expect": "InstructionFallbackNotFound",
+   "got": "InstructionFallbackNotFound :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x65",
+   "pass": true,
+   "sig": "yFyXDBnzjhufMwpxrVw1bz73DpakvQp8bCv8pAumbN4QPmYGo4uNuzmq7D5wMXVeJ7Lx14GjFM3bgUhiPeZMdCs"
+  },
+  {
+   "name": "B2 removed instruction refund_undelivered does not exist",
+   "expect": "InstructionFallbackNotFound",
+   "got": "InstructionFallbackNotFound :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x65",
+   "pass": true,
+   "sig": "29FqDB4aeaJZuuJER66sUVZ167gy5Cq9uDQbae168TERH1Rpn4Z7RRiRxB3wgitBZifRRVomLQZFQpTmFWJ8DU1L"
+  },
+  {
+   "name": "B2 removed instruction update_config does not exist",
+   "expect": "InstructionFallbackNotFound",
+   "got": "InstructionFallbackNotFound :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x65",
+   "pass": true,
+   "sig": "3QwZ5Uiuf2NcjhAXPbwkHnhZE2GcogaWGHvPmmfdXahmbbL8fHb82oE2oRcnUy96Hc2YL4dipYrdobcnCQDLWwgZ"
+  },
+  {
+   "name": "B2 removed instruction initialize_config does not exist",
+   "expect": "InstructionFallbackNotFound",
+   "got": "InstructionFallbackNotFound :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x65",
+   "pass": true,
+   "sig": "4PgApSBkd6JiKteJSD74i73fwhNZv1K5ZLEsqiNRH9Y6zFskJQ9NqTsGXUD14wrcdLRuQvNeyaU7Uk5GBL2NXta4"
+  },
+  {
+   "name": "B4 auto_release before release_at",
+   "expect": "TooEarly",
+   "got": "TooEarly :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1778",
+   "pass": true,
+   "sig": "5BxbPJXPuAaPD3CdYYz3FSrsvpaaoEeMAEiiRLL9ACBnDKSDw1zWArRoLcTtNqztycXEt9Sd2hCEBfUokBxomvwz"
+  },
+  {
+   "name": "B6 arbiter resolves a non-disputed order",
+   "expect": "NotDisputed",
+   "got": "NotDisputed :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1776",
+   "pass": true,
+   "sig": "5Cm6CdMPYN93eBQyYr4mSFtuKQk8duG4gKsNyrsSn9KdHupyq8mXx63x93bymbzyV4YDkEJ5yoMzgvemUuiwqcEn"
+  },
+  {
+   "name": "B7 refund_stale_dispute on a non-disputed order",
+   "expect": "NotDisputed",
+   "got": "NotDisputed :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1776",
+   "pass": true,
+   "sig": "5c1AzYaurX11HEx2XKHyaVTgWZvpoqMVsE3iLe67ZAkMeFHgM8GAaVFmCbQqRD7t6Mv9AB9JYLXP2m4c57pYTpGZ"
+  },
+  {
+   "name": "B10 buyer releases early without a dispute",
+   "expect": "NotDisputed",
+   "got": "NotDisputed :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1776",
+   "pass": true,
+   "sig": "5nMea8FEmX4CS6AMu4mSSR2kXcGdw57DwoSteLvBDi4o2XSQEn8swaRUg7fMxjvnDuehdZdqzwkXBQ8by77dZC9f"
+  },
+  {
+   "name": "B13 seller opens a dispute",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "43dsbrswMfweoAmsVdEpXmcCyrsSZRdt3RG643yHwCQSSuhY6AoxMNbP7f6ZXYTZM6D6THSdiCZ4XDonviPNwP48"
+  },
+  {
+   "name": "B13b stranger opens a dispute",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "59sAMqS9ovP9u5881PJNym4WBV1cYZ5gnYYexrxNS3xyURn4iTBmvBsGonrhuMMVZKYFJDuKsg3q2Q6MEUDe8veD"
+  },
+  {
+   "name": "B14 payout redirected to an attacker token account",
+   "expect": "WrongOwner",
+   "got": "WrongOwner :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1774",
+   "pass": true,
+   "sig": "4SDSomDDUjvuq576iuk8Mj84twBz8e8K93Eq3PMCJqfUY61PWqwiBkU15BWCHWLYKq1RLyY2akZZNkgAZMHMVLHW"
+  },
+  {
+   "name": "B14b refund redirected to an attacker token account",
+   "expect": "WrongOwner",
+   "got": "WrongOwner :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1774",
+   "pass": true,
+   "sig": "4HxFuDqAGp7aRHiE5PsF1PMzosgcSZ8HVU7kDUKBbDFzqs9s78yLx3aeUqJTQ77v7uSzJcU1waubVUr4rE9J97vZ"
+  },
+  {
+   "name": "B15 fake treasury",
+   "expect": "WrongAccount",
+   "got": "WrongAccount :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1775",
+   "pass": true,
+   "sig": "5AkXpta282VNWo7kifsr2RSm66cQCp2wbmpT81fuSSATbJ1V92LdmKNXjpphZN9yfbw1AQ1RiKH2DA66cLVWUGUC"
+  },
+  {
+   "name": "B16 rent redirected to the attacker",
+   "expect": "WrongAccount",
+   "got": "WrongAccount :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1775",
+   "pass": true,
+   "sig": "2cUohchhnacyBazdzqLnuVzKhZ5JW1WwQHxY6JesmUqr73tLtqvh3fDwv11EdqjidiNVV6U5KxmFR5zruUSY4iBx"
+  },
+  {
+   "name": "B19 Token-2022 program in settlement",
+   "expect": "InvalidProgramId",
+   "got": "InvalidProgramId :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc0",
+   "pass": true,
+   "sig": "2qFQhfyGRBYb28wTzaXHNPjnDX3gmN91G9pkjcC36MP23xPBAxtJgcaFkuHSgFcp12iTBT2WEN1RX3m77aTtMngD"
+  },
+  {
+   "name": "B20 create order A2",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "XWsi4J6StkexDVGi3Y7fYFD7dg1VzchwdTnUF8Y4QcFeN95FCujdrxL1TdB8ADuGYBKvXdza3tXpDRdif4TpW5s"
+  },
+  {
+   "name": "B21 settle A using the vault of order A2",
+   "expect": "ConstraintSeeds",
+   "got": "ConstraintSeeds :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x7d6",
+   "pass": true,
+   "sig": "4mJrurA6Yhi6c4dmQdnzfjzK3uqkWg8DXyindhQh52R8vN3VLrHKVm3umxSDcwREWgXbGdXReu3tth73dQ7QAGMC"
+  },
+  {
+   "name": "B22 buyer opens dispute on A",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "2uSuLqUqCcmnhMntAMaq3pKd5vawBqDXtDydAygpjsTXoG8dho4gVjy2Sf1s8baudjkNCEUjbx2DgZz99VZXAAiy"
+  },
+  {
+   "name": "B23 auto_release of a disputed order",
+   "expect": "Disputed",
+   "got": "Disputed :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1777",
+   "pass": true,
+   "sig": "64UwUZEwtbKnQbhxzekXRU6H5RPmpM5eAfmEnywaoV5ZaoQDxqA7RqTTMPqctBVubLsbWmqPznnhVQxytUUoeRki"
+  },
+  {
+   "name": "B24 stranger resolves the dispute",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "4EcTNDbCKUd9sWhxgX696AAReAs26zkk1goXS16LsURyi4QvjHGs1dpSPfk5fxmKas9Ae2zbXrwvWQXnkMFvoWK"
+  },
+  {
+   "name": "B25 seller resolves own dispute",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "3Lg3u46gZcyuBYoD8UByC3X4AG9Lz8xd6wUjFdAAuzuAuzxghsjwiSbpNQSSsxSye87yGQViE1JT9Xw5U6Lu2n43"
+  },
+  {
+   "name": "B25b buyer refunds himself (share 0)",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "3jj3MVP75JyuWbyFKmSVtvb6EyNf1tMVCY4yv3dSaSVTtEzjCeTbNtMX2HvyYriEArWQQ9ma3xugkvV3VS76GJ5G"
+  },
+  {
+   "name": "B25c buyer keeps 0.01 % (share 9999)",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "2Yt8BJgKnpz2jSZ6WGqxAB3QyqtM3hWdgwavpesiaDC8NXjAMhTwDCMeMac4Ta125jFURqwmkEh5Dh7TgNbfzmeh"
+  },
+  {
+   "name": "B25d operator resolves",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "5dCSh7ikUZewXmXTSe2vHgCgN1MKA2SX2UgJWdUMhRr9XVM4jL6dAnumtY76ACwHz3CCXmid5UeSB4VxzkER4ZUP"
+  },
+  {
+   "name": "B26 split 10001 bps",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "x1tfz3PBCFvHazEANsYKVw3F5h5RqaQvKCbRZB5wf98DZ3zGSfKyMSh8Mb9ixmTokYAJqnD2gBot12gzMCTDwaV"
+  },
+  {
+   "name": "B27 split 65535 bps",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "5oAs8qWP5XQRhNZ1Khj7ZCa9STeXQhSQEnu9XdoT7Kj71ehnJxpZPcSdQjmU6hS2jdZbA47N27MpGPZfC9EU5L7A"
+  },
+  {
+   "name": "B28 safety-net refund before the timeout",
+   "expect": "TooEarly",
+   "got": "TooEarly :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1778",
+   "pass": true,
+   "sig": "2CceFS9kN5egRL4b87nMQysCK1szPknTBeooTDfTt3Cq36FnRhHi8hQJ7CoUyuU9smVFM2jj69PgpU8YXQiALE6c"
+  },
+  {
+   "name": "B29 open dispute twice",
+   "expect": "Disputed",
+   "got": "Disputed :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1777",
+   "pass": true,
+   "sig": "eUBDE4siYuVXr1sJboBow4EY9M1QMxFAAU6pQFrsiEC3jSPaunarsjTbNxYUmdu1spomU7wdEPssbGh6TdKjkfs"
+  },
+  {
+   "name": "B29b refund into the buyer's token account of a fake mint (token MintMismatch 0x3)",
+   "expect": "\"Custom\":3",
+   "got": "WrongOwner :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1774",
+   "pass": false,
+   "sig": "5bVNppBmug8Uu52fP9qxtovgpRsGpWHxThf6mJwHVt3qBb5dnpAPqGQT7eE3vKRYWEyn7nhJ98GtzPxcNGLQujBf"
+  },
+  {
+   "name": "B30 arbiter splits A 33.33 % to the seller (rounding)",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "26APnDg746xH57szbeJNFyJTVS8BRL7LxygxM12mPmFNZ5TxVRyyRw2kz6ZPvvEDhDQxN1CwMVhA6rSaftVFXsmq"
+  },
+  {
+   "name": "B31 split arithmetic: exact amounts, conserved (buyerNet includes A2 still escrowed −1.025)",
+   "expect": "{\"seller\":\"401195\",\"tre\":\"20572\",\"buyerNet\":\"-1446767\"}",
+   "got": "{\"seller\":\"0\",\"tre\":\"0\",\"buyerNet\":\"-1446767\"}",
+   "pass": false
+  },
+  {
+   "name": "B31b Settled event: reason 1 (arbiter), share 3333, amounts = balances",
+   "expect": "{\"reason\":1,\"share\":3333,\"to_seller\":\"401195\",\"to_treasury\":\"20572\"}",
+   "got": "{\"order\":\"8VeemkrQUE3nTGwp5WmrQRpKA4qkBcTdNFu9WDj2XqRh\",\"reason\":1,\"share\":3333,\"to_seller\":\"401195\",\"to_buyer\":\"843664\",\"to_treasury\":\"20572\"}",
+   "pass": true
+  },
+  {
+   "name": "B32 order + vault closed after settlement",
+   "expect": "both closed",
+   "got": "order closed, vault closed",
+   "pass": true
+  },
+  {
+   "name": "B33 resolve A again (double settlement)",
+   "expect": "AccountNotInitialized",
+   "got": "AccountNotInitialized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc4",
+   "pass": true,
+   "sig": "5ykGsBeGqtco2pvcf8ZMm8vjFpBw7KyyGyDMAL1oaiyv6U4WL3w4Vh6s2SF3shbAzHLzFJjHCNkq3n9UBFXezeQX"
+  },
+  {
+   "name": "B34a buyer opens dispute on A2",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "4VWC2BWE3yRTWLCLzaMgXrn52xS6Q1wAXnqQ33xr1u7GkKv229PMaGmBSnQgbpFeVKXjhDYNwZqjPxQUayArPBXx"
+  },
+  {
+   "name": "B34 buyer withdraws twice in the SAME transaction",
+   "expect": "AccountNotInitialized",
+   "got": "AccountNotInitialized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc4",
+   "pass": true,
+   "sig": "48JiFh9RH5GLJuGL39aLD9EqbDt7P5CXHZYDFSP1vWKD8cwvvvyjoUuL7YRnHyaz24R4Uf8hTLimR2P3SjwCcukJ"
+  },
+  {
+   "name": "B35 buyer withdraws the complaint (\"it works now\", positive)",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "5n18DfxftBT2AqhHEuKQcy4T2ikhk89TFS1HEpxWipQa3u6BRaM1D54MHtBZUa9NmykNMDcKWmrvckApzJod2b6v"
+  },
+  {
+   "name": "B35b withdrawal pays like a release: seller +0.975, treasury +0.05, event reason 0",
+   "expect": "seller +975000, treasury +50000, reason 0",
+   "got": "seller +975000, treasury +50000, reason 0",
+   "pass": true
+  },
+  {
+   "name": "B36 withdraw A2 again after close",
+   "expect": "AccountNotInitialized",
+   "got": "AccountNotInitialized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc4",
+   "pass": true,
+   "sig": "2AXLHoiTusFWSCLXyUsdGVF3v2ZZjZPzS9Kaa4QH9Kk6ZgWnfoFB7mNbhFXEAsEwP6JeNZjQJSCGefB9ZCy43i18"
+  },
+  {
+   "name": "C1 stranger configure (become arbiter)",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "3orawaRDKE2Ty4aQCyF6s82N9g1xXNcjCJhv6fYtiG2hVS6RWBZgFsksxTjDw8w9SSQ8E3CxtZAGA8EjsCUeX2At"
+  },
+  {
+   "name": "C2 operator configure (become arbiter)",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "w3XLS4j55GuGJLn1cttKXMBQGsukUF7NmHFkV4WnRtHSY8azP6ggJd7qRmwKhbdeofn49Qv4kR8mpra9Cdhpe4D"
+  },
+  {
+   "name": "C2b arbiter configure",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "651fHKfx2qriS7NjigyBLo3aKs9E1yHgX6QtXgWgfBm43F9YebYHdqoy3WddZbC3VT3HiEx5AxFRzYB74o2fyFL4"
+  },
+  {
+   "name": "C3 configure with the ProgramData of another program the signer controls (old 5ZN2)",
+   "expect": "Unauthorized",
+   "got": "Unauthorized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1770",
+   "pass": true,
+   "sig": "2ckYMzBAx3AYK4UG4G35yHzivxkoetXwkxLYNyJELVrK5nDrUkjHaTvpZmYkij5imcQxRtb97XwSxfLGK7tvvnWn"
+  },
+  {
+   "name": "C3b … and that program's id as program account",
+   "expect": "InvalidProgramId",
+   "got": "InvalidProgramId :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc0",
+   "pass": true,
+   "sig": "4vicst7sGdGJShq6xTxddjuqSEdigKUUKzK9F8Xz1PuVwVq72hRWRVqMk97RJpsg8z4tvnHRTz2sMNi2f8UwXit9"
+  },
+  {
+   "name": "C4 admin sets buyer fee 10.01 %",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "63FzAK1RAs5PpJs8cqK3ndFJ5AW6U5MEybHP5WC9gGr8v9f64DGRckNwg3468eg3wVpME1Z2uGKsjuT7Qp1atoAx"
+  },
+  {
+   "name": "C5 admin sets release delay > 30 d",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "LXn4twT9Y6v5JGA5ydEu8Ahxp73o4oFVmPxauwz8bzxEJRhNG8Dw14upryCBsrsyP2jUAFynbRpMtzpnJpKk4MM"
+  },
+  {
+   "name": "C5b admin sets a negative release delay",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "3pyTjLPbQaJSnz6CiH6ndY2mdTU9h3Y7ioJ7ReiU3JkydSUEQDJyNkkbdPJVvGU4qmuj2P6kqTD6PJrh3CgNdm4L"
+  },
+  {
+   "name": "C6 admin sets dispute timeout 0",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "2vSL7WJJpoRQ3CMk2XzFa1rQrCRGt9mN8Y2dakfQvebb4JALJSg7MDRzWzzF5KhEtJ5VRBhoEair8c4d766aJsgL"
+  },
+  {
+   "name": "C6b admin sets dispute timeout > 90 d",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "2ybom29H9oNWpwvAzLxp4QrjbBZY54MymQ3NbVQtWEVVfVWQXCFzUshT35XCsukw1y9VtxstghreTGq9HTxq1Qz7"
+  },
+  {
+   "name": "C7 admin sets operator = 111…1",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "31ww2cxvZzypSo17RbfAK6wSAKBnPnC5EvMq6u4ZngnHfRGwNCzAVZay9N2RPhUHGRGohSU1oq2Lk42HbSAFQAwv"
+  },
+  {
+   "name": "C8 treasury of a different mint",
+   "expect": "WrongMint",
+   "got": "WrongMint :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1773",
+   "pass": true,
+   "sig": "31r2ixfaMMS9fj5FpLKrtR2yKqXJ52nC6ysc2VMmYVe8FhWUMbMNDqoY6T4Wx2HHdoaCkUUaD8SaBADGDKGybW2G"
+  },
+  {
+   "name": "C8b treasury account ≠ treasury in the args",
+   "expect": "InvalidArgs",
+   "got": "InvalidArgs :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1772",
+   "pass": true,
+   "sig": "4vCrFM6diAxjW995Z93PburZPmB2zndjnVTodhqrk328rNT2y2PbA3NxW31qFptAxE1xARG15ok2tg4o3kjY6Rku"
+  },
+  {
+   "name": "D0 TEMP config: release 5 s, dispute timeout 25 s, fees 1 %/1 %",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "4PTpxWY4tjRjv4khymqEmDb6Dmwcb2iWgEdCw9No9g3PNdAWEd5xY59PLqiJtkkzJEfbahXYNsSetMJiFDHuHp8J"
+  },
+  {
+   "name": "D1 order B (release_at = end + 5 s, fees 1 %)",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "4vPvrjBndUpau55qDqRyasRAx34wUbUhpdHGU81osquAe4hr5rzsojjzxpVt1vQ8Jj2LySf4qN6HeMXUiyHtnuzF"
+  },
+  {
+   "name": "D2 order C paid + disputed in one tx (refund_at = +25 s)",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "4M6rnSc2YS2ZwxSAG1eeZC9Xj5yLTaVdHFRLeeHicKoP9ZSnkYmRrJAjqhwpbkRK7rML2LgM4aJRB7r6JyaGZBW1"
+  },
+  {
+   "name": "D3 TEMP pause",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "55Dz7k2GaL8wpx3tZh92cnDHkDdwg1zffMxY2dih1k1Jhmdwti8F5GumqHvPU3HUTEUibqjF6HgdwhytTGgMDCAv"
+  },
+  {
+   "name": "D4 create while paused",
+   "expect": "Paused",
+   "got": "Paused :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1771",
+   "pass": true,
+   "sig": "XaDBhSAeq8gEDcwTZYEcks4NNTbkdoE2PCEqYDtS6ZPjk5UDutRWrcZMVU9Me2HmLGztFvLgPBpK1YaNyMskZfP"
+  },
+  {
+   "name": "D5 while paused, open orders still settle normally (auto_release still only blocked by time)",
+   "expect": "TooEarly",
+   "got": "TooEarly :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1778",
+   "pass": true,
+   "sig": "5mWPZZ7GCCnt5rD9Qiy7dbTHrZ6Xn69MP3dqrwccFLEnju27xSfARr4TdkLQ5ywsc6HyzLPCsXQLWeGrkTkPkBp5"
+  },
+  {
+   "name": "D6 RESTORE original config",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "4yAsUcjRRJ36EGVHTA1xNGE6LiihbPZSnmq7aJn7bNoowFsVsmQfL369yvjfmFBQ4kpr8DEgScPT3yAcfokK6YsF"
+  },
+  {
+   "name": "D7 config identical to the original after restore",
+   "expect": "true",
+   "got": "true",
+   "pass": true,
+   "window_s": 12
+  },
+  {
+   "name": "D8 auto_release B before release_at",
+   "expect": "TooEarly",
+   "got": "TooEarly :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1778",
+   "pass": true,
+   "sig": "R5u3D9iz6Nz8G1WD1frJQJjPLJJ45uhCZBxU3hPcF9293hB7bxxjbPjEnwR6BYyEVS1t5B4hopm7HVag1wSmFsE"
+  },
+  {
+   "name": "D9 stale refund C before refund_at",
+   "expect": "TooEarly",
+   "got": "TooEarly :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1778",
+   "pass": true,
+   "sig": "2W71StXmrRe8EPsPkDNK3iAzJ1EXrQ549eciJS3qWUtHuRumyVuap7c4xi4bVSCcwgTChmiYuHdqLk6RQPL9rg3H"
+  },
+  {
+   "name": "D11 open dispute on B after release_at (race vs auto_release)",
+   "expect": "TooLate",
+   "got": "TooLate :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1779",
+   "pass": true,
+   "sig": "2sBikGmsPDipKSyjFw5rJrA9NHsSpvxfGfjsRB2hqudAuCnZ5XiZ6C919CaNHmvDsaqHKnmZzs2KVn3AmDvVPAr"
+  },
+  {
+   "name": "D14 arbiter pays the seller after the dispute deadline",
+   "expect": "TooLate",
+   "got": "TooLate :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1779",
+   "pass": true,
+   "sig": "3QNkPW5kLMaM8NK6Q8xVTP8p6CiSfWgTY2UHKMuy5sunRMghy415wVLGpfWsbBqgx1QMRJzUEpPdf7UxVsDat4oc"
+  },
+  {
+   "name": "D14b buyer withdraws after the dispute deadline",
+   "expect": "TooLate",
+   "got": "TooLate :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1779",
+   "pass": true,
+   "sig": "4mVEh1Ab1SkRaig1gjq7KQKtRMPjkEWbpgeYqj1m9KoGovCPsZk5ZEikBmd95VjgisZUfqG9hQ9tzkzfRUaRgnbE"
+  },
+  {
+   "name": "D15 auto_release on disputed C after its release time",
+   "expect": "Disputed",
+   "got": "Disputed :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0x1777",
+   "pass": true,
+   "sig": "31PovboUtGaJntHwgs99EmjvrFpHNsZf9vAs1HWdbAWyEnEhfQZ2XSQVbem8dhpBd7dXUF7gdJHxjpdb2my8yiM5"
+  },
+  {
+   "name": "D15b a third party donates 7 base units into B's vault",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "5wnLof31Fyx9gRid4SijGDowmWqKe1acBoTmrD51ZzKnn9c2Cmj7jVsiZAkBeFazUNC3hwujn2wxBgyxe2qAqzKS"
+  },
+  {
+   "name": "D16 stranger triggers auto_release B (positive; fees 1 % fixed at creation)",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "4gNZzcHLCvif4C8NVbZuAh4WoMJMkbwjjPydczKBzuQw2YJuCTyswxJuMgdwfdXcTriQYRtMHpdTZH87qhSgsbnm"
+  },
+  {
+   "name": "D17 stranger triggers the stale-dispute refund C (positive)",
+   "expect": "SUCCESS",
+   "got": "SUCCESS",
+   "pass": true,
+   "sig": "4ZGSKSk3PKcHAfNPCxoect6ZatbnVF1yeM9ecJekVJr7mAF5dPWFgc174dfQwR33SSXrXAJhShKtU2R1sRPeR2h1"
+  },
+  {
+   "name": "D19 amounts (fees fixed at creation = 1 %): B pays seller 0.99 + treasury 0.02, dust 7 → buyer; C refunds buyer 1.01 in full (no fee)",
+   "expect": "seller +990000, treasury +20000, buyer +1010007",
+   "got": "seller +990000, treasury +20000, buyer +1010007",
+   "pass": true
+  },
+  {
+   "name": "D19b events: B reason 2 (auto), C reason 5 (timed out)",
+   "expect": "2 / 5",
+   "got": "2 / 5",
+   "pass": true
+  },
+  {
+   "name": "D19c rent of order + vault back to the rent payer (operator): rent(186)+rent(165) − 10,000 fee of D16",
+   "expect": "+1553025",
+   "got": "+1553025",
+   "pass": true
+  },
+  {
+   "name": "D20 auto_release B again (double settlement)",
+   "expect": "AccountNotInitialized",
+   "got": "AccountNotInitialized :: Program 3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH failed: custom program error: 0xbc4",
+   "pass": true,
+   "sig": "3DTT79nXShTTwC1L8UMNdFr9bMw6sPL1Wj9nn5Pmd7wXZ5uFr4UAbtaoiR6KQFBmL5D2sgZTyQiLQHpWTnsjy7ZL"
+  }
+ ]
+}

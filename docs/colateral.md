@@ -44,7 +44,7 @@ un vault más grande que el precio nunca da más al comprador). Los bonos puesto
 
 - `post_bond(listing_id, amount, to_buyer_bps)`: firma el vendedor (sale de su cuenta USDC) y co-firma el operador (paga la renta, que recupera).
   PDA `("bond", vendedor, listing_id)` + bóveda `("bond_vault", bond)`.
-- `withdraw_bond()`: vendedor u operador; solo mientras no esté vendido; el dinero **siempre** va a la cuenta USDC del vendedor.
+- `withdraw_bond()`: vendedor u operador; solo mientras no esté vendido; el dinero **siempre** va a la cuenta USDC del vendedor (desde el 6-dic, exactamente su ATA: ver docs/revision-contrato-colateral.md H1).
 - `lock_bond()`: solo el operador, en la transacción de `create_order`; mueve el colateral a la PDA `("bond", pedido)`
   (el vendedor del pedido debe ser el del colateral; el pedido no puede estar en disputa).
 - `Settle` (`auto_release`, `resolve_dispute`, `refund_stale_dispute`) recibe **siempre** las dos cuentas del colateral del

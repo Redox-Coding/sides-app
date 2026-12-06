@@ -77,6 +77,23 @@ jobs:
           sha256sum out/*.so | tee out/sha256.txt
           cat out/sizes.txt
 
+      # 6-dic (review before mainnet): static checks, reported in the artifact (they don't fail the build on their own)
+      - name: Clippy (report)
+        run: |
+          rustup component add clippy || true
+          cargo clippy --no-deps --all-targets 2>&1 | tee out/clippy.txt || true
+          echo "clippy_warnings=$(grep -cE '^warning' out/clippy.txt || true) clippy_errors=$(grep -cE '^error' out/clippy.txt || true)" >> out/sizes.txt
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      - name: cargo audit (report)
+        run: |
+          cargo audit 2>&1 | tee out/audit.txt || true
+          echo "audit_vulnerabilities=$(grep -cE '^ID:' out/audit.txt || true)" >> out/sizes.txt
+
       - name: Size without the Settled event (measurement only)
         run: |
           set -e
