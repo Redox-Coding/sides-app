@@ -132,6 +132,22 @@ T("off (SIDES_FEEDBACK unset) -> 404 everywhere, main app untouched", async () =
   } finally { process.env.SIDES_FEEDBACK = prev; }
 });
 
+T("schema: every column the API writes exists in supabase/schema_v21_feedback.sql, and RLS is on", async () => {
+  // 6-dic: the first run of the schema lacked client_at -> every real POST failed with db_error (mock DB accepted anything)
+  const fs = require("fs"), path = require("path");
+  const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "schema_v21_feedback.sql"), "utf8");
+  const m = /create table if not exists public\.feedback \(([\s\S]*?)\n\);/.exec(sql); if (!m) throw new Error("create table not found");
+  const cols = new Set(m[1].split("\n").map(l => (/^\s*([a-z_]+)\s+[a-z]/.exec(l) || [])[1]).filter(Boolean));
+  for (const a of sql.matchAll(/add column if not exists ([a-z_]+)/g)) cols.add(a[1]);
+  CUR_USER = { profile: { id: "u-schema", display_name: "schema" } };
+  const r = res(); await F.post(req("POST", { text: "schema check", image: JPG, marked: true, screen: "s", url: "https://x/", device: { w: 1 }, client_at: new Date().toISOString() }, { "x-real-ip": "9.9.9.9" }), r);
+  if (r.statusCode !== 201) throw new Error("expected 201, got " + r.statusCode + " " + r.body);
+  const row = DB.feedback[DB.feedback.length - 1];
+  const missing = Object.keys(row).filter(k => !cols.has(k));
+  if (missing.length) throw new Error("API writes columns missing from the schema: " + missing.join(", "));
+  if (!/alter table public\.feedback enable row level security/.test(sql)) throw new Error("RLS not enabled on public.feedback");
+});
+
 (async () => {
   let ok = 0, fail = 0;
   for (const [name, fn] of cases) {

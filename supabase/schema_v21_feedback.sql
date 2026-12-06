@@ -17,7 +17,14 @@ create table if not exists public.feedback (
   marked boolean not null default false, -- the sender drew on the screenshot
   status text not null default 'new' check (status in ('new','done')),
   notified_at timestamptz,         -- set by tools/avisar_feedback_telegram.py once posted to Telegram (pending bot/channel, see docs)
-  ip_hash text not null
+  ip_hash text not null,
+  client_at timestamptz             -- sender's clock (api/_feedback.js), null if missing or more than 7 days off
 );
 create index if not exists feedback_status_idx on public.feedback (status, created_at);
 create index if not exists feedback_notify_idx on public.feedback (notified_at) where notified_at is null;
+
+-- 6-dic fix: the first run lacked client_at (every POST failed with db_error) and left RLS off. RLS on, no policies:
+-- only the service role (the API) reads/writes; without it the anon key could read every feedback row via PostgREST.
+alter table public.feedback add column if not exists client_at timestamptz;
+alter table public.feedback enable row level security;
+notify pgrst, 'reload schema';
