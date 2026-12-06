@@ -77,7 +77,7 @@ const holdH = n => SERR && !SYNC ? '<div style="grid-column:1/-1">' + emptyH("al
 function banner() {
   let b = $("betaBar");
   if (S.real && S.user) {
-    if (!b) { b = document.createElement("div"); b.id = "betaBar"; b.setAttribute("role", "note"); document.body.insertBefore(b, document.body.firstChild); }
+    if (!b) { b = document.createElement("div"); b.id = "betaBar"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "App status"); document.body.insertBefore(b, document.body.firstChild); }
     b.innerHTML = S.user.blocked ? "Your account is paused by Dentro moderation · you can still read your orders" : (NET.test ? "Test app · free test money · nothing real is charged" : SOON ? "Beta · payments coming soon" : "Beta · real money · USDC on Solana");
   } else if (b) b.remove();
   const db = document.querySelector(".logo .demo-b"); if (db) db.textContent = S.real ? (NET.test ? "Test" : "Beta") : "Demo";
@@ -744,7 +744,7 @@ function refreshBal() {
 const _renderTop = renderTop;
 window.renderTop = function () {
   _renderTop();
-  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0" aria-label="Account, ' + usd(S.user.bal || 0) + ' ' + NET.usdc + '"><span class="av">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + (NET.test ? '<span class="tst">TEST</span>' : "") + "</span>";
+  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0"><span class="vh">Account, </span><span class="av" aria-hidden="true">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + '<span class="vh"> ' + NET.usdc + '</span>' + (NET.test ? '<span class="tst">TEST</span>' : "") + "</span>";
 };
 
 // ---------- reports ----------
