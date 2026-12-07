@@ -160,6 +160,7 @@ T("web: the only way in is the speech bubble in the top bar (no floating tab) an
   if (!/What should change\?/.test(js)) throw new Error("text box must ask: What should change?");
   if (!/onclone:[\s\S]{0,600}fixClone/.test(js)) throw new Error("screenshot fixes (mask icons, gradient text) not applied");
   if (!/body:has\(\.modal\.on:not\(\.lite\)\) nav\.top\{z-index:1001/.test(js)) throw new Error("bubble must stay reachable above open sheets");
+  if (!/body:has\(\.modal\.on:not\(\.lite\)\) \.modal\{top:var\(--fbnav/.test(js)) throw new Error("an open sheet must start below the top bar (its title/close hid under the raised bar)");
   if (!/<nav class="top"[\s\S]*?<span id="acctBtn"><\/span>/.test(html)) throw new Error("top bar without #acctBtn: the bubble has nowhere to go");
   if (!/feedback\.js\?v=\d+/.test(html)) throw new Error("feedback.js not loaded");
 });
