@@ -148,6 +148,22 @@ T("schema: every column the API writes exists in supabase/schema_v21_feedback.sq
   if (!/alter table public\.feedback enable row level security/.test(sql)) throw new Error("RLS not enabled on public.feedback");
 });
 
+T("web: the only way in is the speech bubble in the top bar (no floating tab) and the screenshot leaves it out", async () => {
+  // 7-dic (Redox): feedback = speech-bubble icon in the top bar on every screen; the right-edge "Feedback" tab is gone
+  const fs = require("fs"), path = require("path");
+  const js = fs.readFileSync(path.join(__dirname, "..", "web", "feedback.js"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "web", "index.html"), "utf8");
+  if (/\.fbtab\s*\{|className\s*=\s*"fbtab"/.test(js)) throw new Error("the floating Feedback tab is still there");
+  if (!/getElementById\("acctBtn"\)[\s\S]{0,1500}insertBefore\(b, before\)/.test(js)) throw new Error("the bubble is not mounted in the top bar next to the account button");
+  if (!/class="i-fb"/.test(js) || !/\.i-fb\{--m:/.test(js)) throw new Error("the bubble must be an i-* SVG icon like the rest");
+  if (!/el\.id === "fbRoot"/.test(js) || !/getElementById\("fbBtn"\); if \(fb\) fb\.style\.setProperty\("visibility", "hidden"/.test(js)) throw new Error("the screenshot must leave out the bubble (keeping its place) and the dialog");
+  if (!/What should change\?/.test(js)) throw new Error("text box must ask: What should change?");
+  if (!/onclone:[\s\S]{0,600}fixClone/.test(js)) throw new Error("screenshot fixes (mask icons, gradient text) not applied");
+  if (!/body:has\(\.modal\.on:not\(\.lite\)\) nav\.top\{z-index:1001/.test(js)) throw new Error("bubble must stay reachable above open sheets");
+  if (!/<nav class="top"[\s\S]*?<span id="acctBtn"><\/span>/.test(html)) throw new Error("top bar without #acctBtn: the bubble has nowhere to go");
+  if (!/feedback\.js\?v=\d+/.test(html)) throw new Error("feedback.js not loaded");
+});
+
 (async () => {
   let ok = 0, fail = 0;
   for (const [name, fn] of cases) {

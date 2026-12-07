@@ -46,7 +46,7 @@ const G = [
     ["p1", "Your profile", "Account › My profile.", "Your name, ratings, sales and live listings."],
     ["p2", "The bell", "Tap 🔔 at the top.", "Offers, sales and messages in one list; tapping one takes you there."],
     ["p3", "Share a listing", "Listing › Share › open the link on the other phone.", "The link opens that same listing."] ] },
-  { id: "feedback", t: "8 · Feedback", d: "Tap the Feedback button on any screen: it takes a screenshot, you can mark it and add a note, and it goes straight to the team. You can also write notes below and Copy summary for the Telegram group.", s: [] },
+  { id: "feedback", t: "8 · Feedback", d: "Tap the speech bubble in the top bar on any screen: it takes a picture of what you see, you can mark it and write what should change, and it goes straight to the team. You can also write notes below and Copy summary for the Telegram group.", s: [] },
 ];
 const ALL = G.reduce((n, g) => n + g.s.length, 0);
 let ST = {}; try { ST = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) { ST = {}; }
