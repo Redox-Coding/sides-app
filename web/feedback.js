@@ -30,8 +30,11 @@ css.textContent = ".i-fb{--m:" + BUBBLE + "}"
  // narrow phones: compact the bar so logo + bubble + bell + account always fit (the bubble never hides)
  + "@media(max-width:430px){.nav{gap:8px}.nav .fbbub,.nav .bell{width:40px;height:40px;margin-right:4px}.nav .fbbub i{width:20px;height:20px}.nav .bell{font-size:17px}.logo .demo-b{display:none}}"
  + "@media(max-width:359px){.logo .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}"
- // an open sheet covers the page: keep the bar (dimmed) above the backdrop so the bubble stays reachable
+ // an open sheet covers the page: keep the bar (dimmed) above the backdrop so the bubble stays reachable, and start the
+ // sheet's area below the bar so a tall sheet never hides its title / close button under it (--fbnav = bar bottom, px)
  + "body:has(.modal.on:not(.lite)) nav.top{z-index:1001;background:rgba(7,7,10,.92)}"
+ + "body:has(.modal.on:not(.lite)) .modal{top:var(--fbnav,0px)}"
+ + "body:has(.modal.on:not(.lite)) .modal .sheet{max-height:calc(100vh - var(--fbnav,0px) - 8px);max-height:calc(100dvh - var(--fbnav,0px) - 8px)}"
  + "body:has(.modal.on:not(.lite)) nav.top .nav>:not(#fbBtn),body:has(.modal.on:not(.lite)) nav.top .netbar{opacity:.4;pointer-events:none}"
  + ".fbov{position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}"
  + "@media(min-width:700px){.fbov{align-items:center}}"
@@ -337,8 +340,17 @@ document.addEventListener("click", async e => {
 }, true);
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target && e.target.dataset && e.target.dataset.fbtab) { e.preventDefault(); selectTab(e.target); } });
 
+let navQ = 0;
+function syncNav() {
+  if (navQ) return;
+  navQ = requestAnimationFrame(() => { navQ = 0; const n = document.querySelector("nav.top"); if (!n) return;
+    const v = Math.max(0, Math.ceil(n.getBoundingClientRect().bottom)) + "px";
+    if (document.documentElement.style.getPropertyValue("--fbnav") !== v) document.documentElement.style.setProperty("--fbnav", v); });
+}
 function boot() {
-  mountButton();
+  mountButton(); syncNav();
+  addEventListener("resize", syncNav, { passive: true }); addEventListener("scroll", syncNav, { passive: true });
+  new MutationObserver(syncNav).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
   const mo = new MutationObserver(() => { mountButton(); addAdminTab(); });
   mo.observe(document.body, { childList: true, subtree: true });
   addAdminTab();
