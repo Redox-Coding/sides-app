@@ -165,6 +165,43 @@ T("web: the only way in is the speech bubble in the top bar (no floating tab) an
   if (!/feedback\.js\?v=\d+/.test(html)) throw new Error("feedback.js not loaded");
 });
 
+T("web: zoom maths: a stroke drawn at 2x lands on the right image pixel, and back again (Redox 7-dic)", async () => {
+  const fs = require("fs"), path = require("path");
+  const js = fs.readFileSync(path.join(__dirname, "..", "web", "feedback.js"), "utf8");
+  const m = /\/\*ZOOM-MATH-BEGIN\*\/([\s\S]*?)\/\*ZOOM-MATH-END\*\//.exec(js);
+  if (!m) throw new Error("zoom maths block not found in web/feedback.js");
+  const ZM = new Function(m[1] + "\nreturn ZM;")();
+  const near = (a, b, what) => { if (Math.abs(a[0] - b[0]) > 1e-6 || Math.abs(a[1] - b[1]) > 1e-6) throw new Error(what + ": got " + a + " expected " + b); };
+  // 1000x500 picture in a 500x250 view: fit = 0.5. Zoom 2x at the centre -> 1 view px = 1 image px
+  const v = { iw: 1000, ih: 500, vw: 500, vh: 250, z: 1, cx: 500, cy: 250 };
+  near(ZM.toImg(v, 0, 0), [0, 0], "fit: top-left"); near(ZM.toImg(v, 500, 250), [1000, 500], "fit: bottom-right");
+  ZM.zoomAt(v, 2, 250, 125);
+  if (v.z !== 2 || ZM.scale(v) !== 1) throw new Error("zoom 2x: scale " + ZM.scale(v));
+  near(ZM.toImg(v, 100, 50), [350, 175], "2x at centre: view (100,50)");
+  // zoom 2x at a corner point keeps that point still
+  const w = { iw: 1080, ih: 2338, vw: 300, vh: 400, z: 1, cx: 540, cy: 1169 };
+  const before = ZM.toImg(w, 120, 90); ZM.zoomAt(w, 2, 120, 90); near(ZM.toImg(w, 120, 90), before, "zoom keeps the point under the finger");
+  // round trip and pan stay inside the picture
+  const p = ZM.toImg(w, 33, 77); near(ZM.toView(w, p[0], p[1]), [33, 77], "round trip");
+  ZM.panBy(w, 1e6, 1e6); const tl = ZM.toImg(w, 0, 0); if (tl[0] < -1e-6 || tl[1] < -1e-6) throw new Error("pan went past the top-left edge");
+  ZM.fitAll(w); ZM.clamp(w); if (w.z !== 1 || w.cx !== 540 || w.cy !== 1169) throw new Error("Fit does not go back to the whole picture");
+  ZM.zoomAt(w, 1000, 0, 0); if (w.z !== ZM.MAX) throw new Error("zoom not capped"); ZM.zoomAt(w, 1e-6, 0, 0); if (w.z !== ZM.MIN) throw new Error("zoom below 1");
+  const wv = { iw: 1080, ih: 675, vw: 480, vh: 300, z: 1, cx: 540, cy: 337.5 }, w1 = ZM.width(wv); wv.z = 2; if (!(ZM.width(wv) < w1) || Math.abs(ZM.width(wv) * ZM.scale(wv) - 3.5) > 1e-9) throw new Error("strokes should keep ~3.5 px on screen (thinner on the picture when zoomed in)");
+  // the sent picture is the full-size export (strokes at full resolution), with undo, +/-, Fit and a move mode
+  if (!/image = full\.toDataURL/.test(js) || !/function exportCanvas\(\)[\s\S]{0,300}ST\.base\.width/.test(js)) throw new Error("send must use the full-size export");
+  for (const id of ["fbZin", "fbZout", "fbZfit", "fbHand", "fbUndo"]) if (!js.includes('id="' + id + '"')) throw new Error("missing control #" + id);
+  if (!/addEventListener\("wheel"/.test(js) || !/k: "pinch"/.test(js)) throw new Error("wheel zoom / pinch missing");
+});
+
+T("web: the bubble icon is gold (Redox 7-dic)", async () => {
+  const fs = require("fs"), path = require("path");
+  const js = fs.readFileSync(path.join(__dirname, "..", "web", "feedback.js"), "utf8");
+  if (!/--fbgold:#f2c14e/.test(js) || !/\.fbbub\{[^}]*color:var\(--fbgold/.test(js)) throw new Error("bubble icon not gold");
+  // contrast of the gold on the bar background (#1b1b1f) must be well above 4.5:1
+  const L = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const cr = (L("#f2c14e") + 0.05) / (L("#1b1b1f") + 0.05); if (cr < 7) throw new Error("gold contrast " + cr.toFixed(2));
+});
+
 (async () => {
   let ok = 0, fail = 0;
   for (const [name, fn] of cases) {

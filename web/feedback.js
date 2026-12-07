@@ -22,9 +22,9 @@ const api = (path, opt) => (window.RealUI && RealUI.call) ? RealUI.call(path, op
 // speech bubble with two lines (Lucide "message-square-text", same stroke style as the other i-* icons; i-chat is the round one)
 const BUBBLE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3Cpath d='M13 8H7'/%3E%3Cpath d='M17 12H7'/%3E%3C/svg%3E\")";
 const css = document.createElement("style");
-css.textContent = ".i-fb{--m:" + BUBBLE + "}"
- + ".fbbub{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;border:1px solid var(--bd,#2a2a33);background:var(--bg2,#18181d);color:var(--tx,#eee);cursor:pointer;flex:none;padding:0;margin-right:-8px}"
- + ".fbbub i{width:21px;height:21px}.fbbub:hover{color:var(--acc,#a78bfa)}.fbbub:focus-visible{outline:2px solid var(--acc,#a78bfa);outline-offset:2px}.fbbub[disabled]{cursor:wait}.fbbub[aria-busy=true] i{animation:fbp .9s ease-in-out infinite}@keyframes fbp{50%{opacity:.25}}"
+css.textContent = ":root{--fbgold:#f2c14e}.i-fb{--m:" + BUBBLE + "}"
+ + ".fbbub{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;border:1px solid rgba(242,193,78,.55);background:var(--bg2,#18181d);color:var(--fbgold,#f2c14e);cursor:pointer;flex:none;padding:0;margin-right:-8px}"
+ + ".fbbub i{width:21px;height:21px}.fbbub:hover{color:#ffd66b;border-color:#ffd66b;background:rgba(242,193,78,.12)}.fbbub:focus-visible{outline:2px solid var(--fbgold,#f2c14e);outline-offset:2px}.fbbub[disabled]{cursor:wait}.fbbub[aria-busy=true] i{animation:fbp .9s ease-in-out infinite}@keyframes fbp{50%{opacity:.25}}"
  + "#fbBtn+#bellBtn,#fbBtn+#acctBtn{margin-left:0}"
  + "@media(max-width:819px){.fbbub{margin-left:auto;margin-right:6px}}"
  // narrow phones: compact the bar so logo + bubble + bell + account always fit (the bubble never hides)
@@ -42,7 +42,7 @@ css.textContent = ".i-fb{--m:" + BUBBLE + "}"
  + "@media(min-width:700px){.fbdlg{border-radius:20px}}"
  + ".fbdlg h2{margin:0 0 4px;font-size:20px}.fbdlg .fbsub{font-size:13px;color:var(--mut,#999)}"
  + ".fbshot{position:relative;margin-top:10px;border:1px solid var(--bd2,#333);border-radius:12px;overflow:hidden;background:#000;text-align:center}"
- + ".fbshot canvas{display:block;max-width:100%;max-height:30vh;margin:0 auto;touch-action:none;cursor:crosshair}.fbshot.big canvas{max-height:64vh}"
+ + ".fbshot canvas{display:block;width:100%;margin:0 auto;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}.fbzoom{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.fbzoom button{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:15px;padding:0 12px;cursor:pointer}.fbzoom #fbZin,.fbzoom #fbZout{font-size:22px;font-weight:700;padding:0}.fbzoom button[disabled]{opacity:.45;cursor:default}.fbzoom button.on{border-color:var(--fbgold,#f2c14e);color:var(--fbgold,#f2c14e);background:rgba(242,193,78,.12)}.fbzoom #fbZoomV{min-width:48px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut,#999)}"
  + ".fbtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mut,#999)}"
  + ".fbtools button,.fbacts button{min-height:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;padding:0 14px;cursor:pointer}"
  + ".fbtools label{display:flex;align-items:center;gap:6px;min-height:44px}.fbtools input{width:20px;height:20px}"
@@ -209,46 +209,161 @@ async function capture() {
   return out;
 }
 
+// ---------- zoom maths (pure; tools/probar_feedback.js runs this block on its own) ----------
+// View state v = {iw, ih, vw, vh, z, cx, cy}: image size (px), view size (CSS px), zoom (1 = whole picture fits),
+// and the image point shown at the centre of the view. Strokes are stored in IMAGE pixels, so they stay on the
+// right spot at any zoom and are drawn 1:1 on the full-size picture that is sent.
+/*ZOOM-MATH-BEGIN*/
+const ZM = {
+  MIN: 1, MAX: 8,
+  fit: v => Math.min(v.vw / v.iw, v.vh / v.ih),
+  scale: v => ZM.fit(v) * v.z,
+  toImg(v, x, y) { const s = ZM.scale(v); return [v.cx + (x - v.vw / 2) / s, v.cy + (y - v.vh / 2) / s]; },
+  toView(v, ix, iy) { const s = ZM.scale(v); return [(ix - v.cx) * s + v.vw / 2, (iy - v.cy) * s + v.vh / 2]; },
+  clamp(v) {
+    v.z = Math.min(ZM.MAX, Math.max(ZM.MIN, v.z || 1));
+    const s = ZM.scale(v), hw = v.vw / 2 / s, hh = v.vh / 2 / s;
+    v.cx = hw * 2 >= v.iw ? v.iw / 2 : Math.min(v.iw - hw, Math.max(hw, v.cx));
+    v.cy = hh * 2 >= v.ih ? v.ih / 2 : Math.min(v.ih - hh, Math.max(hh, v.cy));
+    return v;
+  },
+  // zoom by factor k keeping the image point under view point (x, y) where it is
+  zoomAt(v, k, x, y) {
+    const p = ZM.toImg(v, x, y);
+    v.z = Math.min(ZM.MAX, Math.max(ZM.MIN, v.z * k));
+    const s = ZM.scale(v); v.cx = p[0] - (x - v.vw / 2) / s; v.cy = p[1] - (y - v.vh / 2) / s;
+    return ZM.clamp(v);
+  },
+  panBy(v, dx, dy) { const s = ZM.scale(v); v.cx -= dx / s; v.cy -= dy / s; return ZM.clamp(v); },
+  fitAll(v) { v.z = 1; v.cx = v.iw / 2; v.cy = v.ih / 2; return v; },
+  // stroke width in image px: about 3.5 px on screen when you draw it, so it looks the same at any zoom and is
+  // thinner on the picture when zoomed in (precise); never under 2 px nor over 2 % of the picture width
+  width: v => Math.max(2, Math.min(v.iw * 0.02, 3.5 / ZM.scale(v)))
+};
+/*ZOOM-MATH-END*/
+
 // ---------- the dialog ----------
 let ST = null;
-function close() { const r = document.getElementById("fbRoot"); if (r) r.remove(); const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null; }
+function close() { if (ST && ST.ro) ST.ro.disconnect(); const r = document.getElementById("fbRoot"); if (r) r.remove(); const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null; }
+function paintStrokes(x, strokes) {
+  x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#ff3b30"; x.fillStyle = "#ff3b30";
+  for (const st of strokes) {
+    const p = st.pts; x.lineWidth = st.w; if (!p.length) continue;
+    if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], st.w / 2, 0, 7); x.fill(); continue; }
+    x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke();
+  }
+}
+// the picture that is sent: full size, with the strokes drawn at full resolution
+function exportCanvas() {
+  if (!ST || !ST.base) return null;
+  const c = document.createElement("canvas"); c.width = ST.base.width; c.height = ST.base.height;
+  const x = c.getContext("2d"); x.drawImage(ST.base, 0, 0); paintStrokes(x, ST.strokes); return c;
+}
+function layout() {
+  if (!ST || !ST.cv) return;
+  const box = document.getElementById("fbShot"), c = ST.cv, v = ST.v;
+  const vw = Math.max(1, box.clientWidth), big = box.classList.contains("big");
+  const maxH = Math.round((big ? 0.62 : 0.34) * (window.visualViewport ? visualViewport.height : innerHeight));
+  const vh = Math.max(120, Math.min(maxH, Math.round(vw * v.ih / v.iw)));
+  const keep = v.vw ? ZM.toImg(v, v.vw / 2, v.vh / 2) : null;
+  v.vw = vw; v.vh = vh; if (keep) { v.cx = keep[0]; v.cy = keep[1]; } ZM.clamp(v);
+  const d = Math.min(devicePixelRatio || 1, 3);
+  c.style.width = vw + "px"; c.style.height = vh + "px"; c.width = Math.round(vw * d); c.height = Math.round(vh * d); ST.dpr = d;
+  redraw();
+}
 function redraw() {
   if (!ST || !ST.cv) return;
-  const c = ST.cv, x = c.getContext("2d");
-  x.drawImage(ST.base, 0, 0);
-  x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#ff3b30"; x.lineWidth = Math.max(4, Math.round(c.width * 0.007));
-  for (const st of ST.strokes) { if (st.length < 2) { if (st.length === 1) { x.beginPath(); x.arc(st[0][0], st[0][1], x.lineWidth / 2, 0, 7); x.fillStyle = "#ff3b30"; x.fill(); } continue; } x.beginPath(); x.moveTo(st[0][0], st[0][1]); for (const p of st.slice(1)) x.lineTo(p[0], p[1]); x.stroke(); }
+  const c = ST.cv, x = c.getContext("2d"), v = ST.v, s = ZM.scale(v), d = ST.dpr || 1;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height);
+  x.setTransform(d * s, 0, 0, d * s, d * (v.vw / 2 - v.cx * s), d * (v.vh / 2 - v.cy * s));
+  x.imageSmoothingEnabled = v.z < 3; x.drawImage(ST.base, 0, 0);
+  paintStrokes(x, ST.strokes);
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const z = document.getElementById("fbZoomV"); if (z) z.textContent = Math.round(v.z * 100) + "%";
+  const zi = document.getElementById("fbZin"), zo = document.getElementById("fbZout"), zf = document.getElementById("fbZfit");
+  if (zi) zi.disabled = v.z >= ZM.MAX - 1e-6; if (zo) zo.disabled = v.z <= ZM.MIN + 1e-6; if (zf) zf.disabled = v.z <= ZM.MIN + 1e-6;
+  const u = document.getElementById("fbUndo"); if (u) u.disabled = !ST.strokes.length;
 }
-function bindDraw(c) {
-  const pt = e => { const r = c.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * c.width / r.width), Math.round((e.clientY - r.top) * c.height / r.height)]; };
-  let cur = null;
-  c.addEventListener("pointerdown", e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (_) {} cur = [pt(e)]; ST.strokes.push(cur); redraw(); });
-  c.addEventListener("pointermove", e => { if (!cur) return; e.preventDefault(); cur.push(pt(e)); redraw(); });
-  const end = () => { cur = null; const u = document.getElementById("fbUndo"); if (u) u.disabled = !ST.strokes.length; };
+function setMode(m) {
+  ST.mode = m; const b = document.getElementById("fbHand");
+  if (b) { b.setAttribute("aria-pressed", m === "move" ? "true" : "false"); b.classList.toggle("on", m === "move"); }
+  ST.cv.style.cursor = m === "move" ? "grab" : "crosshair";
+}
+function zoomBy(k) { const v = ST.v; ZM.zoomAt(v, k, v.vw / 2, v.vh / 2); redraw(); }
+// one finger / mouse: draw (or move in hand mode); two fingers: pinch to zoom + move; wheel: zoom at the pointer
+function bindView(c) {
+  const P = new Map(); let g = null; // gesture: {k:"draw"|"pan"|"pinch"|"none", ...}
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const two = () => { const a = Array.from(P.values()); return { d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1, m: [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] }; };
+  const ip = p => { const q = ZM.toImg(ST.v, p[0], p[1]); return [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]; };
+  c.addEventListener("pointerdown", e => {
+    e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    P.set(e.pointerId, at(e));
+    if (P.size === 1) {
+      const p = at(e);
+      if (ST.mode === "move" || e.button === 1 || e.button === 2) { g = { k: "pan", last: p }; c.style.cursor = "grabbing"; }
+      else { const st = { w: ZM.width(ST.v), pts: [ip(p)], t: performance.now() }; ST.strokes.push(st); g = { k: "draw", st }; redraw(); }
+    } else if (P.size === 2) {
+      // a second finger: this is a pinch, not a drawing; drop the stroke the first finger had just started
+      if (g && g.k === "draw") { const st = g.st; if (performance.now() - st.t < 400 || st.pts.length < 8) { const i = ST.strokes.indexOf(st); if (i >= 0) ST.strokes.splice(i, 1); } }
+      const t = two(); g = { k: "pinch", d: t.d, m: t.m }; redraw();
+    }
+  });
+  c.addEventListener("pointermove", e => {
+    if (!P.has(e.pointerId)) return; e.preventDefault();
+    const p = at(e); P.set(e.pointerId, p);
+    if (!g) return;
+    if (g.k === "draw") { g.st.pts.push(ip(p)); redraw(); }
+    else if (g.k === "pan") { ZM.panBy(ST.v, p[0] - g.last[0], p[1] - g.last[1]); g.last = p; redraw(); }
+    else if (g.k === "pinch" && P.size >= 2) { const t = two(); ZM.zoomAt(ST.v, t.d / g.d, t.m[0], t.m[1]); ZM.panBy(ST.v, t.m[0] - g.m[0], t.m[1] - g.m[1]); g.d = t.d; g.m = t.m; redraw(); }
+  });
+  const end = e => {
+    P.delete(e.pointerId);
+    if (!P.size) { g = null; setMode(ST.mode); redraw(); }
+    else if (g && g.k === "pinch") g = { k: "none" }; // lifting one finger of a pinch never starts a stroke
+  };
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+  c.addEventListener("contextmenu", e => e.preventDefault());
+  c.addEventListener("wheel", e => { e.preventDefault(); const p = at(e); const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; ZM.zoomAt(ST.v, Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.002), p[0], p[1]); redraw(); }, { passive: false });
 }
 function openDialog(shot, ctx) {
-  ST = { base: shot, cv: null, strokes: [], ctx };
+  ST = { base: shot, cv: null, strokes: [], ctx, mode: "draw", v: shot ? { iw: shot.width, ih: shot.height, vw: 0, vh: 0, z: 1, cx: shot.width / 2, cy: shot.height / 2 } : null };
   const root = document.createElement("div");
   root.id = "fbRoot"; root.className = "fbov";
   root.innerHTML = '<div class="fbdlg" role="dialog" aria-modal="true" aria-labelledby="fbT"><h2 id="fbT">Send feedback</h2>'
     + '<div class="fbsub">It goes straight to the Dentro team, with a picture of this screen.</div>'
-    + (shot ? '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Draw on it to point at something."></canvas></div>'
-      + '<div class="fbtools"><span>Draw on it to point at something</span><button type="button" id="fbBig">Bigger</button><button type="button" id="fbUndo" disabled>Undo</button><label><input type="checkbox" id="fbInc" checked> Include screenshot</label></div>'
+    + (shot ? '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Draw on it to point at something. Pinch or use + and − to zoom."></canvas></div>'
+      + '<div class="fbzoom" role="toolbar" aria-label="Zoom"><button type="button" id="fbZout" aria-label="Zoom out">−</button><span id="fbZoomV" aria-live="polite">100%</span><button type="button" id="fbZin" aria-label="Zoom in">+</button>'
+      + '<button type="button" id="fbZfit" title="See the whole screenshot">Fit</button><button type="button" id="fbHand" aria-pressed="false" title="Move the zoomed picture (two fingers also move it)">✋ Move</button>'
+      + '<button type="button" id="fbUndo" disabled>Undo</button><button type="button" id="fbBig">Bigger</button></div>'
+      + '<div class="fbtools"><span>Draw to point at something · pinch or +/− to zoom · two fingers or ✋ to move</span><label><input type="checkbox" id="fbInc" checked> Include screenshot</label></div>'
       : '<div class="fberr">Couldn\'t take the screenshot on this device. You can still send your comment.</div>')
     + '<label for="fbTx" class="fblbl">What should change?</label><textarea id="fbTx" maxlength="2000" placeholder="What should change?"></textarea>'
     + '<div class="fbmeta">Sent with: this screen (' + esc(ctx.screen) + '), ' + (ctx.who === "visitor" ? "you as a visitor" : "your name") + ', your device and the time.</div>'
     + '<div id="fbErr" class="fberr" role="alert"></div>'
     + '<div class="fbacts"><button type="button" id="fbCancel">Cancel</button><button type="button" class="fbsend" id="fbSend">Send</button></div></div>';
   document.body.appendChild(root);
-  if (shot) { const c = document.getElementById("fbCv"); c.width = shot.width; c.height = shot.height; ST.cv = c; redraw(); bindDraw(c); }
+  if (shot) {
+    ST.cv = document.getElementById("fbCv"); bindView(ST.cv); setMode("draw"); layout();
+    if (window.ResizeObserver) { ST.ro = new ResizeObserver(() => layout()); ST.ro.observe(document.getElementById("fbShot")); }
+    document.getElementById("fbZin").onclick = () => zoomBy(1.5);
+    document.getElementById("fbZout").onclick = () => zoomBy(1 / 1.5);
+    document.getElementById("fbZfit").onclick = () => { ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); };
+    document.getElementById("fbHand").onclick = () => setMode(ST.mode === "move" ? "draw" : "move");
+    document.getElementById("fbUndo").onclick = () => { ST.strokes.pop(); redraw(); };
+    const bg = document.getElementById("fbBig"); bg.onclick = () => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; layout(); };
+  }
   root.addEventListener("click", e => { if (e.target === root) close(); });
-  root.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); } }, true);
+  root.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); return; }
+    if (!ST || !ST.cv || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) return;
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(1.5); } else if (e.key === "-") { e.preventDefault(); zoomBy(1 / 1.5); }
+    else if (e.key === "0") { e.preventDefault(); ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); ST.strokes.pop(); redraw(); }
+  }, true);
   document.getElementById("fbCancel").onclick = close;
-  const u = document.getElementById("fbUndo"); if (u) u.onclick = () => { ST.strokes.pop(); redraw(); u.disabled = !ST.strokes.length; };
-  const bg = document.getElementById("fbBig"); if (bg) bg.onclick = () => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; };
   document.getElementById("fbSend").onclick = send;
-  setTimeout(() => { const t = document.getElementById("fbTx"); if (t) t.focus({ preventScroll: true }); }, 50);
+  setTimeout(() => { const t = document.getElementById("fbTx"); if (t && !matchMedia("(pointer:coarse)").matches) t.focus({ preventScroll: true }); }, 50);
 }
 const ERRS = { rate_limited: "You've sent several in a short time. Try again in a few minutes.", empty_feedback: "Write what should change (or draw on the screenshot) first.",
   bad_image: "The screenshot was too big. Untick Include screenshot and send again.", body_too_large: "The screenshot was too big. Untick Include screenshot and send again." };
@@ -259,7 +374,7 @@ async function send() {
   if (!tx && !(inc && ST.strokes.length)) { er.textContent = ERRS.empty_feedback; document.getElementById("fbTx").focus(); return; }
   btn.disabled = true; btn.textContent = "Sending…"; er.textContent = "";
   let image = null;
-  if (inc) { image = ST.cv.toDataURL("image/jpeg", 0.82); if (image.length > 1.9e6) image = ST.cv.toDataURL("image/jpeg", 0.6); }
+  if (inc) { const full = exportCanvas(); image = full.toDataURL("image/jpeg", 0.82); if (image.length > 1.9e6) image = full.toDataURL("image/jpeg", 0.6); }
   try {
     await api("/api/feedback", { method: "POST", body: { action: "feedback", text: tx, image, marked: !!(inc && ST.strokes.length), screen: ST.ctx.screen, url: location.href.slice(0, 500), device: device(), client_at: new Date().toISOString() } });
     close(); say("Thanks! Your feedback reached the Dentro team.");
@@ -356,5 +471,5 @@ function boot() {
   addAdminTab();
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-window.DentroFeedback = { open: start, screenName, capture, timing: T };
+window.DentroFeedback = { open: start, screenName, capture, timing: T, zoom: ZM, setZoom: z => { if (ST && ST.v) { ST.v.z = z; ZM.clamp(ST.v); redraw(); } }, view: () => ST && ST.v ? Object.assign({}, ST.v, { strokes: ST.strokes.length, mode: ST.mode }) : null, exportCanvas };
 })();
