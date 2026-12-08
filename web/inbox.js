@@ -42,9 +42,9 @@ async function pull(quiet) {
   } catch (_) {} finally { BUSY = false; }
 }
 function start() { if (TIMER) return; pull(true); TIMER = setInterval(() => { if (document.visibilityState === "visible") pull(); }, 30000); }
-function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; UNREAD = 0; paintBell(); }
+function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; MY = []; UNREAD = 0; paintBell(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && on()) pull(); });
-setInterval(() => { if (on() && !TIMER) start(); else if (!on() && TIMER) stop(); }, 2000);
+setInterval(() => { if (on() && !TIMER) start(); else if (!on() && (TIMER || MY.length || ITEMS.length)) stop(); }, 2000); // signed out: forget the last account's offers too
 function itemH(x) {
   const o = x.offer, pend = o && o.status === "pending";
   return '<div class="ibx' + (x.read ? "" : " new") + '"><span class="ic" aria-hidden="true">' + (ICON[x.kind] || "🔔") + '</span><div class="tx">' +
@@ -52,13 +52,23 @@ function itemH(x) {
     (x.body ? '<div class="small mut" style="white-space:normal">' + esc(x.body) + "</div>" : "") + '<div class="small mut">' + ago(x.at) + (o && !pend ? " · " + esc(o.status) : pend && o.expires_at ? " · money locked · answer within " + left(o.expires_at) : "") + "</div>" +
     (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept $' + esc(o.amount) + ' · sell now</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
 }
+// 9-dic (Vacas): the buyer's pending offers (money locked in the escrow) on top of the bell, so they can be found and withdrawn
+// without remembering which listing they were on
+function myH(o) {
+  const l = S.listings.find(x => x.id === o.listing), name = l ? title(l) : "Listing";
+  return '<div class="ibx"><span class="ic" aria-hidden="true"><i class=i-lock></i></span><div class="tx">' +
+    (l && !l.sold ? '<a href="#" data-ibgo="l:' + esc(o.listing) + '" style="color:inherit;text-decoration:none"><b>' + esc(name) + "</b></a>" : "<b>" + esc(name) + "</b>") +
+    '<div class="small mut" style="white-space:normal">Your offer ' + money(o.amount) + " · " + money(o.locked || o.amount) + " locked" + (o.expires_at ? " · back to you in " + left(o.expires_at) + " if no answer" : "") + "</div>" +
+    '<div class="acts"><button class="btn sec" data-ofrx="' + esc(o.id) + '">Withdraw · get ' + money(o.locked || o.amount) + " back</button></div></div></div>";
+}
 function drawList() {
   const el = $("ibxList"); if (!el) return;
-  el.innerHTML = ITEMS.length ? ITEMS.map(itemH).join("") : emptyH("bell", "Nothing yet", "Offers, sales and messages show up here.", "", 0);
+  const mine = MY.length ? '<div class="small mut" style="margin-top:4px"><b>Your offers</b> · money locked until the seller answers</div>' + MY.map(myH).join("") + (ITEMS.length ? '<div class="small mut" style="margin-top:14px"><b>Notifications</b></div>' : "") : "";
+  el.innerHTML = mine + (ITEMS.length ? ITEMS.map(itemH).join("") : MY.length ? "" : emptyH("bell", "Nothing yet", "Offers, sales and messages show up here.", "", 0));
 }
 function openInbox() {
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Notifications</h2><div id="ibxList"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>');
-  if (ITEMS.length) drawList();
+  if (ITEMS.length || MY.length) drawList();
   pull(true).then(() => {
     drawList();
     const top = ITEMS.length ? ITEMS[0].id : 0;
@@ -162,7 +172,9 @@ async function withdrawOffer(id, btn) {
   try {
     const j = await R.call("/api/listings?offer=withdraw", { method: "POST", auth: "need", body: { offer_id: id } });
     toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
-    MY = MY.filter(x => x.id !== id); closeM(); await pull(true);
+    MY = MY.filter(x => x.id !== id);
+    if ($("ibxList")) drawList(); else closeM(); // from the bell: stay in the list; from the listing: close it
+    await pull(true);
   } catch (e) { btn.disabled = false; toast(esc(MSG[e.message] || R.emsg(e))); }
 }
 document.addEventListener("click", e => {
