@@ -11,7 +11,9 @@ const buyCost=p=>{const u=Math.round(p*100)*1e4,fu=Math.floor(u*Math.round(FEE_B
 // money with sub-cent precision when it matters (fees in USDC have 6 decimals): $1.075, $10.30
 const usdx=n=>{const v=Math.round(n*1e6)/1e6;return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6})};
 // 4-dic UX: exact amounts (Redox 3-dic) stay exact; digits after the cents are drawn smaller, so $1.72075 reads as $1.72
-const usdxH=n=>{const s=usdx(n),m=/^(\$[\d,]+\.\d\d)(\d+)$/.exec(s);return m?m[1]+'<small class="xd">'+m[2]+'</small>':s};
+// Short "You pay" lines: whole cents, rounded UP so the summary never shows less than the exact charge (exact total in title + checkout).
+const usdUp=n=>{const c=Math.ceil(Math.round(n*1e6)/1e4-1e-9);return "$"+(c/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+const usdxH=n=>{const s=usdx(n),u=usdUp(n);return u===s?s:'<span title="Exactly '+s+' USDC">'+u+'</span>'};
 const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-repgo],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
