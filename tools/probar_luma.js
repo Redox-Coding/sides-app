@@ -243,10 +243,12 @@ T("ON · Breakpoint QR flow with a Wallet pass -> live; the buyer gets a clean Q
   LUMA[BP].ticket_transfer_enabled = true; L._cache.clear();
   return a.status === 201 && l.custody_check.luma.via === "pkpass" && l.custody_check.luma.pass.manifest_ok === true && hf.length === 1 && hf[0].ext === "png" && back && back.text === m && !f.buf.includes(Buffer.from("SECRET-TOKEN"))
     && dup.status === 409 && dup.j.error === "ticket_duplicate" && bad.status === 422 && bad.j.error === "qr_wrong_event"; });
-T("ON · side event without a Luma id: no link -> 409 luma_link_needed; other city -> 422; calendar link -> 422", async () => {
+T("ON · side event without a Luma id: link optional (9-dic) -> the QR names its Luma event (same city+week: on sale; London QR: review); bad link -> 422", async () => {
   on(); const q = dataUrl("image/png", qrPng(checkin("evt-DenverSide000001", "g-SIDEQR000000001")));
-  const a = await sidePub({ qr: q }), b = await sidePub({ qr: q, luma_url: "https://lu.ma/london-meetup" }), c = await sidePub({ qr: q, luma_url: "luma.com/ethdenver" });
-  return a.status === 409 && a.j.error === "luma_link_needed" && b.status === 422 && b.j.error === "luma_link_other_event" && b.j.city_ok === false && c.status === 422 && c.j.error === "luma_link_calendar"; });
+  const b = await sidePub({ qr: q, luma_url: "https://lu.ma/london-meetup" }), c = await sidePub({ qr: q, luma_url: "luma.com/ethdenver" });
+  const a = await sidePub({ qr: q }), la = a.j && a.j.listing && row(a.j.listing.id);
+  const o = await sidePub({ qr: dataUrl("image/png", qrPng(checkin("evt-LondonOther00001", "g-SIDEQR000000009"))) }), lo = o.j && o.j.listing && row(o.j.listing.id);
+  return a.status === 201 && la.status !== "review" && la.luma_evt === "evt-DenverSide000001" && o.status === 201 && lo.status === "review" && lo.qr_check.reason === "qr_event_other_city_or_week" && b.status === 422 && b.j.error === "luma_link_other_event" && b.j.city_ok === false && c.status === 422 && c.j.error === "luma_link_calendar"; });
 T("ON · side event + its pasted Luma link (Denver, same week) -> QR checked against THAT event; a QR of another event -> 422", async () => {
   on(); const lk = await (USER = "seller-1", call("listings.js", "POST", { luma_link: "1" }, { event_id: "ethdenver27", kind: "qr", side_id: "s3", url: "https://lu.ma/rwa-dinner-denver" }));
   const a = await sidePub({ qr: dataUrl("image/png", qrPng(checkin("evt-DenverSide000001", "g-SIDEQR000000002"))), luma_url: "https://lu.ma/rwa-dinner-denver" });
