@@ -113,8 +113,11 @@ window.openListing = function (id) {
       // 8-dic (feedback 239e1520): "Make offer" sits right next to Buy in the sticky action row, same size, not under it
       // 8-dic (feedback 280de1d2): if you already have an offer locked on it, show it (+ Withdraw) instead of a second offer
       if (buy) { const row = buy.parentNode, box = offerBox(id);
-        if (box) row.parentNode.insertBefore(box, row.nextSibling);
-        else { const x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofr = id; x.textContent = "Make offer"; x.setAttribute("aria-label", "Make an offer");
+        if (box) { // your locked offer: in the sticky row where "Make offer" goes (always visible) + the details under it
+          const o = myOffer(id), x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofrx = o.id; x.textContent = "Offer " + money(o.amount) + " · Withdraw"; x.setAttribute("aria-label", "Withdraw your " + money(o.amount) + " offer");
+          if (row.classList.contains("acts2")) { buy.after(x); row.style.gridTemplateColumns = "1fr 1fr " + "48px ".repeat(Math.max(0, row.children.length - 2)).trim(); }
+          row.parentNode.insertBefore(box, row.nextSibling);
+        } else { const x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofr = id; x.textContent = "Make offer"; x.setAttribute("aria-label", "Make an offer");
           if (row.classList.contains("acts2")) { buy.after(x); row.style.gridTemplateColumns = "1fr 1fr " + "48px ".repeat(Math.max(0, row.children.length - 2)).trim(); }
           else { x.style.cssText = "width:100%;margin-top:8px"; row.parentNode.insertBefore(x, row.nextSibling); } } }
     }
@@ -130,7 +133,7 @@ function openOffer(id) {
     '<label for="ofrAmt">Your offer (USDC)</label><input id="ofrAmt" type="number" inputmode="decimal" min="1" step="1" value="' + def + '">' +
     '<div id="ofrTot" class="small mut" style="margin-top:6px"></div><div id="ofrMail"></div>' +
     '<button class="btn" style="width:100%;margin-top:12px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
-  const upd = () => { const a = +($("ofrAmt") || {}).value, t = $("ofrTot"); if (t) t.textContent = a >= 1 ? "You lock " + money(a + feeOf(a)) + " now (offer + 2.5% buyer fee) · " + (N.test ? "test USDC, devnet" : "USDC") : ""; };
+  const upd = () => { const a = +($("ofrAmt") || {}).value, t = $("ofrTot"); if (t) t.textContent = a >= 1 ? "You lock " + money(a + feeOf(a)) + " now (offer + 2.5% buyer fee) · " + (N.network === "devnet" ? "test USDC, devnet" : "USDC") : ""; };
   $("ofrAmt").addEventListener("input", upd); upd();
 }
 async function sendOffer(id, btn) {
@@ -158,6 +161,8 @@ async function sendOffer(id, btn) {
   }
 }
 async function withdrawOffer(id, btn) {
+  const o = MY.find(x => x.id === id);
+  if (o && !confirm("Withdraw your " + money(o.amount) + " offer? " + money(o.locked || o.amount) + " comes back to your wallet now.")) return;
   btn.disabled = true; btn.textContent = "Giving your money back…";
   try {
     const j = await R.call("/api/listings?offer=withdraw", { method: "POST", auth: "need", body: { offer_id: id } });
