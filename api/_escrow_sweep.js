@@ -8,8 +8,8 @@ const crypto = require("crypto");
 const A = require("./_auth");
 const X = require("./_chain");
 const nowIso = () => new Date().toISOString();
-const REASONS = ["buyer_confirmed", "arbiter_resolved", "auto_released", "refunded_undelivered", "cancelled_by_seller", "dispute_timed_out"];
-const BY = { buyer_confirmed: "buyer", arbiter_resolved: "Sides", auto_released: "auto", refunded_undelivered: "auto", cancelled_by_seller: "seller", dispute_timed_out: "auto" };
+const REASONS = ["buyer_confirmed", "arbiter_resolved", "auto_released", "refunded_undelivered", "cancelled_by_seller", "dispute_timed_out", "offer_cancelled", "offer_expired"];
+const BY = { offer_cancelled: "Dentro", offer_expired: "auto", buyer_confirmed: "buyer", arbiter_resolved: "Sides", auto_released: "auto", refunded_undelivered: "auto", cancelled_by_seller: "seller", dispute_timed_out: "auto" };
 const CHAT = {
   auto_released: "24 h after the event nobody reported a problem · the escrow paid the seller automatically",
   refunded_undelivered: "The ticket wasn't delivered in time · the buyer got a full refund on-chain (no fees)",
@@ -18,7 +18,7 @@ const CHAT = {
   buyer_confirmed: "Buyer confirmed it worked · seller paid",
   arbiter_resolved: "Dentro decision settled on-chain",
 };
-const IX_FOR = { auto_release: "auto_released", refund_stale_dispute: "dispute_timed_out" };
+const IX_FOR = { auto_release: "auto_released", refund_stale_dispute: "dispute_timed_out", cancel_offer: "offer_expired" };
 const ORDER_SIZE = X.ORDER_SIZE;
 const EV_SETTLED = crypto.createHash("sha256").update("event:Settled").digest().subarray(0, 8);
 
@@ -26,6 +26,7 @@ const EV_SETTLED = crypto.createHash("sha256").update("event:Settled").digest().
 function due(on, now) {
   if (on.status === "delivered" && now >= on.release_at) return "auto_release";
   if (on.status === "disputed" && on.dispute_refund_at > 0 && now >= on.dispute_refund_at) return "refund_stale_dispute";
+  if (on.status === "offer" && on.offer_expires_at > 0 && now >= on.offer_expires_at) return "cancel_offer"; // 8-dic: unanswered offer -> buyer refunded
   return null;
 }
 // Settled event (Anchor "Program data:" log): order (32), reason u8, share_bps u16, to_seller, to_buyer, to_treasury (u64 LE).
@@ -117,10 +118,13 @@ async function sweep(opts) {
       rep.reconciled.push({ id: row.id, reason: ev.reason, sig: ev.sig, url: X.explorer(ev.sig), db: opts.dry ? "dry" : await syncRow(row, ev) });
     } catch (e) { rep.errors.push({ id: row.id, error: String(e.message || e).slice(0, 120) }); }
   }
+  // 1b. 8-dic offers known to Supabase: expired / listing gone -> refund, accepted on-chain -> finish (api/_offers.js)
+  if (!opts.dry) { try { await require("./_offers").sweep(rep, Math.max(2000, budget - (Date.now() - t0) - 4000)); } catch (e) { rep.errors.push({ offers: String(e.message || e).slice(0, 120) }); } }
   // 2. Open escrows whose deadline has passed (also orders not in Supabase: the exits are permissionless anyway).
   let sent = 0;
   for (const [addr, on] of onchain) {
     const name = due(on, now); if (!name) continue;
+    if (name === "cancel_offer" && rep.offers && !(await c.getAccountInfo(X.pk(addr)).catch(() => null))) continue; // refunded a moment ago (1b)
     const row = byAddr.get(addr) || null;
     if (row && inFlight(row)) { rep.skipped.push({ order: addr, id: row.id, why: "user_tx_in_flight" }); continue; }
     // Never pay a seller while Supabase records a complaint that (legacy) did not freeze the escrow on-chain.

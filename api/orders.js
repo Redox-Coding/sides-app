@@ -37,8 +37,8 @@ const r2 = n => Math.floor(n * 100 + 1e-9) / 100;
 // 3-dic: defaults per network in api/_net.js (main app 50 / 500 if unset; test app 10000 / no cap).
 const LIMITS = () => { const n = X.net(); return { order: n.maxOrder, open: n.maxOpen }; };
 async function openEscrowUsdc() {
-  const rows = (await A.sb("orders?state=in.(pending,paid,issue,dispute)&select=state,price_usdc,fee_buyer_usdc,pending_until&limit=5000")) || [];
-  return rows.filter(o => o.state !== "pending" || (o.pending_until && Date.parse(o.pending_until) > Date.now())).reduce((s, o) => s + (+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0), 0);
+  const rows = (await A.sb("orders?state=in.(pending,paid,issue,dispute,offer)&select=state,price_usdc,fee_buyer_usdc,pending_until&limit=5000")) || [];
+  return rows.filter(o => !["pending", "offer"].includes(o.state) || (o.pending_until && Date.parse(o.pending_until) > Date.now())).reduce((s, o) => s + (+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0), 0);
 }
 
 // 6-dic: the seller's bell says it sold (test app, SIDES_INBOX=1; never throws, nothing on the main app)
@@ -67,6 +67,7 @@ async function finalize(o, kind, sig) {
     if (u) await require("./_custody").deliverToBuyer(o.listing_id, o.id).catch(() => null);
     if (u && u.collateral) await COLL().onPaid(u).catch(() => null); // 5-dic: the seller's collateral now belongs to this order
     if (u) await inboxSold(o);
+    if (u) await require("./_offers").closeForListing(o.listing_id, null, "sold", 3).catch(() => null); // 8-dic: other offers on it get their money back
     if (u) await chatSys(room, "Paid · " + o.price_usdc + (X.net().test ? " test USDC locked in the escrow (devnet)." : " USDC locked in the escrow.") + " The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
     return u;
   }
@@ -76,6 +77,7 @@ async function finalize(o, kind, sig) {
     if (u && u.collateral) await COLL().onSettled(o.id, "buyer_confirmed", 10000, sig).catch(() => null); // collateral back to the seller
     return u;
   }
+  if (kind === "offer") return require("./_offers").confirmed(o, sig, base); // 8-dic: the offer's money is locked on-chain
   if (kind === "dispute") return escalate(o, base);
   if (kind === "issue") {
     // The open_dispute instruction is confirmed: the escrow is frozen on-chain. Nobody can release it to the seller after
@@ -130,9 +132,9 @@ async function settleInFlight(o) {
   const st = await X.sigStatus(s.sig).catch(() => "pending");
   if (st === "confirmed") return (await finalize(o, s.k, s.sig)) || await getOrder(o.id);
   if (st === "failed" || (o.pending_until && Date.parse(o.pending_until) < Date.now() - 120e3)) {
-    if (o.pending_kind === "create") { let landed; try { landed = await paidOnChain(o); } catch (_) { return o; } if (landed) return (await finalize(o, "create", s.sig)) || await getOrder(o.id); }
+    if (o.pending_kind === "create" || o.pending_kind === "offer") { let landed; try { landed = await paidOnChain(o); } catch (_) { return o; } if (landed) return (await finalize(o, o.pending_kind, s.sig)) || await getOrder(o.id); }
     const sigs = o.sigs.map(x => x.sig === s.sig ? Object.assign({}, x, { st: st === "failed" ? "failed" : "dropped" }) : x);
-    return (await patchOrder(o.id, null, { sigs, pending_kind: null, pending_msg_hash: null, pending_until: null, state: o.pending_kind === "create" ? "expired" : o.state })) || o;
+    return (await patchOrder(o.id, null, { sigs, pending_kind: null, pending_msg_hash: null, pending_until: null, state: o.pending_kind === "create" || o.pending_kind === "offer" ? "expired" : o.state })) || o;
   }
   return o;
 }
@@ -335,9 +337,10 @@ module.exports = async (req, res) => {
       if (!o.pending_until || Date.parse(o.pending_until) < Date.now()) return send(res, 409, { ok: false, error: "tx_expired" });
       let sig;
       // purchase: besides being exactly the transaction we built, it must carry exactly this order's network charge to the treasury
-      const chk = o.pending_kind === "create" ? async tx => X.hasExactNetworkFee(tx, await X.config(), o.buyer_wallet, X.units(+o.fee_network_usdc || 0)) : null;
+      // 8-dic offers: no network charge at all (nothing but the escrow instruction we built)
+      const chk = o.pending_kind === "offer" ? async tx => X.hasExactNetworkFee(tx, await X.config(), o.buyer_wallet, 0) : o.pending_kind === "create" ? async tx => X.hasExactNetworkFee(tx, await X.config(), o.buyer_wallet, X.units(+o.fee_network_usdc || 0)) : null;
       try { sig = await X.submitUserTx(b.tx, o.pending_msg_hash, o.buyer_wallet, chk); }
-      catch (er) { if (er.code === 400 && o.pending_kind !== "create" && ["tx_expired", "tx_failed", "insufficient_funds"].includes(er.message)) await patchOrder(o.id, null, { pending_kind: null, pending_msg_hash: null, pending_until: null }); throw er; }
+      catch (er) { if (er.code === 400 && o.pending_kind !== "create" && o.pending_kind !== "offer" && ["tx_expired", "tx_failed", "insufficient_funds"].includes(er.message)) await patchOrder(o.id, null, { pending_kind: null, pending_msg_hash: null, pending_until: null }); throw er; }
       const kind = o.pending_kind;
       const o2 = await patchOrder(o.id, null, { sigs: (o.sigs || []).concat([{ k: kind, sig, st: "sent", at: nowIso() }]) });
       const st = await X.waitSig(sig, 18000);
@@ -474,6 +477,12 @@ module.exports = async (req, res) => {
       const { u, o } = await mineOrder(req, b.id);
       if (o.buyer_id !== u.profile.id) return send(res, 403, { ok: false, error: "forbidden" });
       if ((o.sigs || []).some(x => x.st === "sent")) return send(res, 409, { ok: false, error: "already_submitted" });
+      if (o.state === "offer" && o.pending_kind === "offer") { // 8-dic: the buyer didn't sign the offer
+        let landed; try { landed = await paidOnChain(o); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
+        if (landed) { const f = await finalize(o, "offer", null); return send(res, 200, { ok: true, state: f ? f.state : "offer" }); }
+        await patchOrder(o.id, "offer", { state: "expired", pending_kind: null, pending_msg_hash: null });
+        return send(res, 200, { ok: true, state: "expired" });
+      }
       if (o.state !== "pending") return send(res, 409, { ok: false, error: "bad_state" });
       // Audit 2026-12-03: the buyer already holds a transaction signed by Sides; if it reached Solana anyway, the purchase is paid.
       let landed; try { landed = await paidOnChain(o); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
@@ -494,3 +503,4 @@ module.exports.REASONS = REASONS;
 module.exports.REPORT_REASONS = REPORT_REASONS;
 module.exports.lostComplaints = lostComplaints;
 module.exports.chatSys = chatSys;
+module.exports.settleInFlight = settleInFlight;

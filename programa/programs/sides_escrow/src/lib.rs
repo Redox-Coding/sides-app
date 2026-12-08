@@ -28,7 +28,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer};
 
-use crate::program::SidesEscrow;
+use crate::program::SidesEscrow; #[cfg(not(feature = "mainnet"))] mod offers; #[cfg(not(feature = "mainnet"))] pub use offers::*; // 8-dic offers: devnet build only, see offers.rs (kept on existing lines so the mainnet build stays byte-identical)
 
 #[cfg(not(feature = "mainnet"))]
 declare_id!("3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH");
@@ -172,7 +172,7 @@ pub mod sides_escrow {
 
     /// Anyone, once a dispute is older than dispute_timeout: the buyer gets everything back (no fees).
     pub fn refund_stale_dispute(ctx: Context<Settle>) -> Result<()> {
-        require!(ctx.accounts.order.refund_at != 0, SidesError::NotDisputed);
+        require!(ctx.accounts.order.refund_at != 0, SidesError::NotDisputed); #[cfg(not(feature = "mainnet"))] require!(ctx.accounts.order.refund_at > 0, SidesError::NotDisputed); // a pending offer (refund_at < 0) is not a dispute
         require!(Clock::get()?.unix_timestamp >= ctx.accounts.order.refund_at, SidesError::TooEarly);
         settle(ctx.accounts, 0, DISPUTE_TIMED_OUT)
     }
@@ -247,7 +247,7 @@ pub mod sides_escrow {
         };
         ctx.accounts.new_bond.set_inner(locked);
         Ok(())
-    }
+    } #[cfg(not(feature = "mainnet"))] pub fn create_offer(ctx: Context<CreateOrder>, order_id: u64, seller: Pubkey, price: u64, event_end: i64, expires_at: i64) -> Result<()> { offers::handle_create_offer(ctx, order_id, seller, price, event_end, expires_at) } #[cfg(not(feature = "mainnet"))] pub fn accept_offer(ctx: Context<AcceptOffer>) -> Result<()> { offers::handle_accept_offer(ctx) } #[cfg(not(feature = "mainnet"))] pub fn cancel_offer(ctx: Context<Settle>) -> Result<()> { offers::handle_cancel_offer(ctx) }
 }
 
 /// amount * bps / 10000, rounded down. bps <= 10000, so the result never exceeds amount.

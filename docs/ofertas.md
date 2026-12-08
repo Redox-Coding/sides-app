@@ -1,0 +1,67 @@
+# Ofertas con el dinero bloqueado (8-dic-2026, app de pruebas / devnet)
+
+Pedido de Redox (feedback 280de1d2): «las ofertas tienen que ser como en OpenSea: se bloquea el dinero de la oferta y si el vendedor
+la acepta, se ejecuta la venta». Antes, aceptar una oferta solo bajaba el precio del anuncio para todos.
+
+## Cómo funciona ahora
+
+1. **Ofertar.** El comprador elige cantidad (mínimo la mitad del precio, por debajo del precio, nunca por debajo del colateral) y
+   firma una transacción como en una compra: **oferta + 2,5 % de comisión de comprador** quedan bloqueados en el escrow, en un pedido
+   propio (PDA «order»). Sin el cargo de red de 0,05 $ (así, si no hay venta, vuelve el 100 %). El vendedor recibe 💬 en la campana.
+2. **El vendedor acepta** (campana → «Accept $X · sell now»): el servidor (operator, como en toda compra) ejecuta 'accept_offer' y,
+   si el anuncio tiene colateral, 'lock_bond' en la misma transacción. Desde ese instante es una **compra normal**: anuncio vendido,
+   entrada al comprador (My tickets / custodia), cobro del vendedor 24 h después del evento salvo queja, quejas y colateral igual.
+   Las demás ofertas pendientes sobre ese anuncio se devuelven solas.
+3. **Rechaza, caduca (24 h), el comprador la retira, o el anuncio se vende/retira:** 'cancel_offer' devuelve **todo** (oferta +
+   comisión) a la wallet del comprador. Aviso en la campana (rechazada / caducada / vendido a otro). La caducidad la ejecuta el
+   barrido del servidor (cada 5 min); en cadena, tras la caducidad **cualquiera** puede devolverla, aunque Dentro esté caído.
+
+Un comprador solo tiene una oferta pendiente por anuncio (para cambiarla: retirar y volver a ofertar).
+
+## Por qué hizo falta tocar el contrato (solo devnet)
+
+El escrow anterior solo devolvía dinero sin firma del comprador por la vía de disputa (open_dispute la firma el comprador), y un pedido
+sin disputa se paga solo al vendedor tras el evento (auto_release, ejecutable por cualquiera). Una oferta rechazada habría quedado
+expuesta a pagarse al vendedor. Por eso: tres instrucciones nuevas en **programa/programs/sides_escrow/src/offers.rs**:
+
+| Instrucción | Quién | Qué hace |
+|---|---|---|
+| create_offer(order_id, seller, price, event_end, expires_at) | comprador + operator | Igual que create_order, pero el pedido queda «en oferta»: refund_at = −expires_at (≤ 7 días) |
+| accept_offer | operator (por el vendedor) | refund_at = 0 → pedido normal (antes de caducar y de la hora de liberación) |
+| cancel_offer | comprador, operator o árbitro; cualquiera tras caducar | Todo al comprador (settle al 0 %, sin comisiones); razón 6 (cancelada) / 7 (caducada) |
+
+Mientras refund_at < 0 todas las salidas antiguas siguen cerradas: open_dispute y auto_release exigen refund_at == 0,
+resolve_dispute exige now < refund_at (imposible), lock_bond exige refund_at == 0 y refund_stale_dispute exige refund_at > 0
+(comprobación añadida en el build devnet).
+
+**Mainnet sin cambios, byte a byte:** el módulo y las tres instrucciones van con cfg(not(feature = "mainnet")), y en lib.rs solo se
+añadió texto al FINAL de líneas existentes (Anchor guarda fichero y línea en cada error: insertar líneas cambiaba el binario aunque
+tuviera el mismo tamaño). CI del 8-dic: mainnet 360.504 B, sha256 339619639b00…9a17, idéntico al revisado el 6-dic; «mainnet rebuild
+is byte-identical»; clippy 0.
+
+Devnet 3cUV… actualizado el 8-dic (binario 339.496 B, sha256 80b4f7fb…f9d8, ExtendProgram +10.240 B ≈ 0,026 SOL devnet; log en
+programa/pruebas/upgrade-devnet-2026-12-08-ofertas.json). Pruebas en cadena: programa/scripts/pruebas_devnet_ofertas.cjs **34/34**
+(bloqueo exacto, salidas antiguas cerradas, extraños/comprador no pueden aceptar, extraño no puede cancelar antes de caducar, aceptar
+tras caducar falla, cualquiera devuelve tras caducar, aceptada = pedido normal con quejas, compras normales no se pueden cancelar
+como oferta).
+
+### Para la revisión externa pendiente (antes de llevarlo a mainnet)
+
+- El operator acepta en nombre del vendedor (sin firma del vendedor), igual que ya avala vendedor/precio/fecha en cada compra. Con la
+  clave del operator robada se podría aceptar una oferta pendiente: el comprador acabaría con un pedido normal al precio que él mismo
+  ofreció, al vendedor que eligió, y con su derecho a queja intacto. No se mueve dinero a terceros.
+- refund_at negativo como marca de «oferta» (sin cambiar el tamaño de Order: los pedidos abiertos siguen leyéndose).
+- Lectores fuera de cadena: api/_chain.js parseOrder devuelve status "offer" y offer_expires_at; el barrido decodifica las razones 6 y 7.
+
+## Piezas
+
+- API: api/_offers.js (make / confirmed / decide / withdraw / refund / closeForListing / sweep), rutas POST /api/listings?offer=1 |
+  decide | withdraw; orders.js (submit «offer» sin cargo de red, cancelar la firma, cerrar ofertas al vender); _escrow_sweep.js (paso
+  1b ofertas + cancel_offer tras caducar para huérfanas). SIDES_OFFER_TTL_S solo para pruebas (por defecto 24 h).
+- BD (SOLO pruebas): supabase/schema_v22_offers_escrow.sql — orders.state 'offer' (fuera del índice «un pedido vivo por anuncio»,
+  así varias personas pueden ofertar), offers.order_id / expires_at / estado 'closed', notificación 'offer_expired'. Las ofertas
+  viejas sin dinero quedaron 'expired'.
+- Web: web/inbox.js (hoja «Make an offer» con lo que se bloquea, firma, «Withdraw offer» en la ficha, campana «Accept · sell now»).
+- Simulador: las personas simuladas firman sus ofertas (tools/simular_mercado.js).
+- Pruebas del backend con dinero de prueba real: tools/probar_ofertas_devnet.js.
+- App principal: nada (sin SIDES_INBOX y el programa de mainnet no tiene estas instrucciones).
