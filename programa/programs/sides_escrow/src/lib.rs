@@ -21,13 +21,6 @@
 //! refund_stale_dispute, a third party could open a token account in the seller's (or buyer's) name and send the money
 //! there, where Dentro and most wallets don't show it.
 //!
-//! Offers (8 Dec 2026, DEVNET BUILD ONLY: compiled out of the mainnet build, which stays byte-identical): the buyer locks an
-//! offer in a normal order with create_offer. While it waits for the seller, refund_at holds MINUS the offer's expiry (< 0):
-//! the existing exits stay closed (open_dispute and auto_release need refund_at == 0, resolve_dispute needs now < refund_at,
-//! refund_stale_dispute needs refund_at > 0 in this build). accept_offer (operator, for the seller) turns it into a normal paid
-//! order (refund_at = 0: same release time, complaints and collateral as any purchase). cancel_offer gives the buyer
-//! EVERYTHING back (price + buyer fee, no fees): the buyer, the operator or the arbiter before expiry, ANYONE after it.
-//!
 //! Money only ever leaves a vault to the buyer, the seller or the treasury recorded in that order. The token is fixed
 //! at compile time (USDC; the "mainnet" feature picks mainnet USDC and the mainnet program id). The admin is the
 //! program upgrade authority: there is no separate admin key to lose or rotate.
@@ -35,7 +28,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer};
 
-use crate::program::SidesEscrow;
+use crate::program::SidesEscrow; #[cfg(not(feature = "mainnet"))] mod offers; #[cfg(not(feature = "mainnet"))] pub use offers::*; // 8-dic offers: devnet build only, see offers.rs (kept on existing lines so the mainnet build stays byte-identical)
 
 #[cfg(not(feature = "mainnet"))]
 declare_id!("3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH");
@@ -71,13 +64,6 @@ const BY_BUYER: u8 = 0;
 const BY_ARBITER: u8 = 1;
 const AUTO_RELEASED: u8 = 2;
 const DISPUTE_TIMED_OUT: u8 = 5;
-// 8 Dec 2026 offers (devnet build only)
-#[cfg(not(feature = "mainnet"))]
-const OFFER_CANCELLED: u8 = 6;
-#[cfg(not(feature = "mainnet"))]
-const OFFER_EXPIRED: u8 = 7;
-#[cfg(not(feature = "mainnet"))]
-const MAX_OFFER_LIFE: i64 = 7 * 86_400; // an offer waits at most 7 days for the seller (the app uses 24 h)
 
 #[program]
 pub mod sides_escrow {
@@ -186,96 +172,9 @@ pub mod sides_escrow {
 
     /// Anyone, once a dispute is older than dispute_timeout: the buyer gets everything back (no fees).
     pub fn refund_stale_dispute(ctx: Context<Settle>) -> Result<()> {
-        require!(ctx.accounts.order.refund_at != 0, SidesError::NotDisputed);
-        // a pending offer (refund_at < 0) is not a dispute: it leaves through cancel_offer only
-        #[cfg(not(feature = "mainnet"))]
-        require!(ctx.accounts.order.refund_at > 0, SidesError::NotDisputed);
+        require!(ctx.accounts.order.refund_at != 0, SidesError::NotDisputed); #[cfg(not(feature = "mainnet"))] require!(ctx.accounts.order.refund_at > 0, SidesError::NotDisputed); // a pending offer (refund_at < 0) is not a dispute
         require!(Clock::get()?.unix_timestamp >= ctx.accounts.order.refund_at, SidesError::TooEarly);
         settle(ctx.accounts, 0, DISPUTE_TIMED_OUT)
-    }
-
-    /// 8 Dec 2026 (devnet build only). Offer: like create_order (the buyer pays price + buyer fee into the order's vault, the
-    /// operator co-signs and pays the rent), but the order waits for the seller until expires_at (stored as refund_at = -expires_at).
-    #[cfg(not(feature = "mainnet"))]
-    pub fn create_offer(
-        ctx: Context<CreateOrder>,
-        order_id: u64,
-        seller: Pubkey,
-        price: u64,
-        event_end: i64,
-        expires_at: i64,
-    ) -> Result<()> {
-        let cfg = &ctx.accounts.config;
-        let buyer = ctx.accounts.buyer.key();
-        let now = Clock::get()?.unix_timestamp;
-        require!(!cfg.paused, SidesError::Paused);
-        require!(
-            price > 0
-                && price <= MAX_PRICE
-                && seller != buyer
-                && seller != Pubkey::default()
-                && event_end > now
-                && event_end <= now + MAX_HORIZON
-                && expires_at > now
-                && expires_at <= now + MAX_OFFER_LIFE,
-            SidesError::InvalidArgs
-        );
-        let buyer_fee = bps(price, cfg.buyer_fee_bps);
-        token::transfer(
-            CpiContext::new(
-                ctx.accounts.token_program.to_account_info(),
-                Transfer {
-                    from: ctx.accounts.buyer_token.to_account_info(),
-                    to: ctx.accounts.vault.to_account_info(),
-                    authority: ctx.accounts.buyer.to_account_info(),
-                },
-            ),
-            price + buyer_fee,
-        )?;
-        ctx.accounts.order.set_inner(Order {
-            order_id,
-            buyer,
-            seller,
-            treasury: cfg.treasury,
-            rent_payer: ctx.accounts.operator.key(),
-            price,
-            buyer_fee,
-            seller_fee: bps(price, cfg.seller_fee_bps),
-            release_at: event_end + cfg.release_delay,
-            refund_at: -expires_at,
-            bump: ctx.bumps.order,
-            vault_bump: ctx.bumps.vault,
-        });
-        Ok(())
-    }
-
-    /// 8 Dec 2026 (devnet build only). The seller accepted (the operator signs for them, as it vouches for every order): the
-    /// offer becomes a normal paid order (refund_at = 0). Only before the offer expires and before the release time.
-    #[cfg(not(feature = "mainnet"))]
-    pub fn accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
-        let now = Clock::get()?.unix_timestamp;
-        let order = &mut ctx.accounts.order;
-        require!(order.refund_at < 0, SidesError::NotDisputed);
-        require!(now < -order.refund_at && now < order.release_at, SidesError::TooLate);
-        order.refund_at = 0;
-        Ok(())
-    }
-
-    /// 8 Dec 2026 (devnet build only). A pending offer is withdrawn / declined / gone: the buyer gets everything back (price +
-    /// buyer fee, no fees). The buyer, the operator or the arbiter may do it before the expiry; anyone after it.
-    #[cfg(not(feature = "mainnet"))]
-    pub fn cancel_offer(ctx: Context<Settle>) -> Result<()> {
-        let a = &ctx.accounts;
-        let caller = a.caller.key();
-        require!(a.order.refund_at < 0, SidesError::NotDisputed);
-        let reason = if Clock::get()?.unix_timestamp >= -a.order.refund_at {
-            OFFER_EXPIRED
-        } else if caller == a.order.buyer || caller == a.config.operator || caller == a.config.arbiter {
-            OFFER_CANCELLED
-        } else {
-            return err!(SidesError::Unauthorized);
-        };
-        settle(a, 0, reason)
     }
 
     /// Seller locks optional collateral for one listing (the operator co-signs and pays the rent, which it gets back).
@@ -348,7 +247,7 @@ pub mod sides_escrow {
         };
         ctx.accounts.new_bond.set_inner(locked);
         Ok(())
-    }
+    } #[cfg(not(feature = "mainnet"))] pub fn create_offer(ctx: Context<CreateOrder>, order_id: u64, seller: Pubkey, price: u64, event_end: i64, expires_at: i64) -> Result<()> { offers::handle_create_offer(ctx, order_id, seller, price, event_end, expires_at) } #[cfg(not(feature = "mainnet"))] pub fn accept_offer(ctx: Context<AcceptOffer>) -> Result<()> { offers::handle_accept_offer(ctx) } #[cfg(not(feature = "mainnet"))] pub fn cancel_offer(ctx: Context<Settle>) -> Result<()> { offers::handle_cancel_offer(ctx) }
 }
 
 /// amount * bps / 10000, rounded down. bps <= 10000, so the result never exceeds amount.
@@ -474,16 +373,6 @@ pub struct CreateOrder<'info> {
     pub vault: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
-}
-
-#[cfg(not(feature = "mainnet"))]
-#[derive(Accounts)]
-pub struct AcceptOffer<'info> {
-    #[account(address = config.operator @ SidesError::Unauthorized)]
-    pub operator: Signer<'info>,
-    pub config: Account<'info, Config>,
-    #[account(mut, constraint = order.rent_payer == operator.key() @ SidesError::WrongAccount)]
-    pub order: Account<'info, Order>,
 }
 
 #[derive(Accounts)]
