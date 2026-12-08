@@ -139,8 +139,10 @@ window.cardHtml = function (l, showEv) {
   if (!l || !l.cur) return _card(l, showEv);
   live(l);
   let h = _card(l, showEv);
-  return h.replace(/<div class="pr"><div class="price">[^<]*<\/div><div class="small mut">\+ [^<]*fee<\/div><\/div>/,
-    '<div class="pr"><div class="price">' + esc(priceLabel(l)) + '</div><div class="small mut">≈ ' + esc(usdc(l.price)) + ' + fee</div></div>');
+  if (ep(l) !== l.price) return h; // an accepted offer is agreed in USDC: keep the USDC price
+  const lab = esc(priceLabel(l)); // #250: the card shows the seller's currency, like the sheet, USDC equivalent secondary
+  return h.replace(/(<div class="pr"><div class="price">)[^<]*(<\/div>)/, '$1' + lab + '$2<div class="fiat2">≈ ' + esc(usdc(l.price)) + '</div>')
+    .replace(/(<article class="card lst[^>]*aria-label="[^"]*, )\$[\d,.]+"/, '$1' + lab + ' (about ' + esc(usdc(l.price)) + ')"');
 };
 // 9-dic (#259): every sheet that shows a CoinGecko-converted amount carries the attribution (hackathon rule), placed right under the
 // price; idempotent, and independent of the sheet layout (the old anchor disappeared in the redesign, so the sheet had none).
@@ -185,7 +187,8 @@ function sellCalc() {
   const c = $("sCur"); if (!c) return;
   const cur = c.value, p = +$("sPrice").value || 0, h = $("sCurHint"), u = P.toUsdc(p, cur);
   $("sList").textContent = money(p, cur); $("sFee").textContent = "−" + money(p * FEE_S, cur); $("sNet").textContent = money(p * (1 - FEE_S), cur);
-  if (h) h.innerHTML = !RATES ? "Loading the live rate…" : p ? "Buyers pay in USDC: today " + esc(money(p, cur)) + " ≈ <b>" + esc(usdc(u)) + "</b>. It follows the live rate until someone buys. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>") : "Set the price in " + ({ USD: "US dollars", EUR: "euros", AED: "UAE dirhams", GBP: "British pounds" }[cur] || cur) + ". Buyers pay the same value in USDC, a digital dollar. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>");
+  const bad = typeof priceErr === "function" && !!priceErr(); // #248: no live preview for a price the form rejects
+  if (h) h.innerHTML = !RATES ? "Loading the live rate…" : p && !bad ? "Buyers pay in USDC: today " + esc(money(p, cur)) + " ≈ <b>" + esc(usdc(u)) + "</b>. It follows the live rate until someone buys. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>") : "Set the price in " + ({ USD: "US dollars", EUR: "euros", AED: "UAE dirhams", GBP: "British pounds" }[cur] || cur) + ". Buyers pay the same value in USDC, a digital dollar. " + ATTR.replace('<div class="cgat">', '<span class="cgat">').replace("</div>", "</span>");
 }
 
 // ---------- checkout: pay with any token ----------
