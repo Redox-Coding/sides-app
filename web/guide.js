@@ -23,7 +23,7 @@ const G = [
     ["b3", "Chat with the seller", "Open the order chat and say hi.", "The simulated seller answers with a short message within about 20–40 minutes, and 🔔 tells you."],
     ["b4", "It worked → seller paid", "On the order, confirm it worked.", "The order is closed and the seller is paid. You can rate the seller."],
     ["b5", "Rate the seller", "Rate 👍 or 👎 with a short comment.", "The rating shows on the seller's profile."],
-    ["b6", "Make an offer", "Open a listing from a simulated person › Make an offer (e.g. 85–90 % of the price).", "Within ~40 min the bell says accepted (price drops to your offer) or declined."] ] },
+    ["b6", "Make an offer", "Open a listing from a simulated person › Make an offer (e.g. 85–90 % of the price).", "Your offer + 2.5 % is locked in the escrow when you send it. Within ~40 min the bell says accepted (the ticket is yours, in My tickets) or declined (money back). You can withdraw it from the listing until then."] ] },
   { id: "collat", t: "3 · Collateral 🛡️", d: "A seller can lock USDC as a guarantee. If the buyer wins a complaint, the buyer gets half of it.", s: [
     ["c1", "Find listings with collateral", "Market › With collateral filter.", "Only listings with 🛡️ remain, with the amount shown."],
     ["c2", "Buy one with collateral", "Buy it as usual.", "The order says the collateral is locked for this order."],
@@ -39,7 +39,7 @@ const G = [
     ["d3", "Offline", "Airplane mode › open the app › My tickets.", "Your tickets and QRs still open, with a \"You're offline\" bar."] ] },
   { id: "seller", t: "6 · Seller", d: "Best done by one of you while the other buys.", s: [
     ["e1", "Sell a side-event QR", "Sell › a side event › Use a sample QR (test app) › price › Publish.", "Your listing appears in the Market in 1–2 s."],
-    ["e2", "Get an offer", "Wait with your listing live.", "Now and then a simulated person sends an offer: 🔔 shows it with Accept / Decline."],
+    ["e2", "Get an offer", "Wait with your listing live.", "Now and then a simulated person sends an offer with the money already locked: 🔔 shows it with Accept (sold at once) / Decline (they get it back)."],
     ["e3", "The other one buys it", "Your partner buys your listing.", "🔔 \"Sold\" and the sale in My tickets › Sales, with when you get paid."],
     ["e4", "Wrong QR is refused", "Try to sell with a screenshot of any non-Luma QR.", "Refused with a clear reason; nothing goes on sale."] ] },
   { id: "profile", t: "7 · Profile and notifications", d: "", s: [

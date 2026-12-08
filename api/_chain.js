@@ -64,6 +64,17 @@ function ixCreateOrder(c, buyer, seq, seller, priceUnits, eventEnd) {
     M(ata(c.mint, buyer), false, true), M(order, false, true), M(vaultPda(order), false, true),
     M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
 }
+// 8-dic offers (DEVNET build of the program only, api/_offers.js): create_offer = create_order + expires_at (the buyer signs, the
+// operator co-signs); accept_offer (operator) turns it into a normal order; cancel_offer = a Settle exit (ixSettle) to the buyer.
+function ixCreateOffer(c, buyer, seq, seller, priceUnits, eventEnd, expiresAt) {
+  const order = orderPda(buyer, seq), d = Buffer.alloc(8 + 32 + 8 + 8 + 8);
+  d.writeBigUInt64LE(BigInt(seq), 0); pk(seller).toBuffer().copy(d, 8); d.writeBigUInt64LE(priceUnits, 40); d.writeBigInt64LE(BigInt(eventEnd), 48); d.writeBigInt64LE(BigInt(expiresAt), 56);
+  return { order, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("create_offer"), d]), keys: [
+    M(buyer, true, false), M(c.operator, true, true), M(configPda(), false, false), M(c.mint, false, false),
+    M(ata(c.mint, buyer), false, true), M(order, false, true), M(vaultPda(order), false, true),
+    M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
+}
+const ixAcceptOffer = (c, order) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("accept_offer"), keys: [M(c.operator, true, false), M(configPda(), false, false), M(order, false, true)] });
 // Network charge (3-dic, Redox): fixed USDC amount from the buyer to the treasury token account in the same transaction
 // as create_order. Not part of the escrow (the program is unchanged), so it is never refunded by it.
 const ixNetworkFee = (c, buyer, feeUnits) => spl().createTransferCheckedInstruction(ata(c.mint, buyer), c.mint, c.treasury, pk(buyer), feeUnits, DEC);
@@ -146,8 +157,9 @@ const ORDER_SIZE = 186;
 function parseOrder(data) {
   const d = data.subarray(8), P = o => pk(d.subarray(o, o + 32)), I = o => Number(d.readBigInt64LE(o)), U = o => Number(d.readBigUInt64LE(o));
   const refundAt = I(168);
-  return { order_id: U(0), buyer: P(8), seller: P(40), treasury: P(72), rent_payer: P(104), price: U(136), buyer_fee: U(144), seller_fee: U(152),
-    release_at: I(160), dispute_refund_at: refundAt, status: refundAt ? "disputed" : "delivered", mint: pk(N().usdcMint) };
+  // 8-dic: refund_at < 0 = an offer waiting for the seller until -refund_at (devnet program only)
+  return { offer_expires_at: refundAt < 0 ? -refundAt : 0, order_id: U(0), buyer: P(8), seller: P(40), treasury: P(72), rent_payer: P(104), price: U(136), buyer_fee: U(144), seller_fee: U(152),
+    release_at: I(160), dispute_refund_at: refundAt, status: refundAt < 0 ? "offer" : refundAt ? "disputed" : "delivered", mint: pk(N().usdcMint) };
 }
 async function readOrder(addr) {
   const a = await conn().getAccountInfo(pk(addr));
@@ -223,6 +235,6 @@ async function faucet(owner, amount) {
   return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
-module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
+module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
   listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, readBond, BOND_SIZE,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

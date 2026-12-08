@@ -274,9 +274,14 @@ async function offerToReal(P, opt) {
     const l = pick(ls, r.id + ":" + Math.floor(Date.now() / 36e5)), who = pick(sims, l.id + ":" + Math.floor(Date.now() / 36e5));
     const amount = Math.max(Math.ceil(+l.price_usdc / 2), Math.max(+l.collateral_usdc || 0, Math.round(+l.price_usdc * rnd(0.8, 0.93))));
     if (amount >= +l.price_usdc) continue;
-    const o = await api("listings", "POST", { offer: "1" }, { id: l.id, amount }, who);
-    if (o.body && o.body.ok) { st.offers[r.id] = Date.now(); sent++; log("offer", who.display_name, "->", r.display_name, amount); }
-    else log("offer failed", o.status, o.body && o.body.error);
+    // 8-dic: an offer locks the money in the escrow (api/_offers.js): the simulated person signs it like a purchase
+    await fund(who, amount * 1.03 + 1);
+    const o = await api("listings", "POST", { offer: "1" }, { id: l.id, amount, ticket_email: who.email }, who);
+    if (!o.body || !o.body.ok) { log("offer failed", o.status, o.body && o.body.error); continue; }
+    const tx = W3.Transaction.from(Buffer.from(o.body.tx, "base64")); tx.partialSign(who.kp);
+    const s = await api("orders", "POST", { action: "submit" }, { id: o.body.order.id, tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64") }, who);
+    if (s.body && s.body.ok) { st.offers[r.id] = Date.now(); sent++; log("offer", who.display_name, "->", r.display_name, amount, "locked", s.body.state); }
+    else log("offer submit failed", s.status, s.body && s.body.error);
   }
   if (!opt.state) saveState(st);
   return sent;

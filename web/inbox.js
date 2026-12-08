@@ -1,14 +1,14 @@
 /* Dentro · 6-dic (Redox) notifications bell + offers (test app: window.SIDES_NET.inbox, api/_inbox.js).
-   Signed-in only. Polls /api/me?inbox=1 every 30 s while the tab is visible; a new item pops one toast. Offers: "Make an offer"
-   on a listing you don't own; the seller accepts (the price drops to the offer for everyone) or declines from the bell. */
+   Signed-in only. Polls /api/me?inbox=1 every 30 s while the tab is visible; a new item pops one toast. Offers (8-dic, like
+   OpenSea): "Make an offer" locks the money in the escrow; the seller accepts (sold at once) or declines from the bell. */
 (() => {
 "use strict";
 const N = window.SIDES_NET || {};
 if (!N.inbox || !window.RealUI) return;
 const R = window.RealUI, esc = R.esc;
 const on = () => !!(S.real && S.user);
-let ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
-const ICON = { offer: "💬", offer_accepted: "✅", offer_declined: "✖️", sold: "🎉", chat: "✉️", info: "⚠️" };
+let MY = [], ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
+const ICON = { offer: "💬", offer_accepted: "✅", offer_declined: "✖️", offer_expired: "↩️", sold: "🎉", chat: "✉️", info: "⚠️" };
 const ago = t => { const s = Math.max(0, (Date.now() - Date.parse(t)) / 1000); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + " min" : s < 86400 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d"; };
 const css = document.createElement("style");
 css.textContent = ".bell{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);font-size:19px;cursor:pointer;margin-right:6px;flex:none}" +
@@ -30,11 +30,11 @@ async function pull(quiet) {
   if (!on() || BUSY) return; BUSY = true;
   try {
     const j = await R.call("/api/me?inbox=1", { auth: "need" });
-    ITEMS = j.items || []; UNREAD = j.unread || 0;
+    ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || [];
     const fresh = ITEMS.filter(x => !x.read && x.id > LAST);
     if (fresh.length) {
       LAST = Math.max.apply(null, fresh.map(x => x.id)); localStorage.setItem("sides_inbox_last", String(LAST));
-      if (fresh.some(x => x.kind === "offer_accepted" || x.kind === "sold") && R.sync) R.sync(); // new price / sold listing
+      if (fresh.some(x => x.kind === "offer_accepted" || x.kind === "sold") && R.sync) R.sync(); // sold listing / new ticket
       if (!quiet) toast((ICON[fresh[0].kind] || "🔔") + " " + esc(fresh[0].title) + (fresh.length > 1 ? " · +" + (fresh.length - 1) + " more" : ""));
     }
     paintBell();
@@ -49,8 +49,8 @@ function itemH(x) {
   const o = x.offer, pend = o && o.status === "pending";
   return '<div class="ibx' + (x.read ? "" : " new") + '"><span class="ic" aria-hidden="true">' + (ICON[x.kind] || "🔔") + '</span><div class="tx">' +
     (x.link ? '<a href="#" data-ibgo="' + esc(x.link) + '" style="color:inherit;text-decoration:none"><b>' + esc(x.title) + "</b></a>" : "<b>" + esc(x.title) + "</b>") +
-    (x.body ? '<div class="small mut" style="white-space:normal">' + esc(x.body) + "</div>" : "") + '<div class="small mut">' + ago(x.at) + (o && !pend ? " · " + esc(o.status) : "") + "</div>" +
-    (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept $' + esc(o.amount) + '</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
+    (x.body ? '<div class="small mut" style="white-space:normal">' + esc(x.body) + "</div>" : "") + '<div class="small mut">' + ago(x.at) + (o && !pend ? " · " + esc(o.status) : pend && o.expires_at ? " · money locked · answer within " + left(o.expires_at) : "") + "</div>" +
+    (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept $' + esc(o.amount) + ' · sell now</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
 }
 function drawList() {
   const el = $("ibxList"); if (!el) return;
@@ -81,42 +81,92 @@ async function decide(id, accept, btn) {
   if (btn) btn.disabled = true;
   try {
     const j = await R.call("/api/listings?offer=decide", { method: "POST", auth: "need", body: { offer_id: id, accept } });
-    toast(accept ? "<i class=i-ok></i> Offer accepted · your price is now $" + esc(j.price) : "Offer declined");
+    toast(accept ? "<i class=i-ok></i> Sold at $" + esc(j.price) + " · the buyer's money is in the escrow, you get paid 24 h after the event" : "Offer declined · the buyer got their money back");
     if (accept && window.RealUI.sync) window.RealUI.sync();
     await pull(true); drawList();
   } catch (e) { toast(esc(R.emsg(e))); if (btn) btn.disabled = false; }
 }
-// ---- making an offer (listing sheet) ----
-const MSG = { offer_too_low: "Offers start at half the price", offer_at_price: "That's the full price · just tap Buy", offer_under_collateral: "The offer can't be lower than the seller's collateral", own_listing: "That's your own listing", listing_unavailable: "This listing isn't for sale anymore", offer_closed: "That offer was already answered", listing_reserved: "Someone is paying for it right now · try again in a few minutes" };
+// ---- making an offer (listing sheet) · 8-dic (Redox, feedback 280de1d2): like OpenSea. The offer's money is locked in the escrow
+// when you send it; if the seller accepts, it's a sale at once (ticket in My tickets); declined / 24 h without answer / withdrawn
+// / listing sold to someone else -> everything comes back to your wallet.
+const MSG = { offer_too_low: "Offers start at half the price", offer_at_price: "That's the full price · just tap Buy", offer_under_collateral: "The offer can't be lower than the seller's collateral", own_listing: "That's your own listing", listing_unavailable: "This listing isn't for sale anymore", offer_closed: "That offer was already answered", listing_reserved: "Someone is paying for it right now · try again in a few minutes",
+  offer_pending: "You already have an offer on this listing · withdraw it first", offer_expired: "That offer expired · the money went back to the buyer", ticket_email_needed: "Add the email where you want the ticket", collateral_changed: "The seller's collateral changed · try again", offers_unavailable: "Offers aren't available here" };
 Object.assign(R.ERR || {}, MSG);
+const left = t => { const s = Math.max(0, (Date.parse(t) - Date.now()) / 1000); return s >= 3600 ? Math.floor(s / 3600) + " h" : Math.max(1, Math.ceil(s / 60)) + " min"; };
+const money = n => { const x = Math.round(+n * 1000) / 1000; return "$" + (Number.isInteger(x) ? String(x) : x.toFixed(Math.round(x * 1000) % 10 ? 3 : 2)); };
+const myOffer = id => MY.find(x => x.listing === id) || null;
+function offerBox(id) {
+  const o = myOffer(id); if (!o) return null;
+  const x = document.createElement("div"); x.className = "lock"; x.id = "myOfr"; x.style.cssText = "margin-top:8px;display:block";
+  x.innerHTML = '<div><i class=i-lock></i> <b>Your offer ' + money(o.amount) + "</b> · " + money(o.locked || o.amount) + " locked in the escrow</div>" +
+    '<div class="small mut" style="white-space:normal">If the seller accepts it is yours at once. Otherwise it all comes back to your wallet' + (o.expires_at ? " in " + left(o.expires_at) : "") + ".</div>" +
+    '<button class="btn sec" style="width:100%;margin-top:8px" data-ofrx="' + esc(o.id) + '">Withdraw offer · get ' + money(o.locked || o.amount) + " back</button>";
+  return x;
+}
 const _openListing = window.openListing;
 window.openListing = function (id) {
   const r = _openListing.apply(this, arguments);
   try {
     const l = S.listings.find(x => x.id === id), b = $("mBody");
-    if (on() && l && l.real && !l.sold && l.seller !== ME && b && !b.querySelector("[data-ofr]")) {
+    if (on() && l && l.real && !l.sold && l.seller !== ME && b && !b.querySelector("[data-ofr],#myOfr")) {
       const buy = b.querySelector("[data-buy]");
       // 8-dic (feedback 239e1520): "Make offer" sits right next to Buy in the sticky action row, same size, not under it
-      if (buy) { const row = buy.parentNode, x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofr = id; x.textContent = "Make offer"; x.setAttribute("aria-label", "Make an offer");
-        if (row.classList.contains("acts2")) { buy.after(x); row.style.gridTemplateColumns = "1fr 1fr " + "48px ".repeat(Math.max(0, row.children.length - 2)).trim(); }
-        else { x.style.cssText = "width:100%;margin-top:8px"; row.parentNode.insertBefore(x, row.nextSibling); } }
+      // 8-dic (feedback 280de1d2): if you already have an offer locked on it, show it (+ Withdraw) instead of a second offer
+      if (buy) { const row = buy.parentNode, box = offerBox(id);
+        if (box) row.parentNode.insertBefore(box, row.nextSibling);
+        else { const x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofr = id; x.textContent = "Make offer"; x.setAttribute("aria-label", "Make an offer");
+          if (row.classList.contains("acts2")) { buy.after(x); row.style.gridTemplateColumns = "1fr 1fr " + "48px ".repeat(Math.max(0, row.children.length - 2)).trim(); }
+          else { x.style.cssText = "width:100%;margin-top:8px"; row.parentNode.insertBefore(x, row.nextSibling); } } }
     }
   } catch (_) {}
   return r;
 };
+const feeOf = a => Math.floor(a * 0.025 * 1e6) / 1e6; // buyer fee 2.5 % (as the escrow computes it)
 function openOffer(id) {
   const l = S.listings.find(x => x.id === id); if (!l) return;
   const def = Math.max(Math.ceil(l.price / 2), Math.round(l.price * 0.9));
-  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2><div class="small mut" style="white-space:normal">Price now $' + esc(l.price) + '. The seller gets your offer in their notifications. If they accept, the price drops to your offer for everyone, and you\'re told at once so you can buy first.</div><label for="ofrAmt">Your offer (USDC)</label><input id="ofrAmt" type="number" inputmode="decimal" min="1" step="1" value="' + def + '"><button class="btn" style="width:100%;margin-top:12px" data-ofrgo="' + esc(id) + '">Send offer</button>');
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2>' +
+    '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it, like on OpenSea. If the seller accepts, the ticket is yours right away at your price. If they decline, don\'t answer within 24 h, or you withdraw it, you get it all back.</div>' +
+    '<label for="ofrAmt">Your offer (USDC)</label><input id="ofrAmt" type="number" inputmode="decimal" min="1" step="1" value="' + def + '">' +
+    '<div id="ofrTot" class="small mut" style="margin-top:6px"></div><div id="ofrMail"></div>' +
+    '<button class="btn" style="width:100%;margin-top:12px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
+  const upd = () => { const a = +($("ofrAmt") || {}).value, t = $("ofrTot"); if (t) t.textContent = a >= 1 ? "You lock " + money(a + feeOf(a)) + " now (offer + 2.5% buyer fee) · " + (N.test ? "test USDC, devnet" : "USDC") : ""; };
+  $("ofrAmt").addEventListener("input", upd); upd();
 }
 async function sendOffer(id, btn) {
   const a = +($("ofrAmt") || {}).value; if (!(a >= 1)) return toast("Enter an amount");
-  btn.disabled = true;
-  try { await R.call("/api/listings?offer=1", { method: "POST", auth: "need", body: { id, amount: a } }); closeM(); toast("<i class=i-ok></i> Offer sent · you'll see the answer in 🔔"); }
-  catch (e) { btn.disabled = false; toast(esc(MSG[e.message] || R.emsg(e))); }
+  const mail = $("ofrEmail"), body = { id, amount: a }; if (mail) body.ticket_email = mail.value.trim();
+  btn.disabled = true; const label = btn.textContent;
+  let oid = null;
+  try {
+    btn.textContent = "Preparing…";
+    const j = await R.call("/api/listings?offer=1", { method: "POST", auth: "need", body });
+    oid = j.order.id;
+    btn.textContent = "Approve in your Dentro wallet…";
+    let signed;
+    try { signed = await R.signTx(j.tx, j.sign_with); }
+    catch (e) { await R.call("/api/orders?action=cancel", { method: "POST", body: { id: oid }, auth: "need" }).catch(() => {}); throw e; }
+    btn.textContent = "Locking " + money(j.order.total) + " in the escrow…";
+    const st = await R.submit(oid, signed);
+    if (st === "failed") throw new Error("tx_failed");
+    closeM(); toast("<i class=i-ok></i> Offer sent · " + money(j.order.total) + " locked until the seller answers");
+    await pull(true);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = label;
+    if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" autocomplete="email">'; $("ofrEmail").focus(); }
+    toast(esc(MSG[e.message] || R.emsg(e)));
+  }
+}
+async function withdrawOffer(id, btn) {
+  btn.disabled = true; btn.textContent = "Giving your money back…";
+  try {
+    const j = await R.call("/api/listings?offer=withdraw", { method: "POST", auth: "need", body: { offer_id: id } });
+    toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
+    MY = MY.filter(x => x.id !== id); closeM(); await pull(true);
+  } catch (e) { btn.disabled = false; toast(esc(MSG[e.message] || R.emsg(e))); }
 }
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-bell],[data-ibgo],[data-ibok],[data-ibno],[data-ofr],[data-ofrgo]"); if (!t) return;
+  const t = e.target.closest("[data-bell],[data-ibgo],[data-ibok],[data-ibno],[data-ofr],[data-ofrgo],[data-ofrx]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
   const d = t.dataset;
   if (d.bell) return openInbox();
@@ -125,6 +175,7 @@ document.addEventListener("click", e => {
   if (d.ibno) return decide(d.ibno, false, t);
   if (d.ofr) return openOffer(d.ofr);
   if (d.ofrgo) return sendOffer(d.ofrgo, t);
+  if (d.ofrx) return withdrawOffer(d.ofrx, t);
 }, true);
 window.SidesInbox = { pull, open: openInbox };
 })();

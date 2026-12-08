@@ -34,6 +34,13 @@ Detalle, riesgos y plan de mainnet: `docs/colateral.md`. Actualizar devnet: `scr
 Revisión de seguridad del 6-dic (`docs/revision-contrato-colateral.md`): los pagos al comprador y al vendedor (precio, reembolso y
 colateral) van SOLO a su ATA USDC (antes valía cualquier cuenta USDC suya y un tercero podía desviarlos a una que su wallet no muestra).
 
+## Ofertas con el dinero bloqueado (8-dic-2026, SOLO build devnet)
+
+create_offer / accept_offer / cancel_offer en src/offers.rs, compiladas solo sin la feature mainnet (el binario de mainnet sigue
+byte a byte igual: sha256 339619639b00…9a17). Una oferta es un pedido con refund_at = −caducidad: todas las salidas antiguas cerradas;
+el operator la acepta (pasa a pedido normal) o cualquiera de comprador/operator/árbitro la cancela (todo al comprador); tras caducar,
+cualquiera. Pruebas devnet: scripts/pruebas_devnet_ofertas.cjs (34/34). Detalle y puntos para la revisión externa: docs/ofertas.md.
+
 ## Papeles
 
 | Papel | Puede | No puede |

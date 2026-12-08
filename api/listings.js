@@ -25,7 +25,8 @@
 // DELETE ?id=<uuid>      -> remove your listing (only if not sold); its collateral, if any, goes back to the seller on-chain
 // POST ?collateral=prepare {id, amount} -> 5-dic optional seller collateral: post_bond tx for the seller to sign (SIDES_COLLATERAL=1)
 // POST ?collateral=submit {id, tx} | ?collateral=withdraw {id}  -> send it / take it back while unsold (api/_collateral.js)
-// POST ?offer=1 {id, amount} | ?offer=decide {offer_id, accept} -> 6-dic offers (api/_inbox.js; SIDES_INBOX=1, test app)
+// POST ?offer=1 {id, amount, ticket_email?} -> tx to sign (money locked) | ?offer=decide {offer_id, accept} | ?offer=withdraw {offer_id}
+//                          -> 8-dic offers with the money in the escrow (api/_offers.js; SIDES_INBOX=1, test app / devnet program)
 // POST ?sample_qr=1 {event_id, side_id} -> TEST APP ONLY (net().sampleQr): a valid sample Luma check-in QR (PNG data URL)
 //      for that side event, with a fresh key "dentro-sample-…" so it passes the reviewer once and is never a duplicate.
 //      The main app answers 404 and its reviewer rejects any QR whose key starts with "dentro-sample-".
@@ -200,7 +201,8 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req);
       const b = A.body(req), I = require("./_inbox");
       if (A.q(req, "offer") === "decide") return send(res, 200, Object.assign({ ok: true }, await I.decide(profile, b.offer_id, b.accept === true)));
-      return send(res, 201, Object.assign({ ok: true }, await I.makeOffer(profile, b.id, b.amount)));
+      if (A.q(req, "offer") === "withdraw") return send(res, 200, Object.assign({ ok: true }, await I.withdraw(profile, b.offer_id)));
+      return send(res, 201, Object.assign({ ok: true }, await I.makeOffer(profile, b.id, b.amount, b.ticket_email)));
     }
     if (req.method === "POST" && A.q(req, "collateral")) { // 5-dic (Redox) optional seller collateral (api/_collateral.js)
       const Co = require("./_collateral");
@@ -445,6 +447,8 @@ module.exports = async (req, res) => {
       let collBack = null;
       if (require("./_collateral").enabled()) { const Co = require("./_collateral"), lc = ((await A.sb("listings?id=eq." + id + "&select=id,status,collateral,collateral_usdc").catch(() => [])) || [])[0];
         if (lc && lc.collateral && lc.collateral.bond) collBack = await Co.withdraw(lc, "listing_removed").then(x => x ? Co.sellerView(x.collateral, x.collateral_usdc) : null).catch(() => ({ state: "return_failed" })); }
+      // 8-dic: pending offers on it give the buyers their money back (on-chain cancel_offer; the sweep finishes any left)
+      await require("./_offers").closeForListing(id, null, "gone", 3).catch(() => null);
       // 5-dic (Redox) flow B for side-event QRs too: unsold and cancelled -> the seller still has it, Dentro deletes its copies
       if (out[0].kind === "qr") {
         const x = out[0], n = await require("./_flows").del([x.qr_path, x.qr_path ? x.id + "-crop.png" : null, x.qr_orig_path]);
