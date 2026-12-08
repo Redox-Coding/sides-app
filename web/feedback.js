@@ -24,7 +24,7 @@ const BUBBLE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 const css = document.createElement("style");
 css.textContent = ":root{--fbgold:#f2c14e}.i-fb{--m:" + BUBBLE + "}"
  + ".fbbub{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;border:1px solid rgba(242,193,78,.55);background:var(--bg2,#18181d);color:var(--fbgold,#f2c14e);cursor:pointer;flex:none;padding:0;margin-right:-8px}"
- + ".fbbub i{width:21px;height:21px}.fbbub:hover{color:#ffd66b;border-color:#ffd66b;background:rgba(242,193,78,.12)}.fbbub:focus-visible{outline:2px solid var(--fbgold,#f2c14e);outline-offset:2px}.fbbub[disabled]{cursor:wait}.fbbub[aria-busy=true] i{animation:fbp .9s ease-in-out infinite}@keyframes fbp{50%{opacity:.25}}"
+ + ".fbbub i{width:21px;height:21px}.fbbub:hover{color:#ffd66b;border-color:#ffd66b;background:rgba(242,193,78,.12)}#fbT:focus{outline:none}.fbbub:focus-visible{outline:2px solid var(--fbgold,#f2c14e);outline-offset:2px}.fbbub[disabled]{cursor:wait}.fbbub[aria-busy=true] i{animation:fbp .9s ease-in-out infinite}@keyframes fbp{50%{opacity:.25}}"
  + "#fbBtn+#bellBtn,#fbBtn+#acctBtn{margin-left:0}"
  + "@media(max-width:819px){.fbbub{margin-left:auto;margin-right:6px}}"
  // narrow phones: compact the bar so logo + bubble + bell + account always fit (the bubble never hides)
@@ -244,7 +244,7 @@ const ZM = {
 
 // ---------- the dialog ----------
 let ST = null;
-function close() { if (ST && ST.ro) ST.ro.disconnect(); const r = document.getElementById("fbRoot"); if (r) r.remove(); const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null; }
+function close() { if (ST && ST.ro) ST.ro.disconnect(); if (ST && ST.esc) document.removeEventListener("keydown", ST.esc, true); const r = document.getElementById("fbRoot"); if (r) r.remove(); const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null; }
 function paintStrokes(x, strokes) {
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#ff3b30"; x.fillStyle = "#ff3b30";
   for (const st of strokes) {
@@ -330,7 +330,7 @@ function openDialog(shot, ctx) {
   ST = { base: shot, cv: null, strokes: [], ctx, mode: "draw", v: shot ? { iw: shot.width, ih: shot.height, vw: 0, vh: 0, z: 1, cx: shot.width / 2, cy: shot.height / 2 } : null };
   const root = document.createElement("div");
   root.id = "fbRoot"; root.className = "fbov";
-  root.innerHTML = '<div class="fbdlg" role="dialog" aria-modal="true" aria-labelledby="fbT"><h2 id="fbT">Send feedback</h2>'
+  root.innerHTML = '<div class="fbdlg" role="dialog" aria-modal="true" aria-labelledby="fbT"><h2 id="fbT" tabindex="-1">Send feedback</h2>'
     + '<div class="fbsub">It goes straight to the Dentro team, with a picture of this screen.</div>'
     + (shot ? '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Draw on it to point at something. Pinch or use + and − to zoom."></canvas></div>'
       + '<div class="fbzoom" role="toolbar" aria-label="Zoom"><button type="button" id="fbZout" aria-label="Zoom out">−</button><span id="fbZoomV" aria-live="polite">100%</span><button type="button" id="fbZin" aria-label="Zoom in">+</button>'
@@ -354,8 +354,10 @@ function openDialog(shot, ctx) {
     const bg = document.getElementById("fbBig"); bg.onclick = () => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; layout(); };
   }
   root.addEventListener("click", e => { if (e.target === root) close(); });
+  // Escape on document: on touch the dialog may not hold focus (keys go to body), #253
+  ST.esc = e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); } };
+  document.addEventListener("keydown", ST.esc, true);
   root.addEventListener("keydown", e => {
-    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); return; }
     if (!ST || !ST.cv || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) return;
     if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(1.5); } else if (e.key === "-") { e.preventDefault(); zoomBy(1 / 1.5); }
     else if (e.key === "0") { e.preventDefault(); ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); }
@@ -363,7 +365,7 @@ function openDialog(shot, ctx) {
   }, true);
   document.getElementById("fbCancel").onclick = close;
   document.getElementById("fbSend").onclick = send;
-  setTimeout(() => { const t = document.getElementById("fbTx"); if (t && !matchMedia("(pointer:coarse)").matches) t.focus({ preventScroll: true }); }, 50);
+  setTimeout(() => { const t = document.getElementById("fbTx"); if (t && !matchMedia("(pointer:coarse)").matches) t.focus({ preventScroll: true }); else { const h = document.getElementById("fbT"); if (h) h.focus({ preventScroll: true }); } }, 50);
 }
 const ERRS = { rate_limited: "You've sent several in a short time. Try again in a few minutes.", empty_feedback: "Write what should change (or draw on the screenshot) first.",
   bad_image: "The screenshot was too big. Untick Include screenshot and send again.", body_too_large: "The screenshot was too big. Untick Include screenshot and send again." };
