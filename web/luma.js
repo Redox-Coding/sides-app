@@ -82,6 +82,7 @@ async function check() {
 function apply() {
   if (kindNow() !== "transfer" || !window.DentroFlows || !DentroFlows.setFlow) return;
   if ((ST.st === "ok" || ST.st === "profile") && ST.flow) DentroFlows.setFlow(ST.flow === "platform" ? "platform" : "upload");
+  else if (ST.st === "need" && !ST.linked) DentroFlows.setFlow("upload"); // 9-dic: no Luma link -> upload the ticket
   const t = $("sTier"), e = ev(($("sEvent") || {}).value); // only the ticket types the event really has (Luma page)
   const tl = e && (e.tiers || Object.keys((typeof FACEV !== "undefined" && FACEV[e.id]) || {})); // 5-dic: also events without e.tiers (stale EthCC tiers under TOKEN2049)
   if (t && tl && tl.length && [...t.options].map(o => o.value).join() !== tl.join()) t.innerHTML = tl.map(x => "<option>" + esc(x) + "</option>").join("");
@@ -93,8 +94,8 @@ function boxH() {
   if (ST.st === "closed") return '<div class="hd"><i class="i-info"></i><div><b>Not open yet</b><div class="small mut">' + esc(ST.reason || R.ERR.event_tickets_not_open) + "</div></div></div>";
   if (ST.st === "profile") return profH(ST.prof, kind);
   if (ST.st === "error") return '<div class="hd"><i class="i-info"></i><div><b>Couldn\'t check Luma</b><div class="small mut">' + esc(R.ERR[ST.err] || R.ERR.luma_unreachable) + '</div></div></div><button class="btn sec" data-lumare="1">Try again</button>';
-  if (ST.st === "need") return '<div class="hd"><i class="i-link"></i><div><b>Which Luma event is it?</b><div class="small mut">Dentro only takes events on Luma. Paste the link of this ' + (kind === "qr" ? "side event" : "event") + "'s Luma page; Dentro reads it to check the city, the date and how its tickets work.</div></div></div>"
-    + '<label for="sLumaUrl" class="small">Luma link</label><div class="row"><input id="sLumaUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="lu.ma/… or luma.com/…" value="' + esc(ST.typed || "") + '"><button class="btn sec" data-lumachk="1"' + (ST.busy ? " disabled" : "") + ">" + (ST.busy ? "Checking…" : "Check") + "</button></div>"
+  if (ST.st === "need") return '<div class="hd"><i class="i-link"></i><div><b>Luma link (optional)</b><div class="small mut">' + (kind === "qr" ? "You can publish without it: Dentro reads the event from your Luma QR. " : "You can publish without it: just upload your ticket below. ") + "Pasting this " + (kind === "qr" ? "side event" : "event") + "'s Luma page helps Dentro check the city, the date and how its tickets work.</div></div></div>"
+    + '<label for="sLumaUrl" class="small">Luma link (optional)</label><div class="row"><input id="sLumaUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="lu.ma/… or luma.com/…" value="' + esc(ST.typed || "") + '"><button class="btn sec" data-lumachk="1"' + (ST.busy ? " disabled" : "") + ">" + (ST.busy ? "Checking…" : "Check") + "</button></div>"
     + (ST.linkErr ? '<div class="small" role="alert" style="color:var(--warn,#f59e0b)">' + esc(ST.linkErr) + "</div>" : "");
   const nm = i.name ? esc(i.name) : i.sample ? "Sample Luma event (test app)" : "Luma event";
   const lk = i.url ? ' · <a href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer">open on Luma</a>' : "";
@@ -142,7 +143,6 @@ window.DentroLuma = {
   extra(soft) {
     if (ST.st === "off" && !soft) throw new Error(R.ERR.event_not_on_luma);
     if (ST.st === "closed" && !soft) throw new Error(ST.reason || R.ERR.event_tickets_not_open);
-    if (ST.st === "need" && !ST.linked && !soft) throw new Error(R.ERR.luma_link_needed);
     return ST.linked && ST.linked.url ? { luma_url: ST.linked.url } : {};
   },
   key: () => ST.linked ? ST.linked.evt : "",
