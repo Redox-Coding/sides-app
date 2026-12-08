@@ -135,19 +135,31 @@ window.openListing = function (id) {
   return r;
 };
 const feeOf = a => Math.floor(a * 0.025 * 1e6) / 1e6; // buyer fee 2.5 % (as the escrow computes it)
+const r2 = n => Math.round(n * 100) / 100;
+const range = l => { const c = l.coll && +l.coll.usdc > 0 ? +l.coll.usdc : 0; return { lo: Math.max(1, r2(l.price / 2), c), hi: r2(l.price - 0.01), c }; };
+const rangeErr = (l, a) => { const { lo, hi, c } = range(l); a = r2(a);
+  if (lo > hi) return "Offers aren't possible on this price · tap Buy";
+  if (!(a > 0)) return "Enter an amount";
+  if (a >= l.price) return "That's the full price · just tap Buy";
+  if (a < lo) return lo === c && c > r2(l.price / 2) ? "The seller's collateral is " + money(c) + " · offers start there" : "Offers start at " + money(lo) + " (half the price)";
+  return ""; };
 function openOffer(id) {
   const l = S.listings.find(x => x.id === id); if (!l) return;
-  const def = Math.max(Math.ceil(l.price / 2), Math.round(l.price * 0.9));
+  // 9-dic (Vacas): the same range the API checks (api/_offers.js make): from half the price (and the seller's collateral) to
+  // under the price. The old default (round 90 %) equalled the price on listings up to $5 -> "That's the full price" on send.
+  const { lo, hi } = range(l), def = Math.min(hi, Math.max(lo, Math.round(l.price * 0.9) < l.price ? Math.round(l.price * 0.9) : r2(l.price * 0.9)));
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2>' +
     '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it, like on OpenSea. If the seller accepts, the ticket is yours right away at your price. If they decline, don\'t answer within 24 h, or you withdraw it, you get it all back.</div>' +
-    '<label for="ofrAmt">Your offer (USDC)</label><input id="ofrAmt" type="number" inputmode="decimal" min="1" step="1" value="' + def + '">' +
+    '<label for="ofrAmt">Your offer (USDC)</label><input id="ofrAmt" type="number" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrTot">' +
     '<div id="ofrTot" class="small mut" style="margin-top:6px"></div><div id="ofrMail"></div>' +
     '<button class="btn" style="width:100%;margin-top:12px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
-  const upd = () => { const a = +($("ofrAmt") || {}).value, t = $("ofrTot"); if (t) t.textContent = a >= 1 ? "You lock " + money(a + feeOf(a)) + " now (offer + 2.5% buyer fee) · " + (N.network === "devnet" ? "test USDC, devnet" : "USDC") : ""; };
+  const upd = () => { const a = +($("ofrAmt") || {}).value, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = rangeErr(l, a);
+    if (go) go.disabled = !!why;
+    if (t) { t.style.color = why ? "#f87171" : ""; t.textContent = why || "You lock " + money(r2(a) + feeOf(r2(a))) + " now (offer + 2.5% buyer fee) · " + (N.network === "devnet" ? "test USDC, devnet" : "USDC"); } };
   $("ofrAmt").addEventListener("input", upd); upd();
 }
 async function sendOffer(id, btn) {
-  const a = +($("ofrAmt") || {}).value; if (!(a >= 1)) return toast("Enter an amount");
+  const l = S.listings.find(x => x.id === id), a = r2(+($("ofrAmt") || {}).value), why = l ? rangeErr(l, a) : (a >= 1 ? "" : "Enter an amount"); if (why) return toast(esc(why));
   const mail = $("ofrEmail"), body = { id, amount: a }; if (mail) body.ticket_email = mail.value.trim();
   btn.disabled = true; const label = btn.textContent;
   let oid = null;
