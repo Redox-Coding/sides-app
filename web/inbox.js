@@ -96,7 +96,10 @@ window.openListing = function (id) {
     const l = S.listings.find(x => x.id === id), b = $("mBody");
     if (on() && l && l.real && !l.sold && l.seller !== ME && b && !b.querySelector("[data-ofr]")) {
       const buy = b.querySelector("[data-buy]");
-      if (buy) { const row = buy.parentNode, x = document.createElement("button"); x.className = "btn sec"; x.dataset.ofr = id; x.style.cssText = "width:100%;margin-top:8px"; x.textContent = "Make an offer"; row.parentNode.insertBefore(x, row.nextSibling); }
+      // 8-dic (feedback 239e1520): "Make offer" sits right next to Buy in the sticky action row, same size, not under it
+      if (buy) { const row = buy.parentNode, x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofr = id; x.textContent = "Make offer"; x.setAttribute("aria-label", "Make an offer");
+        if (row.classList.contains("acts2")) { buy.after(x); row.style.gridTemplateColumns = "1fr 1fr " + "48px ".repeat(Math.max(0, row.children.length - 2)).trim(); }
+        else { x.style.cssText = "width:100%;margin-top:8px"; row.parentNode.insertBefore(x, row.nextSibling); } }
     }
   } catch (_) {}
   return r;

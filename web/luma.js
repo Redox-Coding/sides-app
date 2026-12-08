@@ -158,7 +158,7 @@ window.cardHtml = function (l) {
   if (l.luma === false) {
     h = h.replace(/<div class="meta">/, '<div class="meta"><span class="tag lumaoff"><i class=i-info></i>Not on Luma</span>');
     h = h.replace(/<button class="btn" data-buy="[^"]*">[^<]*<\/button>/, '<button class="btn sec" disabled title="Dentro only takes events that work with Luma">Not on Luma</button>');
-  } else if (l.luma && !l.luma.evt && l.luma.platform) h = h.replace(/(<div class="ttl"><h3>[\s\S]*?<\/h3>)/, '$1<div class="lumal">Tickets by ' + esc(l.luma.platform) + "</div>");
+  } else if (l.luma && !l.luma.evt && l.luma.platform) { /* 8-dic (feedback 8de88364): no "Tickets by …" line on the cards */ }
   else if (l.luma && l.luma.name) h = h.replace(/(<div class="ttl"><h3>[\s\S]*?<\/h3>)/, '$1<div class="lumal">On Luma · ' + esc(l.luma.name) + "</div>");
   return h;
 };

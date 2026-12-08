@@ -310,7 +310,7 @@ input[type=range]{width:100%;accent-color:#a78bfa;min-height:44px}
 <nav class="tabbar" aria-label="Main"><a href="#market" data-s="market"><i class=i-bag></i><span>Market</span></a><a href="#map" data-s="map"><i class=i-map></i><span>Map</span></a><a href="#sell" data-s="sell"><i class=i-plus></i><span>Sell</span></a><a href="#orders" data-s="orders"><i class=i-ticket></i><span>Tickets</span></a><a href="#chats" data-s="chats"><i class=i-chat></i><span>Chats</span><span id="chatBadge2"></span></a></nav>
 <main id="main" tabindex="-1">
 <section id="s-market">
- <div class="tabs" id="evTabs" role="tablist" aria-label="Event"></div>
+ <div class="evbar" id="evBar"><button type="button" class="evar l" data-evs="-1" aria-label="Previous events" tabindex="-1"><i class=i-left></i></button><div class="tabs" id="evTabs" role="tablist" aria-label="Event"></div><button type="button" class="evar r" data-evs="1" aria-label="More events" tabindex="-1"><i class=i-right></i></button></div>
  <div class="hero" id="evHero"><div class="hero-art" id="evArt" aria-hidden="true"></div><div class="hero-in"><div class="kick" id="evKick"></div><h1 id="evTitle"></h1><div class="evmeta" id="evMeta"></div></div></div>
  <div class="srch" style="margin-top:6px"><i class=i-search></i><input id="mQ" type="search" placeholder="Search tickets, side events, sellers" aria-label="Search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
  <div id="evSides"></div>
@@ -513,18 +513,45 @@ main,footer{padding-left:max(20px,var(--sal));padding-right:max(20px,var(--sar))
  .tabbar a.on{text-decoration:underline 2px;text-underline-offset:3px}.tabbar a.on i{background:Highlight}
  .dots span,.tl li:before,.tl li:after{forced-color-adjust:none;background:GrayText}.dots span.on,.tl li.done:before{background:CanvasText}.tl li.now:before{background:Highlight;box-shadow:none}.tl li.bad:before{background:Mark}
 }
+/* 8-dic · event bar as small cards that move (feedback 18e18e11 + 239e1520), card tags (8de88364), Make offer next to Buy */
+.evbar{position:relative;margin:0 0 12px}
+.evbar #evTabs{margin:0!important;padding:2px 0 4px;scroll-behavior:auto;cursor:grab;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 0,#000 100%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 0,#000 100%,transparent 100%);overscroll-behavior-x:contain}
+.evbar.ml #evTabs{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 100%)}
+.evbar.mr #evTabs{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent 100%)}
+.evbar.ml.mr #evTabs{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 56px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 56px),transparent 100%)}
+#evTabs.drag{cursor:grabbing;user-select:none}#evTabs.drag .evt{pointer-events:none}
+#evTabs .tab.evt{min-height:56px;padding:7px 14px 7px 7px;gap:10px;border-radius:16px;font-size:13.5px;transition:border-color .15s,background .15s,transform .15s}
+#evTabs .evt:hover{border-color:#3d3a5c;transform:translateY(-1px)}
+#evTabs .evt .edt{flex:none;width:40px;border-radius:11px;background:linear-gradient(160deg,rgba(167,139,250,.22),rgba(96,165,250,.14));border:1px solid rgba(167,139,250,.25);display:flex;flex-direction:column;align-items:center;padding:5px 0 4px;line-height:1}
+#evTabs .evt .edt span{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#c4b5fd}
+#evTabs .evt .edt b{font-family:var(--disp);font-size:18px;color:#fff;margin-top:3px}
+#evTabs .evt .eci{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.2}
+#evTabs .evt .eci b{font-weight:650;color:var(--tx)}
+#evTabs .evt .eci small{font-size:11.5px;font-weight:500;color:var(--mut)}
+#evTabs .evt.on{background:var(--tx);border-color:var(--tx)}
+#evTabs .evt.on .eci b{color:#121214}#evTabs .evt.on .eci small{color:#4a4a55}
+#evTabs .evt.on .edt{background:#121214;border-color:#121214}
+.evar{display:none;position:absolute;top:50%;transform:translateY(-55%);z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:rgba(24,24,30,.92);color:var(--tx);cursor:pointer;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.evar i{width:18px;height:18px}.evar.l{left:-6px}.evar.r{right:-6px}
+@media (hover:hover) and (pointer:fine){.evbar.ml .evar.l,.evbar.mr .evar.r{display:inline-flex}}
+.card .collrow{display:flex;margin-top:6px}
+.tag.tip{position:relative}
+@media (hover:hover){.tag.tip:hover:after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 7px);z-index:5;white-space:nowrap;background:#24242e;color:var(--tx);border:1px solid var(--bd);font-size:12px;font-weight:550;padding:6px 9px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:none}}
+.acts2 .ofrb{padding:0 10px;min-width:0}
+@media (prefers-reduced-motion:reduce){#evTabs .evt,#evTabs .evt:hover{transition:none;transform:none}}
+@media (forced-colors:active){#evTabs .evt.on{border:2px solid Highlight}.evbar #evTabs{-webkit-mask-image:none;mask-image:none}}
 </style>
-<script src="app.js?v=135"></script>
+<script src="app.js?v=136"></script>
 <script src="real.js?v=56"></script>
 <script src="pay.js?v=26"></script>
 <script src="tickets.js?v=14"></script>
 <script src="custody.js?v=3"></script>
 <script src="flows.js?v=3"></script>
 <script src="visitor.js?v=9"></script>
-<script src="luma.js?v=4"></script>
-<script src="collateral.js?v=5"></script>
+<script src="luma.js?v=5"></script>
+<script src="collateral.js?v=6"></script>
 <script src="people.js?v=2"></script>
-<script src="inbox.js?v=1"></script>
+<script src="inbox.js?v=2"></script>
 <script src="guide.js?v=4"></script>
 <script src="feedback.js?v=5"></script>
 </body></html>
