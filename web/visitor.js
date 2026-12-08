@@ -7,6 +7,7 @@
 "use strict";
 if (!window.SIDES_PRIVY_APP_ID || typeof SEED === "undefined") return; // no real sign-in here (local demo): keep the demo as it was
 const ON = () => !S.real;
+const OFFERS = () => { const n = window.SIDES_NET || {}; return !!(n.inbox && n.escrow && window.RealUI); }; // same switch as inbox.js
 const SEEDIDS = new Set(SEED.map(l => l.id));
 let PUB = null, BUSY = false, FIRST = true, PEND = null;
 // Market is on screen: #market, or any hash route() doesn't know (#main skip link, old or mistyped links) since it falls back to Market
@@ -76,8 +77,11 @@ window.openListing = function (id) {
   const l = S.listings.find(x => x.id === id);
   if (!REAL() || !l || !l.pub) return;
   const b = $("mBody");
-  b.querySelectorAll("[data-offer]").forEach(x => x.remove());
-  const a2 = b.querySelector(".acts2"); if (a2) a2.style.gridTemplateColumns = "1fr 48px 48px"; // Buy takes the offer's space
+  const a2 = b.querySelector(".acts2");
+  // 9-dic: offers are real now (inbox.js, money locked in the escrow) → keep "Make offer" next to Buy, same size, so a visitor
+  // knows offers exist; tapping it asks to sign in (GATES). Without offers here, Buy takes the offer's space as before.
+  if (OFFERS()) { const o = a2 && a2.querySelector("[data-offer]"); if (o) { o.classList.add("ofrb"); a2.style.gridTemplateColumns = "1fr 1fr 48px 48px"; } }
+  else { b.querySelectorAll("[data-offer]").forEach(x => x.remove()); if (a2) a2.style.gridTemplateColumns = "1fr 48px 48px"; }
   const lab = [...b.querySelectorAll("label")].find(x => /Price history/.test(x.textContent)); if (lab) { const sv = lab.nextElementSibling; if (sv && sv.tagName === "svg") sv.remove(); lab.remove(); }
   [...b.querySelectorAll(".row")].forEach(r => { if (/Typical price/.test(r.textContent)) r.remove(); });
   const lk = b.querySelector(".lock"); if (lk && l.note) lk.insertAdjacentHTML("afterend", '<div class="note"><b class="small mut">Seller note</b><br>' + R0.esc(l.note) + "</div>");
@@ -86,7 +90,7 @@ window.openListing = function (id) {
 // ---------- actions that need an account ----------
 const GATES = [
   ["[data-buy],[data-rbuy],[data-rpay]", "Sign in to buy", "Buying keeps your money safe with Dentro until the event. You need a free account for that."],
-  ["[data-offer],[data-offgo],[data-ctr],[data-oq]", "Sign in to make an offer", "Offers go to the seller under your name, so you need a free account."],
+  ["[data-offer],[data-offgo],[data-ctr],[data-oq]", "Sign in to make an offer", "Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so you need a free account."],
   ["[data-fav]", "Sign in to save tickets", "Saved tickets live in your account, on any device."],
   ["[data-gochat],[data-chat],[data-send],[data-askx]", "Sign in to chat", "Chats with sellers need a free account, so they know who they're talking to."],
   ["[data-alert],[data-want],[data-wantgo],[data-algo]", "Sign in to get alerts", "We tell you when a ticket you want shows up. You need a free account for that."],
