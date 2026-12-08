@@ -116,7 +116,8 @@ const _card = window.cardHtml;
 window.cardHtml = function (l) {
   let h = _card.apply(this, arguments);
   if (!has(l)) return h; // visitors too (visitor.js carries l.coll from the public listing)
-  return /<div class="meta">/.test(h) ? h.replace(/<div class="meta">/, '<div class="meta">' + badge(l)) : h.replace(/(<div class="ttl"><h3>[\s\S]*?<\/h3>)/, "$1<div>" + badge(l) + "</div>");
+  // 8-dic (feedback 8de88364): collateral on its own line under the Verified / QR tag, so the two never squeeze each other
+  return /<div class="meta">/.test(h) ? h.replace(/(<div class="meta">[\s\S]*?<\/div>)/, '$1<div class="collrow">' + badge(l) + "</div>") : h.replace(/(<div class="ttl"><h3>[\s\S]*?<\/h3>)/, "$1<div>" + badge(l) + "</div>");
 };
 const whyH = l => { const pct = l.coll.to_buyer_pct === undefined ? TOB : l.coll.to_buyer_pct;
   return '<div class="collbox" id="collInfo"><b>🛡️ The seller locked ' + money(l.coll.usdc) + " " + UNIT + " as collateral.</b> It sits in Dentro's escrow program on-chain. If Dentro decides the ticket was fake or didn't work, you get "

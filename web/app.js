@@ -113,7 +113,8 @@ function when(l){return l.kind==="qr"?"1"+side(l.ev,l.side).time:"0"}
 // a seller's profile mixes events: soonest first (event day, then side-event hour), cheapest first on the same day — not the order the API returned them
 const byProf=(a,b)=>{const k=l=>{const sd=l.kind==="qr"&&side(l.ev,l.side);return sd?sd.day+" "+hourOf(sd):(ev(l.ev)||{}).start+" 00"};return k(a).localeCompare(k(b))||ep(a)-ep(b)};
 function spark(key,base){let h=0;for(const c of key)h=(h*31+c.charCodeAt(0))>>>0;const pts=[];let v=base*1.12;for(let i=0;i<14;i++){h=(h*1103515245+12345)>>>0;v=v*(.95+(h%1000)/1000*.09);pts.push(v)}pts[13]=base;const mn=Math.min(...pts),mx=Math.max(...pts),sc=y=>36-(mx===mn?18:(y-mn)/(mx-mn)*32);return {svg:'<svg viewBox="0 0 140 40" preserveAspectRatio="none" style="width:100%;height:56px"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><polyline fill="none" stroke="url(#sg)" stroke-width="2" points="'+pts.map((y,i)=>(i*140/13).toFixed(1)+','+sc(y).toFixed(1)).join(" ")+'"/></svg>',mn,mx}}
-function kindTag(l){return l.kind==="transfer"?'<span class="tag t"><i class=i-shield></i>Verified · held by Dentro</span>':'<span class="tag q"><i class=i-qr></i>Guest-list QR</span>'}
+// 8-dic (feedback 8de88364): the card tag says only "Verified"; "held by Dentro" is the tooltip (and stays in the screen-reader text)
+function kindTag(l){return l.kind==="transfer"?'<span class="tag t tip" data-tip="Held by Dentro until it\'s sold"><i class=i-shield></i>Verified<span class="vh"> · held by Dentro</span></span>':'<span class="tag q"><i class=i-qr></i>Guest-list QR</span>'}
 // 4-dic rediseño · date stub of a listing (month, day, time) and the event hero (scene per city, tilted Dentro ticket)
 const MO=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 function dMo(d){const m=/^\d{4}-(\d\d)/.exec(d||"");return m?MO[+m[1]-1]:""}
@@ -140,11 +141,37 @@ function offerLine(l){const o=l.offer;if(!o||o.by!==ME)return "";if(o.st==="pend
 function cardHtml(l,showEv){const sd=l.kind==="qr"?side(l.ev,l.side):null,e=ev(l.ev);const mine=l.seller===ME;const acc=l.offer&&l.offer.st==="accepted"&&l.offer.by===ME;const fv=!!S.fav[l.id];const st=stubOf(l);
  const sampleTag='<span class="smpt">Sample</span>';
  return '<article class="card lst tkt '+(l.kind==="qr"?'q':'t')+'" data-lst="'+l.id+'" aria-label="'+title(l)+', '+usd(ep(l))+'"><div class="stub" aria-hidden="true"><span class="mo">'+st.mo+'</span><span class="dd">'+st.dd+'</span><span class="hh">'+st.hh+'</span></div><div class="tbody"><div class="top"><div class="ttl"><h3>'+title(l)+(sd?sampleTag:'')+'</h3><div class="small mut">'+(showEv?e.name+' · ':'')+(sd?sd.host+' · '+sd.place:showEv?evWhere(e):e.city+(e.venue?' · '+e.venue:''))+'</div></div>'+(mine?'':'<button class="fav'+(fv?' on':'')+'" data-fav="'+l.id+'" aria-pressed="'+fv+'" aria-label="'+(fv?'Remove from saved':'Save')+'"><i class=i-heart'+(fv?'f':'')+'></i></button>')+'</div><div class="meta">'+kindTag(l)+'<span class="small mut">'+ago(lago(l))+'</span></div>'+(showEv?'':sellerHtml(l.seller,1))+offerLine(l)+
- '<div class="buyrow"><div class="pr"><div class="price">'+usd(ep(l))+'</div><div class="small mut">'+(mine?'Buyers pay':'You pay')+' <span class="m">'+usdxH(buyCost(ep(l)).tot)+'</span></div></div>'+(mine?'<button class="btn sec" disabled>Your listing</button>':'<button class="btn" data-buy="'+l.id+'">Buy'+(acc?' at '+usd(l.offer.amt):'')+'</button>')+'</div></div></article>'}
+ '<div class="buyrow"><div class="pr"><div class="price">'+usd(ep(l))+'</div></div>'+(mine?'<button class="btn sec" disabled>Your listing</button>':'<button class="btn" data-buy="'+l.id+'">Buy'+(acc?' at '+usd(l.offer.amt):'')+'</button>')+'</div></div></article>'}
 let NOTE_OPEN=false;
+// 8-dic (feedback 18e18e11 + 239e1520) · event bar: each event as a small card like the side events (date, name, city · listings),
+// in a strip that moves: drag with the mouse (with inertia), arrows on wide screens, fades on the side that has more, and the
+// picked event glides to the middle. prefers-reduced-motion: no glide, no inertia, no hint.
+const EVRM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+function evBarH(){const t=$("evTabs");if(!t)return;const cn={};S.listings.forEach(l=>{if(vis(l))cn[l.ev]=(cn[l.ev]||0)+1});
+ const k=EVENTS.map(x=>x.id+":"+(cn[x.id]||0)).join(",")+"|"+S.ev;if(t.dataset.k===k){evBarHint();return}const first=!t.dataset.k;t.dataset.k=k;
+ t.innerHTML=EVENTS.map(x=>{const n=cn[x.id]||0,on=x.id===S.ev;return '<span class="tab evt'+(on?' on':'')+'" role="tab" tabindex="'+(on?0:-1)+'" aria-selected="'+on+'" data-e="'+x.id+'" aria-label="'+x.name+', '+x.dates+', '+x.city+(n?', '+n+' for sale':'')+'"><span class="edt" aria-hidden="true"><span>'+dMo(x.start)+'</span><b>'+dDay(x.start)+'</b></span><span class="eci" aria-hidden="true"><b>'+x.name+'</b><small>'+x.city+(n?' · '+n+' for sale':'')+'</small></span></span>'}).join("");
+ const mv=t.dataset.ev!==S.ev;t.dataset.ev=S.ev;evBarInit();requestAnimationFrame(()=>{if(mv)evBarCenter(first);evBarEdges();evBarHint()})}
+function evBarEdges(){const t=$("evTabs"),b=$("evBar");if(!t||!b)return;const mx=t.scrollWidth-t.clientWidth;b.classList.toggle("ml",t.scrollLeft>4);b.classList.toggle("mr",t.scrollLeft<mx-4)}
+function evBarCenter(now){const t=$("evTabs"),o=t&&t.querySelector(".evt.on");if(!o)return;const x=Math.max(0,Math.min(t.scrollWidth-t.clientWidth,o.offsetLeft-t.offsetLeft-(t.clientWidth-o.offsetWidth)/2));if(Math.abs(t.scrollLeft-x)<2)return;t.scrollTo({left:x,behavior:now||EVRM()?"auto":"smooth"})}
+let EVHINT=false;
+function evBarHint(){const t=$("evTabs");if(EVHINT||!t||EVRM()||!t.clientWidth||t.scrollWidth<=t.clientWidth+8)return;EVHINT=true;try{if(sessionStorage.getItem("evHint"))return;sessionStorage.setItem("evHint","1")}catch(_){}
+ const s=t.scrollLeft;setTimeout(()=>{t.scrollTo({left:s+56,behavior:"smooth"});setTimeout(()=>t.scrollTo({left:s,behavior:"smooth"}),520)},700)}
+function evBarInit(){const t=$("evTabs"),b=$("evBar");if(!t||!b||b.dataset.on)return;b.dataset.on="1";
+ t.addEventListener("scroll",evBarEdges,{passive:true});addEventListener("resize",evBarEdges);
+ b.querySelectorAll("[data-evs]").forEach(a=>a.addEventListener("click",e=>{e.stopPropagation();t.scrollBy({left:+a.dataset.evs*Math.max(160,t.clientWidth*.7),behavior:EVRM()?"auto":"smooth"})}));
+ // vertical mouse wheel scrolls the strip sideways (only when it can move that way)
+ t.addEventListener("wheel",e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const mx=t.scrollWidth-t.clientWidth;if(mx<=0||(e.deltaY<0&&t.scrollLeft<=0)||(e.deltaY>0&&t.scrollLeft>=mx))return;e.preventDefault();t.scrollLeft+=e.deltaY},{passive:false});
+ // mouse drag with inertia (touch already scrolls natively with momentum); a drag never counts as a click on an event
+ let d=null,raf=0,moved=false;
+ t.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;cancelAnimationFrame(raf);d={x:e.clientX,s:t.scrollLeft,lx:e.clientX,lt:performance.now(),v:0};moved=false});
+ addEventListener("pointermove",e=>{if(!d)return;const dx=e.clientX-d.x;if(!moved&&Math.abs(dx)<5)return;if(!moved){moved=true;t.classList.add("drag")}t.scrollLeft=d.s-dx;const now=performance.now(),dt=now-d.lt;if(dt>0)d.v=.8*((d.lx-e.clientX)/dt)+.2*d.v;d.lx=e.clientX;d.lt=now});
+ addEventListener("pointerup",()=>{if(!d)return;let v=d.v*16;d=null;t.classList.remove("drag");if(!moved||EVRM())return;const step=()=>{if(Math.abs(v)<.4)return;t.scrollLeft+=v;v*=.94;raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)});
+ t.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ // keyboard: arrows move between events (tablist pattern)
+ t.addEventListener("keydown",e=>{const a=[...t.querySelectorAll(".evt")],i=a.indexOf(document.activeElement);if(i<0)return;let j=e.key==="ArrowRight"?i+1:e.key==="ArrowLeft"?i-1:e.key==="Home"?0:e.key==="End"?a.length-1:-2;if(j===-2){if(e.key==="Enter"||e.key===" "){e.preventDefault();a[i].click()}return}e.preventDefault();j=Math.max(0,Math.min(a.length-1,j));a[j].focus();a[j].scrollIntoView({inline:"nearest",block:"nearest",behavior:EVRM()?"auto":"smooth"})})}
 function renderMarket(){
  const e=ev(S.ev),F=S.f;$("evTitle").textContent=e.name;$("evMeta").innerHTML=evMetaH(e);heroPaint(e);
- $("evTabs").innerHTML=EVENTS.map(x=>'<span class="tab'+(x.id===S.ev?' on':'')+'" role="tab" data-e="'+x.id+'">'+x.name+'</span>').join("");
+ evBarH();
  if(e.sideOnly&&S.kind!=="qr")S.kind="qr";
  const noSides=!e.sideOnly&&!(e.sides||[]).length;if(noSides&&S.kind==="qr")S.kind="all"; // no side events in the catalogue yet: no "Side events" tab
  const all=S.listings.filter(l=>l.ev===S.ev&&vis(l));
