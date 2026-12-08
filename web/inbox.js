@@ -50,7 +50,7 @@ function itemH(x) {
   return '<div class="ibx' + (x.read ? "" : " new") + '"><span class="ic" aria-hidden="true">' + (ICON[x.kind] || "🔔") + '</span><div class="tx">' +
     (x.link ? '<a href="#" data-ibgo="' + esc(x.link) + '" style="color:inherit;text-decoration:none"><b>' + esc(x.title) + "</b></a>" : "<b>" + esc(x.title) + "</b>") +
     (x.body ? '<div class="small mut" style="white-space:normal">' + esc(x.body) + "</div>" : "") + '<div class="small mut">' + ago(x.at) + (o && !pend ? " · " + esc(o.status) : pend && o.expires_at ? " · money locked · answer within " + left(o.expires_at) : "") + "</div>" +
-    (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept $' + esc(o.amount) + ' · sell now</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
+    (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept ' + money(o.amount) + ' · sell now</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
 }
 // 9-dic (Vacas): the buyer's pending offers (money locked in the escrow) on top of the bell, so they can be found and withdrawn
 // without remembering which listing they were on
@@ -87,7 +87,10 @@ function go(link) {
   }
   location.hash = link;
 }
+// 9-dic (Vacas): accepting sells the ticket at once and declining refunds the buyer, both final → one confirm first (like Withdraw)
 async function decide(id, accept, btn) {
+  const it = ITEMS.find(x => x.offer && x.offer.id === id), a = it ? money(it.offer.amount) + " " : "";
+  if (!confirm(accept ? "Accept the " + a + "offer and sell now? The sale is final. You get the price − 2.5% fee, 24 h after the event." : "Decline the " + a + "offer? The buyer gets their money back and the offer is closed.")) return;
   if (btn) btn.disabled = true;
   try {
     const j = await R.call("/api/listings?offer=decide", { method: "POST", auth: "need", body: { offer_id: id, accept } });
