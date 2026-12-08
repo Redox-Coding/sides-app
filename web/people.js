@@ -5,7 +5,7 @@
 const P = {"8cc09c2a-bacf-472e-812a-5ac2c82f885a":"maya","c03280b9-0164-40cd-b057-7ea673f5fd30":"lucas","9db31d9a-5821-4452-a711-b0d5563af1c2":"sofia","706d37f3-44fb-4c39-98fc-9404ba2b7873":"tom","7ad0a1d5-6917-4f23-90e5-dd9901e3c976":"aisha","1af91f98-f387-44f6-a268-e303df2a526b":"kenji","af09ffc1-9afd-4aa2-a363-37bf83b39ac9":"priya","4cf9b799-5dd8-4636-970c-4faf33528e77":"marco","e6771fa6-442c-4e7b-b006-41af5d57ee43":"hannah","396f109b-7dbc-428c-abb5-eb8670c7562d":"diego","9d1c3963-6e2c-497b-ac1e-e39c45689228":"emma"};
 const RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/;
 function idOf(av) {
-  const u = av.closest("[data-u]"); let m = u && RE.exec(u.dataset.u || "");
+  const u = av.closest("[data-u],[data-pu]"); let m = u && RE.exec(u.dataset.u || u.dataset.pu || "");
   if (!m && av.closest(".prof") && location.hash.startsWith("#u/")) m = RE.exec(location.hash);
   return m ? m[1] : null;
 }
