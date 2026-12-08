@@ -331,6 +331,8 @@ function sellBad(w,t){if(w==="qr"){const e=$("sQrErr"),b=$("qrBox");e.textConten
  const b=$("sPriceErr"),i=$("sPrice");b.textContent=t;b.hidden=false;$("sSum").classList.toggle("bad",true);i.setAttribute("aria-invalid","true");i.scrollIntoView({block:"center"});i.focus({preventScroll:true})}
 function priceCheck(){const e=priceErr(),b=$("sPriceErr");b.textContent=e;b.hidden=!e;$("sSum").classList.toggle("bad",!!e);$("sPrice").setAttribute("aria-invalid",e?"true":"false");$("sGo").disabled=!!e;return !e}
 const TITLE0=document.title,PAGE_T={map:"Side events map",sell:"Sell a ticket",chats:"Chats",u:"Profile",admin:"Admin",orders:"My tickets"};
+// #u: the tab / app switcher / history title names whose profile it is (it stayed «Profile · Dentro»). Watches #uBody because the real profile renders async; route() resets the title on leaving
+new MutationObserver(()=>{if((location.hash||"").split("/")[0]!=="#u")return;const t=$("uBody").querySelector("h1"),n=t&&t.textContent.replace(/\s+/g," ").trim();if(n&&document.title!==n+" · Dentro")document.title=n+" · Dentro"}).observe($("uBody"),{childList:true,subtree:true,characterData:true});
 let ROUTES=0,HK=0,HCUR=null;const HPOS={};
 // Back from a profile/order put you at the top of the Market feed: every route() did scrollTo(0,0). Each history entry gets a key;
 // route() remembers how far the screen it leaves was scrolled and Back/Forward (or a re-render of the same screen) returns there; new screens still open at the top
