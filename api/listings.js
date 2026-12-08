@@ -49,6 +49,7 @@ function parseImage(dataUrl) {
   return { mime: m[1], buf };
 }
 // QR reviewer for one upload. -> { status, body } to send back as an error, or { ok, verdict, reason, p, d, img }
+const FROM_QR = "from_qr"; // reviewQr: no Luma link given -> the QR's own Luma event must match the Dentro event's city + week
 async function reviewQr(b, eventId, sideId, sellerId, wantEvt) {
   const img = parseImage(b.qr); if (!img) return { status: 400, body: { ok: false, error: "bad_qr_image" } };
   let d = Q.decode(img);
@@ -57,12 +58,17 @@ async function reviewQr(b, eventId, sideId, sellerId, wantEvt) {
   if (typeof b.qr_text === "string" && b.qr_text.trim() && b.qr_text.trim() !== d.text) return { status: 422, body: { ok: false, error: "qr_mismatch" } };
   const p = Q.parseLuma(d.text); if (!p.ok) return { status: 422, body: { ok: false, error: p.error } };
   if (SAMPLE_PK.test(d.text) && !require("./_net").net().sampleQr) return { status: 422, body: { ok: false, error: "qr_sample_not_allowed" } };
-  const want = wantEvt !== undefined ? wantEvt : C.sideLuma(eventId, sideId);
-  let verdict = "match", reason = null;
+  const fromQr = wantEvt === FROM_QR, want = fromQr ? null : wantEvt !== undefined ? wantEvt : C.sideLuma(eventId, sideId);
+  let verdict = "match", reason = null, luma = null;
   // 5-dic 16:37: another event's QR is refused first, whatever its key looks like
   if (want && want !== p.evt) { const le = await Q.lumaEvent(p.evt); return { status: 422, body: { ok: false, error: "qr_wrong_event", luma_name: le ? le.name : null } }; }
   if (p.odd) { verdict = "review"; reason = p.odd; }
   else if (p.suspect) { verdict = "review"; reason = p.suspect; }
+  else if (!want && fromQr) {
+    const L = require("./_luma"), r = await L.resolve(p.evt).catch(() => null), fit = r && r.ok ? L.fitsEvent(r.info, C.ev(eventId)) : null;
+    if (fit && fit.ok) luma = { evt: r.info.evt, url: r.info.url, name: r.info.name, transfer: r.info.transfer, sample: false, source: "qr", live: true };
+    else { verdict = "review"; reason = r && r.ok ? "qr_event_other_city_or_week" : "side_without_luma_id"; }
+  }
   else if (!want) { verdict = "review"; reason = "side_without_luma_id"; }
   // 5-dic capa 1b (OFF unless SIDES_LUMA_PK_CHECK=1, UNVERIFIED with a real key): Luma's public JSON asked with the QR's key
   if (verdict === "match" && p.pk) { const ps = await require("./_luma").pkStatus(p.evt, p.pk).catch(() => null);
@@ -71,7 +77,7 @@ async function reviewQr(b, eventId, sideId, sellerId, wantEvt) {
   // duplicates: same decoded QR live, in review or sold anywhere on Sides (or removed by a moderator)
   const dup = await A.sb("listings?qr_hash=eq." + p.hash + "&or=(status.in.(active,reserved,review,sold),removed_reason.in.(moderation,review_rejected))&select=id,seller_id,status&limit=5");
   if (dup && dup.length) return { status: 409, body: { ok: false, error: dup.some(x => x.seller_id === sellerId && x.status !== "sold") ? "qr_duplicate_mine" : "qr_duplicate" } };
-  return { ok: true, verdict, reason, p, d, img };
+  return { ok: true, verdict, reason, p, d, img, luma };
 }
 // 5-dic (Redox: Dentro only admits events that work with Luma; net().lumaOnly) -> which Luma event a listing is for and which
 // custody flow it takes: Luma transfer ON (Enterprise) -> "platform" (the seller transfers it to Dentro's address); OFF -> the
@@ -81,7 +87,9 @@ async function reviewQr(b, eventId, sideId, sellerId, wantEvt) {
 // 5-dic 16:37 (Redox corrects "Luma only"): events whose ticket is NOT on Luma are taken too. Their ticket profile
 // (api/_ticket_profiles.json via api/_profiles.js) says what the seller uploads and how it is checked -> flow "upload",
 // luma null, profile set. receive "closed" (e.g. ETHDenver before its registration opens) -> 409 event_tickets_not_open.
-async function lumaPlan(b, eid, kind, sid) {
+// 9-dic (Vacas): the Luma link is OPTIONAL when publishing (opt.optional): without it a side-event QR names its own Luma event
+// (checked against the Dentro event's city + week in reviewQr) and a main ticket goes to the upload flow.
+async function lumaPlan(b, eid, kind, sid, opt) {
   const L = require("./_luma"), PR = require("./_profiles"), e = C.ev(eid), known = C.lumaFor(eid, kind, sid);
   if (known === false) {
     const pv = PR.view(eid);
@@ -95,7 +103,10 @@ async function lumaPlan(b, eid, kind, sid) {
     if (!known.sample) { const r = await L.resolve(known.evt); if (r.ok) Object.assign(info, { name: r.info.name, url: r.info.url, transfer: r.info.transfer, live: true }); }
   } else {
     const link = String(b.luma_url || "").trim();
-    if (!link) return { status: 409, body: { ok: false, error: "luma_link_needed" } };
+    if (!link) {
+      if (!(opt && opt.optional)) return { status: 409, body: { ok: false, error: "luma_link_needed" } };
+      return { ok: true, luma: null, flow: kind === "qr" ? "qr" : "upload", profile: kind === "qr" ? null : PR.view(eid), noLink: true };
+    }
     const r = await L.resolve(link);
     if (!r.ok) return { status: r.error === "luma_unreachable" ? 503 : 422, body: { ok: false, error: r.error } };
     const fit = L.fitsEvent(r.info, e);
@@ -313,7 +324,7 @@ module.exports = async (req, res) => {
       const b = A.body(req);
       if (!C.hasSide(String(b.event_id || ""), String(b.side_id || ""))) return send(res, 400, { ok: false, error: "bad_side" });
       await A.limit("u:" + profile.id + ":qrcheck", 60, 3600);
-      let wantEvt; if (require("./_net").net().lumaOnly) { const pl = await lumaPlan(b, String(b.event_id), "qr", String(b.side_id)); if (!pl.ok) return send(res, pl.status, pl.body); wantEvt = pl.luma.evt; }
+      let wantEvt; if (require("./_net").net().lumaOnly) { const pl = await lumaPlan(b, String(b.event_id), "qr", String(b.side_id), { optional: true }); if (!pl.ok) return send(res, pl.status, pl.body); wantEvt = pl.luma ? pl.luma.evt : FROM_QR; }
       const r = await reviewQr(b, String(b.event_id), String(b.side_id), profile.id, wantEvt);
       if (!r.ok) return send(res, r.status, r.body);
       return send(res, 200, { ok: true, verdict: r.verdict, reason: r.reason, evt: r.p.evt });
@@ -343,13 +354,13 @@ module.exports = async (req, res) => {
         row.side_id = String(b.side_id);
         if (row.client_id) { const ex = await A.sb("listings?seller_id=eq." + profile.id + "&client_id=eq." + row.client_id + "&select=" + COLS); if (ex && ex[0]) return send(res, 200, { ok: true, listing: ex[0], existing: true }); }
         let wantEvt;
-        if (LO) { plan = await lumaPlan(b, row.event_id, "qr", row.side_id); if (!plan.ok) return send(res, plan.status, plan.body); wantEvt = plan.luma.evt; }
+        if (LO) { plan = await lumaPlan(b, row.event_id, "qr", row.side_id, { optional: true }); if (!plan.ok) return send(res, plan.status, plan.body); wantEvt = plan.luma ? plan.luma.evt : FROM_QR; }
         rq = await reviewQr(b, row.event_id, row.side_id, profile.id, wantEvt);
         if (!rq.ok) return send(res, rq.status, rq.body);
-        img = rq.img;
+        img = rq.img; if (plan && !plan.luma && rq.luma) plan.luma = rq.luma;
         row.qr_hash = rq.p.hash; row.qr_luma_evt = rq.p.evt; row.qr_verdict = rq.verdict;
         row.qr_check = { v: 1, reason: rq.reason, qr_px: rq.d.px, at: nowIso(), key_type: rq.p.key_type || null };
-        if (plan && plan.luma.transfer) row.qr_check.luma_transfer_on = true; // side event with Luma transfer on: still a QR (pending decision)
+        if (plan && plan.luma && plan.luma.transfer) row.qr_check.luma_transfer_on = true; // side event with Luma transfer on: still a QR (pending decision)
         if (rq.verdict === "review") { row.status = "review"; const le = await Q.lumaEvent(rq.p.evt); if (le) row.qr_check.luma = le; }
       } else {
         if (e.sideOnly) return send(res, 400, { ok: false, error: "tickets_not_sold_for_this_event" });
@@ -360,7 +371,7 @@ module.exports = async (req, res) => {
         // B "upload": a loose QR / PDF / Wallet pass uploaded now; it goes live at once. No flow = legacy email custody.
         const F = require("./_flows");
         if (LO) { // 5-dic: the flow is not the seller's choice any more: Luma's own setting decides it
-          plan = await lumaPlan(b, row.event_id, "transfer", null); if (!plan.ok) return send(res, plan.status, plan.body);
+          plan = await lumaPlan(b, row.event_id, "transfer", null, { optional: true }); if (!plan.ok) return send(res, plan.status, plan.body);
           if (plan.flow === "platform") { b.flow = "platform"; b.platform = "luma"; }
           else if (b.flow !== "upload") return send(res, 409, plan.luma ? { ok: false, error: "luma_needs_qr", luma: plan.luma } : { ok: false, error: "ticket_upload_needed", profile: plan.profile });
         }
