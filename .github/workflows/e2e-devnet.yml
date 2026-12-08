@@ -1,0 +1,94 @@
+name: e2e-devnet
+
+# Full order end to end on Solana devnet (#43): seller lists → buyer pays into the escrow → order paid →
+# dispute opened → buyer confirms (released), plus the auth/limit cases. Reuses tools/probar_api_v10.js against the
+# test Supabase project and devnet test keys. Test rows are deleted at the end. Nothing touches mainnet.
+#
+# Everything comes from repository secrets (Settings → Secrets and variables → Actions). If any required secret is
+# missing the job is skipped with a notice instead of failing, so forks and PRs keep working before the secrets exist.
+# Secrets are written to a temp folder (SIDES_KEYS_DIR, mode 600) that only lives for this job.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["web/**", "api/**", "tools/probar_api_v10.js", "tools/dev_server.js", ".github/workflows/e2e-devnet.yml"]
+
+concurrency:
+  group: e2e-devnet   # one run at a time: shared devnet faucet and test database
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Same-repo PRs only: fork PRs never receive secrets.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      SUPABASE_URL: ${{ secrets.SIDES_TEST_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SIDES_TEST_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SIDES_TEST_SUPABASE_SERVICE_ROLE_KEY }}
+      PRIVY_APP_ID: ${{ secrets.SIDES_TEST_PRIVY_APP_ID }}
+      DEVNET_BUYER: ${{ secrets.SIDES_DEVNET_BUYER_KEY }}
+      DEVNET_SELLER: ${{ secrets.SIDES_DEVNET_SELLER_KEY }}
+      DEVNET_ARBITER: ${{ secrets.SIDES_DEVNET_ARBITER_KEY }}
+      SIDES_OPERATOR_KEY: ${{ secrets.SIDES_DEVNET_OPERATOR_KEY }}
+      SIDES_ARBITER_KEY: ${{ secrets.SIDES_DEVNET_ARBITER_KEY }}
+      SIDES_FAUCET_KEY: ${{ secrets.SIDES_DEVNET_FAUCET_KEY }}
+      HELIUS_API_KEY: ${{ secrets.SIDES_TEST_HELIUS_API_KEY }}
+    steps:
+      - name: Check secrets
+        id: gate
+        run: |
+          missing=""
+          for v in SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY PRIVY_APP_ID DEVNET_BUYER DEVNET_SELLER DEVNET_ARBITER SIDES_OPERATOR_KEY SIDES_FAUCET_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=e2e-devnet skipped::Missing repository secrets for:$missing (see the header of .github/workflows/e2e-devnet.yml)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+          case "$SUPABASE_URL" in *sides-main*) echo "::error::Refusing to run against the main app database"; exit 1;; esac
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        if: steps.gate.outputs.run == 'true'
+        run: npm ci
+
+      - name: Write test keys (temp, 600)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/sides-keys"; mkdir -p "$d" referencia
+          printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\nSUPABASE_SERVICE_ROLE_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" "$SUPABASE_SERVICE_ROLE_KEY" > "$d/supabase.env"
+          printf 'PRIVY_APP_ID=%s\n' "$PRIVY_APP_ID" > "$d/privy.env"
+          printf '%s' "$DEVNET_BUYER" > "$d/devnet-buyer.json"
+          printf '%s' "$DEVNET_SELLER" > "$d/devnet-seller.json"
+          printf '%s' "$DEVNET_ARBITER" > "$d/devnet-arbiter.json"
+          echo "SIDES_KEYS_DIR=$d" >> "$GITHUB_ENV"
+
+      - name: Full order on devnet (tools/probar_api_v10.js)
+        if: steps.gate.outputs.run == 'true'
+        env:
+          TEST_PORT: "18791"
+        run: node tools/probar_api_v10.js
+
+      - name: Result
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-devnet-result
+          path: referencia/60_api_resultado.json
+          if-no-files-found: ignore
+
+      - name: Remove test keys
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/sides-keys"
