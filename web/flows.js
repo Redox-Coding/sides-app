@@ -167,7 +167,7 @@ function buyerH(o, ct) {
     + '<div class="small mut">Claim it soon: until you do, it isn\'t in your name. Don\'t forward that email, anyone with the link could claim it.</div>' + sim + "</div>";
   const failed = t.state === "failed";
   return '<div class="flbox"><div class="hd"><i class=' + (failed ? "i-alert" : "i-ticket") + '></i><div><b>' + (failed ? "Dentro is still trying to send it" : "Dentro is transferring your ticket") + '</b><span class="fltag">To ' + to + " on " + esc(p) + "</span>"
-    + '<div class="small mut">' + (failed ? "The transfer hasn't gone through yet. Dentro is on it; you'll see it here and get an email from " + esc(p) + "." : "You'll get an email from " + esc(p) + " to claim it. Your money stays protected until 24 h after the event.") + "</div></div></div>"
+    + '<div class="small mut">' + (failed ? "The transfer hasn't gone through yet. Dentro is on it; you'll see it here and get an email from " + esc(p) + "." : "You'll get an email from " + esc(p) + " to claim it. Your money stays protected until 24\u00a0h after the event.") + "</div></div></div>"
     + (t.state === "working" ? "" : '<details class="small"><summary>Wrong email?</summary>' + form("Send it to another email", "Change email") + "</details>") + "</div>";
 }
 document.addEventListener("click", async e => {

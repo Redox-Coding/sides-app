@@ -233,7 +233,7 @@ const _at2 = R.afterTicket;
 R.afterTicket = async (o, l, box) => {
   const r = _at2 ? await _at2(o, l, box) : undefined;
   try { await profiles(); const p = l && l.kind === "transfer" && profOf(l.ev);
-    if (p && box && (p.buyer_note || p.after_sale) && !box.querySelector(".profnote")) box.insertAdjacentHTML("beforeend", '<div class="flbox profnote"><div class="hd"><i class="i-info"></i><div><b>' + esc(p.platform_name) + " ticket</b><div class=\"small mut\">" + esc(p.buyer_note || "") + "</div>" + (p.after_sale ? '<div class="small" style="margin-top:4px">The seller has to:' + stepsH(p.after_sale) + "</div>" : "") + '<div class="small" style="margin-top:4px"><b>If it doesn\'t work, your money comes back:</b> report a problem before 24 h after the event and Dentro keeps the payment until it\'s sorted.</div></div></div></div>'); } catch (_) {}
+    if (p && box && (p.buyer_note || p.after_sale) && !box.querySelector(".profnote")) box.insertAdjacentHTML("beforeend", '<div class="flbox profnote"><div class="hd"><i class="i-info"></i><div><b>' + esc(p.platform_name) + " ticket</b><div class=\"small mut\">" + esc(p.buyer_note || "") + "</div>" + (p.after_sale ? '<div class="small" style="margin-top:4px">The seller has to:' + stepsH(p.after_sale) + "</div>" : "") + '<div class="small" style="margin-top:4px"><b>If it doesn\'t work, your money comes back:</b> report a problem before 24\u00a0h after the event and Dentro keeps the payment until it\'s sorted.</div></div></div></div>'); } catch (_) {}
   return r;
 };
 // Admin › Custody: look at an uploaded file waiting for review

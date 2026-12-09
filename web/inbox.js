@@ -73,7 +73,7 @@ setInterval(() => { if (on() && !TIMER) start(); else if (!on() && (TIMER || MY.
 // notifications stored before 9-dic carry long titles: show them in the same short form as the new ones
 const shortT = t => { let m = /^(.+?) offered (\$[\d.,]+) for your (.+?)( · QR)?( · .+)?$/.exec(t); if (m) return m[1] + " offers " + m[2] + " · " + m[3] + (m[4] ? " QR" : "");
   m = /^Sold at your accepted offer: (.+?)( · QR)?( · .+)?$/.exec(t); if (m) return "Sold · " + m[1] + (m[2] ? " QR" : ""); return t; };
-const DONE = { declined: "Declined · the buyer got all their money back.", withdrawn: "The buyer withdrew it · their money went back to them.", expired: "Expired after 24 h · the buyer got their money back.", accepted: "Accepted · sold at this price.", withdrawing: "The buyer is withdrawing it." };
+const DONE = { declined: "Declined · the buyer got all their money back.", withdrawn: "The buyer withdrew it · their money went back to them.", expired: "Expired after 24\u00a0h · the buyer got their money back.", accepted: "Accepted · sold at this price.", withdrawing: "The buyer is withdrawing it." };
 function itemH(x) {
   const o = x.offer, pend = o && o.status === "pending", op = OPEN.has(x.id);
   return '<div class="ibx' + (x.read ? "" : " new") + '"><span class="ic" aria-hidden="true">' + (ICON[x.kind] || "🔔") + '</span><div class="tx">' +
@@ -93,7 +93,7 @@ function confH(c) {
     (l ? '<div class="row"><span class="mut">Your price</span><span>' + money(l.price) + "</span></div>" : "") +
     '<div class="row"><span class="mut">Offer</span><b>' + money(o.amount) + "</b></div>" +
     (o.net ? '<div class="row"><span class="mut">You get</span><b>' + money(o.net) + "</b></div>" : "") +
-    '<div class="small mut" style="white-space:normal;margin-top:8px">It\'s sold at once: the ticket goes to the buyer and you get paid 24 h after the event, unless they report a problem. This can\'t be undone.</div>' +
+    '<div class="small mut" style="white-space:normal;margin-top:8px">It\'s sold at once: the ticket goes to the buyer and you get paid 24\u00a0h after the event, unless they report a problem. This can\'t be undone.</div>' +
     '<div class="acts"><button class="btn" data-ibyes="' + esc(o.id) + '" data-acc="1">Yes, sell for ' + money(o.amount) + '</button><button class="btn sec" data-ibback="1">Back</button></div></div>';
 }
 // 9-dic (Vacas): the buyer's pending offers (money locked in the escrow) on top of the bell, so they can be found and withdrawn
@@ -196,7 +196,7 @@ function openOffer(id) {
   // under the price. The old default (round 90 %) equalled the price on listings up to $5 -> "That's the full price" on send.
   const { lo, hi } = range(l), def = Math.min(hi, Math.max(lo, Math.round(l.price * 0.9) < l.price ? Math.round(l.price * 0.9) : r2(l.price * 0.9)));
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2>' +
-    '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it. If the seller accepts, the ticket is yours at your price. If they decline, don\'t answer within 24 h, or you withdraw it, you get it all back.</div>' +
+    '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it. If the seller accepts, the ticket is yours at your price. If they decline, don\'t answer within 24\u00a0h, or you withdraw it, you get it all back.</div>' +
     (lo <= hi ? '<div id="ofrRule" class="small" style="margin-top:10px;font-weight:600">Offer between ' + money(lo) + " and " + money(hi) + "</div>" : "") +
     '<label for="ofrAmt">Your offer ($)</label><input id="ofrAmt" type="number" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrRule ofrTot ofrErr">' +
     '<div id="ofrTot" class="small mut" style="margin-top:6px"></div>' + (+N.network_fee > 0 ? '<div id="ofrNet" class="small mut">The ' + money(+N.network_fee) + " network charge is only taken if the seller accepts.</div>" : "") + '<div id="ofrMail"></div>' +

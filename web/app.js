@@ -42,7 +42,7 @@ function tzOff(tz,ms){const p={};new Intl.DateTimeFormat("en-US",{timeZone:tz,ho
 function endOfDay(day,tz){const [y,m,d]=String(day).split("-").map(Number),w=Date.UTC(y,m-1,d,23,59,59);let t=w-tzOff(tz,w);return w-tzOff(tz,t)}
 function refEnd(l){const e=EVENTS.find(x=>x.id===l.ev);if(!e)return 0;const sd=l.kind==="qr"?e.sides.find(x=>x.id===l.side):null;return sd&&sd.day?endOfDay(sd.day,sd.tz||e.tz):(Date.parse(e.end||"")||0)}
 const bySide=e=>e.sides.slice().sort((a,b)=>(a.day||"").localeCompare(b.day||"")||a.time.localeCompare(b.time));
-const SELLERS={mia:{n:"mia.sol",u:30,d:1,since:"Mar 2025",sales:31,resp:"~5 min",ver:["Email","𝕏 @mia_onchain","Telegram","Wallet"],evs:["Breakpoint 2026","TOKEN2049 Singapore","ETHDenver 2026","Devcon 7"]},tom:{n:"tomeh",u:11,d:1,since:"Jul 2025",sales:12,resp:"~20 min",ver:["Email","𝕏 @tomeh_eth"],evs:["ETHDenver 2026","EthCC 2026"]},ana:{n:"ana_k",u:3,d:0,since:"Sep 2026",sales:3,resp:"~1 h",ver:["Email","Telegram"],evs:["Breakpoint 2026"]},new:{n:"newuser42",u:0,d:0,since:"Nov 2026",sales:0,resp:"—",ver:["Email"],evs:[]}};
+const SELLERS={mia:{n:"mia.sol",u:30,d:1,since:"Mar 2025",sales:31,resp:"~5\u00a0min",ver:["Email","𝕏 @mia_onchain","Telegram","Wallet"],evs:["Breakpoint 2026","TOKEN2049 Singapore","ETHDenver 2026","Devcon 7"]},tom:{n:"tomeh",u:11,d:1,since:"Jul 2025",sales:12,resp:"~20\u00a0min",ver:["Email","𝕏 @tomeh_eth"],evs:["ETHDenver 2026","EthCC 2026"]},ana:{n:"ana_k",u:3,d:0,since:"Sep 2026",sales:3,resp:"~1\u00a0h",ver:["Email","Telegram"],evs:["Breakpoint 2026"]},new:{n:"newuser42",u:0,d:0,since:"Nov 2026",sales:0,resp:"—",ver:["Email"],evs:[]}};
 const FACEV={ethdenver27:{"General Admission":199,"VIP":599,"Builder pass":149},token27:{"General Admission":499,"VIP":1099,"Builder pass":349},breakpoint27:{"General Admission":75},dasnyc27:{"General Admission":899,"GA Plus":1099,"VIP":1999},hkweb3fest27:{"Three Day Pass":299},ethconf27:{"General Pass":149,"Pro Pass":299,"VIP Pass":699},ethcc27:{"Full Pass":590,"Day Pass":200},btcprague27:{"Bitcoin Expo":53,"2-day All Access":249,"3-day All Access":339,"VIP":1490}};
 const SALES={ethdenver27:[["t","General Admission",230,1],["t","VIP",640,3],["q","s1",20,4],["t","General Admission",225,7],["t","Builder pass",130,11],["q","s3",110,15],["t","General Admission",250,20],["t","VIP",700,26],["q","s2",40,31],["t","General Admission",210,52]],token27:[["t","General Admission",540,2],["q","t1",70,6],["t","VIP",1150,9],["t","General Admission",500,30]]};
 const rep=k=>{const s=SELLERS[k]||(S.users&&S.users[k])||{n:escH((S.user&&S.user.name)||"you"),u:0,d:0};const x=(S.rep&&S.rep[k])||{u:0,d:0};return {n:s.n,u:s.u+x.u,d:s.d+x.d}};
@@ -333,7 +333,7 @@ function createOrder(id){
  l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");location.hash="#orders/"+o.id;
 }
 // Order timeline (#39): the four escrow steps in plain words, shared by demo and real orders (real.js reuses openOrder).
-const STEPS=[["paid","Paid · money held by Dentro","The seller can't touch it yet."],["unlocked","Ticket unlocked in the app","Your QR is ready below."],["door","Event day","Show the QR at the door. Something wrong? Tap ⚠️ Report a problem until 24 h after the event."],["released","Seller paid","Money released from the escrow."]];
+const STEPS=[["paid","Paid · money held by Dentro","The seller can't touch it yet."],["unlocked","Ticket unlocked in the app","Your QR is ready below."],["door","Event day","Show the QR at the door. Something wrong? Tap ⚠️ Report a problem until 24\u00a0h after the event."],["released","Seller paid","Money released from the escrow."]];
 const STEP_IDX={unlocked:2,ask:2,issue:2,dispute:2,released:4,refunded:2};
 const stepOf=o=>Math.min(STEP_IDX[o.state]??1,3)+1;
 const txSig=o=>{const s=(o.sigs&&o.sigs[0]&&o.sigs[0].sig)||o.tx||"";return /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(s)?s:""};
@@ -342,7 +342,7 @@ function tlLi(c,inner){return '<li class="'+c+'"'+(/\bnow\b/.test(c)?' aria-curr
 function timelineH(o,buyer){const idx=STEP_IDX[o.state]??1,bad=["issue","dispute","refunded"].includes(o.state),sig=txSig(o);
  let h='<ul class="tl" aria-label="Order progress">';
  STEPS.forEach((s,i)=>{let c=i<idx?'done':i===idx?(bad?'bad now':'now'):'';let sub=i===idx||(i===0&&S.real)?s[2]:'';
-  if(i===2&&!buyer&&i===idx&&!bad)sub="The buyer uses the QR at the door. You get paid automatically 24 h after the event, unless they report a problem.";
+  if(i===2&&!buyer&&i===idx&&!bad)sub="The buyer uses the QR at the door. You get paid automatically 24\u00a0h after the event, unless they report a problem.";
   if(i===0&&S.real)sub+=(NET.test?' <span class="tlb">Test · devnet</span>':'')+(sig?' <a href="https://explorer.solana.com/tx/'+sig+NET.q+'" target="_blank" rel="noopener">See on explorer <i class=i-ext></i></a>':'');
   h+=tlLi(c,s[1]+(sub?'<div class="tls">'+sub+'</div>':''))});
  if(o.state==="issue")h+='<li class="bad now">Problem reported · solving with seller<div class="tls">Money stays frozen until it\'s sorted out.</div></li>';
@@ -363,7 +363,7 @@ function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.has
  const lk={released:['rel','<i class=i-ok></i> '+usdx(net)+' paid to seller'],issue:['dis','<i class=i-pause></i> Money frozen while you sort it out'],dispute:['dis','<i class=i-pause></i> Money frozen · Dentro reviewing'],refunded:['dis','<i class=i-undo></i> '+usdx(o.price+o.feeB)+' refunded to buyer']}[o.state]||['','<i class=i-lock></i> '+usd(o.price+o.feeB)+' locked by Dentro'];
  h+='<div class="lock '+lk[0]+'">'+lk[1]+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">';
  if(buyer&&o.state!=="refunded")h+='<div style="text-align:center"><div class="qrshow" data-qr="'+o.id+'" style="cursor:pointer" aria-label="Your ticket QR · show full screen">'+(l.qr?'<img src="'+l.qr+'" alt="Your ticket QR" style="max-width:150px">':qrSvg())+'</div><div class="small mut">'+(o.state==="released"?'Used · kept here as your receipt':'Tap to show full screen at the door')+'</div><button class="btn sec useqr" style="margin-top:8px" data-qr="'+o.id+'">Show QR full screen</button></div>';
- if(o.state==="unlocked"&&buyer)h+='<div class="small mut">Seller gets paid 24 h after the event unless you report a problem.</div><button class="btn bad sec" data-act="issue">⚠️ Report a problem</button>';
+ if(o.state==="unlocked"&&buyer)h+='<div class="small mut">Seller gets paid 24\u00a0h after the event unless you report a problem.</div><button class="btn bad sec" data-act="issue">⚠️ Report a problem</button>';
  if(o.state==="unlocked"&&!buyer)h+='<div class="small mut">Sold. You get '+usdx(net)+' when the buyer\'s QR works.</div>';
  if(o.state==="unlocked")h+='<button class="btn demo" data-act="released">Demo · 24h passed</button>';
  if(o.state==="issue"||o.state==="dispute"){
@@ -586,7 +586,7 @@ const RESL={buyer:"Refunded to the buyer",seller:"Paid to the seller",split:"Spl
 function dispH(o){if(!o.dispAt)return "";const r=o.res,due=o.revDue||o.dispAt+7*864e5,net=o.dispAt+D30;
  let h='<div class="card disp" aria-label="Dispute status"><b><i class=i-shield></i> Dispute</b><ul class="tl" aria-label="Dispute progress">';
  h+=tlLi("done",'Dispute opened<div class="small mut">'+fdt(o.dispAt)+(o.reason?' · '+o.reason:'')+'</div>');
- h+=tlLi(r?'done':'now','Dentro reviews · decision within 7 days'+(r?'<div class="small mut">Answered in '+((r.at-o.dispAt)<36e5?'under 1 h':Math.round((r.at-o.dispAt)/36e5)+' h')+'</div>':'<div class="cd" data-cd="'+due+'">'+cdTxt(due)+'</div><div class="small mut">Due '+fdt(due)+'</div>'));
+ h+=tlLi(r?'done':'now','Dentro reviews · decision within 7 days'+(r?'<div class="small mut">Answered in '+((r.at-o.dispAt)<36e5?'under 1\u00a0h':Math.round((r.at-o.dispAt)/36e5)+' h')+'</div>':'<div class="cd" data-cd="'+due+'">'+cdTxt(due)+'</div><div class="small mut">Due '+fdt(due)+'</div>'));
  h+=tlLi(r?'done':'','Resolved'+(r?'<div class="small mut">'+(r.to==="split"?'Split · '+r.pct+'% to seller':RESL[r.to])+' · '+fdt(r.at)+'</div>':''))+'</ul>';
  if(!r)h+='<div class="net"><i class=i-lock></i><span>If Dentro hasn\'t resolved it within 30 days, the money goes back to the buyer automatically (by '+fdt(net)+').</span></div>';
  return h+'</div>'}
@@ -623,7 +623,7 @@ function openAskSides(oid){let h='<button class="x" data-close aria-label="Close
 // --- Arbitration panel (#admin) · internal demo, not linked from the menus
 const ADM_SEED=[
  {id:"D-1044",ev:"ethdenver27",item:"Robotics Demo Day · QR",price:25,buyer:"kai.sol",seller:"newuser42",reason:"Ticket was already used",h:79,
-  eb:["Photo: door screen says 'already checked in' (16:07)","Paid 10 min before the event"],es:["Says the QR was never shared","Luma approval screenshot (Mar 20)"],
+  eb:["Photo: door screen says 'already checked in' (16:07)","Paid 10\u00a0min before the event"],es:["Says the QR was never shared","Luma approval screenshot (Mar 20)"],
   chat:[["b","They told me this QR was already used at 15:58."],["s","I never sent it to anyone else, it must be a scanner problem."],["x","Lara from Dentro: checking with the host. Payment frozen."]]},
  {id:"D-1042",ev:"ethdenver27",item:"AI Agents Night · QR",price:45,buyer:"jules.eth",seller:"ana_k",reason:"QR rejected at the door",h:60,
   eb:["Video at the door: 'not on the list'","Host checks names tonight; name differs"],es:["Luma shows the spot as approved","Offered to message the host"],
@@ -632,7 +632,7 @@ const ADM_SEED=[
   eb:["Received a 1-day pass, listing said 2 days"],es:["Listing said General Admission","Original receipt (2-day)"],
   chat:[["b","It only lets me in on day 1."],["s","It was sold to me as 2 days, sharing the receipt."]]},
  {id:"D-1047",ev:"ethdenver27",item:"Stablecoins & Payments Lunch · QR",price:35,buyer:"pablo.hl",seller:"tomeh",reason:"Seller isn't answering",h:4,
-  eb:["Seller silent for 3 h after 'Did it work? → No'"],es:[],chat:[["b","QR rejected and the seller doesn't answer."]]}
+  eb:["Seller silent for 3\u00a0h after 'Did it work? → No'"],es:[],chat:[["b","QR rejected and the seller doesn't answer."]]}
 ];
 const ADM_HIST=[
  {id:"D-1039",item:"RWA Founders Dinner · QR",price:120,to:"buyer",pct:0,by:"Lara",took:6,ago:30},
@@ -651,9 +651,9 @@ function admMsgs(c){return c.map(m=>'<div class="msg '+(m[0]==="x"?'me':'them')+
 function renderAdmin(id){if(S.real)return; // #40: real panel lives in real.js (loads after this first route); don't let the demo queue rewrite #admin/<id>
  const A=admState();const B=$("admBody");
  if(!id){const od=A.q.filter(x=>Date.now()-x.at>=H72).length,soon=A.q.filter(x=>{const e=Date.now()-x.at;return e>=48*36e5&&e<H72}).length;const avg=A.hist.length?Math.round(A.hist.reduce((a,x)=>a+x.took,0)/A.hist.length):0;
-  let h='<h1 style="margin-bottom:2px">Arbitration</h1><div class="small mut">Internal · demo data · not in the menu. Promise: answer within 72 h. Safety net: full refund to the buyer after 30 days, on-chain.</div>';
-  h+='<div class="kpis kw" style="margin-top:12px"><div><b>'+A.q.length+'</b><span>Open</span></div><div><b style="color:var(--warn)">'+soon+'</b><span>Due &lt; 24 h</span></div><div><b style="color:var(--neg)">'+od+'</b><span>Over 72 h</span></div><div><b>'+avg+' h</b><span>Avg answer</span></div></div>';
-  h+='<div class="legend"><span><i class="sem g"></i>&lt; 48 h</span><span><i class="sem a"></i>48–72 h</span><span><i class="sem r"></i>&gt; 72 h · overdue</span></div><h2 style="margin:6px 0 8px">Queue · oldest first</h2><div class="lst">';
+  let h='<h1 style="margin-bottom:2px">Arbitration</h1><div class="small mut">Internal · demo data · not in the menu. Promise: answer within 72\u00a0h. Safety net: full refund to the buyer after 30 days, on-chain.</div>';
+  h+='<div class="kpis kw" style="margin-top:12px"><div><b>'+A.q.length+'</b><span>Open</span></div><div><b style="color:var(--warn)">'+soon+'</b><span>Due &lt; 24\u00a0h</span></div><div><b style="color:var(--neg)">'+od+'</b><span>Over 72\u00a0h</span></div><div><b>'+avg+' h</b><span>Avg answer</span></div></div>';
+  h+='<div class="legend"><span><i class="sem g"></i>&lt; 48\u00a0h</span><span><i class="sem a"></i>48–72\u00a0h</span><span><i class="sem r"></i>&gt; 72\u00a0h · overdue</span></div><h2 style="margin:6px 0 8px">Queue · oldest first</h2><div class="lst">';
   h+=A.q.length?A.q.map(x=>{const sm=semOf(x.at);const el=Math.floor((Date.now()-x.at)/36e5);return '<div class="card aq" role="button" tabindex="0" data-adm="'+x.id+'"><i class="sem '+sm[0]+'" aria-hidden="true"></i><span class="vh">'+sm[1]+': </span><div class="inf"><b>'+x.item+'</b><div class="small mut">'+x.id+' · '+usd(x.price)+' · '+x.reason+'</div><div class="cd" data-cd="'+(x.at+H72)+'">'+cdTxt(x.at+H72)+'</div></div><div class="rt">opened '+(el<1?'just now':el+' h ago')+'<br>'+ev(x.ev).name.replace(" 2027","")+'<br>refund net in '+Math.max(0,Math.ceil((x.at+D30-Date.now())/864e5))+' d</div></div>'}).join(""):emptyH("ok","No open disputes","Nothing waiting for Dentro.");
   h+='</div><h2 style="margin:18px 0 8px">History</h2><div class="lst">'+A.hist.map(x=>'<div class="card aq" style="cursor:default"><i class="sem g" aria-hidden="true"></i><div class="inf"><b>'+x.item+'</b><div class="small mut">'+x.id+' · '+usd(x.price)+' · '+(x.to==="split"?'Split '+x.pct+'% to seller':RESL[x.to])+'</div></div><div class="rt">'+x.by+' · '+x.took+' h<br>'+fdt(x.at)+'</div></div>').join("")+'</div>';
   B.innerHTML=h;tickCd();return}
@@ -744,7 +744,7 @@ document.addEventListener("click",e=>{
  if(d.chat){location.hash="#chats/"+d.chat;return}
  if(d.askx){RS=null;openAskSides(d.askx);return}
  if(d.rs!==undefined){RS=+d.rs;document.querySelectorAll(".opts [data-rs]").forEach(x=>{x.classList.toggle("on",+x.dataset.rs===RS);x.setAttribute("aria-checked",+x.dataset.rs===RS)});document.querySelector("[data-rsgo]").disabled=false;return}
- if(d.rsgo){const o=S.orders.find(x=>x.id===d.rsgo);const det=$("rsTxt").value.trim();o.state="dispute";o.dispAt=Date.now();o.det=det;o.reason=REASONS[RS];o.chat.push(["sys",(S.role==="buyer"?"Buyer":"Seller")+" asked Dentro to step in · "+REASONS[RS]+(det?" — "+det:"")]);o.chat.push(["x","Hi both, I'm Lara from Dentro. I've frozen the payment and I'm checking the ticket now. You'll have an answer within 72 h."]);save();closeM();renderChats(o.id);toast("Dentro joined the chat");return}
+ if(d.rsgo){const o=S.orders.find(x=>x.id===d.rsgo);const det=$("rsTxt").value.trim();o.state="dispute";o.dispAt=Date.now();o.det=det;o.reason=REASONS[RS];o.chat.push(["sys",(S.role==="buyer"?"Buyer":"Seller")+" asked Dentro to step in · "+REASONS[RS]+(det?" — "+det:"")]);o.chat.push(["x","Hi both, I'm Lara from Dentro. I've frozen the payment and I'm checking the ticket now. You'll have an answer within 72\u00a0h."]);save();closeM();renderChats(o.id);toast("Dentro joined the chat");return}
  if(d.act2){const o=S.orders.find(x=>x.id===$("chatsBody").dataset.cur);if(o.dispAt&&!o.res)o.res={to:d.act2==="refunded"?"buyer":"seller",pct:d.act2==="refunded"?0:100,at:Date.now()};o.state=d.act2;o.chat.push(["sys",{released:"Marked as solved · seller paid",refunded:"Dentro refunded the buyer"}[d.act2]]);if(d.act2==="released")pay(o);else refund(o,0);save();renderChats(o.id);toast(LABEL[d.act2]);return}
  if(t.closest("#sKind")&&d.k){if(d.k==="transfer"&&ev($("sEvent").value).sideOnly){toast("ETHDenver admission is free · sell side event QRs");return}if(d.k==="qr"&&!(ev($("sEvent").value).sides||[]).length){toast("No side events listed for "+ev($("sEvent").value).name+" yet · sell a main ticket");return}sKind=d.k;document.querySelectorAll("#sKind div").forEach(x=>x.classList.toggle("on",x.dataset.k===sKind));$("sSideWrap").style.display=sKind==="qr"?"":"none";$("sQrWrap").style.display=sKind==="qr"?"":"none";$("sTierWrap").style.display=sKind==="qr"?"none":"";return}
  if(d.me){const sw=S.ev!==d.me;S.ev=d.me;sellEv=null;mapDay=null;mapScope="ev";if(sw&&ME_SIM){ME_LL=null;ME_SIM=false}save();renderMap()}else if(d.day){mapDay=d.day==="all"?null:d.day;renderMap()}else if(d.msc){if(t.disabled)return;mapScope=d.msc;mapDay=null;mapMonth=d.msc==="mo"?evMonth(ev(S.ev)):null;mapWeek=null;renderMap()}else if(d.mwk){if(t.disabled)return;mapWeek=isoAdd(mapWeek,7*+d.mwk);mapDay=null;renderMap()}else if(d.side)openSide(d.sev||S.ev,d.side);
