@@ -211,7 +211,8 @@ module.exports = async (req, res) => {
         extra.rated = rv && rv[0] ? rv[0].thumbs : null;
         // v13: QR open log and the complaint / evidence (text only; photos are for Sides)
         const op = (await A.sb("qr_opens?order_id=eq." + o.id + "&select=at,client_at,source&order=at.desc&limit=50")) || [];
-        extra.opens = { n: op.length, list: op.slice(0, 20).map(x => ({ at: x.at, client_at: x.client_at, source: x.source })) };
+        const real = op.filter(x => x.source !== "view"); // 9-dic (QA M3): page visits were logged as "view"; only real QR opens count
+        extra.opens = { n: real.length, list: real.slice(0, 20).map(x => ({ at: x.at, client_at: x.client_at, source: x.source })) };
         extra.claims = ((await A.sb("order_claims?order_id=eq." + o.id + "&select=role,kind,reason,body,photo_path,created_at&order=created_at.asc&limit=30")) || [])
           .filter(c => c.kind === "evidence" || o.dispute_at).map(c => ({ role: c.role, kind: c.kind, reason: c.reason, body: c.body, photo: !!c.photo_path, at: c.created_at }));
         if (isBuyer) extra.lost = await lostComplaints(u.profile.id);

@@ -166,7 +166,7 @@ async function draw(o, l) {
   const wasOpen = !!box.querySelector("details.tkd[open]");
   box.innerHTML = h; if (wasOpen) { const dd = box.querySelector("details.tkd"); if (dd) dd.open = true; }
   if (R.afterTicket) R.afterTicket(o, l, box); // 4-dic: the ticket Dentro held (custody.js)
-  if (img && o.state !== "refunded") logOpen(o.id, "view");
+  // 9-dic (QA humana M3): visiting the order page is not "opening the QR": only full screen / original QR count (proof in disputes)
   if (!img && navigator.onLine && !DET[o.id]) fetchDetail(o.id, true).then(() => { if (location.hash === "#orders/" + o.id) draw(o, l); }).catch(er => toast("Couldn't load the QR · " + emsg(er)));
 }
 function disputeBox(o, d, who) {
@@ -259,7 +259,7 @@ async function toggleOrig(oid) {
   if (SHOWO[oid]) { SHOWO[oid] = false; return draw(o, l); }
   if (!QO[oid] && navigator.onLine) { toast("Loading the original QR…"); try { await fetchDetail(oid, true); } catch (e) { return toast("Couldn't load it · " + emsg(e)); } }
   if (!QO[oid]) { draw(o, l); return toast(navigator.onLine ? "The original QR isn't available for this ticket · use the clean one" : "Open this ticket once with internet to save the original QR"); }
-  SHOWO[oid] = true; logOpen(oid, "view"); draw(o, l);
+  SHOWO[oid] = true; logOpen(oid, "full"); draw(o, l);
 }
 
 // ---------- seller view of a sold order (real.js draws it, we add the dispute box) ----------
