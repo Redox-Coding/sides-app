@@ -103,6 +103,13 @@ function money(o, l) {
 const CHIP = { unlocked: "Ready to use", issue: "⚠️ Problem reported", dispute: "⚠️ Problem reported", released: "Completed", refunded: "Refunded", pending: "Payment not finished" };
 const placeOf = l => { const sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev); return sd ? sd.time + " · " + sd.place : e.dates + " · " + evWhere(e); };
 
+// 9-dic (QA M11): four identical "Solana Builders Brea…" cards and no way to tell which one you just bought → each card says
+// what you paid, who sold it and when you bought it.
+function buyLine(o) {
+  const sn = (typeof S !== "undefined" && S.users && S.users[o.seller] || {}).n, paid = (+o.price || 0) + (+o.feeB || 0) + (+o.feeN || 0);
+  const d = o.at ? new Date(o.at) : null, when = d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+  return '<div class="small mut tkbuy">Paid ' + (typeof usdx === "function" ? usdx(paid) : "$" + paid.toFixed(2)) + (sn ? " · from " + sn : "") + (when ? " · " + when : "") + "</div>";
+}
 // ---------- My tickets (buyer list) ----------
 const _ro = window.renderOrders;
 window.renderOrders = function () {
@@ -116,7 +123,7 @@ window.renderOrders = function () {
   const act = os.filter(o => ["pending", "unlocked", "issue", "dispute"].includes(o.state)), past = os.filter(o => ["released", "refunded"].includes(o.state));
   const card = o => { const l = S.listings.find(x => x.id === o.listing); const m = money(o, l);
     const so = stubOf(l); // 4-dic: date stub like the market cards (when is it?) instead of a generic icon
-    return '<article class="card ord tkcard" data-o="' + esc(o.id) + '" tabindex="0" aria-label="' + title(l) + ", " + CHIP[o.state] + '"><span class="tstub ' + (l.kind === "qr" ? "q" : "t") + '" aria-hidden="true"><b>' + so.mo + "</b><span>" + so.dd + "</span><small>" + so.hh + '</small></span><div class="ttl"><b>' + title(l) + '</b><div class="small mut">' + ev(l.ev).name + " · " + placeOf(l) + '</div><span class="st s-' + o.state + '" style="margin-top:6px">' + CHIP[o.state] + '</span>'
+    return '<article class="card ord tkcard" data-o="' + esc(o.id) + '" tabindex="0" aria-label="' + title(l) + ", " + CHIP[o.state] + '"><span class="tstub ' + (l.kind === "qr" ? "q" : "t") + '" aria-hidden="true"><b>' + so.mo + "</b><span>" + so.dd + "</span><small>" + so.hh + '</small></span><div class="ttl"><b>' + title(l) + '</b><div class="small mut">' + ev(l.ev).name + " · " + placeOf(l) + '</div>' + buyLine(o) + '<span class="st s-' + o.state + '" style="margin-top:6px">' + CHIP[o.state] + '</span>'
       + (o.state === "unlocked" ? '<div class="tkline"><i class=i-lock></i> Protected · you can report a problem until ' + (relOf(o, l) ? fdtz(relOf(o, l), l) : afterWhat(l)) + "</div>" : o.state === "dispute" || o.state === "issue" ? '<div class="tkline">Payment frozen while Dentro checks</div>' : "") + "</div>"
       + (o.state === "pending" || o.state === "refunded" ? "" : '<button class="btn sec useqr" data-qr="' + esc(o.id) + '" aria-label="Show QR"><i class=i-qr></i>QR</button>') + "</article>"; }; // <article>, not role=button: the card holds the QR button
   let h = R.BETA + '<div class="small mut">Tickets you bought. Your QR is saved on this phone, so it opens even without internet at the door.</div>';
