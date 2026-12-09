@@ -287,7 +287,7 @@ async function sweep(rep, budgetLeft) {
 async function mine(profile) {
   if (!on()) return [];
   const os = (await A.sb("offers?buyer_id=eq." + profile.id + "&status=eq.pending&order_id=not.is.null&select=" + OFCOLS + "&order=created_at.desc&limit=30").catch(() => [])) || [];
-  const ords = os.length ? ((await A.sb("orders?id=in.(" + os.map(x => x.order_id).join(",") + ")&select=id,price_usdc,fee_buyer_usdc,escrow_order").catch(() => [])) || []) : [];
+  const ords = os.length ? ((await A.sb("orders?id=in.(" + os.map(x => x.order_id).join(",") + ")&select=id,price_usdc,fee_buyer_usdc,fee_network_usdc,escrow_order").catch(() => [])) || []) : [];
   const O = Object.fromEntries(ords.map(x => [x.id, x]));
   return os.map(x => ({ id: x.id, listing: x.listing_id, amount: +x.amount_usdc, locked: O[x.order_id] ? total(O[x.order_id]) : null, expires_at: x.expires_at, order: x.order_id, escrow_order: O[x.order_id] ? O[x.order_id].escrow_order : null }));
 }
