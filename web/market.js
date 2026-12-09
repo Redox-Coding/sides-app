@@ -70,8 +70,8 @@
 
   // ---------- Activity ----------
   const ACT = {};
-  const AT = [["all", "All"], ["sale", "Sales"], ["offer", "Offers accepted"], ["list", "Listings"]];
-  const TY = { sale: ["Sale", "i-receipt"], offer: ["Offer accepted", "i-ok"], list: ["Listed", "i-plus"] };
+  const AT = [["all", "All"], ["sale", "Bought"], ["offer", "Offers accepted"], ["list", "Listings"]];
+  const TY = { sale: ["Bought", "i-receipt"], offer: ["Offer accepted", "i-ok"], list: ["Listed", "i-plus"] };
   const actKey = () => F().asc === "all" ? "*" : S.ev;
   function loadAct(force) {
     const k = actKey(), c = ACT[k];
@@ -111,12 +111,12 @@
     const cnt = t => all.filter(x => t === "all" || x.t === t).length;
     let h = '<div class="acth" style="grid-column:1/-1"><div class="chips actt" role="group" aria-label="Activity type">' + AT.map(([t, n]) => '<button type="button" class="chip' + (f.at === t ? ' on' : '') + '" data-at="' + t + '" aria-pressed="' + (f.at === t) + '">' + n + (rows ? ' <small>' + cnt(t) + '</small>' : '') + '</button>').join("") + '<span class="fsep" aria-hidden="true"></span><button type="button" class="chip' + (f.asc === "all" ? ' on' : '') + '" data-asc="1" aria-pressed="' + (f.asc === "all") + '"><i class=i-cal></i>All events</button></div></div>';
     if (!rows) { L.innerHTML = h + '<div class="card acard" style="grid-column:1/-1">' + (c && c.err ? emptyH("info", "Activity didn't load", "Check your connection and try again.", '<button class="btn sec" data-areload="1">Try again</button>') : '<div class="askel"></div><div class="askel"></div><div class="askel"></div>') + '</div>'; return; }
-    const sales = all.filter(x => x.t !== "list" && Date.now() - Date.parse(x.at) < 30 * 864e5);
+    const sales = all.filter(x => x.t !== "list" && Date.now() - Date.parse(x.at) < 30 * 864e5), nB = sales.filter(x => x.t === "sale").length, nO = sales.length - nB;
     const vol = sales.reduce((a, x) => a + x.price, 0);
     const live = S.listings.filter(l => l.ev === S.ev && vis(l)), floor = live.length ? Math.min.apply(null, live.map(ep)) : 0;
-    const kpi = (n, v) => '<div><span>' + n + '</span><b>' + v + '</b></div>';
+    const kpi = (n, v, sub) => '<div><span>' + n + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     h += '<div class="card acard" style="grid-column:1/-1">' + (sample ? '<div class="anote small"><span class="tag">Sample</span> Sample activity · real sales show up here as soon as they happen.</div>' : '') +
-      '<div class="akpi">' + kpi("Sales · 30d", sales.length) + kpi("Volume · 30d", usd(vol)) + kpi("Avg sale", sales.length ? usd(Math.round(vol / sales.length * 100) / 100) : "—") + (k === "*" ? kpi("Last sale", sales.length ? usd(sales[0].price) : "—") : kpi("Floor now", floor ? usd(floor) : "—")) + '</div>' + chart(all);
+      '<div class="akpi">' + kpi("Sales · 30d", sales.length, sales.length ? nB + " bought + " + nO + " offer" + (nO === 1 ? "" : "s") : "") + kpi("Volume · 30d", usd(vol)) + kpi("Avg sale", sales.length ? usd(Math.round(vol / sales.length * 100) / 100) : "—") + (k === "*" ? kpi("Last sale", sales.length ? usd(sales[0].price) : "—") : kpi("Floor now", floor ? usd(floor) : "—")) + '</div>' + chart(all);
     const v = all.filter(x => f.at === "all" || x.t === f.at), N = ACT._n || 30;
     if (!v.length) h += emptyH("chart", f.at === "list" ? "No listings yet" : "No sales yet", (k === "*" ? "Nothing on Dentro" : "Nothing for " + esc(e.name)) + (f.at === "all" ? " yet." : " of this kind yet.") + (qw.length ? " Try another search." : ""), f.at !== "all" ? '<button class="btn sec" data-at="all">Show all activity</button>' : '');
     else {
