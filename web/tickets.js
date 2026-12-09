@@ -177,6 +177,8 @@ function disputeBox(o, d, who) {
     + '<div class="net"><i class=i-lock></i><span>Safety net: if Dentro hasn\'t decided within 30 days, ' + (who === "buyer" ? "you get" : "the buyer gets") + ' a full refund automatically.</span></div>';
   if (d && d.claims.length) h += d.claims.map(c => '<div class="tkcl"><span class="who">' + (c.role === "buyer" ? (who === "buyer" ? "You" : "Buyer") : (who === "seller" ? "You" : "Seller")) + " · " + (c.kind === "report" ? "report" : "evidence") + " · " + fdt(Date.parse(c.at)) + "</span>" + esc(c.reason ? c.reason + (c.body ? " — " : "") : "") + esc(c.body || "") + (c.photo ? '<div class="small mut">📎 photo sent to Dentro</div>' : "") + "</div>").join("");
   if (Date.now() < evDue && o.state === "dispute") h += '<button class="btn sec" style="width:100%;margin-top:10px" data-tkev="' + esc(o.id) + '">' + (who === "seller" ? "Add your evidence" : "Add more evidence") + "</button>";
+  // 9-dic (QA humana M2): the buyer can take the complaint back while Dentro hasn't decided (real.js asks again before paying)
+  if (who === "buyer" && !o.res) h += '<button class="btn sec" style="width:100%;margin-top:10px" data-relask="' + esc(o.id) + '"><i class=i-ok></i> I got in · pay the seller</button><div class="small mut" style="margin-top:6px">The QR worked after all, or you reported by mistake? Withdraw your complaint.</div>';
   return h + "</div>";
 }
 

@@ -360,6 +360,35 @@ async function confirmFlow(o) {
     await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
 }
+// 9-dic (QA humana M2): the buyer can take back a complaint ("I got in · pay the seller") from the order page and the order chat.
+// Money rule (C-30): always a second step that says who gets what and that it can't be undone. On-chain it is resolve_dispute at
+// 100 % to the seller signed by the buyer, which the escrow already allows (no contract change): api/orders.js prepare op=confirm.
+function askRelease(o) {
+  const net = Math.max(0, (+o.price || 0) - (+o.feeS || 0));
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Pay the seller?</h2>' +
+    '<div class="small mut" style="white-space:normal">You withdraw your complaint because you got in (or it was a mistake). The seller gets <b>' + usdx(net) + '</b> from the escrow now and Dentro closes the case. <b>This can\'t be undone.</b></div>' +
+    '<div id="relErr" class="small" role="alert" style="color:#f87171;margin-top:10px;white-space:normal"></div>' +
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn" data-relyes="' + esc(o.id) + '"><i class=i-ok></i> Yes, I got in · pay the seller</button><button class="btn sec" data-close>Back</button></div>');
+}
+async function doRelease(oid, btn) {
+  const o = S.orders.find(x => x.id === oid); if (!o || BUSY) return;
+  BUSY = true; const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="i-spin"></i> Paying the seller…';
+  try {
+    const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "confirm" }, auth: "need" });
+    btn.innerHTML = '<i class="i-spin"></i> Approve in your Dentro wallet…';
+    const st = await submit(o.id, await signTx(j.tx, j.sign_with));
+    if (st === "failed") throw new Error("tx_failed");
+    closeM(); toast(st === "released" ? "<i class=i-ok></i> Complaint withdrawn · the seller was paid" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
+    await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
+  } catch (e) { btn.disabled = false; btn.innerHTML = label; const x = $("relErr"); if (x) x.textContent = emsg(e); else toast(emsg(e)); if (e.status === 409) R.sync(); }
+  finally { BUSY = false; }
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-relask],[data-relyes]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.relask) { const o = S.orders.find(x => x.id === t.dataset.relask); if (o && o.buyer === ME) askRelease(o); return; }
+  doRelease(t.dataset.relyes, t);
+}, true);
 // "QR didn't work" freezes the escrow on-chain (open_dispute, signed by the buyer) before the chat opens.
 async function issueFlow(o) {
   if (BUSY) return; BUSY = true;
@@ -449,7 +478,7 @@ window.renderChats = function (id) {
   h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" placeholder="Message" maxlength="1000" aria-label="Message"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
   if (o && ["issue", "dispute"].includes(o.state)) {
     h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">';
-    if (o.buyer === ME) h += '<button class="btn sec" data-act2="released"><i class=i-ok></i> Solved, it works now · release payment</button>';
+    if (o.buyer === ME) h += '<button class="btn sec" data-relask="' + esc(o.id) + '"><i class=i-ok></i> I got in · pay the seller</button>';
     if (o.state === "issue" && o.buyer === ME) h += '<button class="btn bad" data-askx="' + esc(o.id) + '"><i class=i-shield></i> Ask Dentro to step in</button>';
     if (o.state === "issue" && o.buyer !== ME) h += '<button class="btn bad" data-rrep="order:' + esc(o.id) + '"><i class=i-shield></i> Ask Dentro to look at it</button>';
     h += "</div>";
