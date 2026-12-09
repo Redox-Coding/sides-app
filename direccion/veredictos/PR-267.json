@@ -1,0 +1,218 @@
+{
+ "pr": 267,
+ "titulo": "Offers like OpenSea: money locked in the escrow, accept = sale, refund otherwise (test app / devnet)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-08T22:01:55Z",
+ "commit": "0d23084a1c68ef8d57c721b49567fa9a77334bdf",
+ "ficheros": [
+  "api/_chain.js",
+  "api/_escrow_sweep.js",
+  "api/_inbox.js",
+  "api/_offers.js",
+  "api/listings.js",
+  "api/orders.js",
+  "docs/ofertas.md",
+  "programa/README.md",
+  "programa/programs/sides_escrow/src/lib.rs",
+  "programa/programs/sides_escrow/src/offers.rs",
+  "programa/pruebas/ofertas-backend-2026-12-08.json",
+  "programa/pruebas/ofertas-devnet-2026-12-08.json",
+  "programa/pruebas/upgrade-devnet-2026-12-08-ofertas.json",
+  "programa/scripts/pruebas_devnet_ofertas.cjs",
+  "supabase/schema_v22_offers_escrow.sql",
+  "tools/probar_ofertas_devnet.js",
+  "tools/simular_mercado.js",
+  "web/guide.js",
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "280de1d2"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-30",
+  "C-32",
+  "C-33"
+ ],
+ "linea": "Las ofertas ya funcionan como en OpenSea (dinero bloqueado, aceptar = venta), pero tal y como se fusionó, aceptar/rechazar una oferta se ejecutaba con UN solo clic sin segunda confirmación — eso sí se corrigió el mismo día en la PR #280, ya en lo publicado.",
+ "motivos": [
+  "C-30 (en el commit fusionado 0d23084a de ESTA PR): web/inbox.js añade el botón 'Accept $X' en la campana que llama directo a decide(id, true, btn) → POST /api/listings?offer=decide sin ningún paso intermedio de confirmación (ni modal, ni 'estás seguro'). Esto es justo lo que luego reportó Morlito en producción (feedback 03ff076d, 09-dic: 'he podido aceptar la oferta y se ha completado sin confirmación'), ya registrado en pagos.md/CRITERIO.md. El gap SÍ llegó a estar publicado tras el merge de #267."
+ ],
+ "ojo": "El gap de C-30 ya está arreglado hoy: PR #280 (10b8cb8, incluida en lo publicado) añade una variable CONF y un segundo paso ('9-dic: never sells on the first tap') antes de llamar a decide(). No he podido pulsar ese flujo en vivo como vendedor (ver límites), pero el código en HEAD lo confirma.",
+ "criterio_nuevo": "",
+ "feedback": [
+  {
+   "id": "280de1d2",
+   "aplicado": true,
+   "nota": "Confirmado en código (api/_offers.js: create_offer/accept_offer/cancel_offer; programa/offers.rs) y en la hoja 'Make an offer' de la pasada base de hoy (1280_comprador_oferta_hoja.png / oferta_escrita.png): el texto dice 'Your offer is locked in the Dentro escrow when you send it, like on OpenSea. If the seller accepts, the ticket is yours right away at your price.' y la hoja de abajo muestra 'You lock $X.XX now (offer + 2.5% buyer fee)'. La campana (1280_comprador_campana.png) muestra historial real de 'accepted/declined · it's yours / money is back'. El mecanismo de bloqueo+venta+devolución prometido por el feedback está implementado y visible, no solo bajaba el precio del anuncio."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-267",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/hechos.json",
+  "jefe": [
+   {
+    "que": "Revisión del diff del commit fusionado 0d23084a (git show 0d23084a -- web/inbox.js): el botón Accept de la campana llama a decide() directamente, sin confirmación intermedia",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Revisión del HEAD actual de web/inbox.js (tras PR #280): existe variable CONF y un segundo paso antes de decide(), con comentario explícito '9-dic: never sells on the first tap'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Inspección (view_image) de la hoja 'Make an offer' de la pasada base de hoy: sin sesión escrita y con monto escrito, muestra el bloqueo correcto (2.5% buyer fee, sin cargo de red) y el texto tipo OpenSea",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_oferta_hoja.png"
+   },
+   {
+    "que": "Inspección (view_image) de la campana de notificaciones de la pasada base de hoy: historial de ofertas aceptadas/rechazadas con mensajes de devolución de dinero",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_campana.png"
+   },
+   {
+    "que": "Script propio de Playwright (visitante, pulsar Make offer sin sesión) contra sides-preview.vercel.app, 1280 ratón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Script propio de Playwright (comprador, realLogin + campana + hoja de oferta) contra sides-preview.vercel.app, 1280 ratón",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Script propio de Playwright (comprador, realLogin + campana + hoja de oferta táctil) contra sides-preview.vercel.app, 390 táctil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Mi propio script de Playwright (3 intentos: visitante 1280, comprador 1280, comprador 390) no pudo completar ni siquiera page.goto(..., 'domcontentloaded') en 20 s cada vez, pese a que curl confirma que sides-preview.vercel.app responde HTTP 200 en 50 ms. El servidor tiene ~14 procesos chromium concurrentes de otros bots/tareas corriendo a la vez; es contención de recursos del VPS compartido, no un fallo de la app. No generé capturas propias nuevas por esto.",
+   "No pude probar en vivo (con clics reales) el flujo de aceptar/rechazar una oferta como VENDEDOR con el segundo paso de confirmación que añadió la PR #280: solo dispongo de estado_comprador.json (sesión de comprador), no de una cuenta vendedora con ofertas entrantes pendientes en los listings actuales. La confirmación de que el gap de C-30 se arregló se apoya en el código (HEAD) y en la entrada ya registrada en pagos.md/CRITERIO.md por Morlito el mismo día, no en un clic mío.",
+   "No pude probar 'propia / de otro / vendida' para la hoja de oferta con clics reales por el mismo bloqueo de red del VPS; me apoyo en la pasada base de hoy, que sí cubre tarjeta+hoja en los 4 tipos publicados (entrada/QR × con/sin colateral) para el flujo de compra, aunque esa pasada no abrió específicamente la hoja de oferta en todos los tipos (solo capturó 'oferta_hoja' y 'oferta_escrita' una vez)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_oferta_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_campana.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_tarjeta_entrada_colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-267/1280_comprador_oferta_hoja.jpg",
+   "direccion/pruebas/PR-267/1280_comprador_campana.jpg",
+   "direccion/pruebas/PR-267/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-267/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-267/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-267/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-267/1280_comprador_tarjeta_entrada_colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-30",
+   "C-32",
+   "C-33"
+  ],
+  "linea": "Las ofertas ya funcionan como en OpenSea (dinero bloqueado, aceptar = venta), pero tal y como se fusionó, aceptar/rechazar una oferta se ejecutaba con UN solo clic sin segunda confirmación — eso sí se corrigió el mismo día en la PR #280, ya en lo publicado.",
+  "motivos": [
+   "C-30 (en el commit fusionado 0d23084a de ESTA PR): web/inbox.js añade el botón 'Accept $X' en la campana que llama directo a decide(id, true, btn) → POST /api/listings?offer=decide sin ningún paso intermedio de confirmación (ni modal, ni 'estás seguro'). Esto es justo lo que luego reportó Morlito en producción (feedback 03ff076d, 09-dic: 'he podido aceptar la oferta y se ha completado sin confirmación'), ya registrado en pagos.md/CRITERIO.md. El gap SÍ llegó a estar publicado tras el merge de #267."
+  ],
+  "ojo": "El gap de C-30 ya está arreglado hoy: PR #280 (10b8cb8, incluida en lo publicado) añade una variable CONF y un segundo paso ('9-dic: never sells on the first tap') antes de llamar a decide(). No he podido pulsar ese flujo en vivo como vendedor (ver límites), pero el código en HEAD lo confirma.",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "280de1d2",
+    "aplicado": true,
+    "nota": "Confirmado en código (api/_offers.js: create_offer/accept_offer/cancel_offer; programa/offers.rs) y en la hoja 'Make an offer' de la pasada base de hoy (1280_comprador_oferta_hoja.png / oferta_escrita.png): el texto dice 'Your offer is locked in the Dentro escrow when you send it, like on OpenSea. If the seller accepts, the ticket is yours right away at your price.' y la hoja de abajo muestra 'You lock $X.XX now (offer + 2.5% buyer fee)'. La campana (1280_comprador_campana.png) muestra historial real de 'accepted/declined · it's yours / money is back'. El mecanismo de bloqueo+venta+devolución prometido por el feedback está implementado y visible, no solo bajaba el precio del anuncio."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Revisión del diff del commit fusionado 0d23084a (git show 0d23084a -- web/inbox.js): el botón Accept de la campana llama a decide() directamente, sin confirmación intermedia",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Revisión del HEAD actual de web/inbox.js (tras PR #280): existe variable CONF y un segundo paso antes de decide(), con comentario explícito '9-dic: never sells on the first tap'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Inspección (view_image) de la hoja 'Make an offer' de la pasada base de hoy: sin sesión escrita y con monto escrito, muestra el bloqueo correcto (2.5% buyer fee, sin cargo de red) y el texto tipo OpenSea",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_oferta_hoja.png"
+   },
+   {
+    "que": "Inspección (view_image) de la campana de notificaciones de la pasada base de hoy: historial de ofertas aceptadas/rechazadas con mensajes de devolución de dinero",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/1280_comprador_campana.png"
+   },
+   {
+    "que": "Script propio de Playwright (visitante, pulsar Make offer sin sesión) contra sides-preview.vercel.app, 1280 ratón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Script propio de Playwright (comprador, realLogin + campana + hoja de oferta) contra sides-preview.vercel.app, 1280 ratón",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Script propio de Playwright (comprador, realLogin + campana + hoja de oferta táctil) contra sides-preview.vercel.app, 390 táctil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Mi propio script de Playwright (3 intentos: visitante 1280, comprador 1280, comprador 390) no pudo completar ni siquiera page.goto(..., 'domcontentloaded') en 20 s cada vez, pese a que curl confirma que sides-preview.vercel.app responde HTTP 200 en 50 ms. El servidor tiene ~14 procesos chromium concurrentes de otros bots/tareas corriendo a la vez; es contención de recursos del VPS compartido, no un fallo de la app. No generé capturas propias nuevas por esto.",
+   "No pude probar en vivo (con clics reales) el flujo de aceptar/rechazar una oferta como VENDEDOR con el segundo paso de confirmación que añadió la PR #280: solo dispongo de estado_comprador.json (sesión de comprador), no de una cuenta vendedora con ofertas entrantes pendientes en los listings actuales. La confirmación de que el gap de C-30 se arregló se apoya en el código (HEAD) y en la entrada ya registrada en pagos.md/CRITERIO.md por Morlito el mismo día, no en un clic mío.",
+   "No pude probar 'propia / de otro / vendida' para la hoja de oferta con clics reales por el mismo bloqueo de red del VPS; me apoyo en la pasada base de hoy, que sí cubre tarjeta+hoja en los 4 tipos publicados (entrada/QR × con/sin colateral) para el flujo de compra, aunque esa pasada no abrió específicamente la hoja de oferta en todos los tipos (solo capturó 'oferta_hoja' y 'oferta_escrita' una vez)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-09T15:12:17Z",
+ "salida": "🔁"
+}
