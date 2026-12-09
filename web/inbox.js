@@ -33,7 +33,8 @@ async function pull(quiet) {
   if (!on() || BUSY) return; BUSY = true;
   try {
     const j = await R.call("/api/me?inbox=1", { auth: "need" });
-    ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || [];
+    const was = MY.map(x => x.id + ":" + x.locked).join(); ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || [];
+    if (MY.map(x => x.id + ":" + x.locked).join() !== was) { if (R.bal) R.bal(true); window.renderTop(); if (R.paintLocked) R.paintLocked(); } // 9-dic M1: locked money changed
     const fresh = ITEMS.filter(x => !x.read && x.id > LAST);
     if (fresh.length) {
       LAST = Math.max.apply(null, fresh.map(x => x.id)); localStorage.setItem("sides_inbox_last", String(LAST));
@@ -46,6 +47,7 @@ async function pull(quiet) {
 }
 function start() { if (TIMER) return; pull(true); TIMER = setInterval(() => { if (document.visibilityState === "visible") pull(); }, 30000); }
 function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; MY = []; UNREAD = 0; paintBell(); }
+window.DentroOffers = { locked: () => MY.reduce((a, o) => a + (+(o.locked || o.amount) || 0), 0) }; // 9-dic M1: shown under the balance
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && on()) pull(); });
 setInterval(() => { if (on() && !TIMER) start(); else if (!on() && (TIMER || MY.length || ITEMS.length)) stop(); }, 2000); // signed out: forget the last account's offers too
 // 9-dic (Redox, feedback 03ff076d): one direct line per notification (title + age); tap it to see the details and the link.
@@ -203,7 +205,7 @@ async function sendOffer(id, btn) {
     const st = await R.submit(oid, signed);
     if (st === "failed") throw new Error("tx_failed");
     closeM(); toast("<i class=i-ok></i> Offer sent · " + money(j.order.total) + " locked until the seller answers");
-    await pull(true);
+    await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) {
     btn.disabled = false; btn.textContent = label;
     if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" autocomplete="email">'; $("ofrEmail").focus(); }
@@ -219,7 +221,7 @@ async function withdrawOffer(id, btn) {
     toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
     MY = MY.filter(x => x.id !== id);
     if ($("ibxList")) drawList(); else closeM(); // from the bell: stay in the list; from the listing: close it
-    await pull(true);
+    await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) { btn.disabled = false; toast(esc(MSG[e.message] || R.emsg(e))); }
 }
 document.addEventListener("click", e => {

@@ -240,7 +240,7 @@ async function payBox(l, tot) {
     let h = "";
     if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdxH(tot) + " · you'll get the ticket instantly</button>" + details;
     else if (!NET.faucet) h = '<button class="btn" style="width:100%" disabled aria-disabled="true">Add ' + usdx(Math.max(0, tot - w.usdc)) + ' USDC to pay</button><div class="small mut" style="margin-top:6px;overflow-wrap:anywhere">Send USDC on Solana to your Dentro wallet <span class="m">' + esc(w.address || "") + "</span>, or pay with another token below.</div>" + details;
-    else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdxH(tot) + " · you'll get the ticket instantly</button>" + details;
+    else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">Get 100 test USDC to pay ' + usdxH(tot) + '</button><div class="small mut" style="margin-top:6px">Your wallet has ' + usd(w.usdc) + " · free test money, nothing real</div>" + details;
     box().innerHTML = h;
   } catch (e) { if (box()) box().innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + '</div><button class="btn sec" data-rbuy="' + esc(l.id) + '">Try again</button>'; }
 }
@@ -268,7 +268,7 @@ async function pay(id) {
     if (st === "failed") throw new Error("tx_failed");
     closeM(); toast(st === "confirming" ? (NET.test ? "Payment sent · confirming on devnet" : "Payment sent · confirming") : "<i class=i-ok></i> Paid · QR unlocked");
     S.role = "buyer"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "buyer"));
-    await R.sync(); location.hash = "#orders/" + oid;
+    await R.sync(); R.balSoon(); location.hash = "#orders/" + oid;
   } catch (e) {
     toast(emsg(e));
     const l = S.listings.find(x => x.id === id);
@@ -727,7 +727,7 @@ window.openAccount = function () {
   const u = S.user;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Signed in with Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Dentro admin</a>' : "") + "</div>" + BETA;
   h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname"><button class="btn sec" data-rname="1">Save</button></div>';
-  h += '<label>Your Dentro wallet · ' + NET.name + '</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">' + NET.usdc + '</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
+  h += '<label>Your Dentro wallet · ' + NET.name + '</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">' + NET.usdc + '</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><div class="small mut" id="rLocked" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
   h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + (NET.test ? " On the test network the tokens have no value." : " Only send USDC on Solana to this address.") + "</div>";
   h += '<div class="acts" style="margin-top:10px">' + (NET.faucet ? '<button class="btn sec" data-faucet="acct">Get 100 test USDC</button>' : "") + (u.wallet ? '<a class="btn sec" style="text-align:center" href="' + exAddr(u.wallet) + '" target="_blank" rel="noopener">Explorer <i class=i-ext></i></a>' : "") + "</div>";
   const r = rep(ME); h += '<div class="row" style="margin-top:10px"><span>Your reputation</span><span class="m"><i class=i-up></i> ' + r.u + " · <i class=i-down></i> " + r.d + "</span></div>";
@@ -741,13 +741,13 @@ function refreshBal() {
   // #49 review: only the amount lives in #rBal (.price is nowrap + gradient text); status goes in #rBalNote, which wraps
   const seq = ++BALSEQ, note = h => { const n = $("rBalNote"); if (n && seq === BALSEQ) n.innerHTML = h; };
   note("updating…");
-  call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">' + NET.usdc + '</span>'; note(""); })
+  paintLocked(); BALAT = Date.now(); call("/api/wallet", { auth: "need" }).then(w => { S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">' + NET.usdc + '</span>'; note(""); paintLocked(); })
     .catch(e => note('<span style="color:var(--neg)">Couldn\'t refresh · last known balance · ' + esc(emsg(e)) + '</span><br><button class="btn sec" style="margin-top:6px" data-rbal="1">Try again</button>'));
 }
 const _renderTop = renderTop;
 window.renderTop = function () {
   _renderTop();
-  if (S.real && S.user) $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0"><span class="vh">Account, </span><span class="av" aria-hidden="true">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + usd(S.user.bal || 0) + '<span class="vh"> ' + NET.usdc + '</span>' + "" + "</span>";
+  if (S.real && S.user) { const lk = lockedSum(); $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0"><span class="vh">Account, </span><span class="av" aria-hidden="true">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + (lk > 0 ? '<span class="bal2"><span>' + usd(S.user.bal || 0) + '</span><small><i class=i-lock></i>' + usd(lk) + '<span class="vh"> locked in your offers</span></small></span>' : usd(S.user.bal || 0)) + '<span class="vh"> ' + NET.usdc + '</span>' + "" + "</span>"; }
 };
 
 // ---------- reports ----------
@@ -952,6 +952,24 @@ R.afterRoute = h => {
   if (h !== "chats") stopPoll();
   if (S.real) banner();
 };
+
+// 9-dic (QA humana M1): the top-bar balance is the real one. It used to be read only when you opened the account sheet, so after an
+// offer, a withdrawal, a purchase or a reload it kept an old number. Now: after every sync (load, return to the tab, every 20 s on the
+// market), right after any money action (R.balSoon: now + 4 s for the RPC to catch up) and when your offers change. Throttled to one
+// /api/wallet read per 8 s unless forced. Money locked in your own pending offers (inbox.js) shows under the balance so it adds up.
+let BALAT = 0, BALSQ = 0;
+function lockedSum() { try { return window.DentroOffers ? +DentroOffers.locked() || 0 : 0; } catch (_) { return 0; } }
+function paintLocked() { const el = $("rLocked"); if (!el) return; const lk = lockedSum(); el.innerHTML = lk > 0 ? "<i class=i-lock></i> + " + usd(lk) + " locked in your offers · it comes back if the seller doesn't accept" : ""; }
+R.paintLocked = paintLocked;
+R.bal = force => {
+  if (!S.real || !S.user) return Promise.resolve();
+  if (!force && Date.now() - BALAT < 8000) return Promise.resolve();
+  BALAT = Date.now(); const seq = ++BALSQ;
+  return call("/api/wallet", { auth: "need" }).then(w => { if (seq !== BALSQ || !S.user) return; S.user.bal = w.usdc; save(); renderTop(); const b = $("rBal"); if (b) b.innerHTML = usd(w.usdc) + ' <span class="small mut">' + NET.usdc + "</span>"; paintLocked(); }).catch(() => {});
+};
+R.balSoon = () => { R.bal(true); setTimeout(() => R.bal(true), 4000); };
+{ const sync0 = R.sync; R.sync = () => { const p = sync0(); Promise.resolve(p).then(() => R.bal(), () => {}); return p; }; }
+css.textContent += ".acct .bal2{display:inline-flex;flex-direction:column;line-height:1.05;align-items:flex-start}.acct .bal2 small{font-size:10px;font-weight:600;color:var(--mut);display:inline-flex;gap:2px;align-items:center}.acct .bal2 small i{width:10px;height:10px}";
 
 // ---------- start ----------
 setInterval(() => { if (S.real && S.user && document.visibilityState === "visible" && !BUSY && /^#(market|orders|map|u)?/.test(location.hash || "#market") && !location.hash.startsWith("#chats") && !location.hash.startsWith("#admin")) R.sync(); }, 20000);
