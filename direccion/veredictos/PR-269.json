@@ -1,0 +1,391 @@
+{
+ "pr": 269,
+ "titulo": "Bell: your pending offers (money locked) with Withdraw",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-08T22:16:38Z",
+ "commit": "7e35b5a2089e7132808fe545127d57cea062b475",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-11",
+  "C-20",
+  "C-30",
+  "C-34",
+  "C-40",
+  "C-50"
+ ],
+ "linea": "Al abrir la campana, el comprador ve arriba «Your offers» con cada oferta pendiente: cuánto dinero tiene bloqueado, cuánto falta para que se lo devuelvan y un botón Withdraw. Debajo siguen los avisos de siempre. Se ve bien en 390 y en 1280 con sesión.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el commit fusionado solo tocó inbox.js y no subió su ?v= ni la versión del service worker (C-50), aunque la PR diga lo contrario; quien tuviera la app instalada no lo habría visto hasta la PR siguiente. Hoy ya llega (inbox.js?v=9). Además, los importes con tres decimales («$87.125 locked») se leen raro, y una oferta cuyo anuncio ya no está sale como «Listing» a secas, sin decir de qué entrada es.",
+ "criterio_nuevo": "💡 Los importes que ve el usuario se redondean a 2 decimales (centavos), también lo bloqueado y lo devuelto.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-31971a1b8fda/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante sin sesión: la campana no existe en la barra (comportamiento esperado, es solo para cuentas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante sin sesión: la campana no existe en la barra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Login real (Privy, cuenta comprador) + 2 ofertas pendientes inyectadas por mock de /api/me?inbox=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok"
+   },
+   {
+    "que": "Login real (Privy, cuenta comprador) + 2 ofertas pendientes inyectadas por mock",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok"
+   },
+   {
+    "que": "Abrir campana: sección 'Your offers' arriba, con nombre del anuncio, importe ofrecido, importe bloqueado, tiempo para la devolución y botón Withdraw; debajo 'Notifications' con los avisos normales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_campana_your_offers.png"
+   },
+   {
+    "que": "Abrir campana: misma sección 'Your offers' con importes y Withdraw",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_campana_your_offers.png"
+   },
+   {
+    "que": "Clic en el nombre del anuncio dentro de 'Your offers' abre ESE anuncio (no otro, no cierra la campana sin abrir nada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_click_nombre_anuncio_abre_hoja.png"
+   },
+   {
+    "que": "Clic en el nombre del anuncio dentro de 'Your offers' abre ESE anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_click_nombre_anuncio_abre_hoja.png"
+   },
+   {
+    "que": "Oferta cuyo anuncio ya no está en el mercado: se ve con nombre 'Listing' en texto plano, sin enlace roto ni error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_oferta_anuncio_no_en_mercado.png"
+   },
+   {
+    "que": "Oferta cuyo anuncio ya no está en el mercado: mismo comportamiento",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_oferta_anuncio_no_en_mercado.png"
+   },
+   {
+    "que": "Botón Withdraw visible y de tamaño tocable, SIN pulsarlo (mueve dinero)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_boton_withdraw_visible.png"
+   },
+   {
+    "que": "Botón Withdraw visible y de tamaño tocable, SIN pulsarlo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_boton_withdraw_visible.png"
+   },
+   {
+    "que": "Escape cierra la hoja de la campana",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_escape_cierra_campana.png"
+   },
+   {
+    "que": "Escape cierra la hoja de la campana",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_escape_cierra_campana.png"
+   },
+   {
+    "que": "Errores de consola/JS acumulados durante toda la prueba con sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok"
+   },
+   {
+    "que": "Errores de consola/JS acumulados durante toda la prueba con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "No se pulsó Withdraw de verdad (mueve dinero/escrow): se comprobó que el botón existe, el texto y el tamaño son correctos, y se confía en las pruebas Playwright con mocks que el trabajador adjuntó en la PR para el comportamiento tras pulsarlo (lista se queda abierta desde la campana, se cierra desde la hoja del anuncio).",
+   "El 'olvido de ofertas al cerrar sesión' se verificó por revisión del diff (stop() ahora limpia MY y se ejecuta también si el poller nunca arrancó) pero no se repitió en vivo cerrando sesión con la cuenta de prueba, para no gastar más tiempo de sesión del comprador autorizado; el trabajador sí lo probó en su Playwright local.",
+   "Las 2 ofertas pendientes mostradas en 'Your offers' son inyectadas con un mock de /api/me?inbox=1 (la cuenta de prueba cybertruki+comprador no tenía ofertas pendientes reales en este momento); es la misma técnica que usó el trabajador en su propia prueba, descrita en la PR.",
+   "No se probó el tipo 'entrada' (no-QR) con oferta pendiente real ni 'colateral' explícitamente en 'Your offers', porque el campo que cambia la PR (texto y botón) es genérico y no depende del tipo de ticket; se extrapola del código (myH no distingue tipo) y de la prueba Playwright del trabajador.",
+   "No se pulsó Withdraw porque mueve dinero de prueba. Que la lista siga abierta después y que el dinero vuelva se da por bueno con el Playwright del trabajador.",
+   "Las ofertas pendientes salen de un mock de /api/me?inbox=1, porque la cuenta de prueba no tenía ofertas reales.",
+   "Que se olviden las ofertas al cerrar sesión se comprobó en el código (stop() limpia MY), no en vivo."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_campana_your_offers.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_campana_your_offers.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_click_nombre_anuncio_abre_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_click_nombre_anuncio_abre_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-31971a1b8fda/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-31971a1b8fda/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-269/390_comprador_campana_your_offers.jpg",
+   "direccion/pruebas/PR-269/1280_comprador_campana_your_offers.jpg",
+   "direccion/pruebas/PR-269/390_comprador_click_nombre_anuncio_abre_hoja.jpg",
+   "direccion/pruebas/PR-269/1280_comprador_click_nombre_anuncio_abre_hoja.jpg",
+   "direccion/pruebas/PR-269/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-269/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-11",
+   "C-20"
+  ],
+  "linea": "La campana ahora enseña arriba 'Your offers' con el dinero bloqueado, el tiempo que falta y un botón Withdraw, y esto se olvida al cerrar sesión; probado con clics reales en 390 y 1280 con sesión, funciona tal y como lo describe la PR.",
+  "motivos": [],
+  "ojo": "Este commit concreto (7e35b5a) no subió ?v= de inbox.js ni la versión del service worker (siguieron en v=4 / v16.178, iguales que en la PR #268 anterior), pese a que la descripción dice 'inbox.js?v=4, sw v16.178' como si fuera suyo (C-50). No es grave: la app publicada hoy ya sirve el cambio (inbox.js?v=8, sw v16.191) porque PRs posteriores sí subieron versión; un usuario con la PWA instalada que hubiera entrado justo tras fusionar esta PR y antes de la siguiente habría tardado un ciclo en ver 'Your offers'.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante sin sesión: la campana no existe en la barra (comportamiento esperado, es solo para cuentas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante sin sesión: la campana no existe en la barra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Login real (Privy, cuenta comprador) + 2 ofertas pendientes inyectadas por mock de /api/me?inbox=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok"
+   },
+   {
+    "que": "Login real (Privy, cuenta comprador) + 2 ofertas pendientes inyectadas por mock",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok"
+   },
+   {
+    "que": "Abrir campana: sección 'Your offers' arriba, con nombre del anuncio, importe ofrecido, importe bloqueado, tiempo para la devolución y botón Withdraw; debajo 'Notifications' con los avisos normales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_campana_your_offers.png"
+   },
+   {
+    "que": "Abrir campana: misma sección 'Your offers' con importes y Withdraw",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_campana_your_offers.png"
+   },
+   {
+    "que": "Clic en el nombre del anuncio dentro de 'Your offers' abre ESE anuncio (no otro, no cierra la campana sin abrir nada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_click_nombre_anuncio_abre_hoja.png"
+   },
+   {
+    "que": "Clic en el nombre del anuncio dentro de 'Your offers' abre ESE anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_click_nombre_anuncio_abre_hoja.png"
+   },
+   {
+    "que": "Oferta cuyo anuncio ya no está en el mercado: se ve con nombre 'Listing' en texto plano, sin enlace roto ni error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_oferta_anuncio_no_en_mercado.png"
+   },
+   {
+    "que": "Oferta cuyo anuncio ya no está en el mercado: mismo comportamiento",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_oferta_anuncio_no_en_mercado.png"
+   },
+   {
+    "que": "Botón Withdraw visible y de tamaño tocable, SIN pulsarlo (mueve dinero)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_boton_withdraw_visible.png"
+   },
+   {
+    "que": "Botón Withdraw visible y de tamaño tocable, SIN pulsarlo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_boton_withdraw_visible.png"
+   },
+   {
+    "que": "Escape cierra la hoja de la campana",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_escape_cierra_campana.png"
+   },
+   {
+    "que": "Escape cierra la hoja de la campana",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_escape_cierra_campana.png"
+   },
+   {
+    "que": "Errores de consola/JS acumulados durante toda la prueba con sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok"
+   },
+   {
+    "que": "Errores de consola/JS acumulados durante toda la prueba con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "No se pulsó Withdraw de verdad (mueve dinero/escrow): se comprobó que el botón existe, el texto y el tamaño son correctos, y se confía en las pruebas Playwright con mocks que el trabajador adjuntó en la PR para el comportamiento tras pulsarlo (lista se queda abierta desde la campana, se cierra desde la hoja del anuncio).",
+   "El 'olvido de ofertas al cerrar sesión' se verificó por revisión del diff (stop() ahora limpia MY y se ejecuta también si el poller nunca arrancó) pero no se repitió en vivo cerrando sesión con la cuenta de prueba, para no gastar más tiempo de sesión del comprador autorizado; el trabajador sí lo probó en su Playwright local.",
+   "Las 2 ofertas pendientes mostradas en 'Your offers' son inyectadas con un mock de /api/me?inbox=1 (la cuenta de prueba cybertruki+comprador no tenía ofertas pendientes reales en este momento); es la misma técnica que usó el trabajador en su propia prueba, descrita en la PR.",
+   "No se probó el tipo 'entrada' (no-QR) con oferta pendiente real ni 'colateral' explícitamente en 'Your offers', porque el campo que cambia la PR (texto y botón) es genérico y no depende del tipo de ticket; se extrapola del código (myH no distingue tipo) y de la prueba Playwright del trabajador."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-11",
+   "C-20",
+   "C-30",
+   "C-34",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "Al abrir la campana, el comprador ve arriba «Your offers» con cada oferta pendiente: cuánto dinero tiene bloqueado, cuánto falta para que se lo devuelvan y un botón Withdraw. Debajo siguen los avisos de siempre. Se ve bien en 390 y en 1280 con sesión.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el commit fusionado solo tocó inbox.js y no subió su ?v= ni la versión del service worker (C-50), aunque la PR diga lo contrario; quien tuviera la app instalada no lo habría visto hasta la PR siguiente. Hoy ya llega (inbox.js?v=9). Además, los importes con tres decimales («$87.125 locked») se leen raro, y una oferta cuyo anuncio ya no está sale como «Listing» a secas, sin decir de qué entrada es.",
+  "criterio_nuevo": "💡 Los importes que ve el usuario se redondean a 2 decimales (centavos), también lo bloqueado y lo devuelto.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Campana con sesión: «Your offers» arriba con importe, bloqueado, tiempo y Withdraw; después «Notifications»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_campana_your_offers.png"
+   },
+   {
+    "que": "Lo mismo en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_campana_your_offers.png"
+   },
+   {
+    "que": "Tocar el nombre de la oferta abre ESE anuncio, con «Offer $85 · Withdraw» junto a Buy",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_click_nombre_anuncio_abre_hoja.png"
+   },
+   {
+    "que": "Tocar el nombre de la oferta abre ese anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/1280_comprador_click_nombre_anuncio_abre_hoja.png"
+   },
+   {
+    "que": "La oferta sobre un anuncio retirado sale como «Listing», sin enlace roto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_comprador_oferta_anuncio_no_en_mercado.png"
+   },
+   {
+    "que": "El visitante no tiene campana",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-269/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Withdraw publicado pide confirmación antes de mover dinero (confirm «Withdraw your $X offer?» en inbox.js?v=9). Revisado en el código, sin pulsarlo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok"
+   },
+   {
+    "que": "Lo publicado sirve la PR: inbox.js?v=9 en sides-preview contiene la sección «Your offers»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "No se pulsó Withdraw porque mueve dinero de prueba. Que la lista siga abierta después y que el dinero vuelva se da por bueno con el Playwright del trabajador.",
+   "Las ofertas pendientes salen de un mock de /api/me?inbox=1, porque la cuenta de prueba no tenía ofertas reales.",
+   "Que se olviden las ofertas al cerrar sesión se comprobó en el código (stop() limpia MY), no en vivo."
+  ]
+ },
+ "fecha": "2026-12-09T15:51:44Z",
+ "salida": "✅"
+}
