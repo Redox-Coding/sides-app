@@ -27,6 +27,20 @@ function form(id) {
   const i = $("lpIn"); if (i) { i.focus(); i.select(); }
 }
 const ERR = { reserved: "Someone is paying for it right now · try again in a few minutes", bad_price: "Enter a price between 1 and 10,000", over_order_limit: "That's above the limit per order in the test app", not_found: "This listing isn't on sale any more" };
+// The public listings answer can be a little behind (cache), so a sync right after the change brought the old price back for a
+// while. Keep the server's answer for 2 minutes and put it back after every sync.
+const OV = {};
+function apply() {
+  let ch = false;
+  for (const id of Object.keys(OV)) {
+    const o = OV[id]; if (Date.now() > o.until) { delete OV[id]; continue; }
+    const l = L(id); if (!l) continue;
+    if (o.cur ? l.fiat !== o.fiat : l.price !== o.price) { l.price = o.price; if (o.cur) { l.cur = o.cur; l.fiat = o.fiat; } ch = true; } // local-currency listings: pay.js keeps the USDC price live from the fiat
+  }
+  if (ch && /^#market|^$/.test(location.hash) && typeof renderMarket === "function" && !document.querySelector("#m.on")) try { renderMarket(); } catch (_) {}
+}
+if (window.RealUI && RealUI.sync) { const _sync = RealUI.sync; RealUI.sync = function () { const p = _sync.apply(this, arguments); Promise.resolve(p).then(apply, apply); return p; }; }
+setInterval(() => { if (Object.keys(OV).length) apply(); }, 1500);
 async function save(id, btn) {
   const l = L(id), v = +($("lpIn") && $("lpIn").value), m = $("lpMsg");
   if (!(v >= 1)) { if (m) { m.textContent = ERR.bad_price; m.style.color = "var(--neg)"; } return; }
@@ -35,8 +49,7 @@ async function save(id, btn) {
   try {
     const j = await RealUI.call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", auth: "need", body: { price: v } });
     // update the card at once (a background sync already running would bring the old price back for a few seconds)
-    const r = j && j.listing; if (r && l) { l.price = +r.price_usdc; if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } }
-    if (RealUI.sync) setTimeout(() => { try { RealUI.sync(); } catch (_) {} }, 1500);
+    const r = j && j.listing; if (r) { OV[id] = { price: +r.price_usdc, cur: r.currency && +r.price_fiat > 0 ? r.currency : null, fiat: +r.price_fiat || null, until: Date.now() + 120000 }; apply(); }
     if (typeof toast === "function") toast("<i class=i-ok></i> Price changed to " + esc(money(l, v)));
     if (typeof closeM === "function") closeM();
     if (typeof renderMarket === "function") try { renderMarket(); } catch (_) {}
