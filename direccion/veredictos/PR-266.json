@@ -1,0 +1,418 @@
+{
+ "pr": 266,
+ "titulo": "Market cards cleanup + moving event bar (feedback 239e1520, 8de88364, 18e18e11 bar)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "visual",
+ "revisado_por": "R",
+ "fusionada": "2026-12-08T21:42:55Z",
+ "commit": "57c7bfa9bd148d5bfc8e7888ff639c7e37f5ba32",
+ "ficheros": [
+  "web/app.js",
+  "web/collateral.js",
+  "web/inbox.js",
+  "web/index.html",
+  "web/luma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "18e18e11",
+  "239e1520",
+  "8de88364"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-21",
+  "C-14",
+  "C-43",
+  "C-04"
+ ],
+ "linea": "Las tarjetas ya están limpias (sin «You pay» ni «Tickets by…», colateral en su propia línea y «Verified» a secas con el resto en tooltip), «Make offer» va al lado de Buy y la barra de eventos se mueve (arrastre, flechas, difuminado de bordes) en 390 y 1280; mirad en el móvil que la barra se note desplazable.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: esta PR por sí sola dejó «You pay $X in total» en la hoja del anuncio (todos los tipos; pasada base sobre b3740be, p. ej. Solana Builders Breakfast $27 → «You pay $27.73 in total»), justo la lección C-03/232b9268. Lo quitó después #280: el app.js publicado hoy (v138, SW v16.190) ya no tiene ese texto y las capturas del jefe muestran «At checkout: +2.5% fee…». El «ojo» del jefe sobre hojas que aún lo muestran viene de la pasada base anterior a #280, no del estado publicado. Además, #284 (fondos de cada evento principal) toca la otra mitad de 18e18e11 y debe revisarse en su propia PR evento por evento (C-41).",
+ "criterio_nuevo": "",
+ "feedback": [
+  {
+   "id": "18e18e11",
+   "aplicado": true,
+   "nota": "Solo la mitad declarada (C-04): la barra de eventos se mueve con arrastre en 390 (0→353 px) y con flechas en 1280 (0→728 px), con difuminado en el borde y sin animación con «reducir movimiento». Fondos «pochos»: pendientes en esta PR (los aborda #284, sin revisar aquí)."
+  },
+  {
+   "id": "239e1520",
+   "aplicado": true,
+   "nota": "La barra de eventos principales usa tarjetitas como las de side events (fecha, nombre, ciudad · N en venta). Ninguna tarjeta muestra «You pay». En la hoja seguía «You pay … in total» tras esta PR; lo quitó #280 y hoy la hoja publicada solo dice el precio y «At checkout: +2.5% fee…»."
+  },
+  {
+   "id": "8de88364",
+   "aplicado": true,
+   "nota": "Colateral y «Verified» van en líneas distintas en las tarjetas de entrada y QR con colateral (390 y 1280); el tag pone solo «Verified» y «Held by Dentro until it's sold» queda en tooltip; «Tickets by…» ya no aparece en ninguna tarjeta."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/hechos.json",
+  "jefe": [
+   {
+    "que": "Tarjeta entrada con colateral: sin 'You pay', colateral en línea propia",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "Tarjeta entrada con colateral: tag solo 'Verified' visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "Tarjeta QR con colateral: sin 'You pay', colateral en línea propia",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_colateral.png"
+   },
+   {
+    "que": "Tarjeta QR sin colateral: sin 'You pay' ni 'Tickets by'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Tarjeta QR sin colateral: sin 'You pay' ni 'Tickets by'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_tarjeta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Hoja de anuncio QR: 'Make offer' junto a 'Buy' en la misma fila sticky",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Hoja de anuncio QR: 'Make offer' junto a 'Buy' en la misma fila sticky",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Barra de eventos: tarjetas pequeñas (fecha, nombre, ciudad·N en venta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_evbar.png"
+   },
+   {
+    "que": "Arrastre con ratón mueve la barra de eventos (scrollLeft 0→353)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_evbar_tras_arrastre.png"
+   },
+   {
+    "que": "Flechas en escritorio mueven la barra (scrollLeft 0→728), difuminado de borde visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_visitante_evbar_tras_flecha.png"
+   },
+   {
+    "que": "Con 'reducir movimiento' activado, carga sin animación visible de la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_reduced-motion_evbar.png"
+   },
+   {
+    "que": "Sesión de comprador real entra (bellBtn visible) y mercado se ve igual de limpio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_mercado.png"
+   }
+  ],
+  "limites": [
+   "No pude completar la prueba en 390 táctil con sesión de comprador: el navegador dio timeout de red al cargar sides-preview.vercel.app en ese contexto concreto (reintenté una vez). Verificado en su lugar 1280 con sesión (comprador) y 390 sin sesión (visitante); la sesión de comprador en móvil táctil sigue sin probarse directamente.",
+   "No encontré en los datos de muestra actuales ningún anuncio marcado como 'vendido' (sold) para comprobar esas tarjetas/hoja con los cambios de esta PR; no se puede dar por bueno ese estado concreto sin verlo.",
+   "El arrastre con inercia, el scroll vertical con rueda, el 'peek' de primer vistazo y las teclas Home/End de la barra de eventos no se midieron con precisión (solo confirmé que arrastrar y pulsar flecha mueven el scroll); no puedo certificar la calidad de la inercia/el 'peek' sin grabar vídeo o medir frames.",
+   "Los fondos de evento (ETHDenver bien hecho vs otros 'pocho', parte de 18e18e11) no se revisaron: la propia PR y el feedback los dejan explícitamente pendientes como 'otro encargo', fuera del alcance de esta PR.",
+   "No probé tarjetas 'propias' (mine) de los 4 tipos con colateral/sin colateral x entrada/QR: en la sesión de comprador usada no encontré de forma rápida anuncios propios con cada combinación; cubrí 'de otro' en los 4 tipos.",
+   "390 táctil con sesión de comprador sin probar (timeout de red al jefe; la pasada base también quedó interrumpida en 390_comprador).",
+   "Sin anuncios vendidos ni propios de cada tipo en los datos actuales: esas tarjetas no se vieron.",
+   "Calidad de la inercia, la rueda vertical, el vistazo inicial (peek) y las teclas Home/End no medidas; solo arrastre y flechas.",
+   "No reabrí el navegador yo: juzgo con las capturas del jefe y de la pasada base más el JS servido hoy por sides-preview.",
+   "Fondos de eventos (otra mitad de 18e18e11) fuera de esta PR; #284 los cambia y no se revisa aquí."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_entrada_colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_tarjeta_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_visitante_tarjeta_entrada_colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-266/390_visitante_tarjeta_entrada_colateral.jpg",
+   "direccion/pruebas/PR-266/390_visitante_tarjeta_qr_colateral.jpg",
+   "direccion/pruebas/PR-266/390_visitante_tarjeta_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-266/390_visitante_hoja_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-266/1280_comprador_hoja_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-266/1280_comprador_tarjeta_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-266/1280_visitante_hoja_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-266/1280_visitante_tarjeta_entrada_colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-21",
+   "C-03",
+   "C-14"
+  ],
+  "linea": "Las tarjetas de anuncio quedaron limpias (sin «You pay», colateral en su línea, Verified con tooltip, sin «Tickets by») y la barra de eventos ahora se mueve de verdad (arrastre y flechas), confirmado con clics reales en 390 y 1280, visitante y comprador.",
+  "motivos": [],
+  "ojo": "La hoja de compra sigue sin unificar el texto de precio: en varios anuncios (ETHConf General Pass, DAS VIP, Stablecoin Summit Afterparty, Solana Builders Breakfast) todavía aparece «You pay $X in total» (pasada base de hoy), mientras que en otro anuncio del mismo tipo QR (AI Agents Night) la hoja ya muestra el formato nuevo «At checkout: +2.5% fee...» sin esa frase. Esto no es responsabilidad de PR #266 (que solo prometió quitarlo de las TARJETAS, no de la hoja) sino de una PR posterior que dice haberlo quitado «de la hoja» y no lo aplicó de forma uniforme: coincide exactamente con la lección ya registrada en CRITERIO.md (feedback 232b9268, C-03). Lo señalo para que el CEO lo enrute a esa PR, no a esta.",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "239e1520",
+    "aplicado": true,
+    "nota": "Confirmado con clics: tarjetas de evento principal en formato lista simplificado (tarjeta con fecha, nombre, ciudad·N en venta) en la barra de eventos (390 y 1280, visitante y comprador); ninguna tarjeta de anuncio (entrada o QR, con o sin colateral) muestra ya «You pay»."
+   },
+   {
+    "id": "8de88364",
+    "aplicado": true,
+    "nota": "Colateral y Verified van en líneas distintas (no se montan) en todos los tipos probados con colateral (entrada y QR, 390 y 1280). El tag solo dice «Verified» visualmente (comprobado en captura); «· held by Dentro» queda oculto a la vista y solo accesible por lector de pantalla, y aparece como tooltip vía atributo data-tip=«Held by Dentro until it's sold». Ninguna tarjeta muestra ya «Tickets by…»."
+   },
+   {
+    "id": "18e18e11",
+    "aplicado": true,
+    "nota": "Solo la mitad declarada (movimiento de la barra), tal como dice la PR. Confirmado: arrastre con ratón mueve el scroll (390, de 0 a 353px), clic en flecha derecha mueve la barra en 1280 (de 0 a 728px), flechas visibles en escritorio, difuminados de borde visibles cuando hay más eventos a un lado. Los fondos de evento (ETHDenver bien vs otros «pocho») siguen pendientes como la propia PR declara — correcto no marcarlo como resuelto entero (C-04)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Tarjeta entrada con colateral: sin 'You pay', colateral en línea propia",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "Tarjeta entrada con colateral: tag solo 'Verified' visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "Tarjeta QR con colateral: sin 'You pay', colateral en línea propia",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_colateral.png"
+   },
+   {
+    "que": "Tarjeta QR sin colateral: sin 'You pay' ni 'Tickets by'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Tarjeta QR sin colateral: sin 'You pay' ni 'Tickets by'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_tarjeta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Hoja de anuncio QR: 'Make offer' junto a 'Buy' en la misma fila sticky",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Hoja de anuncio QR: 'Make offer' junto a 'Buy' en la misma fila sticky",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Barra de eventos: tarjetas pequeñas (fecha, nombre, ciudad·N en venta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_evbar.png"
+   },
+   {
+    "que": "Arrastre con ratón mueve la barra de eventos (scrollLeft 0→353)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_evbar_tras_arrastre.png"
+   },
+   {
+    "que": "Flechas en escritorio mueven la barra (scrollLeft 0→728), difuminado de borde visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_visitante_evbar_tras_flecha.png"
+   },
+   {
+    "que": "Con 'reducir movimiento' activado, carga sin animación visible de la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_reduced-motion_evbar.png"
+   },
+   {
+    "que": "Sesión de comprador real entra (bellBtn visible) y mercado se ve igual de limpio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_mercado.png"
+   }
+  ],
+  "limites": [
+   "No pude completar la prueba en 390 táctil con sesión de comprador: el navegador dio timeout de red al cargar sides-preview.vercel.app en ese contexto concreto (reintenté una vez). Verificado en su lugar 1280 con sesión (comprador) y 390 sin sesión (visitante); la sesión de comprador en móvil táctil sigue sin probarse directamente.",
+   "No encontré en los datos de muestra actuales ningún anuncio marcado como 'vendido' (sold) para comprobar esas tarjetas/hoja con los cambios de esta PR; no se puede dar por bueno ese estado concreto sin verlo.",
+   "El arrastre con inercia, el scroll vertical con rueda, el 'peek' de primer vistazo y las teclas Home/End de la barra de eventos no se midieron con precisión (solo confirmé que arrastrar y pulsar flecha mueven el scroll); no puedo certificar la calidad de la inercia/el 'peek' sin grabar vídeo o medir frames.",
+   "Los fondos de evento (ETHDenver bien hecho vs otros 'pocho', parte de 18e18e11) no se revisaron: la propia PR y el feedback los dejan explícitamente pendientes como 'otro encargo', fuera del alcance de esta PR.",
+   "No probé tarjetas 'propias' (mine) de los 4 tipos con colateral/sin colateral x entrada/QR: en la sesión de comprador usada no encontré de forma rápida anuncios propios con cada combinación; cubrí 'de otro' en los 4 tipos."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-21",
+   "C-14",
+   "C-43",
+   "C-04"
+  ],
+  "linea": "Las tarjetas ya están limpias (sin «You pay» ni «Tickets by…», colateral en su propia línea y «Verified» a secas con el resto en tooltip), «Make offer» va al lado de Buy y la barra de eventos se mueve (arrastre, flechas, difuminado de bordes) en 390 y 1280; mirad en el móvil que la barra se note desplazable.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: esta PR por sí sola dejó «You pay $X in total» en la hoja del anuncio (todos los tipos; pasada base sobre b3740be, p. ej. Solana Builders Breakfast $27 → «You pay $27.73 in total»), justo la lección C-03/232b9268. Lo quitó después #280: el app.js publicado hoy (v138, SW v16.190) ya no tiene ese texto y las capturas del jefe muestran «At checkout: +2.5% fee…». El «ojo» del jefe sobre hojas que aún lo muestran viene de la pasada base anterior a #280, no del estado publicado. Además, #284 (fondos de cada evento principal) toca la otra mitad de 18e18e11 y debe revisarse en su propia PR evento por evento (C-41).",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "18e18e11",
+    "aplicado": true,
+    "nota": "Solo la mitad declarada (C-04): la barra de eventos se mueve con arrastre en 390 (0→353 px) y con flechas en 1280 (0→728 px), con difuminado en el borde y sin animación con «reducir movimiento». Fondos «pochos»: pendientes en esta PR (los aborda #284, sin revisar aquí)."
+   },
+   {
+    "id": "239e1520",
+    "aplicado": true,
+    "nota": "La barra de eventos principales usa tarjetitas como las de side events (fecha, nombre, ciudad · N en venta). Ninguna tarjeta muestra «You pay». En la hoja seguía «You pay … in total» tras esta PR; lo quitó #280 y hoy la hoja publicada solo dice el precio y «At checkout: +2.5% fee…»."
+   },
+   {
+    "id": "8de88364",
+    "aplicado": true,
+    "nota": "Colateral y «Verified» van en líneas distintas en las tarjetas de entrada y QR con colateral (390 y 1280); el tag pone solo «Verified» y «Held by Dentro until it's sold» queda en tooltip; «Tickets by…» ya no aparece en ninguna tarjeta."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Tarjeta de entrada con colateral: Verified y colateral en líneas distintas, sin You pay",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "Tarjeta QR con colateral: colateral en su línea, sin You pay",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_colateral.png"
+   },
+   {
+    "que": "Tarjeta QR sin colateral: solo precio y Buy, sin You pay ni Tickets by",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Hoja QR: Make offer al lado de Buy, mismo tamaño; texto de precio sin «You pay» (estado tras #280)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Hoja QR con sesión: Make offer junto a Buy; «At checkout: +2.5% fee…» sin You pay",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Hoja del anuncio en la pasada base (b3740be, antes de #280): aún «You pay $27.73 in total»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla (arreglado después por #280)",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Barra de eventos en tarjetitas; arrastre mueve la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_visitante_evbar_tras_arrastre.png"
+   },
+   {
+    "que": "Flechas mueven la barra y difuminado en el borde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_visitante_evbar_tras_flecha.png"
+   },
+   {
+    "que": "Reducir movimiento: la barra no se anima sola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/390_reduced-motion_evbar.png"
+   },
+   {
+    "que": "Mercado con sesión: tarjetas limpias y barra con flecha",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-266/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "JS publicado (app.js v138, SW v16.190): sin «You pay … in total»; «Tickets by» de las tarjetas eliminado en luma.js",
+    "tamano": "—",
+    "sesion": "—",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "390 táctil con sesión de comprador sin probar (timeout de red al jefe; la pasada base también quedó interrumpida en 390_comprador).",
+   "Sin anuncios vendidos ni propios de cada tipo en los datos actuales: esas tarjetas no se vieron.",
+   "Calidad de la inercia, la rueda vertical, el vistazo inicial (peek) y las teclas Home/End no medidas; solo arrastre y flechas.",
+   "No reabrí el navegador yo: juzgo con las capturas del jefe y de la pasada base más el JS servido hoy por sides-preview.",
+   "Fondos de eventos (otra mitad de 18e18e11) fuera de esta PR; #284 los cambia y no se revisa aquí."
+  ]
+ },
+ "fecha": "2026-12-09T15:00:54Z",
+ "salida": "✅"
+}
