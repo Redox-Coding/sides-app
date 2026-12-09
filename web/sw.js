@@ -1,6 +1,6 @@
 // Sides service worker: offline app shell. API calls are never cached.
-const V = "sides-shell-v16.190";
-const SHELL = ["./", "index.html", "app.js", "real.js", "pay.js", "tickets.js", "custody.js", "flows.js", "visitor.js", "luma.js", "collateral.js", "people.js", "inbox.js", "guide.js", "feedback.js", "config.js", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/logo.svg"];
+const V = "sides-shell-v16.191";
+const SHELL = ["./", "index.html", "app.js", "real.js", "pay.js", "tickets.js", "custody.js", "flows.js", "visitor.js", "luma.js", "collateral.js", "people.js", "inbox.js", "market.js", "guide.js", "feedback.js", "config.js", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/logo.svg"];
 const RUNTIME = "sides-rt-v1";
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== RUNTIME).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

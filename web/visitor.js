@@ -68,7 +68,6 @@ window.renderMarket = function () {
   if (PEND && onMarket()) { if (S.ev === PEND && ON()) toBusy(); PEND = null; }
   // a class, not removing the tab: pay.js re-renders the market when the rates arrive through the function it wrapped before this one
   document.body.classList.toggle("vreal", !!REAL());
-  if (REAL() && S.f.view === "act") S.f.view = "list";
   _renderMarket();
 };
 const _openListing = window.openListing;
