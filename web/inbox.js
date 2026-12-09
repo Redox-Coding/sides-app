@@ -237,5 +237,7 @@ document.addEventListener("click", e => {
   if (d.ofrgo) return sendOffer(d.ofrgo, t);
   if (d.ofrx) return withdrawOffer(d.ofrx, t);
 }, true);
-window.SidesInbox = { pull, open: openInbox };
+// 9-dic (Vacas): pending offers other people made on one of my listings (their money is locked), so removing it can say so
+const pendingOn = id => ITEMS.filter(x => x.kind === "offer" && x.offer && x.offer.status === "pending" && x.offer.listing === id).map(x => x.offer);
+window.SidesInbox = { pull, open: openInbox, pendingOn };
 })();
