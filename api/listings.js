@@ -1,6 +1,7 @@
 // /api/listings
 // GET                    -> active listings, public fields + seller {id,name,since,u,d,sales}  [?event=<id>]
 // GET ?mine=1            -> your listings (auth)
+// GET ?activity=1 [&event=<id>] -> 9-dic public Activity: sales, sales from accepted offers and new listings (public names only)
 // POST {client_id,event_id,kind,side_id|tier,price,currency?,note?,qr?}  -> create (auth); idempotent per client_id.
 //      v12: currency = USD|EUR|AED|GBP -> price is in that currency (stored as price_fiat); price_usdc is the CoinGecko
 //      equivalent at publish time and is recomputed live when someone buys.
@@ -156,6 +157,23 @@ async function publicList(evq) {
     if (CC) { r.collateral = require("./_collateral").pubView(r.collateral, r.collateral_usdc); delete r.collateral_usdc; }
     if (LO) r.luma = lumaView(r); delete r.luma_evt; delete r.luma_name; delete r.luma_url; delete r.luma_transfer; delete r.qr_luma_evt; return r; });
 }
+// 9-dic (feedback 7c814ae0) public market Activity, like OpenSea's: sales, sales from an accepted offer and new listings.
+// Names are the public profile names (same as on listings); no wallets, emails, QR or order detail. Blocked users show as "Dentro user".
+async function activity(evq) {
+  const P = "(id,display_name,blocked_at)";
+  const who = p => p ? { id: p.id, name: p.blocked_at ? "Dentro user" : (p.display_name || "Dentro user") } : null;
+  const [ords, lsts, offs] = await Promise.all([
+    A.sb("orders?state=in.(paid,issue,dispute,released)" + (evq ? "&event_id=eq." + evq : "") + "&select=id,price_usdc,currency,price_fiat,paid_at,created_at,event_id,listing:listings!orders_listing_id_fkey(id,kind,side_id,tier,event_id),buyer:profiles!orders_buyer_id_fkey" + P + ",seller:profiles!orders_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
+    A.sb("listings?status=in.(active,reserved,sold)" + (evq ? "&event_id=eq." + evq : "") + "&select=id,kind,side_id,tier,event_id,price_usdc,currency,price_fiat,created_at,seller:profiles!listings_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
+    A.sb("offers?status=eq.accepted&order_id=not.is.null&select=order_id&order=decided_at.desc&limit=1000").catch(() => [])]);
+  const viaOffer = new Set((offs || []).map(x => x.order_id));
+  const item = (t, at, r, l, from, to) => ({ t, at, price: +r.price_usdc, cur: r.currency && +r.price_fiat > 0 ? r.currency : null, fiat: r.currency && +r.price_fiat > 0 ? +r.price_fiat : null,
+    ev: l.event_id, kind: l.kind, side: l.kind === "qr" ? l.side_id : null, tier: l.kind === "qr" ? null : l.tier, lid: l.id, from: who(from), to: who(to) });
+  const out = [];
+  for (const o of ords || []) if (o.listing && o.seller && o.buyer) out.push(item(viaOffer.has(o.id) ? "offer" : "sale", o.paid_at || o.created_at, o, Object.assign({}, o.listing, { event_id: o.event_id || o.listing.event_id }), o.seller, o.buyer));
+  for (const l of lsts || []) if (l.seller && !l.seller.blocked_at) out.push(item("list", l.created_at, l, l, l.seller, null));
+  return out.filter(x => C.ev(x.ev)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 200);
+}
 module.exports = async (req, res) => {
   try {
     // 5-dic flow A automation worker (tools/custodio_luma.py on the server; only with SIDES_LUMA_AUTOMATION=1, OFF today).
@@ -230,6 +248,12 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && A.q(req, "ticket_profiles")) { // 5-dic: every event's ticket profile (public data; My tickets / Sell texts)
       await A.guard(req, "ticket_profiles", 120, 60);
       return send(res, 200, { ok: true, checked: require("./_profiles").DATA.checked, profiles: require("./_profiles").all() });
+    }
+    if (req.method === "GET" && A.q(req, "activity")) { // 9-dic (feedback 7c814ae0) public Activity tab: sales, accepted offers, new listings
+      await A.guard(req, "activity", 120, 60);
+      const evq = A.q(req, "event");
+      if (evq && !C.ev(evq)) return send(res, 400, { ok: false, error: "bad_event" });
+      return send(res, 200, { ok: true, activity: await activity(evq) }, "public, s-maxage=15, stale-while-revalidate=60");
     }
     if (req.method === "GET") {
       if (A.q(req, "mine")) {

@@ -177,8 +177,7 @@ const _renderMarket = renderMarket;
 window.renderMarket = function () {
   _renderMarket();
   if (!S.real) return;
-  const mv = document.querySelector('[data-mv="act"]'); if (mv) mv.remove();
-  if (S.f.view === "act") { S.f.view = "list"; return renderMarket(); }
+  if (S.f.view === "act") return; // 9-dic (7c814ae0): the Activity tab now shows the real sales, accepted offers and listings (market.js)
   // still loading → skeleton; otherwise keep app.js's empty state (nothing listed yet, no trusted sellers, nothing saved, offline…) instead of a generic "No matches"
   if (!document.querySelector("#listings .lst") && waiting()) $("listings").innerHTML = holdH(3);
 };
