@@ -31,7 +31,10 @@ const mine = o => o.buyer === ME;
 const evEnd = l => refEnd(l);
 const relOf = (o, l) => o.rel || (l && evEnd(l) ? evEnd(l) + 24 * H : 0);
 // exact payout moment, with the viewer's time zone so "Mar 22, 11:59 PM" can't be misread
-const fdtz = t => new Date(t).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+// 9-dic (QA humana M14): deadlines in the EVENT's local time ("Tue, Mar 23, 11:59 PM (Denver time)"), not UTC; device time if unknown
+const fdtz = (t, l) => { const e = l && typeof ev === "function" ? ev(l.ev) : null, tz = e && e.tz, o = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+  try { if (tz) return new Date(t).toLocaleString("en-US", Object.assign({ timeZone: tz }, o)) + " (" + (e.city || tz.split("/").pop().replace(/_/g, " ")) + " time)"; } catch (_) {}
+  return new Date(t).toLocaleString("en-US", Object.assign({ timeZoneName: "short" }, o)); };
 const afterWhat = l => l && l.kind === "qr" ? "24 h after the side event's day ends" : "24 h after the event";
 const canReport = (o, l) => o.state === "unlocked" && Date.now() < relOf(o, l) - 60e3;
 const DET = {}; // GET /api/orders?id= extras (opens, claims, lost) by order id
@@ -91,7 +94,7 @@ addEventListener("online", () => { if (S.real && S.user) { flushOpens(); prefetc
 // ---------- texts ----------
 function money(o, l) {
   const rel = relOf(o, l);
-  if (o.state === "unlocked") return ['', '<i class=i-lock></i><span class="tkm"><b>Your money is safe with Dentro</b>' + (rel ? "Seller gets paid on " + fdtz(rel) + " (" + afterWhat(l) + ")" : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</span>'];
+  if (o.state === "unlocked") return ['', '<i class=i-lock></i><span class="tkm"><b>Your money is safe with Dentro</b>' + (rel ? "Seller gets paid on " + fdtz(rel, l) + " (" + afterWhat(l) + ")" : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</span>'];
   if (o.state === "dispute" || o.state === "issue") return ['dis', '<i class=i-pause></i><span class="tkm"><b>Payment frozen · Dentro is checking</b>Nobody can move the money until Dentro decides' + (o.revDue ? ' (by ' + fdt(o.revDue) + ')' : ' (within 7 days)') + '.</span>'];
   if (o.state === "released") return ['rel', '<i class=i-ok></i><span class="tkm"><b>Completed</b>' + (o.res && o.res.to === "split" ? "Dentro split the payment: " + o.res.pct + "% to the seller, the rest back to you." : "The seller was paid.") + '</span>'];
   if (o.state === "refunded") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Refunded</b>' + usdx(o.price + o.feeB) + ' went back to your Dentro balance.</span>'];
@@ -114,7 +117,7 @@ window.renderOrders = function () {
   const card = o => { const l = S.listings.find(x => x.id === o.listing); const m = money(o, l);
     const so = stubOf(l); // 4-dic: date stub like the market cards (when is it?) instead of a generic icon
     return '<article class="card ord tkcard" data-o="' + esc(o.id) + '" tabindex="0" aria-label="' + title(l) + ", " + CHIP[o.state] + '"><span class="tstub ' + (l.kind === "qr" ? "q" : "t") + '" aria-hidden="true"><b>' + so.mo + "</b><span>" + so.dd + "</span><small>" + so.hh + '</small></span><div class="ttl"><b>' + title(l) + '</b><div class="small mut">' + ev(l.ev).name + " · " + placeOf(l) + '</div><span class="st s-' + o.state + '" style="margin-top:6px">' + CHIP[o.state] + '</span>'
-      + (o.state === "unlocked" ? '<div class="tkline"><i class=i-lock></i> Protected · you can report a problem until ' + (relOf(o, l) ? fdtz(relOf(o, l)) : afterWhat(l)) + "</div>" : o.state === "dispute" || o.state === "issue" ? '<div class="tkline">Payment frozen while Dentro checks</div>' : "") + "</div>"
+      + (o.state === "unlocked" ? '<div class="tkline"><i class=i-lock></i> Protected · you can report a problem until ' + (relOf(o, l) ? fdtz(relOf(o, l), l) : afterWhat(l)) + "</div>" : o.state === "dispute" || o.state === "issue" ? '<div class="tkline">Payment frozen while Dentro checks</div>' : "") + "</div>"
       + (o.state === "pending" || o.state === "refunded" ? "" : '<button class="btn sec useqr" data-qr="' + esc(o.id) + '" aria-label="Show QR"><i class=i-qr></i>QR</button>') + "</article>"; }; // <article>, not role=button: the card holds the QR button
   let h = R.BETA + '<div class="small mut">Tickets you bought. Your QR is saved on this phone, so it opens even without internet at the door.</div>';
   h += '<div class="tksec">Active</div>' + (act.length ? '<div class="lst">' + act.map(card).join("") + "</div>" : emptyH("ticket", "No active tickets", "Tickets you buy show up here with their QR.", '<a class="btn sec" href="#market">Browse the market</a>'));
@@ -124,7 +127,7 @@ window.renderOrders = function () {
 };
 function sellerChips() {
   document.querySelectorAll("#ordList .card.ord[data-o]").forEach(c => { const o = S.orders.find(x => x.id === c.dataset.o); if (!o || !o.real) return; const st = c.querySelector(".st");
-    if (st && o.state === "unlocked") { const l = S.listings.find(x => x.id === o.listing), rel = relOf(o, l); st.textContent = rel ? "Sold · you get paid on " + fdtz(rel) : "Sold · paid " + afterWhat(l); }
+    if (st && o.state === "unlocked") { const l = S.listings.find(x => x.id === o.listing), rel = relOf(o, l); st.textContent = rel ? "Sold · you get paid on " + fdtz(rel, l) : "Sold · paid " + afterWhat(l); }
     if (st && (o.state === "dispute" || o.state === "issue")) st.textContent = "⚠️ Buyer reported a problem"; });
 }
 
@@ -158,7 +161,7 @@ async function draw(o, l) {
   h += '<div class="row"><span>Seller</span><span>' + linkU(o.seller) + '</span></div>';
   if (d) h += '<div class="row"><span>QR opened</span><span>' + (d.opens.n ? d.opens.n + (d.opens.n === 1 ? " time" : " times") + " · last " + fdt(Date.parse(d.opens.list[0].client_at || d.opens.list[0].at)) : "not yet") + "</span></div>";
   h += '<details class="tkd"><summary>Payment details</summary><div class="row"><span>Price</span><span class="m">' + usd(o.price) + '</span></div><div class="row"><span>Dentro fee (2.5%)</span><span class="m">' + usdx(o.feeB) + '</span></div>' + (o.feeN ? '<div class="row"><span>Network</span><span class="m">' + usdx(o.feeN) + '</span></div>' : "") + '<div class="row t"><span>You paid</span><span class="m">' + usdx(o.price + o.feeB + (o.feeN || 0)) + ' ' + NET.usdc + '</span></div><div class="row"><span>Date</span><span>' + fdt(o.at) + "</span></div>"
-    + (rel ? '<div class="row"><span>Seller paid on</span><span>' + fdtz(rel) + "</span></div>" : "")
+    + (rel ? '<div class="row"><span>Seller paid on</span><span>' + fdtz(rel, l) + "</span></div>" : "")
     + '<div class="row"><span>Network</span><span>' + (NET.test ? "Solana devnet (test)" : "Solana") + '</span></div>' + (o.escrow ? '<div class="row"><span>Escrow</span><a class="m" href="https://explorer.solana.com/address/' + esc(o.escrow) + NET.q + '" target="_blank" rel="noopener">' + short(o.escrow) + " <i class=i-ext></i></a></div>" : "")
     + (o.sigs.length ? '<div class="row"><span>Transactions</span><span>' + o.sigs.map(s => '<a href="https://explorer.solana.com/tx/' + esc(s.sig) + NET.q + '" target="_blank" rel="noopener">' + esc({ create: "Paid", confirm: "Released", dispute: "Frozen", issue: "Frozen", resolve: "Decision", auto_released: "Auto payout" }[s.k] || s.k) + " <i class=i-ext></i></a>").join(" · ") + "</span></div>" : "")
     + '<div class="row"><span>Order</span><span class="m">' + esc(o.id.slice(0, 8)) + "…</span></div></details>";
