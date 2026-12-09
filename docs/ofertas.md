@@ -6,9 +6,13 @@ la acepta, se ejecuta la venta». Antes, aceptar una oferta solo bajaba el preci
 ## Cómo funciona ahora
 
 1. **Ofertar.** El comprador elige cantidad (mínimo la mitad del precio, por debajo del precio, nunca por debajo del colateral) y
-   firma una transacción como en una compra: **oferta + 2,5 % de comisión de comprador** quedan bloqueados en el escrow, en un pedido
-   propio (PDA «order»). Sin el cargo de red de 0,05 $ (así, si no hay venta, vuelve el 100 %). El vendedor recibe 💬 en la campana.
-2. **El vendedor acepta** (campana → «Accept $X · sell now»): el servidor (operator, como en toda compra) ejecuta 'accept_offer' y,
+   firma una transacción como en una compra: **oferta + 2,5 % de comisión de comprador + cargo de red de 0,05 $** quedan bloqueados en
+   el escrow, en un pedido propio (PDA «order»). El vendedor recibe 💬 en la campana (una línea: «Diego A. offers $250 · General
+   Admission»; el detalle al abrir la notificación).
+   **9-dic (Redox): el cargo de red de 0,05 $ se cobra SOLO si la oferta se acepta.** Va en la misma bóveda del pedido (una transferencia
+   SPL a la bóveda, en la misma transacción que create_offer); si no hay venta vuelve con todo lo demás (100 %).
+2. **El vendedor acepta** (campana → «Accept $X» → **paso de confirmación** «Sell for $X?» con entrada, tu precio, oferta, lo que
+   recibe y «no se puede deshacer» → «Yes, sell for $X»; 9-dic, feedback 03ff076d: nunca se vende con el primer toque): el servidor (operator, como en toda compra) ejecuta 'accept_offer' y,
    si el anuncio tiene colateral, 'lock_bond' en la misma transacción. Desde ese instante es una **compra normal**: anuncio vendido,
    entrada al comprador (My tickets / custodia), cobro del vendedor 24 h después del evento salvo queja, quejas y colateral igual.
    Las demás ofertas pendientes sobre ese anuncio se devuelven solas.
@@ -17,6 +21,31 @@ la acepta, se ejecuta la venta». Antes, aceptar una oferta solo bajaba el preci
    barrido del servidor (cada 5 min); en cadena, tras la caducidad **cualquiera** puede devolverla, aunque Dentro esté caído.
 
 Un comprador solo tiene una oferta pendiente por anuncio (para cambiarla: retirar y volver a ofertar).
+
+## 9-dic · Cargo de red solo si se acepta (cambio de contrato, SOLO devnet)
+
+Decisión de Redox (9-dic): el cargo de red de 0,05 $ de una oferta se cobra únicamente si el vendedor la acepta.
+
+- **Bloqueo:** la transacción de la oferta lleva create_offer + **una** TransferChecked de exactamente SIDES_NETWORK_FEE_USDC (0,05)
+  de la cuenta USDC del comprador a la **bóveda del pedido** (PDA «vault» + order). El servidor lo comprueba antes de enviar
+  (api/orders.js submit → hasExactNetworkFee con destino = bóveda) y la wallet del navegador también (privy-login/src/txguard.js: solo
+  acepta esa bóveda si es la cuenta 6 de un create_offer del escrow en la misma transacción; el programa valida que es la PDA).
+- **accept_offer** (offers.rs, compilado solo sin feature mainnet) recibe ahora también vault, treasury (has_one con el pedido) y
+  token_program. Mueve a la tesorería lo que haya en la bóveda **por encima de precio + comisión de comprador**, con un máximo de
+  MAX_OFFER_NET_FEE = 1 USDC. Después la bóveda queda exactamente como un pedido normal.
+- **cancel_offer** no cambia: settle al 0 % da al comprador **toda** la bóveda (to_buyer = vault.amount − 0 − 0), cargo incluido.
+- Ofertas hechas antes del cambio: sin extra en la bóveda → accept_offer no mueve nada.
+- Orden de despliegue: primero la API (con el programa anterior las cuentas extra se ignoran y el extra vuelve al comprador al
+  liberar), luego el upgrade del programa devnet.
+
+**Para la revisión externa:**
+- El extra se calcula con vault.amount: si alguien «dona» tokens a la bóveda de una oferta antes de aceptarla, hasta 1 USDC iría a la
+  tesorería (pérdida del donante, no del comprador ni del vendedor). Alternativa más estricta para mainnet: guardar el cargo en el
+  propio Order (cambia su tamaño) o pasarlo como argumento de create_offer.
+- El operator sigue aceptando por el vendedor; con su clave robada, lo máximo extra que se puede mover es el cargo (≤ 1 USDC) a la
+  tesorería configurada en el pedido.
+- Mainnet sin cambios byte a byte (CI 9-dic: mainnet 360.504 B, sha256 339619639b00…9a17, «mainnet rebuild is byte-identical»,
+  clippy 0). Devnet: 342.608 B, sha256 3933192b05e4…e7e4.
 
 ## Por qué hizo falta tocar el contrato (solo devnet)
 

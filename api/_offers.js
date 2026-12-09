@@ -2,7 +2,9 @@
 // Test app only: SIDES_INBOX=1 and the DEVNET escrow build, which has create_offer / accept_offer / cancel_offer (programa/README.md
 // §Ofertas; the mainnet build doesn't have them, so this never runs on the main app).
 //   make     the buyer offers: an order is created on-chain with the offer price + buyer fee locked in its vault (create_offer,
-//            signed by the buyer like a purchase, no $0.05 network charge). The seller is told in the bell.
+//            signed by the buyer like a purchase). 9-dic (Redox): the $0.05 network charge is locked in the same vault and only
+//            charged if the seller accepts (accept_offer moves it to the treasury); otherwise it comes back with the rest.
+//            The seller is told in the bell.
 //   accept   the seller accepts: the operator runs accept_offer (+ lock_bond if the listing has collateral) and the offer is now
 //            a normal paid order: listing sold, ticket to the buyer, seller paid 24 h after the event unless the buyer complains.
 //            Every other pending offer on that listing is refunded at once.
@@ -18,17 +20,20 @@ const nowIso = () => new Date().toISOString();
 const r2 = n => Math.round(n * 100) / 100;
 const usd = n => { const x = Math.round(+n * 1000) / 1000; return "$" + (Number.isInteger(x) ? String(x) : x.toFixed(Math.round(x * 1000) % 10 ? 3 : 2)); }; // $9 · $10.90 · $9.225
 const H = 36e5;
+// 9-dic (Redox, feedback 03ff076d): notifications say the minimum in one line ("Diego A. offers $250 · General Admission");
+// the details go in the body, shown when the notification is opened. Short name: the ticket tier, or the side event + "QR".
+const shortItem = l => { const s = String(C.itemName(l) || "Listing").split(" · ")[0]; return l && l.kind === "qr" ? s + " QR" : s; };
 // how long an offer waits for the seller (24 h; SIDES_OFFER_TTL_S only to test the expiry, 60 s .. 7 days)
 const TTL = () => { const s = Number(process.env.SIDES_OFFER_TTL_S); return Number.isFinite(s) && s >= 60 && s <= 7 * 86400 ? Math.floor(s) : 86400; };
 function on() { const n = NET.net(); return !!(n.inbox && n.escrow && !n.main); }
 const LCOLS = "id,seller_id,status,price_usdc,currency,price_fiat,event_id,kind,side_id,tier,collateral_usdc,reserved_until,payout_wallet,custody,qr_path";
 const OFCOLS = "id,listing_id,buyer_id,seller_id,amount_usdc,status,created_at,decided_at,order_id,expires_at";
-const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,fee_buyer_usdc,fee_seller_usdc,state,tx_sig,sigs,escrow_order,buyer_wallet,seller_wallet,pending_kind,pending_until,release_at,event_id" + (NET.net().collateral ? ",collateral" : "");
+const OCOLS = "id,order_seq,listing_id,buyer_id,seller_id,price_usdc,fee_buyer_usdc,fee_seller_usdc,fee_network_usdc,state,tx_sig,sigs,escrow_order,buyer_wallet,seller_wallet,pending_kind,pending_until,release_at,event_id" + (NET.net().collateral ? ",collateral" : "");
 const one = async q => ((await A.sb(q)) || [])[0] || null;
 const listing = id => one("listings?id=eq." + id + "&select=" + LCOLS);
 const orderRow = id => one("orders?id=eq." + id + "&select=" + OCOLS);
 async function patch(q, body) { const r = await A.sb(q, { method: "PATCH", body, headers: { prefer: "return=representation" } }); return (r || [])[0] || null; }
-const total = o => Math.round(((+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0)) * 1e6) / 1e6; // what the escrow holds (6 decimals)
+const total = o => Math.round(((+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0) + (+o.fee_network_usdc || 0)) * 1e6) / 1e6; // what the escrow holds while it's an offer (6 decimals; 9-dic: + network charge)
 async function chatSys(room, body) { try { await A.sb("chat_messages", { method: "POST", body: { room, body: body.slice(0, 1000), kind: "sys" } }); } catch (_) {} }
 
 // ---------------------------------------------------------------- the buyer makes an offer -> transaction to sign
@@ -61,8 +66,8 @@ async function make(profile, id, amount, ticketEmailIn) {
   if (!sellerW || !X.isAddr(sellerW) || sellerW === buyerW) throw A.err("listing_unavailable", 409);
   const cfg = await X.config(); if (cfg.paused) throw A.err("payments_paused", 503);
   const feeOf = bps => Number(X.units(a) * BigInt(bps) / 10000n) / 1e6;
-  const feeB = feeOf(cfg.buyerFeeBps), feeS = feeOf(cfg.sellerFeeBps), tot = Math.round((a + feeB) * 1e6) / 1e6;
-  const n = X.net();
+  const n = X.net(), feeN = n.networkFee || 0;
+  const feeB = feeOf(cfg.buyerFeeBps), feeS = feeOf(cfg.sellerFeeBps), tot = Math.round((a + feeB + feeN) * 1e6) / 1e6;
   if (n.maxOrder > 0 && a > n.maxOrder) throw Object.assign(A.err("over_order_limit", 409), { max: n.maxOrder });
   const bal = await X.balances(buyerW);
   if (bal.usdc + 1e-9 < tot) { const e = A.err("insufficient_funds", 402); e.need = tot; e.have = bal.usdc; throw e; }
@@ -71,12 +76,12 @@ async function make(profile, id, amount, ticketEmailIn) {
   const expires = Math.min(now + TTL(), end + cfg.releaseDelay - 120);
   const releaseIso = new Date((end + cfg.releaseDelay) * 1000).toISOString();
   const o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: Object.assign({ listing_id: id, buyer_id: profile.id, seller_id: l.seller_id,
-    price_usdc: a, currency: null, price_fiat: null, fee_buyer_usdc: feeB, fee_network_usdc: 0, fee_seller_usdc: feeS, state: "offer", event_id: l.event_id, network: n.network,
+    price_usdc: a, currency: null, price_fiat: null, fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: feeS, state: "offer", event_id: l.event_id, network: n.network,
     buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "offer", pending_until: new Date(Date.now() + 150e3).toISOString(), release_at: releaseIso }, ticketEmail ? { ticket_email: ticketEmail } : {}) }))[0];
   const { order, ix } = X.ixCreateOffer(cfg, buyerW, o.order_seq, sellerW, X.units(a), end, expires);
-  const t = await X.userTx([ix], buyerW);
+  const t = await X.userTx([ix].concat(feeN > 0 ? [X.ixOfferHold(cfg, buyerW, order, X.units(feeN))] : []), buyerW);
   await patch("orders?id=eq." + o.id + "&select=id", { escrow_order: order.toBase58(), pending_msg_hash: t.hash, updated_at: nowIso() });
-  return { offer: { amount: a, fee_buyer: feeB, total: tot, expires_at: new Date(expires * 1000).toISOString() }, order: { id: o.id, total: tot, escrow_order: order.toBase58() }, tx: t.tx, sign_with: buyerW };
+  return { offer: { amount: a, fee_buyer: feeB, fee_network: feeN, total: tot, expires_at: new Date(expires * 1000).toISOString() }, order: { id: o.id, total: tot, escrow_order: order.toBase58() }, tx: t.tx, sign_with: buyerW };
 }
 
 // ---------------------------------------------------------------- the offer's money landed on-chain (orders.finalize "offer")
@@ -95,8 +100,8 @@ async function confirmed(o, sig, base) {
   }
   if (!l || l.status !== "active") { await refund(off, "closed", l ? "sold" : "gone").catch(() => null); return u; }
   const buyer = await one("profiles?id=eq." + o.buyer_id + "&select=display_name");
-  await I().notify(o.seller_id, "offer", ((buyer && buyer.display_name) || "Someone") + " offered " + usd(off.amount_usdc) + " for your " + C.itemName(l),
-    "Their money is already locked in the escrow. Accept and it's sold to them at " + usd(off.amount_usdc) + " right away (your price is " + usd(l.price_usdc) + "). If you don't answer in 24 h it goes back to them.", "l:" + l.id, off.id);
+  await I().notify(o.seller_id, "offer", ((buyer && buyer.display_name) || "Someone") + " offers " + usd(off.amount_usdc) + " · " + shortItem(l),
+    C.itemName(l) + " · your price " + usd(l.price_usdc) + ". Their money is locked. Expires in 24 h.", "l:" + l.id, off.id);
   return u;
 }
 
@@ -135,12 +140,12 @@ async function refund(off, status, why) {
   if (r.pending || r.mismatch) return r;
   const done = await patch("offers?id=eq." + off.id + "&status=eq.pending&select=id", { status, decided_at: nowIso() });
   if (!done || r.never_paid) return r;
-  const l = await listing(off.listing_id), item = l ? C.itemName(l) : "the listing", back = o ? usd(total(o)) : usd(off.amount_usdc);
+  const l = await listing(off.listing_id), item = l ? C.itemName(l) : "the listing", sh = l ? shortItem(l) : "Listing", back = o ? usd(total(o)) : usd(off.amount_usdc);
   const seller = await one("profiles?id=eq." + off.seller_id + "&select=display_name");
   const sname = (seller && seller.display_name) || "The seller";
-  if (status === "declined") await I().notify(off.buyer_id, "offer_declined", sname + " declined your " + usd(off.amount_usdc) + " offer", "Your " + back + " test USDC is back in your wallet. " + item + " stays at " + (l ? usd(l.price_usdc) : "its price") + ".", l ? "l:" + l.id : null, off.id);
-  else if (status === "expired") await I().notify(off.buyer_id, "offer_expired", "Your " + usd(off.amount_usdc) + " offer expired", "The seller didn't answer in 24 h. Your " + back + " test USDC is back in your wallet.", l ? "l:" + l.id : null, off.id);
-  else if (status === "closed") await I().notify(off.buyer_id, "offer_expired", item + (why === "sold" ? " was sold to someone else" : " isn't for sale anymore"), "Your " + usd(off.amount_usdc) + " offer is cancelled: the " + back + " test USDC is back in your wallet.", null, off.id);
+  if (status === "declined") await I().notify(off.buyer_id, "offer_declined", "Offer declined · " + back + " back · " + sh, sname + " declined your " + usd(off.amount_usdc) + " offer on " + item + ". Everything is back in your wallet (test USDC).", l ? "l:" + l.id : null, off.id);
+  else if (status === "expired") await I().notify(off.buyer_id, "offer_expired", "Offer expired · " + back + " back · " + sh, "No answer in 24 h on " + item + ". Everything is back in your wallet (test USDC).", l ? "l:" + l.id : null, off.id);
+  else if (status === "closed") await I().notify(off.buyer_id, "offer_expired", (why === "sold" ? "Sold to someone else" : "No longer for sale") + " · " + back + " back", "Your " + usd(off.amount_usdc) + " offer on " + item + " is cancelled. Everything is back in your wallet (test USDC).", null, off.id);
   return r;
 }
 // Every pending offer on a listing that is no longer for sale (sold / removed): refunded. At most max now; the sweep does the rest.
@@ -212,7 +217,7 @@ async function acceptOffer(profile, off) {
   if (lk && lk.gone) { await unhold(); throw A.err("collateral_changed", 409); }
   let sig, st;
   try {
-    sig = await X.serverTx([X.ixAcceptOffer(cfg, X.pk(o.escrow_order))].concat(lk ? [lk.ix] : []));
+    sig = await X.serverTx([X.ixAcceptOffer(cfg, X.pk(o.escrow_order), onc.treasury)].concat(lk ? [lk.ix] : []));
     st = await X.waitSig(sig, 20000);
   } catch (e) { await unhold(); throw e; }
   if (st === "failed") { await unhold(); throw A.err("tx_failed", 502); }
@@ -234,10 +239,10 @@ async function finishAccept(o, off, sig, sellerProfile) {
   if (u.collateral) await require("./_collateral").onPaid(u).catch(() => null);
   if (!off) off = await one("offers?order_id=eq." + o.id + "&select=" + OFCOLS);
   if (off) await A.sb("offers?id=eq." + off.id + "&status=eq.pending", { method: "PATCH", body: { status: "accepted", decided_at: nowIso() } }).catch(() => null);
-  const l = await listing(o.listing_id), item = l ? C.itemName(l) : "the ticket";
+  const l = await listing(o.listing_id), item = l ? C.itemName(l) : "the ticket", sh = l ? shortItem(l) : "Ticket";
   const sname = (sellerProfile && sellerProfile.display_name) || ((await one("profiles?id=eq." + o.seller_id + "&select=display_name")) || {}).display_name || "The seller";
-  await I().notify(o.buyer_id, "offer_accepted", sname + " accepted your " + usd(o.price_usdc) + " offer · it's yours", item + " is in My tickets. Your money stays in the escrow until 24 h after the event, as with any purchase.", "#orders/" + o.id, off ? off.id : null);
-  await I().notify(o.seller_id, "sold", "Sold at your accepted offer: " + item, "The buyer's " + usd(o.price_usdc) + " is locked in the escrow. You get paid 24 h after the event unless the buyer reports a problem.", "#orders/" + o.id, "order:" + o.id);
+  await I().notify(o.buyer_id, "offer_accepted", "Offer accepted · " + sh + " is yours", sname + " accepted " + usd(o.price_usdc) + " for " + item + ". It's in My tickets. Your money stays in the escrow until 24 h after the event.", "#orders/" + o.id, off ? off.id : null);
+  await I().notify(o.seller_id, "sold", "Sold · " + sh + " · " + usd(o.price_usdc), item + ". You get paid 24 h after the event unless the buyer reports a problem.", "#orders/" + o.id, "order:" + o.id);
   await chatSys("order:" + o.id, "Offer accepted · " + o.price_usdc + " test USDC locked in the escrow (devnet). The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
   await closeForListing(o.listing_id, off ? off.id : null, "sold");
   return u;

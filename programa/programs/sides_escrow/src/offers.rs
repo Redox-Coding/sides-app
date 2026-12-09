@@ -7,7 +7,8 @@
 //! existing exit stays closed: open_dispute and auto_release need refund_at == 0, resolve_dispute needs now < refund_at (always
 //! false), refund_stale_dispute needs refund_at > 0 in this build, lock_bond needs refund_at == 0.
 //! accept_offer (operator, for the seller, like it vouches for every order): refund_at = 0 -> a normal paid order (same release
-//! time computed at creation, complaints, collateral via lock_bond in the same transaction).
+//! time computed at creation, complaints, collateral via lock_bond in the same transaction). 9-dic: it also moves the network
+//! charge locked in the vault (anything above price + buyer fee, max 1 USDC) to the treasury: charged only when accepted.
 //! cancel_offer: the buyer gets EVERYTHING back (price + buyer fee, no fees). The buyer, the operator or the arbiter before the
 //! expiry; ANYONE after it (so an offer nobody answers always comes back, even if Dentro's server is down).
 use super::*;
@@ -15,6 +16,7 @@ use super::*;
 pub const OFFER_CANCELLED: u8 = 6; // Settled.reason
 pub const OFFER_EXPIRED: u8 = 7; // Settled.reason
 pub const MAX_OFFER_LIFE: i64 = 7 * 86_400; // an offer waits at most 7 days for the seller (the app uses 24 h)
+pub const MAX_OFFER_NET_FEE: u64 = 1_000_000; // 9-dic: network charge taken on acceptance, at most 1 USDC (the app uses 0.05)
 
 pub fn handle_create_offer(
     ctx: Context<CreateOrder>,
@@ -69,12 +71,26 @@ pub fn handle_create_offer(
 }
 
 /// The seller accepted: only before the offer expires and before the release time.
+/// 9 Dec 2026 (Redox): the $0.05 network charge of an offer is charged ONLY if it is accepted. The app locks it in the order's
+/// vault next to price + buyer fee (a plain token transfer into the vault in the create_offer transaction). Here, on acceptance,
+/// anything in the vault above price + buyer fee (at most MAX_OFFER_NET_FEE) goes to the treasury; the vault then holds exactly
+/// price + buyer fee, like a normal purchase. Declined / withdrawn / expired: cancel_offer settles at 0 % and settle() gives the
+/// buyer the WHOLE vault (charge included). Offers made before this change have nothing extra: nothing moves.
 pub fn handle_accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
-    let order = &mut ctx.accounts.order;
-    require!(order.refund_at < 0, SidesError::NotDisputed);
-    require!(now < -order.refund_at && now < order.release_at, SidesError::TooLate);
-    order.refund_at = 0;
+    let a = &ctx.accounts;
+    let o = &a.order;
+    require!(o.refund_at < 0, SidesError::NotDisputed);
+    require!(now < -o.refund_at && now < o.release_at, SidesError::TooLate);
+    let extra = a.vault.amount.saturating_sub(o.price + o.buyer_fee).min(MAX_OFFER_NET_FEE);
+    if extra > 0 {
+        let id = o.order_id.to_le_bytes();
+        let bump = [o.bump];
+        let seeds: &[&[&[u8]]] = &[&[b"order", o.buyer.as_ref(), &id, &bump]];
+        let accounts = Transfer { from: a.vault.to_account_info(), to: a.treasury.to_account_info(), authority: o.to_account_info() };
+        token::transfer(CpiContext::new_with_signer(a.token_program.to_account_info(), accounts, seeds), extra)?;
+    }
+    ctx.accounts.order.refund_at = 0;
     Ok(())
 }
 
@@ -98,6 +114,13 @@ pub struct AcceptOffer<'info> {
     #[account(address = config.operator @ SidesError::Unauthorized)]
     pub operator: Signer<'info>,
     pub config: Account<'info, Config>,
-    #[account(mut, constraint = order.rent_payer == operator.key() @ SidesError::WrongAccount)]
+    #[account(mut, constraint = order.rent_payer == operator.key() @ SidesError::WrongAccount, has_one = treasury @ SidesError::WrongAccount)]
     pub order: Account<'info, Order>,
+    /// 9-dic: the order's vault (the network charge of an accepted offer leaves it for the treasury)
+    #[account(mut, seeds = [b"vault", order.key().as_ref()], bump = order.vault_bump)]
+    pub vault: Account<'info, TokenAccount>,
+    /// CHECK: must be the order's treasury (has_one); the token program checks it holds the vault's mint.
+    #[account(mut)]
+    pub treasury: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
 }

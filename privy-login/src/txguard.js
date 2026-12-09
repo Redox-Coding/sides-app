@@ -51,11 +51,16 @@ export function feeRule() {
   if (!n || !(fee > 0) || !isAddr(n.treasury)) return null;
   return { units: BigInt(Math.round(fee * 100)) * 10000n, treasury: n.treasury };
 }
-function isNetworkFee(ix, rule) {
+// 9-dic (Redox): an OFFER locks the same network charge in its own order vault (charged only if the seller accepts). The vault
+// is accepted as destination only if it is the vault account (index 6) of a create_offer instruction of the escrow in the same
+// transaction: the escrow checks that account is the order's PDA vault, so the money can only land in that order's escrow.
+const CREATE_OFFER = [237, 233, 192, 168, 248, 7, 249, 241]; // sha256("global:create_offer")[0..8]
+const offerVaults = (ixs, escrows) => ixs.filter(x => escrows.includes(x.program) && x.data.length >= 8 && CREATE_OFFER.every((b, i) => x.data[i] === b) && x.accounts[6]).map(x => x.accounts[6]);
+function isNetworkFee(ix, rule, vaults) {
   const d = ix.data;
   if (!rule || ix.program !== TOKEN || d.length !== 10 || d[0] !== 12 || d[9] !== 6 || ix.accounts.length !== 4) return false;
   let amt = 0n; for (let k = 8; k >= 1; k--) amt = amt * 256n + BigInt(d[k]);
-  return amt === rule.units && ix.accounts[2] === rule.treasury;
+  return amt === rule.units && (ix.accounts[2] === rule.treasury || (vaults || []).includes(ix.accounts[2]));
 }
 // Throws "tx_not_allowed" unless every instruction calls an allowed program for that chain. In a transaction that calls the
 // escrow, SPL token instructions are refused except exactly one network charge to the treasury (devnet: no other use).
@@ -72,7 +77,7 @@ export function assertAllowed(bytes, chain, rule) {
   if (!progs.length || progs.some(p => !allow.includes(p) && p !== TOKEN)) throw new Error("tx_not_allowed");
   const tok = ixs.filter(x => x.program === TOKEN);
   if (tok.length) {
-    if (progs.some(p => escrows.includes(p))) { if (tok.length !== 1 || !isNetworkFee(tok[0], rule === undefined ? feeRule() : rule)) throw new Error("tx_not_allowed"); }
+    if (progs.some(p => escrows.includes(p))) { if (tok.length !== 1 || !isNetworkFee(tok[0], rule === undefined ? feeRule() : rule, offerVaults(ixs, escrows))) throw new Error("tx_not_allowed"); }
     else if (!base.includes(TOKEN)) throw new Error("tx_not_allowed"); // devnet: token instructions only as the network charge
   }
   return progs;
