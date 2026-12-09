@@ -1,0 +1,295 @@
+{
+ "pr": 271,
+ "titulo": "Offer sheet: same range as the API, valid default on cheap listings, reason inline",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T12:00:23Z",
+ "commit": "428f219ce93df7abbb177c126a1b4a2f67a65f1c",
+ "ficheros": [
+  "docs/screenshots/offer-range-iphone13.png",
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-20",
+  "C-50"
+ ],
+ "linea": "La hoja «Make an offer» ya no propone ofertar el precio completo en anuncios baratos ($3–$5), solo deja enviar ofertas dentro del rango que acepta Dentro y dice en rojo por qué el botón está apagado. Mira una oferta en un anuncio de $5 o menos.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en la app publicada ahora mismo (SW v16.271) el motivo en rojo sale DOS veces en la hoja de oferta (390, comprador, «Offers start at $21.50» bajo el campo y sobre el botón). No lo rompió esta PR, sino la #294 posterior. Ya está arreglado en main con la #295 (SW v16.292), pero sides-preview aún no lo sirve: hay que comprobarlo cuando se publique. Además nadie de dirección ha pulsado de verdad un anuncio de ≤$5, porque no hay ninguno publicado; ese caso se apoya en el Playwright del trabajador y en la fórmula.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/hechos.json",
+  "jefe": [
+   {
+    "que": "Diff del commit 428f219: range()/rangeErr()/openOffer() nuevos coinciden con la descripción (lo=max(1,precio/2,colateral), hi=precio-0.01, default clamped) y siguen intactos en origin/main tras las PR #278/#280/#291/#294 posteriores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Verificación matemática de la fórmula para precios baratos: p=$3→$2.7, p=$4→$3.6, p=$5→$4.5 (todas dentro de rango, ninguna igual al precio; con la fórmula antigua las tres daban el precio completo)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390_comprador (pasada base): hoja de oferta en anuncio de $43 abre con valor por defecto $39 (dentro de $21.50–$42.99, botón activo); escribir $5 muestra 'Offers start at $21.50 (half the price)' en rojo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_hoja.png"
+   },
+   {
+    "que": "390_comprador (pasada base): mismo campo tras escribir un valor bajo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_escrita.png"
+   },
+   {
+    "que": "Script propio: mercado sin sesión, tarjeta 'Solana Builders Breakfast' (QR, sin colateral, $22) abre su hoja al pulsar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "Script propio: pulsar 'Make offer' sin sesión abre 'Sign in to make an offer' (no la hoja real de oferta, no cambia de anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_makeoffer_qr_sin-colateral.png"
+   },
+   {
+    "que": "Script propio: Escape cierra la hoja de inicio de sesión y la del anuncio, sin dejar el botón 'Sign in or create an account' visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_tras_escape_2.png"
+   },
+   {
+    "que": "Script propio: mismo flujo (tarjeta QR sin colateral → Make offer → Sign in → Escape) en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/1280_visitante_makeoffer_qr_sin-colateral.png"
+   },
+   {
+    "que": "Script propio: 0 errores nuevos de consola en los flujos probados (390 y 1280, visitante)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude establecer sesión de comprador (login real con storage_state) en MI PROPIO script pese a 6 intentos distintos (networkidle/domcontentloaded/load, con y sin llamar realLogin(), con y sin quitar variables de proxy, esperas de hasta 25 s): window.S.user nunca llegó a 'real'. El mismo fallo (vía wait_for_function con error de CSP 'unsafe-eval') aparece también en el script de la pasada del jefe anterior (PR-270), así que no parece un problema de esta PR sino del entorno de automatización headless con esta app. Por eso, para la sesión 'comprador' me apoyo en las capturas ya existentes de la pasada base (que sí logró login) en vez de clics propios.",
+   "No encontré en el mercado publicado ningún anuncio con precio ≤ $5 (el caso exacto del bug: $3/$4/$5) para hacer clic real sobre él; verifiqué ese caso aplicando la fórmula del código (range()/openOffer()) con los mismos números que describe la PR, pero no es un clic real mío sobre un anuncio barato.",
+   "Con mi propio script solo conseguí abrir con clic real un tipo de tarjeta (entrada tipo QR, sin colateral). El filtro 'With collateral' no dejó ninguna tarjeta abrible en el tiempo de espera usado, y cambiar al segundo evento del listado tampoco mostró un tipo 'entrada' (no QR) distinto. Para esos tipos (QR con colateral, entrada con/sin colateral) me apoyo en las capturas de la pasada base, que sí los cubrió sin sesión.",
+   "No probé 'propia', 'vendida' ni 'con oferta ya puesta' porque requieren sesión de comprador o vendedor, que no pude levantar en mi script (ver límite de login arriba).",
+   "No pulsé 'Lock and send offer' ni ninguna acción que mueva dinero de prueba; llegué hasta ese botón (viendo si estaba activo/desactivado y el motivo en rojo) y paré, tal como exige la guía.",
+   "No hay ningún anuncio publicado de ≤$5, así que el caso exacto del bug no se ha pulsado en la app publicada. Se apoya en el Playwright de la PR (14/14) y en la fórmula.",
+   "No se ha visto con clics la hoja de oferta de un anuncio con colateral mayor que la mitad del precio («The seller's collateral is …»). Solo se ha revisado en el código.",
+   "El jefe no pudo iniciar sesión en su script; la parte con sesión sale de la pasada base (anuncio de $43).",
+   "No se pulsó «Lock and send offer» (mueve dinero de prueba)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_escrita.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_makeoffer_qr_sin-colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/1280_visitante_makeoffer_qr_sin-colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/1280_visitante_hoja_qr_sin-colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_hoja_qr_sin-colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-271/390_comprador_oferta_hoja.jpg",
+   "direccion/pruebas/PR-271/390_comprador_oferta_escrita.jpg",
+   "direccion/pruebas/PR-271/390_visitante_makeoffer_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-271/1280_visitante_makeoffer_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-271/1280_visitante_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-271/390_visitante_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-271/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-271/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-20"
+  ],
+  "linea": "La hoja de 'Make an offer' ya no deja ofertar el precio completo por error en anuncios baratos ($3–$5) y ahora dice en rojo, junto al campo, por qué el botón está desactivado; lo comprobé con clics reales y con la fórmula del código.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no pude iniciar sesión de comprador en mi propio script (fallo de entorno headless, no de esta PR), así que la cobertura de todos los tipos de tarjeta/hoja con sesión (incluida la tarjeta de ≤$5 exacta del bug) se apoya en la pasada base, no en clics míos frescos.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff del commit 428f219: range()/rangeErr()/openOffer() nuevos coinciden con la descripción (lo=max(1,precio/2,colateral), hi=precio-0.01, default clamped) y siguen intactos en origin/main tras las PR #278/#280/#291/#294 posteriores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Verificación matemática de la fórmula para precios baratos: p=$3→$2.7, p=$4→$3.6, p=$5→$4.5 (todas dentro de rango, ninguna igual al precio; con la fórmula antigua las tres daban el precio completo)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390_comprador (pasada base): hoja de oferta en anuncio de $43 abre con valor por defecto $39 (dentro de $21.50–$42.99, botón activo); escribir $5 muestra 'Offers start at $21.50 (half the price)' en rojo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_hoja.png"
+   },
+   {
+    "que": "390_comprador (pasada base): mismo campo tras escribir un valor bajo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_escrita.png"
+   },
+   {
+    "que": "Script propio: mercado sin sesión, tarjeta 'Solana Builders Breakfast' (QR, sin colateral, $22) abre su hoja al pulsar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "Script propio: pulsar 'Make offer' sin sesión abre 'Sign in to make an offer' (no la hoja real de oferta, no cambia de anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_makeoffer_qr_sin-colateral.png"
+   },
+   {
+    "que": "Script propio: Escape cierra la hoja de inicio de sesión y la del anuncio, sin dejar el botón 'Sign in or create an account' visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_tras_escape_2.png"
+   },
+   {
+    "que": "Script propio: mismo flujo (tarjeta QR sin colateral → Make offer → Sign in → Escape) en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/1280_visitante_makeoffer_qr_sin-colateral.png"
+   },
+   {
+    "que": "Script propio: 0 errores nuevos de consola en los flujos probados (390 y 1280, visitante)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude establecer sesión de comprador (login real con storage_state) en MI PROPIO script pese a 6 intentos distintos (networkidle/domcontentloaded/load, con y sin llamar realLogin(), con y sin quitar variables de proxy, esperas de hasta 25 s): window.S.user nunca llegó a 'real'. El mismo fallo (vía wait_for_function con error de CSP 'unsafe-eval') aparece también en el script de la pasada del jefe anterior (PR-270), así que no parece un problema de esta PR sino del entorno de automatización headless con esta app. Por eso, para la sesión 'comprador' me apoyo en las capturas ya existentes de la pasada base (que sí logró login) en vez de clics propios.",
+   "No encontré en el mercado publicado ningún anuncio con precio ≤ $5 (el caso exacto del bug: $3/$4/$5) para hacer clic real sobre él; verifiqué ese caso aplicando la fórmula del código (range()/openOffer()) con los mismos números que describe la PR, pero no es un clic real mío sobre un anuncio barato.",
+   "Con mi propio script solo conseguí abrir con clic real un tipo de tarjeta (entrada tipo QR, sin colateral). El filtro 'With collateral' no dejó ninguna tarjeta abrible en el tiempo de espera usado, y cambiar al segundo evento del listado tampoco mostró un tipo 'entrada' (no QR) distinto. Para esos tipos (QR con colateral, entrada con/sin colateral) me apoyo en las capturas de la pasada base, que sí los cubrió sin sesión.",
+   "No probé 'propia', 'vendida' ni 'con oferta ya puesta' porque requieren sesión de comprador o vendedor, que no pude levantar en mi script (ver límite de login arriba).",
+   "No pulsé 'Lock and send offer' ni ninguna acción que mueva dinero de prueba; llegué hasta ese botón (viendo si estaba activo/desactivado y el motivo en rojo) y paré, tal como exige la guía."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-20",
+   "C-50"
+  ],
+  "linea": "La hoja «Make an offer» ya no propone ofertar el precio completo en anuncios baratos ($3–$5), solo deja enviar ofertas dentro del rango que acepta Dentro y dice en rojo por qué el botón está apagado. Mira una oferta en un anuncio de $5 o menos.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en la app publicada ahora mismo (SW v16.271) el motivo en rojo sale DOS veces en la hoja de oferta (390, comprador, «Offers start at $21.50» bajo el campo y sobre el botón). No lo rompió esta PR, sino la #294 posterior. Ya está arreglado en main con la #295 (SW v16.292), pero sides-preview aún no lo sirve: hay que comprobarlo cuando se publique. Además nadie de dirección ha pulsado de verdad un anuncio de ≤$5, porque no hay ninguno publicado; ese caso se apoya en el Playwright del trabajador y en la fórmula.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff 428f219: el rango coincide con la API (desde la mitad del precio o el colateral hasta precio−0,01). La oferta por defecto queda dentro del rango, aparece el motivo junto al campo, el botón se apaga y se vuelve a comprobar al enviar. En main sigue igual tras #280/#291/#294/#295",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Fórmula de la oferta por defecto en anuncios baratos: $3→$2.70, $4→$3.60, $5→$4.50 (antes, precio completo). Con $1 sale «Offers aren't possible on this price · tap Buy»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pasada base: hoja de oferta de un anuncio de $43. Muestra «Offer between $21.50 and $42.99», propone $39 y el botón está activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_hoja.png"
+   },
+   {
+    "que": "Pasada base: al escribir $5 sale el motivo en rojo y el botón se apaga, pero el motivo aparece duplicado (por la #294, ya corregido en main con la #295 y aún no publicado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9957466f7dd5/390_comprador_oferta_escrita.png"
+   },
+   {
+    "que": "Jefe: sin sesión, «Make offer» abre «Sign in to make an offer» y no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/390_visitante_makeoffer_qr_sin-colateral.png"
+   },
+   {
+    "que": "Jefe: mismo flujo en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-271/jefe/1280_visitante_makeoffer_qr_sin-colateral.png"
+   },
+   {
+    "que": "sides-preview sirve sw.js v16.271, que ya incluye esta PR (v16.185)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay ningún anuncio publicado de ≤$5, así que el caso exacto del bug no se ha pulsado en la app publicada. Se apoya en el Playwright de la PR (14/14) y en la fórmula.",
+   "No se ha visto con clics la hoja de oferta de un anuncio con colateral mayor que la mitad del precio («The seller's collateral is …»). Solo se ha revisado en el código.",
+   "El jefe no pudo iniciar sesión en su script; la parte con sesión sale de la pasada base (anuncio de $43).",
+   "No se pulsó «Lock and send offer» (mueve dinero de prueba)."
+  ]
+ },
+ "fecha": "2026-12-09T16:28:50Z",
+ "salida": "✅"
+}
