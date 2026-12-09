@@ -21,6 +21,16 @@ const W = require("@solana/web3.js"), SPL = require("@solana/spl-token"), path =
     ["mainnet purchase + transfer out of the wallet", legacy([ix(ESC, 64), fee(5000000n, kp())]), "solana:mainnet", false],
     ["mainnet purchase + exact network charge", legacy([ix(ESC, 64), fee(50000n)]), "solana:mainnet", true],
   ];
+  // 9-dic (Redox) offers: the $0.05 is locked in the order's own vault (index 6 of create_offer), charged only if accepted
+  const crypto = require("crypto"), dsc = n => crypto.createHash("sha256").update("global:" + n).digest().subarray(0, 8);
+  const VAULT = kp();
+  const esc9 = name => new W.TransactionInstruction({ programId: new W.PublicKey(ESC), data: Buffer.concat([dsc(name), Buffer.alloc(56)]), keys: [BUY, kp(), kp(), MINT, kp(), kp(), VAULT, new W.PublicKey(TOK), SYS ? new W.PublicKey(SYS) : kp()].map((p, i) => ({ pubkey: p, isSigner: i < 2, isWritable: i >= 4 && i <= 6 })) });
+  withRule.push(
+    ["devnet offer + exact charge into ITS vault", legacy([esc9("create_offer"), fee(50000n, VAULT)]), "solana:devnet", true],
+    ["devnet offer + charge into another account", legacy([esc9("create_offer"), fee(50000n, kp())]), "solana:devnet", false],
+    ["devnet offer + 1 USDC into its vault", legacy([esc9("create_offer"), fee(1000000n, VAULT)]), "solana:devnet", false],
+    ["devnet purchase (create_order) + charge into the order vault", legacy([esc9("create_order"), fee(50000n, VAULT)]), "solana:devnet", false],
+    ["devnet offer + two charges into its vault", legacy([esc9("create_offer"), fee(50000n, VAULT), fee(50000n, VAULT)]), "solana:devnet", false]);
   const noRule = [["devnet purchase + charge, but no treasury/fee published", legacy([ix(ESC, 64), fee(50000n)]), "solana:devnet", false]];
   const cases = [
     ["devnet escrow purchase (create_order)", legacy([ix(ESC, 64)]), "solana:devnet", true],
@@ -47,6 +57,9 @@ const W = require("@solana/web3.js"), SPL = require("@solana/spl-token"), path =
   const srv = [["server: exact charge", tx([ix(ESC, 64), fee(50000n)]), 50000n, true], ["server: wrong amount", tx([ix(ESC, 64), fee(40000n)]), 50000n, false],
     ["server: wrong destination", tx([ix(ESC, 64), fee(50000n, kp())]), 50000n, false], ["server: charge missing", tx([ix(ESC, 64)]), 50000n, false],
     ["server: two charges", tx([ix(ESC, 64), fee(50000n), fee(50000n)]), 50000n, false], ["server: fee 0 and no charge (old orders)", tx([ix(ESC, 64)]), 0n, true]];
+  // 9-dic offers: the server checks the charge goes into this order's vault
+  for (const [name, t, dest, want] of [["server: offer charge into its vault", tx([ix(ESC, 64), fee(50000n, VAULT)]), VAULT, true], ["server: offer charge to the treasury instead", tx([ix(ESC, 64), fee(50000n)]), VAULT, false]]) {
+    const ok = X.hasExactNetworkFee(t, cfg, BUY.toBase58(), 50000n, dest); console.log((ok === want ? "ok  " : "FAIL") + " " + name + " -> " + (ok ? "accepted" : "refused")); if (ok !== want) fail++; }
   for (const [name, t, u, want] of srv) { const ok = X.hasExactNetworkFee(t, cfg, BUY.toBase58(), u); console.log((ok === want ? "ok  " : "FAIL") + " " + name + " -> " + (ok ? "accepted" : "refused")); if (ok !== want) fail++; }
   console.log(fail ? fail + " FAILED" : "all " + (all.length + srv.length) + " ok"); process.exit(fail ? 1 : 0);
 })();

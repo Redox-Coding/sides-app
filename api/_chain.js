@@ -74,13 +74,18 @@ function ixCreateOffer(c, buyer, seq, seller, priceUnits, eventEnd, expiresAt) {
     M(ata(c.mint, buyer), false, true), M(order, false, true), M(vaultPda(order), false, true),
     M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
 }
-const ixAcceptOffer = (c, order) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("accept_offer"), keys: [M(c.operator, true, false), M(configPda(), false, false), M(order, false, true)] });
+// 9-dic (Redox): accept_offer also gets the order's vault, its treasury and the token program: the $0.05 network charge locked with
+// the offer moves to the treasury only when it is accepted (programa/.../offers.rs). An older devnet build ignores the extra accounts.
+const ixAcceptOffer = (c, order, treasury) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("accept_offer"), keys: [M(c.operator, true, false), M(configPda(), false, false), M(order, false, true),
+  M(vaultPda(order), false, true), M(pk(treasury || c.treasury), false, true), M(spl().TOKEN_PROGRAM_ID, false, false)] });
+// 9-dic: an offer's network charge is locked in the order's own vault (next to offer + buyer fee), not paid to the treasury
+const ixOfferHold = (c, buyer, order, feeUnits) => spl().createTransferCheckedInstruction(ata(c.mint, buyer), c.mint, vaultPda(order), pk(buyer), feeUnits, DEC);
 // Network charge (3-dic, Redox): fixed USDC amount from the buyer to the treasury token account in the same transaction
 // as create_order. Not part of the escrow (the program is unchanged), so it is never refunded by it.
 const ixNetworkFee = (c, buyer, feeUnits) => spl().createTransferCheckedInstruction(ata(c.mint, buyer), c.mint, c.treasury, pk(buyer), feeUnits, DEC);
 // Server-side check of the purchase transaction the buyer returns: exactly one SPL token instruction, a TransferChecked of
 // feeUnits from the buyer's USDC account to the configured treasury (none at all when feeUnits is 0). -> true/false
-function hasExactNetworkFee(tx, c, buyer, feeUnits) {
+function hasExactNetworkFee(tx, c, buyer, feeUnits, dest) { // dest: 9-dic offers lock it in the order's vault instead of the treasury
   const T = spl().TOKEN_PROGRAM_ID, T22 = spl().TOKEN_2022_PROGRAM_ID;
   const tok = tx.instructions.filter(i => i.programId.equals(T) || i.programId.equals(T22));
   if (!feeUnits) return tok.length === 0;
@@ -88,7 +93,7 @@ function hasExactNetworkFee(tx, c, buyer, feeUnits) {
   const i = tok[0], d = i.data;
   if (!i.programId.equals(T) || d.length !== 10 || d[0] !== 12 || d[9] !== DEC || d.readBigUInt64LE(1) !== BigInt(feeUnits)) return false;
   const k = i.keys.map(x => x.pubkey);
-  return k.length === 4 && k[0].equals(ata(c.mint, buyer)) && k[1].equals(c.mint) && k[2].equals(c.treasury) && k[3].equals(pk(buyer));
+  return k.length === 4 && k[0].equals(ata(c.mint, buyer)) && k[1].equals(c.mint) && k[2].equals(dest ? pk(dest) : c.treasury) && k[3].equals(pk(buyer));
 }
 const ixOpenDispute = (buyer, order) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("open_dispute"), keys: [M(buyer, true, false), M(configPda(), false, false), M(order, false, true)] });
 // resolve_dispute(seller_share_bps) | auto_release | refund_stale_dispute (o: order row + on-chain mint/treasury/rent_payer).
@@ -235,6 +240,6 @@ async function faucet(owner, amount) {
   return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
-module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
+module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixOfferHold, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
   listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, readBond, BOND_SIZE,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

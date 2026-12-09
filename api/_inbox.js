@@ -33,7 +33,7 @@ async function notifyChat(profileId, room, from, text) {
     if (ex && ex.length) return false;
   } catch (_) { return false; }
   const oid = room.slice(6);
-  return notify(profileId, "chat", "New message from " + (from || "Dentro user"), String(text || "").slice(0, 140), "#chats/" + oid, room);
+  return notify(profileId, "chat", "Message from " + (from || "Dentro user"), String(text || "").slice(0, 140), "#chats/" + oid, room);
 }
 async function list(profile) {
   if (!on()) throw A.err("not_found", 404);
@@ -41,10 +41,14 @@ async function list(profile) {
   const offerIds = rows.filter(r => (r.kind === "offer") && A.UUID.test(String(r.ref || ""))).map(r => r.ref);
   const offers = {};
   if (offerIds.length) for (const o of (await A.sb("offers?id=in.(" + [...new Set(offerIds)].join(",") + ")&select=id,status,amount_usdc,listing_id,expires_at,order_id")) || []) offers[o.id] = o;
+  // 9-dic: what the seller would get (offer minus the seller fee), for the "Sell for $X?" confirmation
+  const oids = Object.values(offers).map(o => o.order_id).filter(x => A.UUID.test(String(x || "")));
+  const nets = {};
+  if (oids.length) for (const r of (await A.sb("orders?id=in.(" + oids.join(",") + ")&select=id,price_usdc,fee_seller_usdc").catch(() => [])) || []) nets[r.id] = Math.round(((+r.price_usdc || 0) - (+r.fee_seller_usdc || 0)) * 1e6) / 1e6;
   const unreadRows = await A.sb("notifications?profile_id=eq." + profile.id + "&read_at=is.null&select=id&limit=100");
   return { items: rows.map(r => {
     const x = { id: r.id, kind: r.kind, title: r.title, body: r.body, link: r.link, at: r.created_at, read: !!r.read_at };
-    if (r.kind === "offer" && offers[r.ref]) x.offer = { id: r.ref, status: offers[r.ref].status, amount: +offers[r.ref].amount_usdc, listing: offers[r.ref].listing_id, expires_at: offers[r.ref].expires_at || null, locked: !!offers[r.ref].order_id };
+    if (r.kind === "offer" && offers[r.ref]) x.offer = { id: r.ref, status: offers[r.ref].status, amount: +offers[r.ref].amount_usdc, listing: offers[r.ref].listing_id, expires_at: offers[r.ref].expires_at || null, locked: !!offers[r.ref].order_id, net: nets[offers[r.ref].order_id] || null };
     return x;
   }), unread: (unreadRows || []).length, my_offers: await require("./_offers").mine(profile).catch(() => []) };
 }

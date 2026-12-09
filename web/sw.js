@@ -1,6 +1,6 @@
 // Sides service worker: offline app shell. API calls are never cached.
-const V = "sides-shell-v16.185";
-const SHELL = ["./", "index.html", "app.js", "real.js", "pay.js", "tickets.js", "custody.js", "flows.js", "visitor.js", "luma.js", "collateral.js", "people.js", "inbox.js", "guide.js", "feedback.js", "config.js", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
+const V = "sides-shell-v16.186";
+const SHELL = ["./", "index.html", "app.js", "real.js", "pay.js", "tickets.js", "custody.js", "flows.js", "visitor.js", "luma.js", "collateral.js", "people.js", "inbox.js", "guide.js", "feedback.js", "config.js", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/logo.svg"];
 const RUNTIME = "sides-rt-v1";
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== RUNTIME).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -15,7 +15,10 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (u.origin === location.origin) {
-    e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => { const net = fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; }).catch(() => hit); return hit || net; }));
+    // 9-dic (feedback 232b9268: an installed app kept showing an old card after a deploy): a file asked with a NEW ?v= must not be
+    // answered with the cached copy of the old one. Exact match first (same ?v=); otherwise the network; the cached copy of any
+    // version only when offline.
+    e.respondWith(caches.match(r).then(hit => { const net = fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; }).catch(() => hit || caches.match(r, { ignoreSearch: true })); return hit || net; }));
     return;
   }
   if (u.hostname === "cdn.jsdelivr.net") { // fonts: cache first

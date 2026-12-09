@@ -7,13 +7,16 @@ const N = window.SIDES_NET || {};
 if (!N.inbox || !window.RealUI) return;
 const R = window.RealUI, esc = R.esc;
 const on = () => !!(S.real && S.user);
-let MY = [], ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
+let OPEN = new Set(), CONF = null, MY = [], ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
 const ICON = { offer: "💬", offer_accepted: "✅", offer_declined: "✖️", offer_expired: "↩️", sold: "🎉", chat: "✉️", info: "⚠️" };
 const ago = t => { const s = Math.max(0, (Date.now() - Date.parse(t)) / 1000); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + " min" : s < 86400 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d"; };
 const css = document.createElement("style");
 css.textContent = ".bell{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);font-size:19px;cursor:pointer;margin-right:6px;flex:none}" +
   ".bell .badge{position:absolute;top:-2px;right:-2px}.ibx{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--bd);align-items:flex-start}.ibx.new{background:linear-gradient(90deg,rgba(255,196,0,.08),transparent)}" +
   ".ibx .ic{font-size:20px;width:28px;text-align:center;flex:none}.ibx .tx{flex:1;min-width:0}.ibx .tx b{display:block;white-space:normal}.ibx .acts{display:flex;gap:8px;margin-top:8px}.ibx .acts .btn{flex:1;min-height:40px}" +
+  // 9-dic (Redox, feedback 03ff076d): one line per notification; the details only when you open it
+  ".ibx .t1{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}.ibx .t1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+  ".ibx .more{margin-top:6px;white-space:normal}.ibx .more a{color:var(--ac,#8b9cff)}.ibcf{border:1px solid var(--bd);border-radius:16px;padding:16px;margin-top:6px}.ibcf .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--bd)}.ibcf .row:last-of-type{border:0}.ibcf .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}.ibcf .btn{width:100%;min-height:48px}" +
   "#acctBtn{display:inline-flex;align-items:center}";
 document.head.appendChild(css);
 function paintBell() {
@@ -45,12 +48,32 @@ function start() { if (TIMER) return; pull(true); TIMER = setInterval(() => { if
 function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; MY = []; UNREAD = 0; paintBell(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && on()) pull(); });
 setInterval(() => { if (on() && !TIMER) start(); else if (!on() && (TIMER || MY.length || ITEMS.length)) stop(); }, 2000); // signed out: forget the last account's offers too
+// 9-dic (Redox, feedback 03ff076d): one direct line per notification (title + age); tap it to see the details and the link.
+// Accepting an offer always goes through a confirmation step with the amount and what happens next (no sale by mistake).
+// notifications stored before 9-dic carry long titles: show them in the same short form as the new ones
+const shortT = t => { let m = /^(.+?) offered (\$[\d.,]+) for your (.+?)( · QR)?( · .+)?$/.exec(t); if (m) return m[1] + " offers " + m[2] + " · " + m[3] + (m[4] ? " QR" : "");
+  m = /^Sold at your accepted offer: (.+?)( · QR)?( · .+)?$/.exec(t); if (m) return "Sold · " + m[1] + (m[2] ? " QR" : ""); return t; };
 function itemH(x) {
-  const o = x.offer, pend = o && o.status === "pending";
+  const o = x.offer, pend = o && o.status === "pending", op = OPEN.has(x.id);
   return '<div class="ibx' + (x.read ? "" : " new") + '"><span class="ic" aria-hidden="true">' + (ICON[x.kind] || "🔔") + '</span><div class="tx">' +
-    (x.link ? '<a href="#" data-ibgo="' + esc(x.link) + '" style="color:inherit;text-decoration:none"><b>' + esc(x.title) + "</b></a>" : "<b>" + esc(x.title) + "</b>") +
-    (x.body ? '<div class="small mut" style="white-space:normal">' + esc(x.body) + "</div>" : "") + '<div class="small mut">' + ago(x.at) + (o && !pend ? " · " + esc(o.status) : pend && o.expires_at ? " · money locked · answer within " + left(o.expires_at) : "") + "</div>" +
-    (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept $' + esc(o.amount) + ' · sell now</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
+    '<button type="button" class="t1" data-ibexp="' + x.id + '" aria-expanded="' + op + '"><b>' + esc(shortT(x.title)) + '</b><span class="small mut">' + ago(x.at) + (o && !pend ? " · " + esc(o.status) : pend && o.expires_at ? " · " + left(o.expires_at) + " left" : "") + "</span></button>" +
+    (op ? '<div class="more small mut">' + (x.body ? esc(x.body) : "") + (x.link ? ' <a href="#" data-ibgo="' + esc(x.link) + '">' + (x.link.startsWith("l:") ? "See listing" : "Open") + "</a>" : "") + "</div>" : "") +
+    (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept ' + money(o.amount) + '</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
+}
+// the confirmation step (accept or decline): what you sell, for how much, what you get and when, and that it can't be undone
+function confH(c) {
+  const x = ITEMS.find(i => i.offer && i.offer.id === c.id), o = x && x.offer; if (!o) return "";
+  const l = S.listings.find(i => i.id === o.listing), name = l ? title(l) : "your ticket";
+  if (!c.accept) return '<div class="ibcf" role="group" aria-label="Decline offer"><h3 style="margin:0 0 6px">Decline ' + money(o.amount) + "?</h3>" +
+    '<div class="small mut" style="white-space:normal">The buyer gets their money back. ' + esc(name) + " stays for sale.</div>" +
+    '<div class="acts"><button class="btn" data-ibyes="' + esc(o.id) + '" data-acc="0">Yes, decline</button><button class="btn sec" data-ibback="1">Back</button></div></div>';
+  return '<div class="ibcf" role="group" aria-label="Confirm sale"><h3 style="margin:0 0 6px">Sell for ' + money(o.amount) + "?</h3>" +
+    '<div class="row"><span class="mut">Ticket</span><b style="text-align:right">' + esc(name) + "</b></div>" +
+    (l ? '<div class="row"><span class="mut">Your price</span><span>' + money(l.price) + "</span></div>" : "") +
+    '<div class="row"><span class="mut">Offer</span><b>' + money(o.amount) + "</b></div>" +
+    (o.net ? '<div class="row"><span class="mut">You get</span><b>' + money(o.net) + "</b></div>" : "") +
+    '<div class="small mut" style="white-space:normal;margin-top:8px">It\'s sold at once: the ticket goes to the buyer and you get paid 24 h after the event, unless they report a problem. This can\'t be undone.</div>' +
+    '<div class="acts"><button class="btn" data-ibyes="' + esc(o.id) + '" data-acc="1">Yes, sell for ' + money(o.amount) + '</button><button class="btn sec" data-ibback="1">Back</button></div></div>';
 }
 // 9-dic (Vacas): the buyer's pending offers (money locked in the escrow) on top of the bell, so they can be found and withdrawn
 // without remembering which listing they were on
@@ -64,9 +87,11 @@ function myH(o) {
 function drawList() {
   const el = $("ibxList"); if (!el) return;
   const mine = MY.length ? '<div class="small mut" style="margin-top:4px"><b>Your offers</b> · money locked until the seller answers</div>' + MY.map(myH).join("") + (ITEMS.length ? '<div class="small mut" style="margin-top:14px"><b>Notifications</b></div>' : "") : "";
+  if (CONF) { const h = confH(CONF); if (h) { const had = el.querySelector(".ibcf"); el.innerHTML = h; const b = el.querySelector("[data-ibyes]"); if (b && !had) b.focus(); return; } CONF = null; }
   el.innerHTML = mine + (ITEMS.length ? ITEMS.map(itemH).join("") : MY.length ? "" : emptyH("bell", "Nothing yet", "Offers, sales and messages show up here.", "", 0));
 }
 function openInbox() {
+  CONF = null;
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Notifications</h2><div id="ibxList"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>');
   if (ITEMS.length || MY.length) drawList();
   pull(true).then(() => {
@@ -91,10 +116,11 @@ async function decide(id, accept, btn) {
   if (btn) btn.disabled = true;
   try {
     const j = await R.call("/api/listings?offer=decide", { method: "POST", auth: "need", body: { offer_id: id, accept } });
-    toast(accept ? "<i class=i-ok></i> Sold at $" + esc(j.price) + " · the buyer's money is in the escrow, you get paid 24 h after the event" : "Offer declined · the buyer got their money back");
+    CONF = null;
+    toast(accept ? "<i class=i-ok></i> Sold for " + money(j.price) : "Offer declined · money back to the buyer");
     if (accept && window.RealUI.sync) window.RealUI.sync();
     await pull(true); drawList();
-  } catch (e) { toast(esc(R.emsg(e))); if (btn) btn.disabled = false; }
+  } catch (e) { toast(esc(MSG[e.message] || R.emsg(e))); if (btn) btn.disabled = false; CONF = null; drawList(); }
 }
 // ---- making an offer (listing sheet) · 8-dic (Redox, feedback 280de1d2): like OpenSea. The offer's money is locked in the escrow
 // when you send it; if the seller accepts, it's a sale at once (ticket in My tickets); declined / 24 h without answer / withdrawn
@@ -151,11 +177,13 @@ function openOffer(id) {
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2>' +
     '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it, like on OpenSea. If the seller accepts, the ticket is yours right away at your price. If they decline, don\'t answer within 24 h, or you withdraw it, you get it all back.</div>' +
     '<label for="ofrAmt">Your offer (USDC)</label><input id="ofrAmt" type="number" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrTot">' +
-    '<div id="ofrTot" class="small mut" style="margin-top:6px"></div><div id="ofrMail"></div>' +
+    '<div id="ofrTot" class="small mut" style="margin-top:6px"></div>' + (+N.network_fee > 0 ? '<div id="ofrNet" class="small mut">The ' + money(+N.network_fee) + " network charge is only taken if the seller accepts.</div>" : "") + '<div id="ofrMail"></div>' +
     '<button class="btn" style="width:100%;margin-top:12px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
+  // 9-dic (Redox): the $0.05 network charge is locked with the offer and charged ONLY if the seller accepts (back otherwise)
+  const nf = +N.network_fee || 0;
   const upd = () => { const a = +($("ofrAmt") || {}).value, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = rangeErr(l, a);
     if (go) go.disabled = !!why;
-    if (t) { t.style.color = why ? "#f87171" : ""; t.textContent = why || "You lock " + money(r2(a) + feeOf(r2(a))) + " now (offer + 2.5% buyer fee) · " + (N.network === "devnet" ? "test USDC, devnet" : "USDC"); } };
+    if (t) { t.style.color = why ? "#f87171" : ""; t.textContent = why || "You lock " + money(r2(a) + feeOf(r2(a)) + nf) + " now (offer + 2.5% fee" + (nf ? " + " + money(nf) + " network" : "") + ") · " + (N.network === "devnet" ? "test USDC" : "USDC"); } };
   $("ofrAmt").addEventListener("input", upd); upd();
 }
 async function sendOffer(id, btn) {
@@ -195,13 +223,16 @@ async function withdrawOffer(id, btn) {
   } catch (e) { btn.disabled = false; toast(esc(MSG[e.message] || R.emsg(e))); }
 }
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-bell],[data-ibgo],[data-ibok],[data-ibno],[data-ofr],[data-ofrgo],[data-ofrx]"); if (!t) return;
+  const t = e.target.closest("[data-bell],[data-ibgo],[data-ibok],[data-ibno],[data-ibexp],[data-ibyes],[data-ibback],[data-ofr],[data-ofrgo],[data-ofrx]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
   const d = t.dataset;
   if (d.bell) return openInbox();
   if (d.ibgo) return go(d.ibgo);
-  if (d.ibok) return decide(d.ibok, true, t);
-  if (d.ibno) return decide(d.ibno, false, t);
+  if (d.ibexp) { const k = +d.ibexp; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); return drawList(); }
+  if (d.ibok) { CONF = { id: d.ibok, accept: true }; return drawList(); } // 9-dic: never sells on the first tap
+  if (d.ibno) { CONF = { id: d.ibno, accept: false }; return drawList(); }
+  if (d.ibback) { CONF = null; return drawList(); }
+  if (d.ibyes) return decide(d.ibyes, d.acc === "1", t);
   if (d.ofr) return openOffer(d.ofr);
   if (d.ofrgo) return sendOffer(d.ofrgo, t);
   if (d.ofrx) return withdrawOffer(d.ofrx, t);
