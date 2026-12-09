@@ -487,12 +487,15 @@ window.renderChats = function (id) {
   requestAnimationFrame(() => { const i = $("rchatIn"); if (i) i.scrollIntoView({ block: "nearest" }); }); // phone sideways: keep the reply box in view
   startPoll(room);
 };
+// 9-dic (QA humana M6): a double tap on Send sent the message twice. One send at a time; the box empties on the first tap and
+// gets the text back if it fails.
+let SENDING = false;
 async function sendMsg(room) {
-  const i = $("rchatIn"); const v = (i.value || "").trim(); if (!v) return;
+  const i = $("rchatIn"); const v = (i.value || "").trim(); if (!v || SENDING) return;
   if (v.length > 1000) return toast(ERR.bad_body);
-  i.disabled = true;
-  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need" }); i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
-  catch (e) { toast(emsg(e)); } finally { i.disabled = false; i.focus(); }
+  SENDING = true; i.value = ""; i.disabled = true; const sb = document.querySelector("[data-rsend]"); if (sb) sb.disabled = true;
+  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need" }); if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
+  catch (e) { if (!i.value) i.value = v; toast(emsg(e)); } finally { SENDING = false; i.disabled = false; if (sb) sb.disabled = false; i.focus(); }
 }
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "rchatIn") { e.preventDefault(); const b = document.querySelector("[data-rsend]"); if (b) sendMsg(b.dataset.rsend); } });
 
@@ -755,7 +758,7 @@ window.openAccount = function () {
   if (!S.real || !S.user) return _openAccount();
   const u = S.user;
   let h = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + u.name + '</h2><div class="small" id="realAcct"><i class=i-ok></i> Signed in with Privy' + (u.email ? " · " + u.email : "") + (u.admin ? ' · <a href="#admin" data-close>Dentro admin</a>' : "") + "</div>" + BETA;
-  h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname"><button class="btn sec" data-rname="1">Save</button></div>';
+  h += '<label for="rName">Display name</label><div class="chatbar"><input id="rName" maxlength="32" value="' + esc(u.rawName) + '" autocomplete="nickname" aria-describedby="rNameHelp"><button class="btn sec" data-rname="1">Save</button></div><div id="rNameHelp" class="small mut" style="margin-top:4px;white-space:normal">2–32 characters · no &lt; &gt; &amp; or quotes · <span id="rNameN">' + String(u.rawName || "").length + '</span>/32</div>';
   h += '<label>Your Dentro wallet · ' + NET.name + '</label><div class="price" id="rBal">' + usd(u.bal || 0) + ' <span class="small mut">' + NET.usdc + '</span></div><div class="small mut" id="rBalNote" style="white-space:normal"></div><div class="small mut" id="rLocked" style="white-space:normal"></div><input readonly value="' + esc(u.wallet || "No wallet yet") + '" style="margin-top:8px" aria-label="Wallet address">';
   h += '<div class="small mut" style="margin-top:6px">' + (u.walletKind === "embedded" ? "Created for you by Privy. Only you can approve payments." : "Your own Solana wallet.") + (NET.test ? " On the test network the tokens have no value." : " Only send USDC on Solana to this address.") + "</div>";
   h += '<div class="acts" style="margin-top:10px">' + (NET.faucet ? '<button class="btn sec" data-faucet="acct">Get 100 test USDC</button>' : "") + (u.wallet ? '<a class="btn sec" style="text-align:center" href="' + exAddr(u.wallet) + '" target="_blank" rel="noopener">Explorer <i class=i-ext></i></a>' : "") + "</div>";
@@ -924,7 +927,7 @@ document.addEventListener("click", async e => {
     } catch (er) { delete CSIM[id]; again(); toast(er.message === "no_held_sample_yet" ? "First get one listing live with a valid sample, then try Duplicate on another listing" : emsg(er)); }
     return;
   }
-  if (d.rname) { const v = ($("rName").value || "").trim(); try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); toast("Name saved"); } catch (er) { toast(er.message === "bad_display_name" ? "2–32 characters, no < > & quotes" : emsg(er)); } return; }
+  if (d.rname) { const v = ($("rName").value || "").trim().replace(/\s+/g, " "), why = nameErr(v); if (why) { nameMsg(why, true); return; } try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); nameMsg("<i class=i-ok></i> Name saved", false); toast("Name saved"); } catch (er) { nameMsg(er.message === "bad_display_name" ? "2–32 characters, no < > & or quotes" : esc(emsg(er)), true); } return; }
   if (d.runwant) { const [e1, s1] = d.runwant.split(":"); try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); delete S.want[s1]; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("Removed from the list"); } catch (er) { toast(emsg(er)); } return; }
   if (d.radtab) { AD.tab = d.radtab; renderAdmin(null); return; }
   if (d.radcase) { renderAdmin(d.radcase); return; }
@@ -999,6 +1002,11 @@ R.bal = force => {
 R.balSoon = () => { R.bal(true); setTimeout(() => R.bal(true), 4000); };
 { const sync0 = R.sync; R.sync = () => { const p = sync0(); Promise.resolve(p).then(() => R.bal(), () => {}); return p; }; }
 css.textContent += ".acct .bal2{display:inline-flex;flex-direction:column;line-height:1.05;align-items:flex-start}.acct .bal2 small{font-size:10px;font-weight:600;color:var(--mut);display:inline-flex;gap:2px;align-items:center}.acct .bal2 small i{width:10px;height:10px}";
+
+// 9-dic (QA humana M7): the display name says why it can't be saved, next to the field, and counts the characters
+function nameErr(v) { if (v.length < 2) return "Type at least 2 characters"; if (v.length > 32) return "32 characters at most"; if (/[<>"'\x60&]/.test(v)) return "Remove < > & or quotes"; return ""; }
+function nameMsg(h, bad) { const x = $("rNameHelp"); if (!x) return toast(h); x.innerHTML = h; x.style.color = bad ? "#f87171" : ""; x.setAttribute("role", bad ? "alert" : "status"); }
+document.addEventListener("input", e => { if (!e.target || e.target.id !== "rName") return; const v = e.target.value, why = v.trim() ? nameErr(v.trim().replace(/\s+/g, " ")) : "Type at least 2 characters", x = $("rNameHelp"); if (x) { x.style.color = why ? "#f87171" : ""; x.innerHTML = (why ? esc(why) + " · " : "2–32 characters · ") + '<span id="rNameN">' + v.length + "</span>/32"; } });
 
 // ---------- start ----------
 setInterval(() => { if (S.real && S.user && document.visibilityState === "visible" && !BUSY && /^#(market|orders|map|u)?/.test(location.hash || "#market") && !location.hash.startsWith("#chats") && !location.hash.startsWith("#admin")) R.sync(); }, 20000);

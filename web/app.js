@@ -863,7 +863,9 @@ let DIP=null;const STANDALONE=matchMedia("(display-mode: standalone)").matches||
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();DIP=e;maybeInstall()});
 addEventListener("appinstalled",()=>{localStorage.setItem("sides_inst","yes");$("instRoot").innerHTML=""});
 const VISITS=+(localStorage.getItem("sides_visits")||0)+1;localStorage.setItem("sides_visits",VISITS);
-function maybeInstall(){const st=localStorage.getItem("sides_inst")||"";if(VISITS<2)return;if(STANDALONE||st==="yes"||(st.startsWith("no:")&&Date.now()-(+st.slice(3))<14*864e5)||!localStorage.getItem("sides_onb")||$("instRoot").innerHTML)return;
+// 9-dic (QA humana M10): only on the market, never over the map, an order or a sheet (it covered «Report a problem» and the map zoom)
+addEventListener("hashchange",()=>{if(/^#market|^$/.test(location.hash||"")){maybeInstall()}else if($("instRoot").innerHTML){$("instRoot").innerHTML=""}});
+function maybeInstall(){const st=localStorage.getItem("sides_inst")||"";if(VISITS<2)return;if(!/^#market|^$/.test(location.hash||""))return;if(STANDALONE||st==="yes"||(st.startsWith("no:")&&Date.now()-(+st.slice(3))<14*864e5)||!localStorage.getItem("sides_onb")||$("instRoot").innerHTML)return;
  const iosSafari=IOS&&/Safari/.test(UA)&&!/CriOS|FxiOS|EdgiOS/.test(UA);if(!DIP&&!iosSafari)return;
  $("instRoot").innerHTML='<div class="inst" role="region" aria-label="Install the app"><img src="icons/icon-192.png" alt=""><div class="t"><b>Get the Dentro app</b>'+(DIP?'Add it to your home screen. Opens like an app.':'Tap <i class=i-share></i> then “Add to Home Screen”.')+'</div>'+(DIP?'<button class="btn" data-inst="go">Install</button>':'')+'<button class="x" style="margin:0;float:none" data-inst="no" aria-label="Not now"><i class=i-x></i></button></div>'
  // the banner is fixed over the bottom of the page: pad the footer by its real height so the devnet/no-real-money line stays readable
