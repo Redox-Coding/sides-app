@@ -1,0 +1,270 @@
+{
+ "pr": 283,
+ "titulo": "Map month view: week row no longer overlaps on 320px phones",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T16:07:02Z",
+ "commit": "0f870b101efbdbf3df661f548c06a9b27ad7e7ff",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-40",
+  "C-50",
+  "C-52",
+  "C-01"
+ ],
+ "linea": "En el mapa, vista «All of March», la fila de semana se lee entera en un móvil de 320 px: «Whole month» baja a su propia línea y ya no tapa «Mar 15 – Mar 21».",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la versión del service worker que dice la PR no cuadra con lo que subió (descripción v16.191, título v16.210, el diff real pasa de v16.232 a v16.250). Sí la subió, y hoy se sirve v16.560 con la CSS de la PR dentro. En 1280, «Whole month» queda alineado con el final de la rejilla de días (620 px) y no con el borde de la pantalla; se ve bien. En 320x568 el mapa apenas asoma por encima de la barra inferior, pero eso no es de esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-283",
+  "base": "/home/node/.dentro-direccion/pruebas/base-73f7448e6148/hechos.json",
+  "jefe": [
+   {
+    "que": "Mapa > All of March: fila de semana 15-21, 22-28 y 29-31 (3 semanas): sin solapes, sin texto cortado, nada fuera de pantalla, 2 filas iguales cada semana",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/390_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Mapa > All of March en 320x568 (tap): flechas y etiqueta en una línea, «Whole month» baja a la suya, etiqueta 103-109 px completa, sin solapes; 3 semanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Mapa > All of March en 360x740 (tap): igual que 320, 3 semanas sin solapes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/360_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Mapa > All of March en 1280 (ratón): una sola línea, botón de 144 px, sin solapes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/1280_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Flechas ‹ › cambian de semana (22-28 > 29-31 > 22-28) en 320 con tap",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_clics_semana0.png"
+   },
+   {
+    "que": "«Whole month» se enciende al pulsarlo y se apaga al elegir un día de la semana; la hoja no se abre ni la pantalla salta (390 táctil)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/390_visitante_clics_dia.png"
+   },
+   {
+    "que": "Lo mismo en 320x568 con tap: lunes 22 se marca y «Whole month» se apaga",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_clics_dia.png"
+   },
+   {
+    "que": "Lo mismo en 1280 con ratón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/1280_visitante_clics_dia.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json); solo se probó como visitante. La fila de semana no depende de la sesión, pero no se ha visto con ella (C-01).",
+   "La PR solo toca el mapa (CSS de .mdwk/.mall); no cambia tarjetas, hojas, entradas ni QR, así que no se recorrieron tarjetas/hojas de entrada o QR (con/sin colateral, propia, vendida). La pasada base (hechos.json) ya las cubre y no trae errores JS; su único fallo (hoja QR con colateral abre 'VIP') no tiene que ver con esta PR.",
+   "El mes con datos de demo (marzo 2027) solo tiene 3 semanas completas; no se probaron otros meses con etiquetas más largas (p. ej. «Dec 22 – Dec 28»). Con 3 semanas la anchura va de 103 a 109 px, y hay hueco de sobra.",
+   "El service worker: no se pudo contrastar si el commit subió a v16.191 o v16.210 (descripción y título discrepan). La CSS de la PR está servida en producción (index.html publicado la contiene).",
+   "Playwright de Python no estaba instalado en el sistema: se usó el venv de sides-review con node del sistema (PLAYWRIGHT_NODEJS_PATH). El botón de la pasada de «hoja abierta» de mi script es un selector tosco y se descartó.",
+   "No se pulsó nada que mueva dinero; esta PR no toca flujos de pago.",
+   "Sin sesión de comprador (no hay estado_comprador.json): solo se probó como visitante. La fila de semana no depende de la sesión.",
+   "Los datos de demo solo tienen marzo de 2027; no se vieron etiquetas más largas de otros meses, aunque en 320 sobra hueco y hay ellipsis de reserva.",
+   "Las PR posteriores (#290, #302, #303, #321, #322 y la de horas «24 h») tocan otras pantallas o la cabecera del mapa; en lo publicado hoy la fila de semana sigue bien, así que nada de lo posterior lo ha roto.",
+   "La PR no toca tarjetas, hojas ni dinero; el único fallo de la pasada base (hoja QR con colateral) no tiene que ver con esta PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_mes_semana0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_clics_dia.png",
+   "/home/node/.dentro-direccion/pruebas/PR-283/jefe/390_visitante_mes_semana0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-283/jefe/1280_visitante_mes_semana0.png",
+   "/home/node/.dentro-direccion/pruebas/base-73f7448e6148/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-73f7448e6148/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-73f7448e6148/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-73f7448e6148/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-283/320_visitante_mes_semana0.jpg",
+   "direccion/pruebas/PR-283/320_visitante_clics_dia.jpg",
+   "direccion/pruebas/PR-283/390_visitante_mes_semana0.jpg",
+   "direccion/pruebas/PR-283/1280_visitante_mes_semana0.jpg",
+   "direccion/pruebas/PR-283/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-283/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-283/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-40",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "En el mapa del mes, la fila de semana se lee entera en móvil de 320 px, sin tapar nada.",
+  "motivos": [],
+  "ojo": "El título del commit fusionado dice SW v16.210 y la descripción v16.191; no se pudo comprobar cuál se subió, hoy sirve v16.540. Con sesión no se pudo probar (no existe estado_comprador.json). En 320x568 el mapa casi no se ve sobre la barra inferior (fuera del alcance de esta PR).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Mapa > All of March: fila de semana 15-21, 22-28 y 29-31 (3 semanas): sin solapes, sin texto cortado, nada fuera de pantalla, 2 filas iguales cada semana",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/390_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Mapa > All of March en 320x568 (tap): flechas y etiqueta en una línea, «Whole month» baja a la suya, etiqueta 103-109 px completa, sin solapes; 3 semanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Mapa > All of March en 360x740 (tap): igual que 320, 3 semanas sin solapes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/360_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Mapa > All of March en 1280 (ratón): una sola línea, botón de 144 px, sin solapes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/1280_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Flechas ‹ › cambian de semana (22-28 > 29-31 > 22-28) en 320 con tap",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_clics_semana0.png"
+   },
+   {
+    "que": "«Whole month» se enciende al pulsarlo y se apaga al elegir un día de la semana; la hoja no se abre ni la pantalla salta (390 táctil)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/390_visitante_clics_dia.png"
+   },
+   {
+    "que": "Lo mismo en 320x568 con tap: lunes 22 se marca y «Whole month» se apaga",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_clics_dia.png"
+   },
+   {
+    "que": "Lo mismo en 1280 con ratón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/1280_visitante_clics_dia.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json); solo se probó como visitante. La fila de semana no depende de la sesión, pero no se ha visto con ella (C-01).",
+   "La PR solo toca el mapa (CSS de .mdwk/.mall); no cambia tarjetas, hojas, entradas ni QR, así que no se recorrieron tarjetas/hojas de entrada o QR (con/sin colateral, propia, vendida). La pasada base (hechos.json) ya las cubre y no trae errores JS; su único fallo (hoja QR con colateral abre 'VIP') no tiene que ver con esta PR.",
+   "El mes con datos de demo (marzo 2027) solo tiene 3 semanas completas; no se probaron otros meses con etiquetas más largas (p. ej. «Dec 22 – Dec 28»). Con 3 semanas la anchura va de 103 a 109 px, y hay hueco de sobra.",
+   "El service worker: no se pudo contrastar si el commit subió a v16.191 o v16.210 (descripción y título discrepan). La CSS de la PR está servida en producción (index.html publicado la contiene).",
+   "Playwright de Python no estaba instalado en el sistema: se usó el venv de sides-review con node del sistema (PLAYWRIGHT_NODEJS_PATH). El botón de la pasada de «hoja abierta» de mi script es un selector tosco y se descartó.",
+   "No se pulsó nada que mueva dinero; esta PR no toca flujos de pago."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-40",
+   "C-50",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "En el mapa, vista «All of March», la fila de semana se lee entera en un móvil de 320 px: «Whole month» baja a su propia línea y ya no tapa «Mar 15 – Mar 21».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la versión del service worker que dice la PR no cuadra con lo que subió (descripción v16.191, título v16.210, el diff real pasa de v16.232 a v16.250). Sí la subió, y hoy se sirve v16.560 con la CSS de la PR dentro. En 1280, «Whole month» queda alineado con el final de la rejilla de días (620 px) y no con el borde de la pantalla; se ve bien. En 320x568 el mapa apenas asoma por encima de la barra inferior, pero eso no es de esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Vista All of March en 320 (táctil): flechas y «Mar 15 – Mar 21» completos en una línea, «Whole month» en la suya alineado a la derecha, nada solapado ni cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_mes_semana0.png"
+   },
+   {
+    "que": "En 320 con tap: se pasa a la semana 22-28 y se elige el lunes 22; la etiqueta entra entera, el día queda marcado y «Whole month» se apaga",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/320_visitante_clics_dia.png"
+   },
+   {
+    "que": "Vista All of March en 390: toda la fila en una sola línea, sin solapes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/390_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Vista All of March en 1280: una sola línea, sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-283/jefe/1280_visitante_mes_semana0.png"
+   },
+   {
+    "que": "Pasada base del mapa en 390 (vista del evento): sin cambios raros; 0 errores JS en toda la pasada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-73f7448e6148/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "La app publicada (sides-preview) sirve la CSS de la PR: .mdwk con flex-wrap, el texto de la semana con ellipsis y @media (max-width:400px) que reduce el hueco y el relleno de .mall; sw.js en sides-shell-v16.560",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (no hay estado_comprador.json): solo se probó como visitante. La fila de semana no depende de la sesión.",
+   "Los datos de demo solo tienen marzo de 2027; no se vieron etiquetas más largas de otros meses, aunque en 320 sobra hueco y hay ellipsis de reserva.",
+   "Las PR posteriores (#290, #302, #303, #321, #322 y la de horas «24 h») tocan otras pantallas o la cabecera del mapa; en lo publicado hoy la fila de semana sigue bien, así que nada de lo posterior lo ha roto.",
+   "La PR no toca tarjetas, hojas ni dinero; el único fallo de la pasada base (hoja QR con colateral) no tiene que ver con esta PR."
+  ]
+ },
+ "fecha": "2026-12-09T23:37:44Z",
+ "salida": "✅"
+}
