@@ -905,9 +905,9 @@ document.addEventListener("click", async e => {
   if (d.rrml) {
     // 9-dic (Vacas): buyers' offers on it have their money locked → say they get cancelled and refunded; refresh the bell after (no stale Accept)
     const IB = window.SidesInbox, ofs = IB && IB.pendingOn ? IB.pendingOn(d.rrml) : [], best = ofs.length ? Math.max.apply(null, ofs.map(o => +o.amount || 0)) : 0;
-    const ofTxt = ofs.length ? "\n\n" + (ofs.length === 1 ? "There's 1 pending offer" : "There are " + ofs.length + " pending offers") + " on it (best $" + best.toFixed(2).replace(/\.00$/, "") + "). " + (ofs.length === 1 ? "It's" : "They're") + " cancelled and the buyers get their money back." : "";
+    const ofTxt = ofs.length ? "\n\n" + (ofs.length === 1 ? "There's 1 pending offer" : "There are " + ofs.length + " pending offers") + " on it (best $" + best.toFixed(2).replace(/\.00$/, "") + "). " + (ofs.length === 1 ? "It's" : "They're") + " cancelled and " + (ofs.length === 1 ? "the buyer gets" : "the buyers get") + " their money back." : "";
     if (!confirm("Remove this listing from the market?" + ofTxt)) return;
-    try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); if (IB && IB.pull) IB.pull(true); toast((j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed") + (ofs.length ? " · " + (ofs.length === 1 ? "offer" : ofs.length + " offers") + " cancelled, money back to the buyers" : "")); } catch (er) { toast(emsg(er)); } return; }
+    try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); if (IB && IB.pull) IB.pull(true); toast((j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed") + (ofs.length ? " · " + (ofs.length === 1 ? "offer" : ofs.length + " offers") + " cancelled, money back to the " + (ofs.length === 1 ? "buyer" : "buyers") : "")); } catch (er) { toast(emsg(er)); } return; }
   if (d.rcust) {
     const id = d.rcust, again = () => { if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id); };
     try {
