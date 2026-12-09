@@ -244,7 +244,18 @@ const ZM = {
 
 // ---------- the dialog ----------
 let ST = null;
-function close() { if (ST && ST.ro) ST.ro.disconnect(); if (ST && ST.esc) document.removeEventListener("keydown", ST.esc, true); const r = document.getElementById("fbRoot"); if (r) r.remove(); const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null; }
+// 9-dic (QA M8): the phone's Back button closes the Feedback sheet (like the other sheets) instead of moving the page under it.
+// Opening pushes one history entry; Back pops it and we close. Closing any other way (Cancel, Send, Esc) pops our entry
+// quietly so the app's own Back handling never sees it.
+let FBH = false, FBSKIP = false;
+// app.js asks this first in its popstate handler (it was registered earlier, so it can't be pre-empted here).
+window.fbPop = () => {
+  if (FBSKIP) { FBSKIP = false; return true; }
+  if (FBH && document.getElementById("fbRoot")) { FBH = false; close(); return true; }
+  return false;
+};
+function fbPush() { try { history.pushState(Object.assign({}, history.state || {}, { fb: 1 }), "", location.href); FBH = true; } catch (_) {} }
+function close() { if (FBH) { FBH = false; if (history.state && history.state.fb) { FBSKIP = true; history.back(); } } if (ST && ST.ro) ST.ro.disconnect(); if (ST && ST.esc) document.removeEventListener("keydown", ST.esc, true); const r = document.getElementById("fbRoot"); if (r) r.remove(); const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null; }
 function paintStrokes(x, strokes) {
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#ff3b30"; x.fillStyle = "#ff3b30";
   for (const st of strokes) {
@@ -330,6 +341,7 @@ function openDialog(shot, ctx) {
   ST = { base: shot, cv: null, strokes: [], ctx, mode: "draw", v: shot ? { iw: shot.width, ih: shot.height, vw: 0, vh: 0, z: 1, cx: shot.width / 2, cy: shot.height / 2 } : null };
   const root = document.createElement("div");
   root.id = "fbRoot"; root.className = "fbov";
+  if (!FBH) fbPush();
   root.innerHTML = '<div class="fbdlg" role="dialog" aria-modal="true" aria-labelledby="fbT"><h2 id="fbT" tabindex="-1">Send feedback</h2>'
     + '<div class="fbsub">It goes straight to the Dentro team, with a picture of this screen.</div>'
     + (shot ? '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Draw on it to point at something. Pinch or use + and − to zoom."></canvas></div>'
