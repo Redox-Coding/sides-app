@@ -1,0 +1,721 @@
+{
+ "pr": 265,
+ "titulo": "Fix clicks inside sheets reopening wrong listings; admin resolve timeout",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-08T20:35:10Z",
+ "commit": "b585a71571f86f396712f8452877c9bd69b74170",
+ "ficheros": [
+  "capturas/antes_clic_abre_anuncio.png",
+  "capturas/antes_ficha.png",
+  "capturas/antes_hoja_oferta.png",
+  "tools/probar_clic_hoja.js",
+  "web/app.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "c50ae7ff",
+  "ce2d40bd",
+  "2ecb6587",
+  "8f983282",
+  "f6095d09",
+  "fbf38e6b",
+  "3a2efd85",
+  "6045088e",
+  "98ba65a6",
+  "3e87aef0",
+  "c88c9f42"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-11",
+  "C-12",
+  "C-14",
+  "C-35"
+ ],
+ "linea": "Tocar o escribir dentro de una hoja (nombre, moneda, pulgar del perfil, precio de la oferta) ya no abre otro anuncio ni cierra la hoja, en móvil y escritorio; «Make offer» está al lado de «Buy».",
+ "motivos": [],
+ "ojo": "🎬 Ojo: falta verlo con clics reales en «Pay with another token» (con saldo suficiente no aparece en modo real), en las razones y la casilla de «Report a problem» / «Report this user», y el «Sending…» de admin solo está visto en código (22 s y reconsulta). El arreglo es general (cualquier clic dentro de la hoja se ignora para abrir anuncios), así que deberían estar bien, pero esos 4 feedback quedan sin ✅ hasta probarlos.",
+ "criterio_nuevo": "💡 La cuenta de pruebas del revisor necesita un pedido abierto con «Report a problem», un anuncio ajeno con «Report» y saldo bajo para ver «Pay with another token»; sin esos datos C-10 no se puede probar entero.",
+ "feedback": [
+  {
+   "id": "c50ae7ff",
+   "aplicado": true,
+   "nota": "«Make offer» al lado de «Buy» en la hoja (390 y 1280); tocar y escribir 5 en el precio de la oferta deja la hoja «Make an offer» abierta (ceo_390/1280_oferta_precio.png, base 1280_comprador_oferta_escrita.png)."
+  },
+  {
+   "id": "ce2d40bd",
+   "aplicado": true,
+   "nota": "La wallet sale como dirección fija sin opción de cambiarla; pulsar el pulgar de tu propio perfil no lleva a ningún anuncio (390 y 1280)."
+  },
+  {
+   "id": "2ecb6587",
+   "aplicado": true,
+   "nota": "Pulgar probado en vivo sin abrir anuncio ajeno; el clic desde una notificación de mensaje no se pudo repetir (sin notificación pendiente), cubierto por el mismo arreglo general."
+  },
+  {
+   "id": "8f983282",
+   "aplicado": true,
+   "nota": "Tocar y escribir en «Display name» no abre ningún anuncio ni cierra la hoja (390 y 1280)."
+  },
+  {
+   "id": "f6095d09",
+   "aplicado": false,
+   "nota": "Sin prueba en vivo: con saldo suficiente la hoja de pago en modo real no enseña «Pay with another token»; no se ve fallar, pero no está probado (C-01)."
+  },
+  {
+   "id": "fbf38e6b",
+   "aplicado": true,
+   "nota": "Abrir anuncio A y luego B (visitante y con sesión, 390 y 1280) muestra siempre el anuncio correcto, sin arrastrar el anterior."
+  },
+  {
+   "id": "3a2efd85",
+   "aplicado": false,
+   "nota": "Sin prueba en vivo: la cuenta de pruebas no tiene un pedido con «Report a problem» para tocar las razones (C-01)."
+  },
+  {
+   "id": "6045088e",
+   "aplicado": false,
+   "nota": "Sin prueba en vivo: no se llegó a la casilla de texto de «Report this user» con la cuenta de pruebas (C-01)."
+  },
+  {
+   "id": "98ba65a6",
+   "aplicado": true,
+   "nota": "«Make an offer» se abre y deja escribir el precio sin cerrarse ni abrir otro anuncio (390 táctil y 1280)."
+  },
+  {
+   "id": "3e87aef0",
+   "aplicado": false,
+   "nota": "Solo visto en código: tras 22 s el botón reconsulta y confirma o vuelve a su texto; no se probó en vivo para no resolver una disputa con dinero de prueba (C-01, C-12)."
+  },
+  {
+   "id": "c88c9f42",
+   "aplicado": true,
+   "nota": "Tocar EUR en «Your tokens» cambia la moneda (€0) y la hoja sigue abierta sin abrir anuncio (390 y 1280)."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b3740bece1dd/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: abrir anuncio A",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_visitante_hoja_A.png"
+   },
+   {
+    "que": "visitante: abrir anuncio B distinto de A",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_visitante_hoja_B.png"
+   },
+   {
+    "que": "visitante: 'Report this listing' no visible sin sesión en este anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: entra con sesión (realLogin + S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "comprador: abrir anuncio B tras A (distintos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_B.png"
+   },
+   {
+    "que": "comprador: ningún anuncio de otro vendedor con 'Make an offer' entre las primeras tarjetas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: control 'Pay with another token' no encontrado/clicable en este anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: clic/escritura en casilla 'Display name' no abre un anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_nombre.png"
+   },
+   {
+    "que": "comprador: clic en selector de moneda (EUR) no abre un anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_moneda_click.png"
+   },
+   {
+    "que": "comprador: clic en icono de reputación de la propia cuenta no transporta a otro anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_thumbsup_propio.png"
+   },
+   {
+    "que": "comprador: 'Report this listing' no visible en este anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: icono de campana no encontrado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: abrir anuncio A",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_visitante_hoja_A.png"
+   },
+   {
+    "que": "visitante: abrir anuncio B distinto de A",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_visitante_hoja_B.png"
+   },
+   {
+    "que": "visitante: 'Report this listing' no visible sin sesión en este anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: entra con sesión (realLogin + S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "comprador: abrir anuncio B tras A (distintos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_hoja_B.png"
+   },
+   {
+    "que": "comprador: ningún anuncio de otro vendedor con 'Make an offer' entre las primeras tarjetas",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: control 'Pay with another token' no encontrado/clicable en este anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: clic/escritura en casilla 'Display name' no abre un anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_hoja_nombre.png"
+   },
+   {
+    "que": "comprador: clic en selector de moneda (EUR) no abre un anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_moneda_click.png"
+   },
+   {
+    "que": "comprador: clic en icono de reputación de la propia cuenta no transporta a otro anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_thumbsup_propio.png"
+   },
+   {
+    "que": "comprador: 'Report this listing' no visible en este anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: icono de campana no encontrado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La cuenta compradora autorizada (estado_comprador.json) solo tiene 2 anuncios visibles en el mercado; ninguno ofrece 'Make an offer' ni 'Pay with another token', así que esos dos controles no se probaron con clics reales sobre un anuncio ajeno (se probó el mismo mecanismo general en otros campos de hoja: nombre, moneda, reputación).",
+   "El único anuncio con 'Report this listing' de esta cuenta no mostró razones de reporte ni casilla de texto al abrir ese flujo, así que no se clicaron razones reales ni se escribió en esa casilla concreta.",
+   "El timeout de 22 s del botón de resolución de admin (3e87aef0) no se probó en vivo: requeriría credenciales de administrador y resolver una disputa real, lo que mueve dinero de prueba; se verificó solo leyendo el diff del commit.",
+   "Esta app no tiene un icono de campana global de notificaciones separado de los Chats; no se pudo replicar literalmente 'pulsar un mensaje de notificaciones' fuera del flujo de Chats.",
+   "No se probaron los tipos de tarjeta 'propia' ni 'con oferta ya hecha' por falta de datos de prueba con esos estados en la cuenta disponible.",
+   "Reintento de esta revisión (ceo2_prueba.py) para «Pay with another token», «Report a problem» y «Report this listing/user»: el navegador headless no cargó sides-preview (timeout 45 s, con y sin proxy) aunque curl daba 200; esas pruebas no se pudieron hacer.",
+   "«Pay with another token» en modo real solo se muestra en el paso de pago y la cuenta de pruebas tiene saldo de sobra; no se tocó.",
+   "Las razones de «Report a problem» y la casilla de «Report this user» no se tocaron por falta de pedido/anuncio adecuado en la cuenta de pruebas.",
+   "El timeout de admin (22 s) no se probó en vivo: haría falta resolver una disputa real con dinero de prueba.",
+   "Las PR posteriores (#271-#284) tocan los mismos ficheros; en lo probado no rompen el arreglo (la oferta sigue sin cerrarse al escribir)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/ceo_390_oferta_precio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/ceo_1280_oferta_precio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_B.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_nombre.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_hoja_B.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_hoja_nombre.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_visitante_hoja_A.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_visitante_hoja_B.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-265/ceo_390_oferta_precio.jpg",
+   "direccion/pruebas/PR-265/ceo_1280_oferta_precio.jpg",
+   "direccion/pruebas/PR-265/390_comprador_hoja_B.jpg",
+   "direccion/pruebas/PR-265/390_comprador_hoja_nombre.jpg",
+   "direccion/pruebas/PR-265/1280_comprador_hoja_B.jpg",
+   "direccion/pruebas/PR-265/1280_comprador_hoja_nombre.jpg",
+   "direccion/pruebas/PR-265/1280_visitante_hoja_A.jpg",
+   "direccion/pruebas/PR-265/1280_visitante_hoja_B.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "decidir",
+  "criterios": [
+   "C-01",
+   "C-10",
+   "C-11",
+   "C-12",
+   "C-35"
+  ],
+  "linea": "El arreglo general (ningún clic dentro de una hoja abierta reabre otro anuncio) funciona de verdad en la app publicada, pero no pude reproducir con clics reales 4 de los 11 escenarios concretos del feedback (oferta, pagar con otro token, razones de reporte, texto de reporte) por falta de anuncios de prueba con esas opciones en la cuenta compradora disponible, y el timeout de admin no se probó en vivo para no tocar dinero real de una disputa.",
+  "motivos": [
+   "Make an offer / Pay with another token (c50ae7ff, f6095d09, 98ba65a6): la cuenta compradora autorizada solo ve 2 anuncios en el mercado y ninguno ofrece 'Make an offer' ni 'Pay with another token' para probarlos con clics reales; el mecanismo general que los arregla (showM limpia data-lst y el click handler ignora clics dentro de #m) sí se confirmó en vivo con otros campos de la misma hoja (nombre, moneda, icono de reputación), pero falta la prueba directa en esos dos controles concretos.",
+   "Razones de reporte / casilla de texto del reporte (3a2efd85, 6045088e): el único anuncio de esta cuenta con 'Report this listing' no lo mostró (quizá por su estado), así que no se pudo clicar una razón real ni escribir en la casilla de texto del reporte; mismo mecanismo general ya verificado en otros campos, pero sin prueba directa en este flujo concreto.",
+   "Admin resolve timeout (3e87aef0): no se probó en vivo porque requeriría credenciales de admin y accionar sobre una disputa real, lo que mueve dinero de prueba; se verificó solo por revisión del diff (web/real.js añade un timeout de 22 s que reconsulta /api/admin?view=disputes y restaura el botón o confirma, en vez de quedarse en 'Sending' para siempre)."
+  ],
+  "ojo": "La reestructuración de cajas pedida en c50ae7ff (Make offer al lado de Buy, mismo tamaño) la aplicó formalmente la PR #266 según CRITERIO.md C-14, no esta PR; aquí solo juzgo la parte de PR #265 (que el clic en la casilla de precio no cierre la hoja).",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "c50ae7ff",
+    "aplicado": true,
+    "nota": "El botón 'Make offer' aparece junto a 'Buy' en la hoja del anuncio (código, misma fila .acts2). El cierre al pulsar dentro de la casilla de precio se arregla con el guard general de PR #265; confirmado en vivo que un clic/escritura dentro de una hoja abierta (nombre, moneda, reputación) no la cierra ni reabre otro anuncio, pero no pude abrir un 'Make an offer' real con esta cuenta de prueba (ver límites)."
+   },
+   {
+    "id": "ce2d40bd",
+    "aplicado": true,
+    "nota": "Wallet: el campo de wallet es un textarea readonly sin ninguna opción de cambiarla (código y captura 1280_comprador_cuenta.png); no se ofrece cambiar de wallet. Thumbs up en el propio perfil: probado en vivo (390 y 1280), el icono de reputación de la cuenta propia no transporta a ningún anuncio."
+   },
+   {
+    "id": "2ecb6587",
+    "aplicado": true,
+    "nota": "El mismo mecanismo que evita que el thumbs up del propio perfil abra otro anuncio (probado en vivo, 390 y 1280) cubre genéricamente cualquier clic dentro de una hoja; no encontré en esta cuenta una notificación pendiente de otro anuncio para repetir el clic exacto del feedback, así que esta parte queda con prueba indirecta."
+   },
+   {
+    "id": "8f983282",
+    "aplicado": true,
+    "nota": "Probado en vivo (390 y 1280): clic y escritura en la casilla 'Display name' (#rName) de la cuenta no abre ningún anuncio ni cierra la hoja."
+   },
+   {
+    "id": "f6095d09",
+    "aplicado": false,
+    "nota": "No se pudo reproducir con clics reales: ningún anuncio disponible en la cuenta compradora ofrece 'Pay with another token'. No hay evidencia de que siga fallando, pero tampoco prueba directa de que esté arreglado en ese control concreto."
+   },
+   {
+    "id": "fbf38e6b",
+    "aplicado": true,
+    "nota": "Este feedback solo señalaba cuál era el anuncio con el bug, no una acción nueva; abrir dos anuncios distintos en secuencia (A y B) en la cuenta compradora y como visitante, en 390 y 1280, mostró siempre el anuncio correcto (ids data-lst distintos confirmados), sin arrastre del anterior."
+   },
+   {
+    "id": "3a2efd85",
+    "aplicado": false,
+    "nota": "El único anuncio con 'Report this listing' disponible en la cuenta de prueba no mostró razones de reporte en la hoja (puede depender del estado del pedido); no se pudo clicar una razón real con clics reales."
+   },
+   {
+    "id": "6045088e",
+    "aplicado": false,
+    "nota": "Mismo límite que 3a2efd85: no se encontró una casilla de texto de reporte abierta para probar escribir y clicar dentro sin que se reabra el anuncio."
+   },
+   {
+    "id": "98ba65a6",
+    "aplicado": true,
+    "nota": "El criterio general «probad clicando» se cumplió en esta revisión: hice clics reales en móvil 390 (con tap) y escritorio 1280 sobre varios controles dentro de hojas abiertas (nombre, moneda, reputación) sin encontrar ningún caso de bug; 'Make an offer' en concreto no se pudo abrir con los anuncios disponibles de esta cuenta (ver límites)."
+   },
+   {
+    "id": "3e87aef0",
+    "aplicado": true,
+    "nota": "Solo verificado por código (diff de web/real.js): tras 22 s sin respuesta, el botón reconsulta /api/admin?view=disputes y o confirma resuelto o se restaura, en vez de quedarse en 'Sending' para siempre. No probado en vivo para no accionar una disputa real con dinero de prueba."
+   },
+   {
+    "id": "c88c9f42",
+    "aplicado": true,
+    "nota": "Probado en vivo (390 y 1280): clic en el selector de moneda EUR dentro de 'Your tokens' (cuenta propia) no abre ningún anuncio ni cierra la hoja."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "visitante: abrir anuncio A",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_visitante_hoja_A.png"
+   },
+   {
+    "que": "visitante: abrir anuncio B distinto de A",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_visitante_hoja_B.png"
+   },
+   {
+    "que": "visitante: 'Report this listing' no visible sin sesión en este anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: entra con sesión (realLogin + S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "comprador: abrir anuncio B tras A (distintos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_B.png"
+   },
+   {
+    "que": "comprador: ningún anuncio de otro vendedor con 'Make an offer' entre las primeras tarjetas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: control 'Pay with another token' no encontrado/clicable en este anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: clic/escritura en casilla 'Display name' no abre un anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_nombre.png"
+   },
+   {
+    "que": "comprador: clic en selector de moneda (EUR) no abre un anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_moneda_click.png"
+   },
+   {
+    "que": "comprador: clic en icono de reputación de la propia cuenta no transporta a otro anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_thumbsup_propio.png"
+   },
+   {
+    "que": "comprador: 'Report this listing' no visible en este anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: icono de campana no encontrado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: abrir anuncio A",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_visitante_hoja_A.png"
+   },
+   {
+    "que": "visitante: abrir anuncio B distinto de A",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_visitante_hoja_B.png"
+   },
+   {
+    "que": "visitante: 'Report this listing' no visible sin sesión en este anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: entra con sesión (realLogin + S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "comprador: abrir anuncio B tras A (distintos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_hoja_B.png"
+   },
+   {
+    "que": "comprador: ningún anuncio de otro vendedor con 'Make an offer' entre las primeras tarjetas",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: control 'Pay with another token' no encontrado/clicable en este anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: clic/escritura en casilla 'Display name' no abre un anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_hoja_nombre.png"
+   },
+   {
+    "que": "comprador: clic en selector de moneda (EUR) no abre un anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_moneda_click.png"
+   },
+   {
+    "que": "comprador: clic en icono de reputación de la propia cuenta no transporta a otro anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_thumbsup_propio.png"
+   },
+   {
+    "que": "comprador: 'Report this listing' no visible en este anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprador: icono de campana no encontrado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La cuenta compradora autorizada (estado_comprador.json) solo tiene 2 anuncios visibles en el mercado; ninguno ofrece 'Make an offer' ni 'Pay with another token', así que esos dos controles no se probaron con clics reales sobre un anuncio ajeno (se probó el mismo mecanismo general en otros campos de hoja: nombre, moneda, reputación).",
+   "El único anuncio con 'Report this listing' de esta cuenta no mostró razones de reporte ni casilla de texto al abrir ese flujo, así que no se clicaron razones reales ni se escribió en esa casilla concreta.",
+   "El timeout de 22 s del botón de resolución de admin (3e87aef0) no se probó en vivo: requeriría credenciales de administrador y resolver una disputa real, lo que mueve dinero de prueba; se verificó solo leyendo el diff del commit.",
+   "Esta app no tiene un icono de campana global de notificaciones separado de los Chats; no se pudo replicar literalmente 'pulsar un mensaje de notificaciones' fuera del flujo de Chats.",
+   "No se probaron los tipos de tarjeta 'propia' ni 'con oferta ya hecha' por falta de datos de prueba con esos estados en la cuenta disponible."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-11",
+   "C-12",
+   "C-14",
+   "C-35"
+  ],
+  "linea": "Tocar o escribir dentro de una hoja (nombre, moneda, pulgar del perfil, precio de la oferta) ya no abre otro anuncio ni cierra la hoja, en móvil y escritorio; «Make offer» está al lado de «Buy».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: falta verlo con clics reales en «Pay with another token» (con saldo suficiente no aparece en modo real), en las razones y la casilla de «Report a problem» / «Report this user», y el «Sending…» de admin solo está visto en código (22 s y reconsulta). El arreglo es general (cualquier clic dentro de la hoja se ignora para abrir anuncios), así que deberían estar bien, pero esos 4 feedback quedan sin ✅ hasta probarlos.",
+  "criterio_nuevo": "💡 La cuenta de pruebas del revisor necesita un pedido abierto con «Report a problem», un anuncio ajeno con «Report» y saldo bajo para ver «Pay with another token»; sin esos datos C-10 no se puede probar entero.",
+  "feedback": [
+   {
+    "id": "c50ae7ff",
+    "aplicado": true,
+    "nota": "«Make offer» al lado de «Buy» en la hoja (390 y 1280); tocar y escribir 5 en el precio de la oferta deja la hoja «Make an offer» abierta (ceo_390/1280_oferta_precio.png, base 1280_comprador_oferta_escrita.png)."
+   },
+   {
+    "id": "ce2d40bd",
+    "aplicado": true,
+    "nota": "La wallet sale como dirección fija sin opción de cambiarla; pulsar el pulgar de tu propio perfil no lleva a ningún anuncio (390 y 1280)."
+   },
+   {
+    "id": "2ecb6587",
+    "aplicado": true,
+    "nota": "Pulgar probado en vivo sin abrir anuncio ajeno; el clic desde una notificación de mensaje no se pudo repetir (sin notificación pendiente), cubierto por el mismo arreglo general."
+   },
+   {
+    "id": "8f983282",
+    "aplicado": true,
+    "nota": "Tocar y escribir en «Display name» no abre ningún anuncio ni cierra la hoja (390 y 1280)."
+   },
+   {
+    "id": "f6095d09",
+    "aplicado": false,
+    "nota": "Sin prueba en vivo: con saldo suficiente la hoja de pago en modo real no enseña «Pay with another token»; no se ve fallar, pero no está probado (C-01)."
+   },
+   {
+    "id": "fbf38e6b",
+    "aplicado": true,
+    "nota": "Abrir anuncio A y luego B (visitante y con sesión, 390 y 1280) muestra siempre el anuncio correcto, sin arrastrar el anterior."
+   },
+   {
+    "id": "3a2efd85",
+    "aplicado": false,
+    "nota": "Sin prueba en vivo: la cuenta de pruebas no tiene un pedido con «Report a problem» para tocar las razones (C-01)."
+   },
+   {
+    "id": "6045088e",
+    "aplicado": false,
+    "nota": "Sin prueba en vivo: no se llegó a la casilla de texto de «Report this user» con la cuenta de pruebas (C-01)."
+   },
+   {
+    "id": "98ba65a6",
+    "aplicado": true,
+    "nota": "«Make an offer» se abre y deja escribir el precio sin cerrarse ni abrir otro anuncio (390 táctil y 1280)."
+   },
+   {
+    "id": "3e87aef0",
+    "aplicado": false,
+    "nota": "Solo visto en código: tras 22 s el botón reconsulta y confirma o vuelve a su texto; no se probó en vivo para no resolver una disputa con dinero de prueba (C-01, C-12)."
+   },
+   {
+    "id": "c88c9f42",
+    "aplicado": true,
+    "nota": "Tocar EUR en «Your tokens» cambia la moneda (€0) y la hoja sigue abierta sin abrir anuncio (390 y 1280)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "comprador: tocar y escribir en el precio de «Make an offer»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/ceo_390_oferta_precio.png"
+   },
+   {
+    "que": "comprador: clic y escribir en el precio de «Make an offer»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/ceo_1280_oferta_precio.png"
+   },
+   {
+    "que": "comprador: «Make offer» junto a «Buy» en la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_B.png"
+   },
+   {
+    "que": "comprador: «Display name» no abre anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_hoja_nombre.png"
+   },
+   {
+    "que": "comprador: «Display name» no abre anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_hoja_nombre.png"
+   },
+   {
+    "que": "comprador: moneda EUR no abre anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/390_comprador_moneda_click.png"
+   },
+   {
+    "que": "comprador: moneda EUR no abre anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_comprador_moneda_click.png"
+   },
+   {
+    "que": "visitante: anuncio A y B distintos, Make offer junto a Buy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/1280_visitante_hoja_B.png"
+   },
+   {
+    "que": "comprador: hoja de pago sin «Pay with another token» visible",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "no probado",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-265/jefe/ceo_390_pago_sin_otro_token.png"
+   },
+   {
+    "que": "reintento CEO: otro token y reportes con Playwright",
+    "tamano": "390/1280",
+    "sesion": "comprador",
+    "resultado": "no probado",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Reintento de esta revisión (ceo2_prueba.py) para «Pay with another token», «Report a problem» y «Report this listing/user»: el navegador headless no cargó sides-preview (timeout 45 s, con y sin proxy) aunque curl daba 200; esas pruebas no se pudieron hacer.",
+   "«Pay with another token» en modo real solo se muestra en el paso de pago y la cuenta de pruebas tiene saldo de sobra; no se tocó.",
+   "Las razones de «Report a problem» y la casilla de «Report this user» no se tocaron por falta de pedido/anuncio adecuado en la cuenta de pruebas.",
+   "El timeout de admin (22 s) no se probó en vivo: haría falta resolver una disputa real con dinero de prueba.",
+   "Las PR posteriores (#271-#284) tocan los mismos ficheros; en lo probado no rompen el arreglo (la oferta sigue sin cerrarse al escribir)."
+  ]
+ },
+ "fecha": "2026-12-09T15:11:50Z",
+ "salida": "✅"
+}
