@@ -21,6 +21,7 @@
 //      SIDES_CUSTODY_INBOUND_SECRET; no secret = 404). Public path: /api/custody-inbound/<provider> (vercel.json rewrite).
 // POST ?custody_sim=1 {id, scenario?} -> TEST APP ONLY: a sample transfer email for your listing goes through the SAME
 //      pipeline (scenario valid | link | pdf | fake_sender | dkim_fail | wrong_event | duplicate). The main app answers 404.
+// PATCH ?id= {price} -> 9-dic: change the price of my active listing (same currency; not while reserved or under a pending offer >= price).
 // PATCH ?id= {custody:"check"} -> "I've sent it". With automatic custody it changes nothing (just returns the listing: the app
 //      re-checks); only on an app without automatic custody (main app before its domain exists) it flags "check" for an admin.
 // DELETE ?id=<uuid>      -> remove your listing (only if not sold); its collateral, if any, goes back to the seller on-chain
@@ -451,6 +452,27 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req);
       const id = A.q(req, "id"); if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
       const b = A.body(req);
+      // 9-dic (QA M15): the seller changes the price of an active listing without removing it and uploading the QR again.
+      // Same limits as when publishing (1..10,000 USDC, per-order cap, same currency as the listing). Refused while
+      // someone is paying (reservation), and when a pending offer is already at or above the new price (accept it instead).
+      if (b.price !== undefined && b.custody === undefined) {
+        const own = (await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,currency,price_usdc,price_fiat,reserved_until")) || [];
+        const l0 = own[0]; if (!l0) return send(res, 404, { ok: false, error: "not_found" });
+        if (l0.reserved_until && Date.parse(l0.reserved_until) > Date.now()) return send(res, 409, { ok: false, error: "reserved" });
+        const pr = Number(b.price), fiat = Math.round(pr * 100) / 100, cur = l0.currency && +l0.price_fiat > 0 ? l0.currency : null;
+        let price = fiat;
+        if (cur && Number.isFinite(pr) && fiat >= 1 && fiat <= 40000) price = Math.round(fiat / (await G.usdcRates())[cur.toLowerCase()] * 100) / 100;
+        if (!Number.isFinite(pr) || !(fiat >= 1) || !(price >= 1 && price <= 10000)) return send(res, 400, { ok: false, error: "bad_price" });
+        const maxOrder = require("./_net").net().maxOrder;
+        if (maxOrder > 0 && price > maxOrder) return send(res, 409, { ok: false, error: "over_order_limit", max: maxOrder });
+        const offs = (await A.sb("offers?listing_id=eq." + id + "&status=eq.pending&select=amount_usdc").catch(() => [])) || [];
+        const best = offs.reduce((m, o) => Math.max(m, +o.amount_usdc || 0), 0);
+        if (best > 0 && best >= price) return send(res, 409, { ok: false, error: "offer_at_or_above", offer: best });
+        const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&or=(reserved_until.is.null,reserved_until.lt.%22" + nowIso() + "%22)&select=" + COLS,
+          { method: "PATCH", body: { price_usdc: price, price_fiat: cur ? fiat : null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+        if (!out || !out.length) return send(res, 409, { ok: false, error: "reserved" });
+        return send(res, 200, { ok: true, listing: out[0], was: +l0.price_usdc });
+      }
       if (b.custody !== "check") return send(res, 400, { ok: false, error: "bad_update" }); // "held" only comes from the custody pipeline
       const N = require("./_net").net(), sel = "listings?id=eq." + id + "&seller_id=eq." + profile.id + "&kind=eq.transfer&status=eq.active";
       let out;
