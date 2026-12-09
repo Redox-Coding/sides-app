@@ -198,14 +198,15 @@ function openOffer(id) {
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2>' +
     '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it. If the seller accepts, the ticket is yours at your price. If they decline, don\'t answer within 24 h, or you withdraw it, you get it all back.</div>' +
     (lo <= hi ? '<div id="ofrRule" class="small" style="margin-top:10px;font-weight:600">Offer between ' + money(lo) + " and " + money(hi) + "</div>" : "") +
-    '<label for="ofrAmt">Your offer ($)</label><input id="ofrAmt" type="number" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrTot">' +
+    '<label for="ofrAmt">Your offer ($)</label><input id="ofrAmt" type="number" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrRule ofrTot ofrErr">' +
     '<div id="ofrTot" class="small mut" style="margin-top:6px"></div>' + (+N.network_fee > 0 ? '<div id="ofrNet" class="small mut">The ' + money(+N.network_fee) + " network charge is only taken if the seller accepts.</div>" : "") + '<div id="ofrMail"></div>' +
     '<div id="ofrErr" class="small" role="alert" style="color:#f87171;margin-top:10px;white-space:normal;min-height:0"></div><button class="btn" style="width:100%;margin-top:8px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
   // 9-dic (Redox): the $0.05 network charge is locked with the offer and charged ONLY if the seller accepts (back otherwise)
   const nf = +N.network_fee || 0;
-  const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer · between " + money(lo) + " and " + money(hi) : rangeErr(l, a), er = $("ofrErr");
+  const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = lo > hi ? rangeErr(l, a) : i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer" : rangeErr(l, a), er = $("ofrErr");
     if (go) go.disabled = !!why; if (er) er.textContent = why ? why : "";
-    if (t) { t.style.color = why ? "#f87171" : ""; t.textContent = why || "You lock " + money(r2(a) + feeOf(r2(a)) + nf) + " now (offer + 2.5% fee" + (nf ? " + " + money(nf) + " network" : "") + ") · " + (N.network === "devnet" ? "test USDC" : "USDC"); } };
+    // 9-dic (Vacas): the reason is shown once, above the button (the range is already on top); the line under the field only shows the amount to lock
+    if (t) { t.hidden = !!why; t.textContent = why ? "" : "You lock " + money(r2(a) + feeOf(r2(a)) + nf) + " now (offer + 2.5% fee" + (nf ? " + " + money(nf) + " network" : "") + ") · " + (N.network === "devnet" ? "test USDC" : "USDC"); } };
   $("ofrAmt").addEventListener("input", upd); upd();
 }
 const ofrErr = t => { const e = $("ofrErr"); if (e) e.textContent = t; else toast(esc(t)); }; // 9-dic M4: the reason stays next to the button
