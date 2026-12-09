@@ -121,6 +121,15 @@ class Pasada:
         tipos = await pg.evaluate(JS_TIPOS)
         self.paso(que=f'{tag} tipos de tarjeta publicados', ok=bool(tipos), nota=', '.join(sorted(tipos)))
         for tipo, l in sorted(tipos.items()):
+            try:
+                await self.un_tipo(pg, tag, movil, tipo, l)
+            except Exception as e:   # la campana repinta el mercado cada 30 s: un elemento puede desaparecer
+                self.paso(que=f'{tag} tarjeta {tipo}: prueba interrumpida', ok=False, nota=f'{type(e).__name__}: {str(e)[:160]}')
+                await self.cerrar(pg)
+        return tipos
+
+    async def un_tipo(self, pg, tag, movil, tipo, l):
+        if True:
             t = tipo.replace('·', '_')
             await self.cerrar(pg)
             await pg.evaluate("(a)=>{S.ev=a.ev;S.kind=a.kind==='qr'?'qr':'all';S.focus=null;Object.assign(S.f,{q:'',tier:'all',day:'all',max:'any',trusted:false,saved:false,coll:false,view:'list'});"
@@ -130,7 +139,7 @@ class Pasada:
             card = await pg.query_selector(sel)
             if not card:
                 self.paso(que=f'{tag} tarjeta {tipo}: visible en el mercado', ok=False, nota='no aparece en #listings')
-                continue
+                return
             await card.scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
             txt = await pg.evaluate(JS_TEXTO_VISIBLE, sel)
             des = await pg.evaluate(JS_DESBORDE, sel)
@@ -150,7 +159,6 @@ class Pasada:
             if await pg.query_selector('#mBody [data-close]'):
                 await self.tocar(pg, '#mBody [data-close]', movil); await pg.wait_for_timeout(700)
                 self.paso(que=f'{tag} hoja de {tipo}: la X la cierra', ok=not await pg.evaluate(JS_MODAL_ABIERTO))
-        return tipos
 
     async def oferta(self, pg, tag, movil, tipos):
         cand = [v for k, v in tipos.items() if 'de-otro' in k and 'a-la-venta' in k and 'real' in k]
