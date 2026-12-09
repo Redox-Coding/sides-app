@@ -1,0 +1,469 @@
+{
+ "pr": 278,
+ "titulo": "Remove listing: say pending offers get cancelled and refunded, refresh the bell",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T12:23:44Z",
+ "commit": "826fab85fe9e13c1a141ba0cb1cc479f21723b4f",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-20"
+ ],
+ "linea": "El aviso de ofertas pendientes al quitar un anuncio y la campana se refrescan bien, pero con 1 sola oferta el texto dice «the buyers» (plural) cuando solo hay un comprador: un fallo de redacción visible, no de dinero.",
+ "motivos": [
+  "Con 1 oferta pendiente mockeada, el diálogo de confirmar (clic real en 'Remove my listing', 390 y 1280, con sesión, en una tarjeta de entrada y en una de QR) dice: \"There's 1 pending offer on it (best $120). It's cancelled and the buyers get their money back.\" — 'buyers' debería ser 'buyer' (solo hay un comprador). Con 2 ofertas el texto sí es correcto en plural. El código (real.js, línea del handler data-rrml) solo pluraliza 'There's/There are' e \"It's/They're\", pero deja 'buyers' fijo en plural siempre; el mismo patrón se repite en el toast tras borrar ('…money back to the buyers'), visto en el código aunque no se pudo clicar en vivo sin borrar un anuncio real."
+ ],
+ "ojo": "El toast final ('Listing removed · 1 offer cancelled, money back to the buyers') tiene el mismo 'buyers' fijo según el código; no se pudo confirmar con clic real porque requeriría completar el DELETE de un anuncio real.",
+ "criterio_nuevo": "💡 Cuando un aviso cambia de singular a plural según una cantidad (ofertas, compradores…), probar explícitamente el caso n=1 antes de aprobar, no solo n=0 y n≥2: aquí solo se pluralizó bien 'There's/It's' y 'buyer(s)' se quedó fijo en plural.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ca3bd5ddb556/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "login comprador (realLogin + S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "login comprador (realLogin + S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada de-otro: sin botón Remove (clic real en la tarjeta)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_de-otro.png"
+   },
+   {
+    "que": "hoja qr de-otro: sin botón Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_de-otro.png"
+   },
+   {
+    "que": "hoja entrada de-otro: sin botón Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_de-otro.png"
+   },
+   {
+    "que": "hoja qr de-otro: sin botón Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_de-otro.png"
+   },
+   {
+    "que": "hoja entrada propia (con colateral real): botón 'Remove my listing' aparece",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_propia_boton.png"
+   },
+   {
+    "que": "hoja qr propia: botón 'Remove my listing' aparece",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_propia_boton.png"
+   },
+   {
+    "que": "hoja entrada propia: botón 'Remove my listing' aparece",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_propia_boton.png"
+   },
+   {
+    "que": "hoja qr propia: botón 'Remove my listing' aparece",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_propia_boton.png"
+   },
+   {
+    "que": "clic real en Remove, 0 ofertas: confirm es solo 'Remove this listing from the market?'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic real en Remove, 1 oferta pendiente (mock): confirm dice 'the buyers' en plural (debería ser 'buyer')",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove, 2 ofertas pendientes (mock): confirm dice 'There are 2 pending offers… best $120… They're cancelled and the buyers get their money back.'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_propia_2ofertas.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 1 oferta pendiente (mock): mismo fallo 'buyers' en singular",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 2 ofertas pendientes (mock): texto correcto en plural",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_propia_2ofertas.png"
+   },
+   {
+    "que": "clic real en Remove (entrada), 1 oferta pendiente (mock): mismo fallo 'buyers' en singular",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove (entrada), 2 ofertas pendientes (mock): texto correcto en plural",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_propia_2ofertas.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 1 oferta pendiente (mock): mismo fallo 'buyers' en singular",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 2 ofertas pendientes (mock): texto correcto en plural",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_propia_2ofertas.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada y QR) tras el diálogo cancelado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Escape cierra la hoja (entrada y QR) tras el diálogo cancelado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la campana abre la bandeja con ofertas y notificaciones reales, sin romperse",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_campana_abierta.png"
+   },
+   {
+    "que": "la campana abre la bandeja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_campana_abierta.png"
+   },
+   {
+    "que": "SidesInbox.pull(true) (el refresco que añade esta PR) no lanza ningún error JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "SidesInbox.pull(true) no lanza ningún error JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No encontré ningún anuncio propio con ofertas pendientes reales: la única cuenta autorizada para pruebas (comprador 'Lucia QA') solo tiene compras, no anuncios en venta. Crear un anuncio real y que otra cuenta le mandara una oferta real habría bloqueado dinero de verdad (prohibido por las guardas). En su lugar usé dos anuncios reales existentes y, solo en la memoria del navegador de mi sesión de prueba (sin tocar el servidor), cambié localmente su 'seller' a mí y sustituí temporalmente SidesInbox.pendingOn por datos de prueba (0/1/2 ofertas) — la misma técnica de 'mocked bell' que describe el propio autor de la PR. El diálogo se canceló siempre; nunca se borró nada de verdad.",
+   "El toast final tras borrar un anuncio ('Listing removed · N offers cancelled, money back to the buyers') no se pudo disparar con un clic real porque exige completar el DELETE de un anuncio real; confirmé el mismo error de 'buyers' en singular leyendo el código fuente (real.js), no con un clic en vivo.",
+   "No probé el estado 'vendida' (un anuncio ya vendido no muestra el botón Remove, así que no aplica a esta PR; no tenía ninguna venta propia activa en la cuenta de pruebas para confirmarlo en vivo).",
+   "En sesión visitante (sin iniciar sesión) el mercado no mostró tarjetas reales, solo el estado vacío — no until pude abrir una hoja real sin sesión para repetir el chequeo; aun así el botón Remove nunca puede aparecer sin sesión porque exige ser el dueño autenticado, así que no afecta al veredicto.",
+   "No probé la versión self-custody/colateral 'con colateral, de otro, vendida' combinada porque los anuncios reales activos en sides-preview ahora mismo no tenían esa combinación exacta disponible; sí probé un anuncio real con colateral activo como 'propia' (parcheada)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_propia_1oferta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_propia_1oferta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_propia_1oferta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_propia_1oferta.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-278/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-278/1280_visitante_mercado.jpg",
+   "direccion/pruebas/PR-278/390_comprador_hoja_entrada_de-otro.jpg",
+   "direccion/pruebas/PR-278/390_comprador_hoja_qr_de-otro.jpg",
+   "direccion/pruebas/PR-278/390_comprador_hoja_entrada_propia_1oferta.jpg",
+   "direccion/pruebas/PR-278/390_comprador_hoja_qr_propia_1oferta.jpg",
+   "direccion/pruebas/PR-278/1280_comprador_hoja_entrada_propia_1oferta.jpg",
+   "direccion/pruebas/PR-278/1280_comprador_hoja_qr_propia_1oferta.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-20"
+  ],
+  "linea": "El aviso de ofertas pendientes al quitar un anuncio y la campana se refrescan bien, pero con 1 sola oferta el texto dice «the buyers» (plural) cuando solo hay un comprador: un fallo de redacción visible, no de dinero.",
+  "motivos": [
+   "Con 1 oferta pendiente mockeada, el diálogo de confirmar (clic real en 'Remove my listing', 390 y 1280, con sesión, en una tarjeta de entrada y en una de QR) dice: \"There's 1 pending offer on it (best $120). It's cancelled and the buyers get their money back.\" — 'buyers' debería ser 'buyer' (solo hay un comprador). Con 2 ofertas el texto sí es correcto en plural. El código (real.js, línea del handler data-rrml) solo pluraliza 'There's/There are' e \"It's/They're\", pero deja 'buyers' fijo en plural siempre; el mismo patrón se repite en el toast tras borrar ('…money back to the buyers'), visto en el código aunque no se pudo clicar en vivo sin borrar un anuncio real."
+  ],
+  "ojo": "El toast final ('Listing removed · 1 offer cancelled, money back to the buyers') tiene el mismo 'buyers' fijo según el código; no se pudo confirmar con clic real porque requeriría completar el DELETE de un anuncio real.",
+  "criterio_nuevo": "💡 Cuando un aviso cambia de singular a plural según una cantidad (ofertas, compradores…), probar explícitamente el caso n=1 antes de aprobar, no solo n=0 y n≥2: aquí solo se pluralizó bien 'There's/It's' y 'buyer(s)' se quedó fijo en plural.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "login comprador (realLogin + S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "login comprador (realLogin + S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada de-otro: sin botón Remove (clic real en la tarjeta)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_de-otro.png"
+   },
+   {
+    "que": "hoja qr de-otro: sin botón Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_de-otro.png"
+   },
+   {
+    "que": "hoja entrada de-otro: sin botón Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_de-otro.png"
+   },
+   {
+    "que": "hoja qr de-otro: sin botón Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_de-otro.png"
+   },
+   {
+    "que": "hoja entrada propia (con colateral real): botón 'Remove my listing' aparece",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_propia_boton.png"
+   },
+   {
+    "que": "hoja qr propia: botón 'Remove my listing' aparece",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_propia_boton.png"
+   },
+   {
+    "que": "hoja entrada propia: botón 'Remove my listing' aparece",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_propia_boton.png"
+   },
+   {
+    "que": "hoja qr propia: botón 'Remove my listing' aparece",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_propia_boton.png"
+   },
+   {
+    "que": "clic real en Remove, 0 ofertas: confirm es solo 'Remove this listing from the market?'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic real en Remove, 1 oferta pendiente (mock): confirm dice 'the buyers' en plural (debería ser 'buyer')",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove, 2 ofertas pendientes (mock): confirm dice 'There are 2 pending offers… best $120… They're cancelled and the buyers get their money back.'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_entrada_propia_2ofertas.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 1 oferta pendiente (mock): mismo fallo 'buyers' en singular",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 2 ofertas pendientes (mock): texto correcto en plural",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_hoja_qr_propia_2ofertas.png"
+   },
+   {
+    "que": "clic real en Remove (entrada), 1 oferta pendiente (mock): mismo fallo 'buyers' en singular",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove (entrada), 2 ofertas pendientes (mock): texto correcto en plural",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_entrada_propia_2ofertas.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 1 oferta pendiente (mock): mismo fallo 'buyers' en singular",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_propia_1oferta.png"
+   },
+   {
+    "que": "clic real en Remove (QR), 2 ofertas pendientes (mock): texto correcto en plural",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_hoja_qr_propia_2ofertas.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada y QR) tras el diálogo cancelado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Escape cierra la hoja (entrada y QR) tras el diálogo cancelado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la campana abre la bandeja con ofertas y notificaciones reales, sin romperse",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/390_comprador_campana_abierta.png"
+   },
+   {
+    "que": "la campana abre la bandeja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-278/jefe/1280_comprador_campana_abierta.png"
+   },
+   {
+    "que": "SidesInbox.pull(true) (el refresco que añade esta PR) no lanza ningún error JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "SidesInbox.pull(true) no lanza ningún error JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No encontré ningún anuncio propio con ofertas pendientes reales: la única cuenta autorizada para pruebas (comprador 'Lucia QA') solo tiene compras, no anuncios en venta. Crear un anuncio real y que otra cuenta le mandara una oferta real habría bloqueado dinero de verdad (prohibido por las guardas). En su lugar usé dos anuncios reales existentes y, solo en la memoria del navegador de mi sesión de prueba (sin tocar el servidor), cambié localmente su 'seller' a mí y sustituí temporalmente SidesInbox.pendingOn por datos de prueba (0/1/2 ofertas) — la misma técnica de 'mocked bell' que describe el propio autor de la PR. El diálogo se canceló siempre; nunca se borró nada de verdad.",
+   "El toast final tras borrar un anuncio ('Listing removed · N offers cancelled, money back to the buyers') no se pudo disparar con un clic real porque exige completar el DELETE de un anuncio real; confirmé el mismo error de 'buyers' en singular leyendo el código fuente (real.js), no con un clic en vivo.",
+   "No probé el estado 'vendida' (un anuncio ya vendido no muestra el botón Remove, así que no aplica a esta PR; no tenía ninguna venta propia activa en la cuenta de pruebas para confirmarlo en vivo).",
+   "En sesión visitante (sin iniciar sesión) el mercado no mostró tarjetas reales, solo el estado vacío — no until pude abrir una hoja real sin sesión para repetir el chequeo; aun así el botón Remove nunca puede aparecer sin sesión porque exige ser el dueño autenticado, así que no afecta al veredicto.",
+   "No probé la versión self-custody/colateral 'con colateral, de otro, vendida' combinada porque los anuncios reales activos en sides-preview ahora mismo no tenían esa combinación exacta disponible; sí probé un anuncio real con colateral activo como 'propia' (parcheada)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-09T22:34:25Z",
+ "salida": "🔁"
+}
