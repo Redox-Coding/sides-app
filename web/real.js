@@ -179,7 +179,8 @@ window.renderMarket = function () {
   if (!S.real) return;
   if (S.f.view === "act") return; // 9-dic (7c814ae0): the Activity tab now shows the real sales, accepted offers and listings (market.js)
   // still loading → skeleton; otherwise keep app.js's empty state (nothing listed yet, no trusted sellers, nothing saved, offline…) instead of a generic "No matches"
-  if (!document.querySelector("#listings .lst") && waiting()) $("listings").innerHTML = holdH(3);
+  // still loading: keep the filter bar app.js hides for an event with nothing listed, so it doesn't pop in once the listings land
+  if (!document.querySelector("#listings .lst") && waiting()) { $("listings").innerHTML = holdH(3); ["kindTabs", "fBar", "fActive"].forEach(id => { const x = $(id); if (x) x.classList.remove("offn"); }); }
 };
 const _openListing = openListing;
 window.openListing = function (id) {

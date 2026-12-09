@@ -266,7 +266,9 @@ function renderMarket(){
  // 9-dic (feedback 7c814ae0) Listings | Activity (sales, accepted offers and new listings, market.js) like OpenSea's Activity tab
  const act=F.view==="act";
  $("mView").innerHTML='<span class="mt'+(!act?' on':'')+'" role="tab" tabindex="0" aria-selected="'+!act+'" data-mv="list"><i class=i-ticket></i>Listings <b>'+ls.length+'</b></span><span class="mt'+(act?' on':'')+'" role="tab" tabindex="0" aria-selected="'+act+'" data-mv="act"><i class=i-chart></i>Activity</span>';
- ["kindTabs","fBar","fActive"].forEach(id=>{const x=$(id);if(x)x.classList.toggle("offv",act)});
+ // nothing listed for this event and no filter or search on: no chips, Filters, sort or "0 results" to fiddle with, so on a phone the "No tickets for sale yet" note sits right under the tabs instead of below the tab bar
+ const bare=!all.length&&!nF&&!F.q;
+ ["kindTabs","fBar","fActive"].forEach(id=>{const x=$(id);if(x){x.classList.toggle("offv",act);x.classList.toggle("offn",bare)}});
  if(act){if(window.renderActivity)renderActivity(e);else $("listings").innerHTML="";return}
  if(window.mkAfter)mkAfter(e,ls);
  // Saved on with nothing saved for this event: say so (not "No matches · try another search")
