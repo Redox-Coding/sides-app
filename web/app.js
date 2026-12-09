@@ -795,7 +795,7 @@ document.querySelector(".skiplink").addEventListener("click",e=>{e.preventDefaul
 function netBar(on){const b=$("netBar");if(!b)return;clearTimeout(netBar.t);if(!on){document.documentElement.classList.add("off");b.className="netbar";b.innerHTML='<i class=i-info></i>You\'re offline · showing what\'s saved on this phone. Buying, selling and chat need a connection.'}else if(b.textContent){b.className="netbar ok";b.textContent="Back online";netBar.t=setTimeout(()=>{b.textContent="";b.className="netbar";document.documentElement.classList.remove("off")},3000)}}
 addEventListener("offline",()=>netBar(false));addEventListener("online",()=>netBar(true));if(!navigator.onLine)netBar(false);
 // back gesture/button with the sheet open closes the sheet (showM pushes a history entry); a leftover entry from closeM()+navigate is skipped
-addEventListener("popstate",e=>{if($("m").classList.contains("on"))closeM(true);else if(e.state&&e.state.sheet)history.back()});
+addEventListener("popstate",e=>{if(window.fbPop&&window.fbPop(e))return;if($("m").classList.contains("on"))closeM(true);else if(e.state&&e.state.sheet)history.back()});
 // Share a listing: ?l=<id> opens its sheet (#38). Real listings load async, so retry for a few seconds.
 function listingUrl(id){return location.origin+location.pathname+"?l="+encodeURIComponent(id)}
 // Share a profile: your own is #u/you locally, so share your public id (#u/u:<id>) or the receiver just sees their own profile; native sheet first, toast only when the copy really worked
