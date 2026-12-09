@@ -31,6 +31,8 @@ Variables (sin claves en el repo): REVISION_QUIEN=R|V · DENTRO_REPO (Redox-Codi
 (~/.dentro-direccion) · DENTRO_CLON (clon local; por defecto la raíz de este repo) · DENTRO_URL · DENTRO_SESION_DIR ·
 DENTRO_PRUEBAS · DENTRO_FEEDBACK_MD (solo R) · DENTRO_COLA · DENTRO_AUTORES_R (Redox-Coding) · OPENCLAW_BIN ·
 OPENCLAW_AGENT (onchain) · MODELO_JEFE · MODELO_CEO · GITHUB_TOKEN/GH_TOKEN (si no, «gh auth token»).
+DENTRO_TURNOS=manual: no llama al CLI; deja el mensaje del turno en <salida>.mensaje.md y ESTADO/turno_pendiente.json y
+para; quien lo lance (p. ej. un agente con sessions_spawn y el modelo indicado) escribe <salida> y se vuelve a correr.
 Nunca imprime tokens.
 """
 import argparse, base64, datetime as dt, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request
@@ -413,6 +415,13 @@ def recoger_cola_remota():
 
 
 # ---------------- Turnos de modelo ----------------
+TURNOS = os.environ.get('DENTRO_TURNOS', 'cli')   # cli: openclaw agent (cron) · manual: deja el mensaje y para
+
+
+class Pendiente(Exception):
+    """Modo manual (DENTRO_TURNOS=manual): el turno lo lanza otro (p. ej. un agente con sessions_spawn) y se vuelve a correr."""
+
+
 class SinIA(Exception):
     def __init__(self, minutos, es_cuota, resumen):
         super().__init__(resumen)
@@ -421,6 +430,18 @@ class SinIA(Exception):
 
 def lanzar(sesion, modelo, mensaje, salida):
     global LLAMADA_OK
+    if TURNOS == 'manual':
+        try:
+            res = json.load(open(salida))
+            LLAMADA_OK = True
+            return res
+        except Exception:
+            pass
+        open(salida + '.mensaje.md', 'w', encoding='utf-8').write(mensaje)
+        json.dump({'sesion': sesion, 'modelo': modelo, 'mensaje': salida + '.mensaje.md', 'salida': salida},
+                  open(os.path.join(ESTADO, 'turno_pendiente.json'), 'w'), indent=1)
+        log('turno pendiente (manual)', sesion, modelo, salida + '.mensaje.md')
+        raise Pendiente(sesion)
     if os.path.exists(salida):
         os.remove(salida)
     tmp = salida + '.mensaje.md'
@@ -499,6 +520,12 @@ def describir(p, area, fbs, base):
                           + (f" · su captura: {f['captura']}" if f.get('captura') else ''))
     else:
         lineas.append('FEEDBACK enlazado: ninguno encontrado (juzga contra la descripción de la PR).')
+    web = [f for f in p['ficheros'] if f.startswith(('web/', 'api/'))]
+    despues = git('log', '--format=%s', f"{p['merge_commit_sha']}..origin/main", '--', *web).stdout.strip().splitlines() if web else []
+    if despues:
+        lineas.append('OJO: después de esta PR se fusionaron otras que tocan los mismos ficheros (lo publicado hoy las incluye; '
+                      'juzga si ESTA PR cumplió lo que prometía y di si algo lo arregló o rompió después): '
+                      + ' | '.join(corto(x, 160) for x in despues[:8]))
     lineas.append(f"Pasada base sin IA en la app publicada (clics reales, 390 táctil y 1280, con/sin sesión): {base}/hechos.json y capturas en {base}/")
     return '\n'.join(lineas)
 
@@ -575,7 +602,7 @@ def capturas_clave(base, dir_jefe, jefe, ceo):
 def revisar(p, fbs, c_pub=None, en_seco=False):
     n, area = p['number'], area_de(p)
     sello = time.strftime('%Y%m%d%H%M%S', time.gmtime())
-    base = os.path.join(PRUEBAS, 'base-' + (c_pub or 'sin-commit')[:12])   # una pasada base por versión publicada
+    base = os.environ.get('DENTRO_BASE') or os.path.join(PRUEBAS, 'base-' + (c_pub or 'sin-commit')[:12])   # una pasada base por versión publicada
     dir_jefe = os.path.join(PRUEBAS, f'PR-{n}', 'jefe')
     os.makedirs(dir_jefe, exist_ok=True)
     v = {'pr': n, 'titulo': p['title'], 'autor': p['user']['login'], 'dueno': dueno(p), 'area': area, 'revisado_por': QUIEN,
@@ -785,6 +812,8 @@ def main():
     est = cargar_est()
     try:
         trabajar(a, est)
+    except Pendiente:
+        pass   # modo manual: el candado se queda; al volver a correr se retoma
     except SinIA as e:
         entrar_en_pausa(e)
     finally:
