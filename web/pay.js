@@ -132,6 +132,9 @@ const amt = n => n >= 1e12 ? (n / 1e12).toLocaleString("en-US", { maximumFractio
 function live(l) { if (l && l.cur && l.fiat && RATES) { const u = P.toUsdc(l.fiat, l.cur); if (u) l.price = u; } return l; }
 P.live = live;
 const priceLabel = l => l.cur ? money(l.fiat, l.cur) : null;
+// 9-dic (QA humana P2): one currency per screen. The approximate value next to a local-currency price is in $ like every other
+// price (not "USDC"), and a listing priced in USD shows no "≈" at all.
+const fxs = l => l.cur && l.cur !== "USD" ? "≈ $" + (Math.round(l.price * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
 
 // ---------- market cards + listing sheet ----------
 const _card = window.cardHtml;
@@ -141,7 +144,7 @@ window.cardHtml = function (l, showEv) {
   let h = _card(l, showEv);
   if (ep(l) !== l.price) return h; // an accepted offer is agreed in USDC: keep the USDC price
   const lab = esc(priceLabel(l)); // #250: the card shows the seller's currency, like the sheet, USDC equivalent secondary
-  return h.replace(/(<div class="pr"><div class="price">)[^<]*(<\/div>)/, '$1' + lab + '$2<div class="fiat2">≈ ' + esc(usdc(l.price)) + '</div>')
+  return h.replace(/(<div class="pr"><div class="price">)[^<]*(<\/div>)/, '$1' + lab + '$2<div class="fiat2">' + fxs(l) + '</div>')
     .replace(/(<article class="card lst[^>]*aria-label="[^"]*, )\$[\d,.]+"/, '$1' + lab + ' (about ' + esc(usdc(l.price)) + ')"');
 };
 // 9-dic (#259): every sheet that shows a CoinGecko-converted amount carries the attribution (hackathon rule), placed right under the
@@ -156,10 +159,10 @@ window.openListing = function (id) {
   const l = S.listings.find(x => x.id === id);
   if (l) live(l);
   _openListing(id);
-  if (!S.real && l && l.cur) { const p0 = $("mBody").querySelector(".price"); if (p0) p0.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; cgAttr($("mBody")); return; }
+  if (!S.real && l && l.cur) { const p0 = $("mBody").querySelector(".price"); if (p0) p0.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">' + fxs(l) + "</span>"; cgAttr($("mBody")); return; }
   if (!S.real || !l || !l.real) return;
   const b = $("mBody"), pr = b.querySelector(".price");
-  if (l.cur && pr) { pr.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; pr.insertAdjacentHTML("afterend", ""); }
+  if (l.cur && pr) { pr.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">' + fxs(l) + "</span>"; pr.insertAdjacentHTML("afterend", ""); }
   if (l.cur) cgAttr(b);
   if (l.seller !== ME && !l.sold) { const tag = b.querySelector("[data-buy]"); const at = tag && (tag.closest(".acts2") || tag); if (at) at.insertAdjacentHTML("afterend", '<div class="sub2" style="margin-top:6px;text-align:center">' + (NET.test ? "You pay with your free test balance · nothing real is charged" : "Pay with USDC or any token in your Solana wallet") + "</div>"); }
 };
@@ -198,11 +201,11 @@ window.openBuy = function (id, step) {
   const l = S.listings.find(x => x.id === id);
   if (l) live(l);
   _openBuy(id, step);
-  if (!S.real && l && l.cur) { const r0 = [...$("mBody").querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (r0) r0.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; cgAttr($("mBody")); return; }
+  if (!S.real && l && l.cur) { const r0 = [...$("mBody").querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (r0) r0.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">' + fxs(l) + "</span>"; cgAttr($("mBody")); return; }
   if (!S.real || !l || !l.real || !S.user) return;
   if (!NET.escrow) return; // main app before its escrow exists: "Coming soon", no checkout at all
   const b = $("mBody");
-  if (l.cur) { const row = [...b.querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (row) row.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">≈ ' + esc(usdc(l.price)) + "</span>"; }
+  if (l.cur) { const row = [...b.querySelectorAll(".row")].find(r => /^Price/.test(r.textContent)); if (row) row.lastElementChild.innerHTML = esc(priceLabel(l)) + ' <span class="fiat2">' + fxs(l) + "</span>"; }
   if (l.cur) cgAttr(b);
   const tot = buyCost(l.price).tot; // price + Dentro fee + network charge (same total as the escrow payment)
   if (!step) { const c = b.querySelector("[data-rbuy]"); if (c) c.insertAdjacentHTML("beforebegin", '<div class="sub2" style="margin:-4px 0 10px">' + (NET.test ? "Next: confirm with your Dentro wallet, in one step." : "Next: pay with USDC or swap any token in your Solana wallet.") + "</div>"); if (l.cur) cgAttr(b); return; }
