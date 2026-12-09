@@ -1,0 +1,221 @@
+{
+ "pr": 277,
+ "titulo": "Market: first ticket visible on 320×568 phones (#276)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T12:16:52Z",
+ "commit": "41bfb984870bbc006ad17244e7f7b469d76e62eb",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-40"
+ ],
+ "linea": "El arreglo ayuda pero no cumple lo prometido: en la pestaña que ve cualquiera al abrir el mercado (ETHDenver, con carril de side events QR), el título del primer ticket real sigue sin verse en 320×568 ni sin sesión ni con sesión; solo funciona en eventos sin ese carril (probado con ETHConf).",
+ "motivos": [
+  "El propio arreglo (bloque CSS añadido en web/index.html para max-width:819px and max-height:600px) reduce el hueco bajo la cabecera, pero no es suficiente cuando el evento tiene carril 'Side events with QRs' (el caso de ETHDenver, la PESTAÑA POR DEFECTO que ve todo visitante nuevo al entrar al mercado): medí el título del primer ticket real (#listings h3) en y=607.8 de un viewport de 568 px sin sesión, y en y=619.8 con sesión activa (comprador). En ambos casos sigue 40-52 px por debajo del borde inferior, hace falta scroll. Comparé en vivo quitando la regla CSS de la PR con el motor de estilos del navegador: sin ella el título estaba en y=654.9; con ella en y=607.8 → mejora real de ~47 px, pero no cierra la brecha para este evento. Capturas: 320_visitante_ethdenver_SIN_fix.png / 320_visitante_ethdenver_CON_fix.png / 320_comprador_mercado.png.",
+  "En la pestaña ETHConf (evento sin carril de side events) el título SÍ queda dentro del viewport (y=539.4 de 568), coincidiendo mejor con lo que la PR describe en su tabla (title bottom 496/555). Eso sugiere que la tabla de pruebas de la descripción se hizo sobre un evento sin ese carril, no sobre la pestaña por defecto del mercado — por eso no se detectó el caso que sigue fallando (C-03: todos los tipos y todos los sitios).",
+  "No se trata de un problema cosmético menor: ETHDenver es el primer evento que ve cualquier persona que entra al mercado sin elegir pestaña, así que el bug que la PR dice cerrar (#276, 'first ticket title visible on 320×568') sigue reproduciéndose en el escenario más común, tanto sin sesión como con sesión."
+ ],
+ "ojo": "La hoja de cuenta ('Lucia QA', con sesión de comprador) se abrió sola nada más cargar la página con la sesión guardada y bloqueó taps posteriores en 320×568; no parece causado por esta PR (no toca esos ficheros) pero conviene que alguien lo mire aparte.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9ee14a4aa329/hechos.json",
+  "jefe": [
+   {
+    "que": "320×568 visitante, pestaña por defecto ETHDenver (con carril 'Side events with QRs'): ¿se ve el título del primer ticket real sin hacer scroll?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_mercado.png"
+   },
+   {
+    "que": "320×568 visitante, ETHDenver: comparación en vivo activando/desactivando la regla CSS añadida por la PR (misma carga, misma pestaña) para aislar el efecto exacto del cambio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_ethdenver_CON_fix.png"
+   },
+   {
+    "que": "320×568 visitante, pestaña ETHConf (sin carril de side events): ¿se ve el título del primer ticket sin hacer scroll?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_mercado_entrada.png"
+   },
+   {
+    "que": "320×568 visitante: tap en el primer ticket (tipo QR, Guest-list QR, sin colateral, de otro) abre su hoja correctamente",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_hoja_qr.png"
+   },
+   {
+    "que": "320×568 visitante: tap en ticket de entrada (General Pass, con colateral, de otro, ETHConf) abre su hoja correctamente",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "390×844 visitante (tamaño móvil estándar, control fuera del tamaño que afecta la PR): mercado abre sin cambios visibles de más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280 escritorio visitante (control, fuera del media query de la PR): mercado sin cambios",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "320×568 comprador (cookies de sesión cargadas; la app mostró el perfil 'Lucia QA' conectado): pestaña por defecto ETHDenver, ¿título del primer ticket visible sin scroll?",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_comprador_mercado.png"
+   },
+   {
+    "que": "1280 escritorio comprador (control, fuera del media query de la PR): mercado sin cambios",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/1280_comprador_mercado.png"
+   }
+  ],
+  "limites": [
+   "Con sesión de comprador en 320×568, la app abrió sola la hoja de cuenta ('Lucia QA') nada más cargar y bloqueó los taps siguientes (cambiar de pestaña a ETHConf, abrir hoja de QR/entrada con sesión, abrir 'Mis entradas'); no pude completar esas pruebas en ese tamaño exacto con sesión. La pasada base (hechos.json) ya cubre esos tipos de tarjeta/hoja con sesión, pero a 390 táctil estándar, no a 320×568.",
+   "window.realLogin() nunca marcó S.user.real como cierto en mis 10 s de espera (el token Privy guardado expira en ~1 h y ya estaba caducado); aun así las cookies cargadas bastaron para que la app mostrara el perfil del comprador como conectado (modal 'Lucia QA · cybertruki+comprador@proton.me'), así que doy la sesión de comprador por activa pese a ese aviso.",
+   "No probé tarjetas 'propia' ni 'vendida' ni con colateral en el tamaño exacto 320×568 (la sesión de comprador quedó bloqueada por el modal de cuenta antes de llegar ahí); sí están cubiertas en la pasada base a 390/1280.",
+   "No pulsé nada que mueva dinero (Buy, Make offer, aceptar, pagar, retirar): en cada hoja llegué hasta ver esos botones y paré, tal como exige la tarea."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_ethdenver_CON_fix.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_mercado_entrada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_hoja_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_hoja_entrada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9ee14a4aa329/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-277/320_visitante_mercado.jpg",
+   "direccion/pruebas/PR-277/320_visitante_ethdenver_CON_fix.jpg",
+   "direccion/pruebas/PR-277/320_visitante_mercado_entrada.jpg",
+   "direccion/pruebas/PR-277/320_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-277/320_comprador_mercado.jpg",
+   "direccion/pruebas/PR-277/320_visitante_hoja_entrada.jpg",
+   "direccion/pruebas/PR-277/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-40"
+  ],
+  "linea": "El arreglo ayuda pero no cumple lo prometido: en la pestaña que ve cualquiera al abrir el mercado (ETHDenver, con carril de side events QR), el título del primer ticket real sigue sin verse en 320×568 ni sin sesión ni con sesión; solo funciona en eventos sin ese carril (probado con ETHConf).",
+  "motivos": [
+   "El propio arreglo (bloque CSS añadido en web/index.html para max-width:819px and max-height:600px) reduce el hueco bajo la cabecera, pero no es suficiente cuando el evento tiene carril 'Side events with QRs' (el caso de ETHDenver, la PESTAÑA POR DEFECTO que ve todo visitante nuevo al entrar al mercado): medí el título del primer ticket real (#listings h3) en y=607.8 de un viewport de 568 px sin sesión, y en y=619.8 con sesión activa (comprador). En ambos casos sigue 40-52 px por debajo del borde inferior, hace falta scroll. Comparé en vivo quitando la regla CSS de la PR con el motor de estilos del navegador: sin ella el título estaba en y=654.9; con ella en y=607.8 → mejora real de ~47 px, pero no cierra la brecha para este evento. Capturas: 320_visitante_ethdenver_SIN_fix.png / 320_visitante_ethdenver_CON_fix.png / 320_comprador_mercado.png.",
+   "En la pestaña ETHConf (evento sin carril de side events) el título SÍ queda dentro del viewport (y=539.4 de 568), coincidiendo mejor con lo que la PR describe en su tabla (title bottom 496/555). Eso sugiere que la tabla de pruebas de la descripción se hizo sobre un evento sin ese carril, no sobre la pestaña por defecto del mercado — por eso no se detectó el caso que sigue fallando (C-03: todos los tipos y todos los sitios).",
+   "No se trata de un problema cosmético menor: ETHDenver es el primer evento que ve cualquier persona que entra al mercado sin elegir pestaña, así que el bug que la PR dice cerrar (#276, 'first ticket title visible on 320×568') sigue reproduciéndose en el escenario más común, tanto sin sesión como con sesión."
+  ],
+  "ojo": "La hoja de cuenta ('Lucia QA', con sesión de comprador) se abrió sola nada más cargar la página con la sesión guardada y bloqueó taps posteriores en 320×568; no parece causado por esta PR (no toca esos ficheros) pero conviene que alguien lo mire aparte.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "320×568 visitante, pestaña por defecto ETHDenver (con carril 'Side events with QRs'): ¿se ve el título del primer ticket real sin hacer scroll?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_mercado.png"
+   },
+   {
+    "que": "320×568 visitante, ETHDenver: comparación en vivo activando/desactivando la regla CSS añadida por la PR (misma carga, misma pestaña) para aislar el efecto exacto del cambio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_ethdenver_CON_fix.png"
+   },
+   {
+    "que": "320×568 visitante, pestaña ETHConf (sin carril de side events): ¿se ve el título del primer ticket sin hacer scroll?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_mercado_entrada.png"
+   },
+   {
+    "que": "320×568 visitante: tap en el primer ticket (tipo QR, Guest-list QR, sin colateral, de otro) abre su hoja correctamente",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_hoja_qr.png"
+   },
+   {
+    "que": "320×568 visitante: tap en ticket de entrada (General Pass, con colateral, de otro, ETHConf) abre su hoja correctamente",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "390×844 visitante (tamaño móvil estándar, control fuera del tamaño que afecta la PR): mercado abre sin cambios visibles de más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280 escritorio visitante (control, fuera del media query de la PR): mercado sin cambios",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "320×568 comprador (cookies de sesión cargadas; la app mostró el perfil 'Lucia QA' conectado): pestaña por defecto ETHDenver, ¿título del primer ticket visible sin scroll?",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/320_comprador_mercado.png"
+   },
+   {
+    "que": "1280 escritorio comprador (control, fuera del media query de la PR): mercado sin cambios",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-277/jefe/1280_comprador_mercado.png"
+   }
+  ],
+  "limites": [
+   "Con sesión de comprador en 320×568, la app abrió sola la hoja de cuenta ('Lucia QA') nada más cargar y bloqueó los taps siguientes (cambiar de pestaña a ETHConf, abrir hoja de QR/entrada con sesión, abrir 'Mis entradas'); no pude completar esas pruebas en ese tamaño exacto con sesión. La pasada base (hechos.json) ya cubre esos tipos de tarjeta/hoja con sesión, pero a 390 táctil estándar, no a 320×568.",
+   "window.realLogin() nunca marcó S.user.real como cierto en mis 10 s de espera (el token Privy guardado expira en ~1 h y ya estaba caducado); aun así las cookies cargadas bastaron para que la app mostrara el perfil del comprador como conectado (modal 'Lucia QA · cybertruki+comprador@proton.me'), así que doy la sesión de comprador por activa pese a ese aviso.",
+   "No probé tarjetas 'propia' ni 'vendida' ni con colateral en el tamaño exacto 320×568 (la sesión de comprador quedó bloqueada por el modal de cuenta antes de llegar ahí); sí están cubiertas en la pasada base a 390/1280.",
+   "No pulsé nada que mueva dinero (Buy, Make offer, aceptar, pagar, retirar): en cada hoja llegué hasta ver esos botones y paré, tal como exige la tarea."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-09T21:52:17Z",
+ "salida": "🔁"
+}
