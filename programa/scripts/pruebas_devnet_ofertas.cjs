@@ -48,7 +48,11 @@ function ixCreateOffer(id, price, eventEnd, expires, name) {
   const data = Buffer.concat([disc(name || "create_offer"), u64(id), seller.publicKey.toBuffer(), u64(price), i64(eventEnd)].concat(name === "create_order" ? [] : [i64(expires)]));
   return { o, ix: new TransactionInstruction({ programId: PROGRAM, data, keys: [M(buyer.publicKey, true, false), M(op.publicKey, true, true), M(cfgPda, false, false), M(MINT, false, false), M(ata(buyer.publicKey), false, true), M(o, false, true), M(vaultPda(o), false, true), M(spl.TOKEN_PROGRAM_ID, false, false), M(SystemProgram.programId, false, false)] }) };
 }
-const ixAccept = (o, signer) => new TransactionInstruction({ programId: PROGRAM, data: disc("accept_offer"), keys: [M(signer, true, false), M(cfgPda, false, false), M(o, false, true)] });
+// 9-dic: accept_offer also takes the order's vault, the treasury and the token program (network charge moved on acceptance)
+const ixAccept = (o, signer, treasury) => new TransactionInstruction({ programId: PROGRAM, data: disc("accept_offer"), keys: [M(signer, true, false), M(cfgPda, false, false), M(o, false, true), M(vaultPda(o), false, true), M(treasury || CFG.treasury, false, true), M(spl.TOKEN_PROGRAM_ID, false, false)] });
+const NETFEE = 50_000; // $0.05 network charge (9-dic: locked with the offer, charged only if accepted)
+const ixHold = (o, n) => spl.createTransferCheckedInstruction(ata(buyer.publicKey), MINT, vaultPda(o), buyer.publicKey, n === undefined ? NETFEE : n, 6);
+const tbal = async () => Number((await c.getTokenAccountBalance(CFG.treasury)).value.amount);
 const ixSettle = (name, o, caller, extra) => new TransactionInstruction({ programId: PROGRAM, data: Buffer.concat([disc(name), extra || Buffer.alloc(0)]), keys: [M(caller, true, false), M(cfgPda, false, false), M(o, false, true), M(vaultPda(o), false, true), M(ata(buyer.publicKey), false, true), M(ata(seller.publicKey), false, true), M(CFG.treasury, false, true), M(op.publicKey, false, true), M(spl.TOKEN_PROGRAM_ID, false, false), M(bondPda(o), false, true), M(bondVault(bondPda(o)), false, true)] });
 const ixDispute = o => new TransactionInstruction({ programId: PROGRAM, data: disc("open_dispute"), keys: [M(buyer.publicKey, true, false), M(cfgPda, false, false), M(o, false, true)] });
 const bps = n => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
@@ -115,6 +119,26 @@ async function reasonFromSig(sig) { const t = await c.getTransaction(sig, { comm
   await expectFail("O6 accept_offer on a normal purchase refused", [ixAccept(o6, op.publicKey)], [], "NotDisputed");
   await send([ixDispute(o6)], [buyer]); await send([ixSettle("resolve_dispute", o6, arb.publicKey, bps(0))], [arb]);
   rec("O6 cleanup (dispute + full refund)", true);
+  // O7 · 9-dic: the $0.05 network charge is locked with the offer and charged ONLY when accepted
+  const id7 = rid(), n7 = await chainNow(), { o: o7, ix: c7 } = ixCreateOffer(id7, PRICE, END, n7 + 3600); const b7 = await bal(buyer.publicKey);
+  await expectOk("O7 create_offer + $0.05 into the vault (one transaction)", [c7, ixHold(o7)], [buyer], async () => { const r = await readOrder(o7), v = Number((await c.getTokenAccountBalance(vaultPda(o7))).value.amount); return v === PRICE + r.buyer_fee + NETFEE && (await bal(buyer.publicKey)) === b7 - v ? true : "vault " + v; });
+  await expectFail("O7 accept_offer with a wrong treasury refused", [ixAccept(o7, op.publicKey, ata(stranger.publicKey))], [], "WrongAccount");
+  const t7 = await tbal();
+  await expectOk("O7 accept_offer -> $0.05 to the treasury, vault = price + buyer fee", [ixAccept(o7, op.publicKey)], [], async () => { const r = await readOrder(o7), v = Number((await c.getTokenAccountBalance(vaultPda(o7))).value.amount), t = await tbal(); return r.refund_at === 0 && v === PRICE + r.buyer_fee && t === t7 + NETFEE ? true : "vault " + v + " treasury +" + (t - t7); });
+  const b7b = await bal(buyer.publicKey);
+  await send([ixDispute(o7)], [buyer]);
+  await expectOk("O7 cleanup: full refund after acceptance = price + buyer fee (the $0.05 stays charged)", [ixSettle("resolve_dispute", o7, arb.publicKey, bps(0))], [arb], async () => (await bal(buyer.publicKey)) === b7b + PRICE + Math.floor(PRICE * CFG.buyerFee / 10000) ? true : "refund " + ((await bal(buyer.publicKey)) - b7b));
+  // O8 · declined / withdrawn -> the $0.05 comes back too
+  const id8 = rid(), n8 = await chainNow(), { o: o8, ix: c8 } = ixCreateOffer(id8, PRICE, END, n8 + 3600); const b8 = await bal(buyer.publicKey), t8 = await tbal();
+  await expectOk("O8 create_offer + $0.05", [c8, ixHold(o8)], [buyer]);
+  await expectOk("O8 cancel_offer (declined) -> everything back, $0.05 included, treasury untouched", [ixSettle("cancel_offer", o8, op.publicKey)], [], async () => (await bal(buyer.publicKey)) === b8 && (await tbal()) === t8 ? true : "balance " + ((await bal(buyer.publicKey)) - b8));
+  // O9 · more than 1 USDC extra in the vault: only 1 USDC is taken, the rest goes back to the buyer with the order
+  const id9 = rid(), n9 = await chainNow(), { o: o9, ix: c9 } = ixCreateOffer(id9, PRICE, END, n9 + 3600);
+  await expectOk("O9 create_offer + 1.5 USDC extra", [c9, ixHold(o9, 1_500_000)], [buyer]);
+  const t9 = await tbal();
+  await expectOk("O9 accept_offer takes at most 1 USDC", [ixAccept(o9, op.publicKey)], [], async () => { const v = Number((await c.getTokenAccountBalance(vaultPda(o9))).value.amount), t = await tbal(); return t === t9 + 1_000_000 ? true : "treasury +" + (t - t9) + " vault " + v; });
+  await send([ixDispute(o9)], [buyer]); await send([ixSettle("resolve_dispute", o9, arb.publicKey, bps(0))], [arb]);
+  rec("O9 cleanup (dispute + full refund)", true);
   res.pass = pass; res.fail = fail;
   const out = arg("--out"); if (out) fs.writeFileSync(out, JSON.stringify(res, null, 1));
   console.log("\n" + pass + "/" + (pass + fail) + " OK");
