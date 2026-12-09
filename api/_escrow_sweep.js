@@ -82,6 +82,16 @@ async function syncRow(row, ev) {
   if (r && r[0]) await require("./_collateral").onSettled(row.id, ev.reason, ev.seller_share_bps, ev.sig).catch(() => null);
   return r && r[0] ? out.state : null;
 }
+// Devnet programs Dentro used before (escrows there can't be settled by the current program).
+const RETIRED_DEVNET = ["5ZN2zftUkKZeTTBY65s73MLfnsXzkXUststzkGFAfQN2"];
+async function retireRow(row, owner) {
+  const at = nowIso();
+  const r = await A.sb("orders?id=eq." + row.id + "&state=in.(paid,issue,dispute)&select=id,state", { method: "PATCH", headers: { prefer: "return=representation" },
+    body: { state: "expired", closed_at: at, updated_at: at, pending_kind: null, pending_msg_hash: null, pending_until: null,
+      resolution: { to: "none", by: "Dentro", reason: "retired_program", program: owner, at } } });
+  if (r && r[0]) { try { await A.sb("chat_messages", { method: "POST", body: { room: "order:" + row.id, body: "This test order used an old version of the escrow, retired on 3 Dec · it's closed now and nothing can move on it", kind: "sys" } }); } catch (_) {} }
+  return r && r[0] ? "expired" : null;
+}
 async function execute(name, addr, on) {
   const op = X.key("SIDES_OPERATOR_KEY");
   const o = { escrow_order: addr, mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer, buyer_wallet: on.buyer.toBase58(), seller_wallet: on.seller.toBase58() };
@@ -112,7 +122,18 @@ async function sweep(opts) {
     try {
       // Escrows of a previous program id (devnet 5ZN2… before the minimal escrow, 3-dic) are still open there: not ours.
       const acc = await c.getAccountInfo(X.pk(row.escrow_order));
-      if (acc && !acc.owner.equals(pid)) { rep.skipped.push({ id: row.id, why: "other_program", owner: acc.owner.toBase58() }); continue; }
+      if (acc && !acc.owner.equals(pid)) {
+        // 9-dic: test orders paid into a RETIRED devnet program (5ZN2…, replaced on 3-dic) were skipped forever, so the
+        // app kept showing them as "complaint open" although the current program can never settle them. Close them in
+        // the database as expired with the reason; the test money stays in the retired program (devnet, no value).
+        // Never on mainnet, never for an unknown program.
+        const owner = acc.owner.toBase58();
+        if (!X.net().main && RETIRED_DEVNET.includes(owner)) {
+          rep.reconciled.push({ id: row.id, reason: "retired_program", owner, db: opts.dry ? "dry" : await retireRow(row, owner) });
+          continue;
+        }
+        rep.skipped.push({ id: row.id, why: "other_program", owner }); continue;
+      }
       const ev = await findSettlement(row.escrow_order);
       if (!ev) { rep.errors.push({ id: row.id, error: "closed_without_event" }); continue; }
       rep.reconciled.push({ id: row.id, reason: ev.reason, sig: ev.sig, url: X.explorer(ev.sig), db: opts.dry ? "dry" : await syncRow(row, ev) });
