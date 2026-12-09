@@ -1,0 +1,58 @@
+/* Dentro · change the price of my listing (QA 9-dic M15: only "Share" and "Remove my listing" existed, so lowering the
+   price meant removing the listing and uploading the QR again).
+   Adds "Change price" above "Remove my listing" in my own listing sheets; inline field in the listing's own currency;
+   PATCH /api/listings?id= {price}. Refused while someone is paying or when a pending offer is already at/above it. */
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SYM = { EUR: "€", USD: "$", GBP: "£", AED: "AED " };
+const L = id => (typeof S !== "undefined" && S.listings || []).find(x => x.id === id);
+function money(l, v) { const c = l && l.cur; return c ? (SYM[c] || c + " ") + v : "$" + v; }
+function addBtn() {
+  const b = $("mBody"); if (!b || !(typeof S !== "undefined" && S.real && S.user)) return;
+  b.querySelectorAll("[data-rrml]").forEach(rm => {
+    const id = rm.dataset.rrml, l = L(id);
+    if (!l || l.sold || b.querySelector('[data-lpe="' + id + '"]')) return;
+    rm.insertAdjacentHTML("beforebegin", '<div data-lpe="' + esc(id) + '"><button type="button" class="btn sec" style="width:100%;margin-top:12px" data-lpopen="' + esc(id) + '">Change price</button></div>');
+  });
+}
+function form(id) {
+  const l = L(id), box = document.querySelector('[data-lpe="' + id + '"]'); if (!l || !box) return;
+  const now = l.cur ? l.fiat : l.price;
+  box.innerHTML = '<div class="card" style="margin-top:12px;padding:12px"><label for="lpIn">New price' + (l.cur ? " (" + esc(l.cur) + ")" : "") + '</label>'
+    + '<input id="lpIn" type="number" inputmode="decimal" min="1" step="0.01" value="' + esc(now) + '" aria-describedby="lpMsg">'
+    + '<div id="lpMsg" class="small mut" role="status" style="margin-top:6px">Now ' + esc(money(l, now)) + '. Buyers see the new price at once; your ticket or QR stays as it is.</div>'
+    + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn sec" style="flex:1" data-lpcancel="' + esc(id) + '">Cancel</button><button type="button" class="btn" style="flex:1" data-lpsave="' + esc(id) + '">Save price</button></div></div>';
+  const i = $("lpIn"); if (i) { i.focus(); i.select(); }
+}
+const ERR = { reserved: "Someone is paying for it right now · try again in a few minutes", bad_price: "Enter a price between 1 and 10,000", over_order_limit: "That's above the limit per order in the test app", not_found: "This listing isn't on sale any more" };
+async function save(id, btn) {
+  const l = L(id), v = +($("lpIn") && $("lpIn").value), m = $("lpMsg");
+  if (!(v >= 1)) { if (m) { m.textContent = ERR.bad_price; m.style.color = "var(--neg)"; } return; }
+  const now = l.cur ? l.fiat : l.price; if (Math.abs(v - now) < 0.005) { if (m) { m.textContent = "That's the current price"; m.style.color = "var(--neg)"; } return; }
+  btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    await RealUI.call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", auth: "need", body: { price: v } });
+    if (RealUI.sync) await RealUI.sync();
+    if (typeof toast === "function") toast("<i class=i-ok></i> Price changed to " + esc(money(l, v)));
+    if (typeof closeM === "function") closeM();
+    if (typeof renderMarket === "function") try { renderMarket(); } catch (_) {}
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Save price";
+    const j = e.j || {}, t = j.error === "offer_at_or_above" ? "You already have an offer of $" + (+j.offer).toFixed(2).replace(/\.00$/, "") + " or more · accept it instead (bell or this listing)" : ERR[j.error] || e.message || "Couldn't change the price";
+    if (m) { m.textContent = t; m.style.color = "var(--neg)"; }
+  }
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-lpopen],[data-lpcancel],[data-lpsave]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.lpopen) return form(t.dataset.lpopen);
+  if (t.dataset.lpcancel) { const box = document.querySelector('[data-lpe="' + t.dataset.lpcancel + '"]'); if (box) box.remove(); return addBtn(); }
+  if (t.dataset.lpsave) return save(t.dataset.lpsave, t);
+}, true);
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "lpIn") { const s = document.querySelector("[data-lpsave]"); if (s) { e.preventDefault(); s.click(); } } });
+const mo = new MutationObserver(() => addBtn());
+const start = () => { const b = $("mBody"); if (b) mo.observe(b, { childList: true }); else setTimeout(start, 500); };
+start();
+})();
