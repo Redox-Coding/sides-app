@@ -33,8 +33,10 @@ async function save(id, btn) {
   const now = l.cur ? l.fiat : l.price; if (Math.abs(v - now) < 0.005) { if (m) { m.textContent = "That's the current price"; m.style.color = "var(--neg)"; } return; }
   btn.disabled = true; btn.textContent = "Saving…";
   try {
-    await RealUI.call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", auth: "need", body: { price: v } });
-    if (RealUI.sync) await RealUI.sync();
+    const j = await RealUI.call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", auth: "need", body: { price: v } });
+    // update the card at once (a background sync already running would bring the old price back for a few seconds)
+    const r = j && j.listing; if (r && l) { l.price = +r.price_usdc; if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } }
+    if (RealUI.sync) setTimeout(() => { try { RealUI.sync(); } catch (_) {} }, 1500);
     if (typeof toast === "function") toast("<i class=i-ok></i> Price changed to " + esc(money(l, v)));
     if (typeof closeM === "function") closeM();
     if (typeof renderMarket === "function") try { renderMarket(); } catch (_) {}
