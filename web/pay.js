@@ -144,8 +144,10 @@ window.cardHtml = function (l, showEv) {
   let h = _card(l, showEv);
   if (ep(l) !== l.price) return h; // an accepted offer is agreed in USDC: keep the USDC price
   const lab = esc(priceLabel(l)); // #250: the card shows the seller's currency, like the sheet, USDC equivalent secondary
-  return h.replace(/(<div class="pr"><div class="price">)[^<]*(<\/div>)/, '$1' + lab + '$2<div class="fiat2">' + fxs(l) + '</div>')
-    .replace(/(<article class="card lst[^>]*aria-label="[^"]*, )\$[\d,.]+"/, '$1' + lab + ' (about ' + esc(usdc(l.price)) + ')"');
+  // 9-dic: replacement FUNCTIONS, not strings: "≈ $282.80" inside a replacement string made "$2" a back-reference, so the card
+  // showed "≈" + "</div>" + "82.80" (the $ and the first digit vanished and the line broke).
+  return h.replace(/(<div class="pr"><div class="price">)[^<]*(<\/div>)/, (m, a, b) => a + lab + b + '<div class="fiat2">' + fxs(l) + '</div>')
+    .replace(/(<article class="card lst[^>]*aria-label="[^"]*, )\$[\d,.]+"/, (m, a) => a + lab + ' (about ' + esc(usdc(l.price)) + ')"');
 };
 // 9-dic (#259): every sheet that shows a CoinGecko-converted amount carries the attribution (hackathon rule), placed right under the
 // price; idempotent, and independent of the sheet layout (the old anchor disappeared in the redesign, so the sheet had none).
