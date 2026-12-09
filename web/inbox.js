@@ -33,7 +33,7 @@ async function pull(quiet) {
   if (!on() || BUSY) return; BUSY = true;
   try {
     const j = await R.call("/api/me?inbox=1", { auth: "need" });
-    const was = MY.map(x => x.id + ":" + x.locked).join(); ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || [];
+    const prevMY = MY, was = MY.map(x => x.id + ":" + x.locked).join(); ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || []; LASTP = Date.now();
     if (MY.map(x => x.id + ":" + x.locked).join() !== was) { if (R.bal) R.bal(true); window.renderTop(); if (R.paintLocked) R.paintLocked(); } // 9-dic M1: locked money changed
     const fresh = ITEMS.filter(x => !x.read && x.id > LAST);
     if (fresh.length) {
@@ -43,9 +43,27 @@ async function pull(quiet) {
     }
     paintBell();
     if ($("ibxList")) drawList();
+    liveSheet(prevMY);
   } catch (_) {} finally { BUSY = false; }
 }
-function start() { if (TIMER) return; pull(true); TIMER = setInterval(() => { if (document.visibilityState === "visible") pull(); }, 30000); }
+// 9-dic (QA humana M5/M13): screens follow the other side by themselves. Every 30 s as before, but every 6 s while the bell is open
+// or a listing sheet with your offer (or the offer sheet) is on screen, so a decline/accept shows up without touching anything.
+let LASTP = 0;
+const hot = () => !!($("ibxList") || ($("m") && $("m").classList.contains("on") && document.querySelector("#mBody [data-ofrx],#mBody [data-ofr]")));
+function start() { if (TIMER) return; pull(true); TIMER = setInterval(() => { if (document.visibilityState === "visible" && (hot() ? Date.now() - LASTP > 5500 : Date.now() - LASTP > 29000)) pull(); }, 2000); }
+// the open listing sheet shows your offer as it is NOW: if it was declined / expired / accepted / withdrawn elsewhere, redraw it and say so
+function liveSheet(prev) {
+  const b = $("mBody"), m = $("m"); if (!b || !m || !m.classList.contains("on")) return;
+  const lid = b.dataset.lst; if (!lid || $("ofrAmt")) return; // never while typing an offer
+  const was = prev.find(x => x.listing === lid), now = myOffer(lid);
+  if ((was && was.id) === (now && now.id)) return;
+  let msg = "";
+  if (was && !now) { const it = ITEMS.find(x => x.offer && x.offer.id === was.id) || ITEMS.find(x => /^offer_/.test(x.kind) && x.link === "l:" + lid);
+    const k = it ? it.kind : "", back = money(was.locked || was.amount);
+    msg = k === "offer_accepted" ? "Your " + money(was.amount) + " offer was accepted · the ticket is in My tickets" : k === "offer_expired" ? "Your " + money(was.amount) + " offer expired · " + back + " is back in your wallet" : "Your " + money(was.amount) + " offer was declined · " + back + " is back in your wallet"; }
+  try { window.openListing(lid); } catch (_) { return; }
+  if (msg) { const n = document.createElement("div"); n.className = "lock"; n.id = "ofrLive"; n.setAttribute("role", "status"); n.style.cssText = "margin-top:10px;display:block;white-space:normal"; n.innerHTML = "<i class=i-info></i> " + esc(msg); const h = $("mBody").querySelector("h2") || $("mBody").firstChild; h && h.parentNode ? h.parentNode.insertBefore(n, h.nextSibling) : $("mBody").appendChild(n); }
+}
 function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; MY = []; UNREAD = 0; paintBell(); }
 window.DentroOffers = { locked: () => MY.reduce((a, o) => a + (+(o.locked || o.amount) || 0), 0) }; // 9-dic M1: shown under the balance
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && on()) pull(); });
@@ -55,11 +73,12 @@ setInterval(() => { if (on() && !TIMER) start(); else if (!on() && (TIMER || MY.
 // notifications stored before 9-dic carry long titles: show them in the same short form as the new ones
 const shortT = t => { let m = /^(.+?) offered (\$[\d.,]+) for your (.+?)( · QR)?( · .+)?$/.exec(t); if (m) return m[1] + " offers " + m[2] + " · " + m[3] + (m[4] ? " QR" : "");
   m = /^Sold at your accepted offer: (.+?)( · QR)?( · .+)?$/.exec(t); if (m) return "Sold · " + m[1] + (m[2] ? " QR" : ""); return t; };
+const DONE = { declined: "Declined · the buyer got all their money back.", withdrawn: "The buyer withdrew it · their money went back to them.", expired: "Expired after 24 h · the buyer got their money back.", accepted: "Accepted · sold at this price.", withdrawing: "The buyer is withdrawing it." };
 function itemH(x) {
   const o = x.offer, pend = o && o.status === "pending", op = OPEN.has(x.id);
   return '<div class="ibx' + (x.read ? "" : " new") + '"><span class="ic" aria-hidden="true">' + (ICON[x.kind] || "🔔") + '</span><div class="tx">' +
     '<button type="button" class="t1" data-ibexp="' + x.id + '" aria-expanded="' + op + '"><b>' + esc(shortT(x.title)) + '</b><span class="small mut">' + ago(x.at) + (o && !pend ? " · " + esc(o.status) : pend && o.expires_at ? " · " + left(o.expires_at) + " left" : "") + "</span></button>" +
-    (op ? '<div class="more small mut">' + (x.body ? esc(x.body) : "") + (x.link ? ' <a href="#" data-ibgo="' + esc(x.link) + '">' + (x.link.startsWith("l:") ? "See listing" : "Open") + "</a>" : "") + "</div>" : "") +
+    (op ? '<div class="more small mut">' + (o && !pend ? esc(DONE[o.status] || "This offer is closed") : x.body ? esc(x.body) : "") + (x.link ? ' <a href="#" data-ibgo="' + esc(x.link) + '">' + (x.link.startsWith("l:") ? "See listing" : "Open") + "</a>" : "") + "</div>" : "") +
     (pend ? '<div class="acts"><button class="btn" data-ibok="' + esc(o.id) + '">Accept ' + money(o.amount) + '</button><button class="btn sec" data-ibno="' + esc(o.id) + '">Decline</button></div>' : "") + "</div></div>";
 }
 // the confirmation step (accept or decline): what you sell, for how much, what you get and when, and that it can't be undone
@@ -122,7 +141,7 @@ async function decide(id, accept, btn) {
     toast(accept ? "<i class=i-ok></i> Sold for " + money(j.price) : "Offer declined · money back to the buyer");
     if (accept && window.RealUI.sync) window.RealUI.sync();
     await pull(true); drawList();
-  } catch (e) { toast(esc(MSG[e.message] || R.emsg(e))); if (btn) btn.disabled = false; CONF = null; drawList(); }
+  } catch (e) { toast(esc(MSG[e.message] || R.emsg(e))); if (btn) btn.disabled = false; CONF = null; drawList(); if (e.message === "offer_closed" || e.message === "offer_expired" || e.status === 404) pull(true); }
 }
 // ---- making an offer (listing sheet) · 8-dic (Redox, feedback 280de1d2): like OpenSea. The offer's money is locked in the escrow
 // when you send it; if the seller accepts, it's a sale at once (ticket in My tickets); declined / 24 h without answer / withdrawn
@@ -177,19 +196,22 @@ function openOffer(id) {
   // under the price. The old default (round 90 %) equalled the price on listings up to $5 -> "That's the full price" on send.
   const { lo, hi } = range(l), def = Math.min(hi, Math.max(lo, Math.round(l.price * 0.9) < l.price ? Math.round(l.price * 0.9) : r2(l.price * 0.9)));
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2>' +
-    '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it, like on OpenSea. If the seller accepts, the ticket is yours right away at your price. If they decline, don\'t answer within 24 h, or you withdraw it, you get it all back.</div>' +
-    '<label for="ofrAmt">Your offer (USDC)</label><input id="ofrAmt" type="number" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrTot">' +
+    '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it. If the seller accepts, the ticket is yours at your price. If they decline, don\'t answer within 24 h, or you withdraw it, you get it all back.</div>' +
+    (lo <= hi ? '<div id="ofrRule" class="small" style="margin-top:10px;font-weight:600">Offer between ' + money(lo) + " and " + money(hi) + "</div>" : "") +
+    '<label for="ofrAmt">Your offer ($)</label><input id="ofrAmt" type="number" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrTot">' +
     '<div id="ofrTot" class="small mut" style="margin-top:6px"></div>' + (+N.network_fee > 0 ? '<div id="ofrNet" class="small mut">The ' + money(+N.network_fee) + " network charge is only taken if the seller accepts.</div>" : "") + '<div id="ofrMail"></div>' +
-    '<button class="btn" style="width:100%;margin-top:12px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
+    '<div id="ofrErr" class="small" role="alert" style="color:#f87171;margin-top:10px;white-space:normal;min-height:0"></div><button class="btn" style="width:100%;margin-top:8px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
   // 9-dic (Redox): the $0.05 network charge is locked with the offer and charged ONLY if the seller accepts (back otherwise)
   const nf = +N.network_fee || 0;
-  const upd = () => { const a = +($("ofrAmt") || {}).value, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = rangeErr(l, a);
-    if (go) go.disabled = !!why;
+  const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer · between " + money(lo) + " and " + money(hi) : rangeErr(l, a), er = $("ofrErr");
+    if (go) go.disabled = !!why; if (er) er.textContent = why ? why : "";
     if (t) { t.style.color = why ? "#f87171" : ""; t.textContent = why || "You lock " + money(r2(a) + feeOf(r2(a)) + nf) + " now (offer + 2.5% fee" + (nf ? " + " + money(nf) + " network" : "") + ") · " + (N.network === "devnet" ? "test USDC" : "USDC"); } };
   $("ofrAmt").addEventListener("input", upd); upd();
 }
+const ofrErr = t => { const e = $("ofrErr"); if (e) e.textContent = t; else toast(esc(t)); }; // 9-dic M4: the reason stays next to the button
 async function sendOffer(id, btn) {
-  const l = S.listings.find(x => x.id === id), a = r2(+($("ofrAmt") || {}).value), why = l ? rangeErr(l, a) : (a >= 1 ? "" : "Enter an amount"); if (why) return toast(esc(why));
+  const l = S.listings.find(x => x.id === id), a = r2(+($("ofrAmt") || {}).value), why = l ? rangeErr(l, a) : (a >= 1 ? "" : "Type your offer"); if (why) return ofrErr(why);
+  ofrErr("");
   const mail = $("ofrEmail"), body = { id, amount: a }; if (mail) body.ticket_email = mail.value.trim();
   btn.disabled = true; const label = btn.textContent;
   let oid = null;
@@ -209,20 +231,25 @@ async function sendOffer(id, btn) {
   } catch (e) {
     btn.disabled = false; btn.textContent = label;
     if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" autocomplete="email">'; $("ofrEmail").focus(); }
-    toast(esc(MSG[e.message] || R.emsg(e)));
+    ofrErr(MSG[e.message] || R.emsg(e));
   }
 }
 async function withdrawOffer(id, btn) {
   const o = MY.find(x => x.id === id);
   if (o && !confirm("Withdraw your " + money(o.amount) + " offer? " + money(o.locked || o.amount) + " comes back to your wallet now.")) return;
-  btn.disabled = true; btn.textContent = "Giving your money back…";
+  const label0 = btn.textContent; btn.disabled = true; btn.textContent = "Giving your money back…";
   try {
     const j = await R.call("/api/listings?offer=withdraw", { method: "POST", auth: "need", body: { offer_id: id } });
     toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
     MY = MY.filter(x => x.id !== id);
     if ($("ibxList")) drawList(); else closeM(); // from the bell: stay in the list; from the listing: close it
     await pull(true); if (R.balSoon) R.balSoon();
-  } catch (e) { btn.disabled = false; toast(esc(MSG[e.message] || R.emsg(e))); }
+  } catch (e) {
+    btn.disabled = false; btn.textContent = label0; // 9-dic M5: the button always comes back
+    const gone = e.message === "offer_closed" || e.message === "offer_expired" || e.status === 404;
+    toast(esc(gone ? "That offer was already answered · check your wallet, the money is back if it wasn't accepted" : MSG[e.message] || R.emsg(e)));
+    if (gone) { const prev = MY; MY = MY.filter(x => x.id !== id); if ($("ibxList")) drawList(); else liveSheet(prev); pull(true); if (R.balSoon) R.balSoon(); }
+  }
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-bell],[data-ibgo],[data-ibok],[data-ibno],[data-ibexp],[data-ibyes],[data-ibback],[data-ofr],[data-ofrgo],[data-ofrx]"); if (!t) return;
