@@ -214,8 +214,10 @@ function evBarH(){const t=$("evTabs");if(!t)return;const cn={};S.listings.forEac
 function evBarEdges(){const t=$("evTabs"),b=$("evBar");if(!t||!b)return;const mx=t.scrollWidth-t.clientWidth;b.classList.toggle("ml",t.scrollLeft>4);b.classList.toggle("mr",t.scrollLeft<mx-4)}
 function evBarCenter(now){const t=$("evTabs"),o=t&&t.querySelector(".evt.on");if(!o)return;const x=Math.max(0,Math.min(t.scrollWidth-t.clientWidth,o.offsetLeft-t.offsetLeft-(t.clientWidth-o.offsetWidth)/2));if(Math.abs(t.scrollLeft-x)<2)return;t.scrollTo({left:x,behavior:now||EVRM()?"auto":"smooth"})}
 let EVHINT=false;
-function evBarHint(){const t=$("evTabs");if(EVHINT||!t||EVRM()||!t.clientWidth||t.scrollWidth<=t.clientWidth+8)return;EVHINT=true;try{if(sessionStorage.getItem("evHint"))return;sessionStorage.setItem("evHint","1")}catch(_){}
- const s=t.scrollLeft;setTimeout(()=>{t.scrollTo({left:s+56,behavior:"smooth"});setTimeout(()=>t.scrollTo({left:s,behavior:"smooth"}),520)},700)}
+function evBarHint(){const t=$("evTabs"),ob=$("onbRoot");if(EVHINT||!t||EVRM()||!t.clientWidth||t.scrollWidth<=t.clientWidth+8||(ob&&ob.innerHTML))return;EVHINT=true;try{if(sessionStorage.getItem("evHint"))return;sessionStorage.setItem("evHint","1")}catch(_){}
+ // a re-render of the bar (counts arriving) during the nudge cancels the way back, and the bar stayed 56 px off with the chosen event cut and its date hidden (320 px, first visit) → after the nudge, snap back if no one touched the bar
+ const s=t.scrollLeft;let me=false;const u=()=>{me=true};["pointerdown","keydown","wheel"].forEach(n=>t.addEventListener(n,u,{once:true,passive:true}));const fix=()=>{if(!me&&Math.abs(t.scrollLeft-s)>2)t.scrollTo({left:s})};
+ setTimeout(()=>{t.scrollTo({left:s+56,behavior:"smooth"});setTimeout(()=>{t.scrollTo({left:s,behavior:"smooth"});setTimeout(fix,900);setTimeout(fix,2000)},520)},700)}
 function evBarInit(){const t=$("evTabs"),b=$("evBar");if(!t||!b||b.dataset.on)return;b.dataset.on="1";
  t.addEventListener("scroll",evBarEdges,{passive:true});addEventListener("resize",evBarEdges);
  b.querySelectorAll("[data-evs]").forEach(a=>a.addEventListener("click",e=>{e.stopPropagation();t.scrollBy({left:+a.dataset.evs*Math.max(160,t.clientWidth*.7),behavior:EVRM()?"auto":"smooth"})}));
@@ -864,7 +866,7 @@ let OB=0;
 function showOnb(){const x=ONB[OB],last=OB===ONB.length-1;$("onbRoot").innerHTML='<div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Welcome to Dentro"><div class="onbtop"><span class="logo" aria-hidden="true"><img class="lgw" src="icons/dentro-logo-bar.png" width="106" height="32" alt=""></span><button class="skip" data-onb="done">Skip</button></div><div class="sl"><div class="art" aria-hidden="true"><i class=i-'+x[0]+'></i></div><h2>'+x[1]+'</h2><p>'+x[2]+'</p></div><div class="dots" aria-hidden="true">'+ONB.map((_,i)=>'<span class="'+(i===OB?'on':'')+'"></span>').join("")+'</div><button class="btn" data-onb="'+(last?'done':'next')+'">'+(last?'Get started':'Continue')+'</button><div class="small mut" style="text-align:center;margin-top:12px">Step '+(OB+1)+' of '+ONB.length+'</div></div>';
  const o=$("onb");let x0=null;o.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});o.addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx<-60&&OB<ONB.length-1){OB++;showOnb()}else if(dx>60&&OB>0){OB--;showOnb()}},{passive:true});
  o.setAttribute("tabindex","-1");o.focus({preventScroll:true})}
-function onbGo(v){if(v==="next"){OB++;showOnb();return}$("onbRoot").innerHTML="";localStorage.setItem("sides_onb","1");setTimeout(maybeInstall,1500)}
+function onbGo(v){if(v==="next"){OB++;showOnb();return}$("onbRoot").innerHTML="";localStorage.setItem("sides_onb","1");setTimeout(maybeInstall,1500);setTimeout(evBarHint,400)}
 
 // ---------- installable app (PWA) ----------
 let DIP=null;const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
