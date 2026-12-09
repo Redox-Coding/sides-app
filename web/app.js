@@ -96,7 +96,9 @@ function evMetaH(e){return '<span><i class=i-cal></i>'+e.dates+'</span><span><i 
 // 9-dic (7c814ae0) price range of the market filter: F.min ("" = none) and F.max ("any" = none)
 const PRS=[["0-50","Under $50"],["50-100","$50 – $100"],["100-250","$100 – $250"],["250-500","$250 – $500"],["500-1000","$500 – $1,000"],["1000-","Over $1,000"]];
 function prKey(F){const a=F.min===""||F.min===undefined?"":String(F.min),b=F.max==="any"||F.max===undefined||F.max===""?"":String(F.max);return !a&&!b?"any":(a||"0")+"-"+b}
-function prLabel(F){const a=F.min===""||F.min===undefined?"":+F.min,b=F.max==="any"||F.max===undefined||F.max===""?"":+F.max;return a===""?"Up to $"+b.toLocaleString("en-US"):b===""?"From $"+a.toLocaleString("en-US"):"$"+a.toLocaleString("en-US")+" – $"+b.toLocaleString("en-US")}
+// 9-dic: Min above Max (500 – 100) reads as 100 – 500 instead of an empty market with no reason
+function prInv(F){const a=F.min===""||F.min===undefined?"":+F.min,b=F.max==="any"||F.max===undefined||F.max===""?"":+F.max;return a!==""&&b!==""&&a>b}
+function prLabel(F){let a=F.min===""||F.min===undefined?"":+F.min,b=F.max==="any"||F.max===undefined||F.max===""?"":+F.max;if(prInv(F))[a,b]=[b,a];return a===""?"Up to $"+b.toLocaleString("en-US"):b===""?"From $"+a.toLocaleString("en-US"):"$"+a.toLocaleString("en-US")+" – $"+b.toLocaleString("en-US")}
 function title(l){return l.kind==="transfer"?l.tier:side(l.ev,l.side).name}
 // inert: seller row inside a market card is information only, so the whole card opens the listing (#249); the profile opens from the listing sheet.
 function sellerHtml(k,inert){const s=rep(k);return (inert?'<div class="seller" data-pu="'+k+'">':'<div class="seller" data-u="'+k+'" style="cursor:pointer">')+'<span class="av">'+s.n[0].toUpperCase()+'</span><span class="sn">'+s.n+'</span>'+(s.u+s.d?'<span aria-hidden="true">·</span><span class="rep"><i class=i-up></i> '+s.u+'</span> <span class="mut"><i class=i-down></i> '+s.d+'</span>':'')+'</div>'}
@@ -248,7 +250,7 @@ function renderMarket(){
  // 9-dic (feedback 7c814ae0) filter bar like OpenSea/StubHub: a Filters sheet (market.js) + quick chips · price range, type, day, trusted, collateral, saved
  if(F.pr!==undefined){const v=String(F.pr);delete F.pr;if(v==="any"){F.min="";F.max="any"}else if(/^\d*-\d*$/.test(v)){const p=v.split("-");F.min=p[0]==="0"?"":p[0];F.max=p[1]===""?"any":p[1]}}
  if(F.min===undefined||F.min===null)F.min="";if(F.max===undefined||F.max===null||F.max==="")F.max="any";
- const inPr=l=>(F.min===""||ep(l)>=+F.min)&&(F.max==="any"||ep(l)<=+F.max),prK=prKey(F);
+ const pLo=prInv(F)?F.max:F.min,pHi=prInv(F)?F.min:F.max,inPr=l=>(pLo===""||ep(l)>=+pLo)&&(pHi==="any"||ep(l)<=+pHi),prK=prKey(F);
  let fh='<select aria-label="Price" class="chip'+(prK!=="any"?' on':'')+'" data-f="pr"><option value="any">Any price</option>'+PRS.map(([k,n])=>{const p=k.split("-");return '<option value="'+k+'"'+(prK===k?' selected':'')+'>'+n+' · '+nOf(l=>ep(l)>=+(p[0]||0)&&(p[1]===""||ep(l)<=+p[1]))+'</option>'}).join("")+(prK!=="any"&&!PRS.some(p=>p[0]===prK)?'<option value="'+prK+'" selected>'+prLabel(F)+'</option>':'')+'</select>';
  if(S.kind!=="qr")fh+='<select aria-label="Ticket type" class="chip'+(F.tier!=="all"?' on':'')+'" data-f="tier"><option value="all">Ticket type</option>'+tiers.map(t=>'<option value="'+t+'"'+(F.tier===t?' selected':'')+'>'+t+' · '+nOf(l=>l.kind==="transfer"&&l.tier===t)+'</option>').join("")+'</select>';
  if(S.kind!=="transfer")fh+='<select aria-label="Day" class="chip'+(F.day!=="all"?' on':'')+'" data-f="day"><option value="all">Any day</option>'+days.map(d=>'<option value="'+d+'"'+(F.day===d?' selected':'')+'>'+d+' · '+nOf(l=>onDay(l,d))+'</option>').join("")+'</select>';

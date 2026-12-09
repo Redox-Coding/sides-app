@@ -34,14 +34,17 @@
     const f = F(), M = window.MK || {}, nOf = M.nOf || (() => 0);
     const so = [...$("mSort").options].map(o => [o.value, o.textContent]);
     let h = SEC("Sort by", '<div class="fchips">' + so.map(([v, n]) => CH("fs-so", v, esc(n), f.sort === v)).join("") + '</div>');
-    h += SEC("Price (USD)", '<div class="fprice"><label class="fpin"><span>Min</span><input id="fsMin" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="' + (f.min === "" || f.min === undefined ? "" : esc(f.min)) + '"></label><span class="fdash" aria-hidden="true">–</span><label class="fpin"><span>Max</span><input id="fsMax" type="number" inputmode="decimal" min="0" step="1" placeholder="Any" value="' + (f.max === "any" || f.max === undefined ? "" : esc(f.max)) + '"></label></div><div class="fchips">' + PRS.map(([k, n]) => CH("fs-pr", k, n, prKey(f) === k)).join("") + '</div>');
+    h += SEC("Price (USD)", '<div class="fprice"><label class="fpin"><span>Min</span><input id="fsMin" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="' + (f.min === "" || f.min === undefined ? "" : esc(f.min)) + '"></label><span class="fdash" aria-hidden="true">–</span><label class="fpin"><span>Max</span><input id="fsMax" type="number" inputmode="decimal" min="0" step="1" placeholder="Any" value="' + (f.max === "any" || f.max === undefined ? "" : esc(f.max)) + '"></label></div><div id="fsPrW" class="small fprw" aria-live="polite"></div><div class="fchips">' + PRS.map(([k, n]) => CH("fs-pr", k, n, prKey(f) === k)).join("") + '</div>');
     if (S.kind !== "qr" && (M.tiers || []).length) h += SEC("Ticket type", '<div class="fchips">' + CH("fs-ti", "all", "Any", f.tier === "all") + M.tiers.map(t => CH("fs-ti", t, esc(t) + ' <small>' + nOf(l => l.kind === "transfer" && l.tier === t) + '</small>', f.tier === t)).join("") + '</div>');
     if (S.kind !== "transfer" && (M.days || []).length) h += SEC("Day", '<div class="fchips">' + CH("fs-dy", "all", "Any day", f.day === "all") + M.days.map(d => CH("fs-dy", d, esc(d), f.day === d)).join("") + '</div>');
     const tg = (k, n, sub) => '<button type="button" class="ftog' + (f[k] ? ' on' : '') + '" data-fs-tg="' + k + '" role="switch" aria-checked="' + !!f[k] + '"><span><b>' + n + '</b><small>' + sub + '</small></span><i class="sw" aria-hidden="true"></i></button>';
     h += SEC("Seller", tg("trusted", "Trusted sellers", "10+ thumbs up and 90% positive") + ((window.SIDES_NET || {}).collateral ? tg("coll", "With collateral", "The seller locked money as a guarantee") : "") + tg("saved", "Saved only", "Listings you saved with the heart"));
     return h;
   }
-  function fsGo() { const b = $("fsGo"), n = (window.MK || {}).n || 0; if (b) b.textContent = "Show " + n + " " + (n === 1 ? "listing" : "listings"); }
+  function fsGo() {
+    const b = $("fsGo"), n = (window.MK || {}).n || 0; if (b) b.textContent = "Show " + n + " " + (n === 1 ? "listing" : "listings");
+    const w = $("fsPrW"); if (w) w.textContent = prInv(F()) ? "Min is above Max · showing " + prLabel(F()) : "";
+  }
   function fsRefresh() {
     const b = $("fsBody"); if (!b) return;
     const a = document.activeElement;
