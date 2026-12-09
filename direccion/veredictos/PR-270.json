@@ -1,0 +1,301 @@
+{
+ "pr": 270,
+ "titulo": "Cache-bust inbox.js after #269 (inbox.js v5, SW v16.179)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-08T22:26:59Z",
+ "commit": "3b9f656722b5a8b96947019a2c3c74d7ab7f2fbf",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-52",
+  "C-53",
+  "C-51"
+ ],
+ "linea": "Quien tenía la app instalada en el móvil ya recibe la campana nueva con el historial de sus ofertas: la versión subió como prometía y hoy sides-preview va todavía más adelante (inbox v10, app v16.231) con la campana bien en 390 y 1280.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: esta PR solo hizo falta porque #269 cambió la campana sin subir su versión; el fallo es de #269 (ya anotado en C-50), no de esta. El caso del móvil con la versión vieja en caché ya no se puede reproducir y el reset de la campana al cerrar y abrir sesión no se probó con clics.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/hechos.json",
+  "jefe": [
+   {
+    "que": "Comprobar que index.html en producción sirve inbox.js?v=10 (por encima de v5, cadena de versiones intacta tras PRs posteriores)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprobar que sw.js en producción declara sides-shell-v16.212 (por encima de v16.179, no se quedó pisado por nadie)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Abrir mercado sin sesión, sin errores de consola nuevos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Abrir mercado sin sesión, sin errores de consola nuevos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Abrir mercado con storage_state de comprador cargado, sin errores de consola nuevos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "Abrir mercado con storage_state de comprador cargado, sin errores de consola nuevos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "Campana/inbox con sesión: la pasada base ya muestra el panel 'Notifications' con el historial de ofertas (declined/accepted) que #268/#269/#270 debían arreglar; se revisó visualmente, sin texto roto ni 'undefined/NaN'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/390_comprador_campana.png"
+   },
+   {
+    "que": "Campana/inbox con sesión en escritorio: mismo panel, mismo contenido de ofertas, sin desbordes",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/1280_comprador_campana.png"
+   },
+   {
+    "que": "Intento propio de abrir la campana con sesión fresca (login programático vía realLogin()) para verificar el reset de inbox tras sign-out/sign-in; bloqueado por la Content-Security-Policy de la página (unsafe-eval) al llamar realLogin() por page.evaluate",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Mismo intento en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude ejecutar yo mismo realLogin() vía page.evaluate(string): la CSP de la app ('unsafe-eval' no permitido) lo bloquea para Playwright con string eval; por eso no verifiqué con mi propio script fresco el reset del inbox al cerrar/abrir sesión descrito en la PR (#269's 'sign-out reset'). Me apoyé en el storage_state ya logado y en las capturas de la pasada base para ver el contenido del inbox.",
+   "No pulsé 'Sign out' por reutilizar el storage_state de comprador para no invalidarlo para otras pruebas del jefe; solo confirmé que el botón existe.",
+   "No puedo reproducir el bug original que #270 arregla (caché de inbox.js?v=4 servida a móviles que instalaron #268) porque la app publicada ya está muy por delante en versión (v10/v16.212); solo puedo comprobar que la cadena de versiones no se rompió y que el inbox funciona hoy.",
+   "No tengo feedback humano enlazado a esta PR para contrastar literal; juzgué solo contra la descripción de la PR y el propio diff del commit.",
+   "No se puede reproducir el móvil con inbox.js v4 en caché: la app publicada ya va muy por delante en versión.",
+   "El reset de la campana al cerrar y abrir sesión no se probó con clics (el jefe no pulsó «Sign out» para no invalidar la sesión de pruebas y su login por script lo bloqueó la CSP).",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR y su diff (solo dos números de versión)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-270/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-270/1280_visitante_mercado.jpg",
+   "direccion/pruebas/PR-270/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-270/1280_comprador_mercado.jpg",
+   "direccion/pruebas/PR-270/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-270/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-270/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-270/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-53",
+   "C-51"
+  ],
+  "linea": "El arreglo de caché que prometía (subir inbox.js a v5 y el service worker a v16.179) está hecho, publicado y sigue vivo en versiones posteriores; el inbox/campana con el historial de ofertas se ve bien hoy en sides-preview, sin errores nuevos en consola.",
+  "motivos": [],
+  "ojo": "Esta PR solo existe porque #269 cambió inbox.js sin subir su propia versión; ya quedó anotado como aprendizaje en tecnico.md/CRITERIO.md (C-50) que ese tipo de PR debe devolverse aunque funcione en limpio. No afecta a que #270, en sí misma, cumpliera lo que prometía.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Comprobar que index.html en producción sirve inbox.js?v=10 (por encima de v5, cadena de versiones intacta tras PRs posteriores)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprobar que sw.js en producción declara sides-shell-v16.212 (por encima de v16.179, no se quedó pisado por nadie)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Abrir mercado sin sesión, sin errores de consola nuevos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Abrir mercado sin sesión, sin errores de consola nuevos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Abrir mercado con storage_state de comprador cargado, sin errores de consola nuevos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "Abrir mercado con storage_state de comprador cargado, sin errores de consola nuevos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "Campana/inbox con sesión: la pasada base ya muestra el panel 'Notifications' con el historial de ofertas (declined/accepted) que #268/#269/#270 debían arreglar; se revisó visualmente, sin texto roto ni 'undefined/NaN'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/390_comprador_campana.png"
+   },
+   {
+    "que": "Campana/inbox con sesión en escritorio: mismo panel, mismo contenido de ofertas, sin desbordes",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/1280_comprador_campana.png"
+   },
+   {
+    "que": "Intento propio de abrir la campana con sesión fresca (login programático vía realLogin()) para verificar el reset de inbox tras sign-out/sign-in; bloqueado por la Content-Security-Policy de la página (unsafe-eval) al llamar realLogin() por page.evaluate",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Mismo intento en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude ejecutar yo mismo realLogin() vía page.evaluate(string): la CSP de la app ('unsafe-eval' no permitido) lo bloquea para Playwright con string eval; por eso no verifiqué con mi propio script fresco el reset del inbox al cerrar/abrir sesión descrito en la PR (#269's 'sign-out reset'). Me apoyé en el storage_state ya logado y en las capturas de la pasada base para ver el contenido del inbox.",
+   "No pulsé 'Sign out' por reutilizar el storage_state de comprador para no invalidarlo para otras pruebas del jefe; solo confirmé que el botón existe.",
+   "No puedo reproducir el bug original que #270 arregla (caché de inbox.js?v=4 servida a móviles que instalaron #268) porque la app publicada ya está muy por delante en versión (v10/v16.212); solo puedo comprobar que la cadena de versiones no se rompió y que el inbox funciona hoy.",
+   "No tengo feedback humano enlazado a esta PR para contrastar literal; juzgué solo contra la descripción de la PR y el propio diff del commit."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-53",
+   "C-51"
+  ],
+  "linea": "Quien tenía la app instalada en el móvil ya recibe la campana nueva con el historial de sus ofertas: la versión subió como prometía y hoy sides-preview va todavía más adelante (inbox v10, app v16.231) con la campana bien en 390 y 1280.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: esta PR solo hizo falta porque #269 cambió la campana sin subir su versión; el fallo es de #269 (ya anotado en C-50), no de esta. El caso del móvil con la versión vieja en caché ya no se puede reproducir y el reset de la campana al cerrar y abrir sesión no se probó con clics.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "sides-preview sirve inbox.js?v=10 y sides-shell-v16.231 (por encima de v5 y v16.179; ninguna PR posterior bajó la versión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Mercado sin sesión, sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Mercado sin sesión, sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Mercado con sesión: saldo y hoja de perfil con «Sign out» visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "Mercado con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-270/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "Campana con sesión: historial de ofertas aceptadas y rechazadas, textos legibles (los largos acaban en «…»), sin undefined ni NaN",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/390_comprador_campana.png"
+   },
+   {
+    "que": "Campana con sesión en escritorio: mismo contenido y sin desbordes",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7f157ccc63af/1280_comprador_campana.png"
+   }
+  ],
+  "limites": [
+   "No se puede reproducir el móvil con inbox.js v4 en caché: la app publicada ya va muy por delante en versión.",
+   "El reset de la campana al cerrar y abrir sesión no se probó con clics (el jefe no pulsó «Sign out» para no invalidar la sesión de pruebas y su login por script lo bloqueó la CSP).",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR y su diff (solo dos números de versión)."
+  ]
+ },
+ "fecha": "2026-12-09T16:02:57Z",
+ "salida": "✅"
+}
