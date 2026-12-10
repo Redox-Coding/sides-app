@@ -53,3 +53,17 @@ Termina con código 0 si no falta nada y 1 si algo quedó en «missing» (sale e
 - Solo actúa como las dos cuentas de QA (por su Privy DID, variables DIR_SELLER_DID / DIR_BUYER_DID) y como personas simuladas (sim:dentro:*); cualquier otra cuenta → se niega.
 - El simulador del mercado (tools/simular_mercado.js) decide solo ofertas sobre anuncios de personas simuladas, así que no toca la oferta de Lucia sobre el anuncio de Morlito; sí puede hacerle ofertas a Morlito (más datos para la campana del vendedor).
 - Lo creado queda en la BD de pruebas y en devnet; la limpieza es la normal (retirar la oferta, quitar el anuncio desde la app).
+
+## Pruebas repetibles para las devoluciones 🔁 (10-dic-2026)
+
+Pedido por el CEO en las devoluciones de #280, #299, #309 y #311: una prueba visible que cualquiera de la Dirección pueda repetir con clics en https://sides-preview.vercel.app. Ninguna gasta dinero ni deja nada a medias si se sigue tal cual. Capturas de referencia (390 táctil y 1280): rama direccion-estado, carpeta direccion/pruebas/R-encargoA-1210/.
+
+| Qué | Cuenta | Pasos con clics | Qué se tiene que ver | Al terminar |
+|---|---|---|---|---|
+| **(e) Cambiar precio** (#309, #310, #317) | Morlito | Market › ETHDenver › tarjeta «Solana Builders Breakfast» con «Your listing» (el anuncio fijo, $40) → **Change price** → escribir 0.5 → Save price → escribir 41 → Save price → cerrar la hoja → esperar 10 s | Botón encima de «Remove my listing»; campo con el precio actual; con 0.5 el aviso «Enter a price between 1 and 10,000» en su sitio; con 41 la hoja y la tarjeta dicen $41 y **no** vuelven a $40 tras la sincronización | Volver a abrirlo y dejarlo en **40** (la oferta fija de Lucia, $22, tiene que seguir por debajo) |
+| (e') Sin botón en lo ajeno | Lucia QA y sin sesión | Abrir ese mismo anuncio | No hay «Change price» | — |
+| **(f) Borrador de Vender con sesión** (#311, #392) | Morlito | Sell → evento HK Web3 Festival → precio 47 + nota + «Add collateral» → **recargar** la página | Vuelve todo sin salir de Sell (evento, precio, nota y la casilla de colateral marcada) con «Draft restored from your last visit · Clear»; Clear mide 44 px | Pulsar **Clear**. Nunca Publish |
+| **(g) Report this user** (#299, #391) | Lucia QA (con sesión) | Market → tocar una tarjeta de otra persona → en la hoja, la fila del vendedor con **«Profile ›»** → en el perfil, **Report** → escribir en la casilla | Se abre «Report this user» con la casilla; escribir no cierra la hoja | Cerrar con ✕, **sin** Send report. Sin sesión el perfil no ofrece Report (hay que entrar) |
+| **(h) Confirmación de Accept / Decline** (#280) | Morlito | Campana 🔔 → una oferta pendiente (la fija de Lucia, $22, o una de una persona simulada) → **Accept** → Back → **Decline** → Back | Accept: «Sell for $X? … This can't be undone.» con «Yes, sell for $X» y Back. Decline: «Decline $X? The buyer gets their money back…» con «Yes, decline» y Back | No pulsar nunca «Yes» |
+| **(i) Hoja solo con el precio** (#280, #387) | Cualquiera | Abrir cualquier anuncio (entrada o QR) → Buy | La hoja solo enseña el precio; la comisión del 2,5 % y el cargo de red salen en el paso de pagar | Cerrar sin pagar |
+
