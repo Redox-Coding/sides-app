@@ -106,7 +106,8 @@ function prInv(F){const a=F.min===""||F.min===undefined?"":+F.min,b=F.max==="any
 function prLabel(F){let a=F.min===""||F.min===undefined?"":+F.min,b=F.max==="any"||F.max===undefined||F.max===""?"":+F.max;if(prInv(F))[a,b]=[b,a];return a===""?"Up to $"+b.toLocaleString("en-US"):b===""?"From $"+a.toLocaleString("en-US"):"$"+a.toLocaleString("en-US")+" – $"+b.toLocaleString("en-US")}
 function title(l){return l.kind==="transfer"?l.tier:side(l.ev,l.side).name}
 // inert: seller row inside a market card is information only, so the whole card opens the listing (#249); the profile opens from the listing sheet.
-function sellerHtml(k,inert){const s=rep(k);return (inert?'<div class="seller" data-pu="'+k+'">':'<div class="seller" data-u="'+k+'" style="cursor:pointer">')+'<span class="av">'+s.n[0].toUpperCase()+'</span><span class="sn">'+s.n+'</span>'+(s.u+s.d?'<span aria-hidden="true">·</span><span class="rep"><i class=i-up></i> '+s.u+'</span> <span class="mut"><i class=i-down></i> '+s.d+'</span>':'')+'</div>'}
+function sellerHtml(k,inert){const s=rep(k);return (inert?'<div class="seller" data-pu="'+k+'">':'<div class="seller" data-u="'+k+'" style="cursor:pointer">')+'<span class="av">'+s.n[0].toUpperCase()+'</span><span class="sn">'+s.n+'</span>'+(s.u+s.d?'<span aria-hidden="true">·</span><span class="rep"><i class=i-up></i> '+s.u+'</span> <span class="mut"><i class=i-down></i> '+s.d+'</span>':'')+(inert?'':'<span class="sprof">Profile <i class=i-right></i></span>')+'</div>'}
+// 10-dic (CEO 🔁 #299): in the listing sheet the seller row says «Profile ›» (the profile has «Report this user»); on cards it stays info only (#249)
 const vis=l=>!l.sold&&!l.review&&(l.kind==="qr"||l.custody==="held")&&!(l.kind==="transfer"&&ev(l.ev).sideOnly);
 const ep=l=>l.offer&&l.offer.st==="accepted"&&l.offer.by===ME?l.offer.amt:l.price;
 const gk=l=>l.kind==="transfer"?"t|"+l.tier:"q|"+l.side;
