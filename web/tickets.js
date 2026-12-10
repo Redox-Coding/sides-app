@@ -109,7 +109,7 @@ const placeOf = l => { const sd = l.kind === "qr" ? side(l.ev, l.side) : null, e
 function buyLine(o) {
   const sn = (typeof S !== "undefined" && S.users && S.users[o.seller] || {}).n, paid = (+o.price || 0) + (+o.feeB || 0) + (+o.feeN || 0);
   const d = o.at ? new Date(o.at) : null, when = d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
-  return '<div class="small mut tkbuy">Paid ' + (typeof usdx === "function" ? usdx(paid) : "$" + paid.toFixed(2)) + (sn ? " · from " + sn : "") + (when ? " · " + when : "") + "</div>";
+  return '<div class="small mut tkbuy">Paid ' + (typeof usdxH === "function" ? usdxH(paid) : "$" + paid.toFixed(2)) + (sn ? " · from " + sn : "") + (when ? " · " + when : "") + "</div>";
 }
 // ---------- My tickets (buyer list) ----------
 const _ro = window.renderOrders;
