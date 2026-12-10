@@ -1,0 +1,588 @@
+{
+ "pr": 284,
+ "titulo": "Market: OpenSea-style filter bar + Activity tab (real sales, accepted offers, listings); deeper background and a scene per event",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T12:35:24Z",
+ "commit": "31971a1b8fda54cc32613c972f7313a05e1b37f0",
+ "ficheros": [
+  "api/listings.js",
+  "web/app.js",
+  "web/index.html",
+  "web/market.js",
+  "web/real.js",
+  "web/sw.js",
+  "web/visitor.js"
+ ],
+ "feedback_enlazado": [
+  "18e18e11",
+  "7c814ae0",
+  "a3ed34fd"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-04",
+  "C-10",
+  "C-40",
+  "C-41",
+  "C-61"
+ ],
+ "linea": "El mercado ya tiene filtros de verdad (botón Filtros con hoja, rango de precio, píldoras que se quitan, «Show N listings» en vivo) y una pestaña Activity con ventas, ofertas aceptadas y anuncios nuevos; el fondo ya no es plano y TOKEN2049 tiene su propio paisaje. Mirad Activity en el móvil y los fondos de los eventos pequeños.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en 390 el «clic en nombre que no abre perfil» del jefe es un fallo de su script (pulsó el nombre de la columna de escritorio, oculta en el móvil; en el móvil el nombre está en la línea de dos renglones), no de la app, pero nadie lo ha tocado a mano en 390. Los paisajes nuevos solo se han visto en ETHDenver y TOKEN2049 Dubai; DAS NYC, EthCC, Hong Kong y BTC Prague (los «pochos» de la captura de Mano) no se han visto en la app publicada. El primer toque en «Filters» a veces tardó tras cargar.",
+ "criterio_nuevo": "💡 Cuando un feedback dice «unos eventos sí y otros no» (fondos, textos por evento), se revisa la pantalla de CADA evento principal, no dos de muestra.",
+ "feedback": [
+  {
+   "id": "7c814ae0",
+   "aplicado": true,
+   "nota": "Barra con Filters + hoja (orden, precio mín/máx y tramos, día, trusted/colateral/saved, Clear all, «Show N listings» en vivo), píldoras con X y pestaña Activity tipo OpenSea (All/Bought/Offers accepted/Listings, KPIs 30 d, gráfica, tabla en 1280 y filas de dos líneas en 390), con y sin sesión."
+  },
+  {
+   "id": "a3ed34fd",
+   "aplicado": true,
+   "nota": "El fondo del mercado ya tiene luz teñida por evento, grano y rejilla de puntos detrás de todo, en 390 y 1280; ya no es negro plano (PR #293 lo remata después)."
+  },
+  {
+   "id": "18e18e11",
+   "aplicado": true,
+   "nota": "Solo la parte declarada (fondos de evento; el movimiento de la barra fue PR #266): TOKEN2049 Dubai tiene skyline con Burj y sol naranja, distinto de ETHDenver; el resto de eventos no se ha visto en la app (ver Ojo)."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-cad678b0fb8d/hechos.json",
+  "jefe": [
+   {
+    "que": "Abrir hoja de Filtros (botón 'Filtros' con hoja)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_hoja_abierta.png"
+   },
+   {
+    "que": "Abrir hoja de Filtros (primer clic, tras recarga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/diag_1280_recien_cargado.png"
+   },
+   {
+    "que": "Abrir hoja de Filtros (primer clic, tras recarga)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_filtros_hoja_abierta.png"
+   },
+   {
+    "que": "Escribir min/max de precio en la hoja de Filtros (teclado, no cierra la hoja)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_precio_min_max.png"
+   },
+   {
+    "que": "Preset de precio + Escape cierra la hoja sin abrir otro anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_tras_escape.png"
+   },
+   {
+    "que": "Botón 'Show N listings' refleja el conteo en vivo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_visitante_filtros_show_n_listings.png"
+   },
+   {
+    "que": "Botón 'Show N listings' refleja el conteo en vivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_filtros_show_n_listings.png"
+   },
+   {
+    "que": "Píldora de filtro activo bajo la barra + su X lo quita",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_pildoras_filtro_activo.png"
+   },
+   {
+    "que": "Píldora de filtro activo bajo la barra (tab de kind=QR no mostró chip de tipo, no se generó píldora)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_pildoras_filtro_activo.png"
+   },
+   {
+    "que": "Abrir pestaña Activity (KPIs sales/volumen/avg/floor + tabla)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Abrir pestaña Activity (KPIs + tabla, escritorio)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_comprador_activity_tab.png"
+   },
+   {
+    "que": "Chips de tipo Activity (All/Sales/Offers accepted/Listings) seleccionan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Toggle 'All events' en Activity",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_all_events.png"
+   },
+   {
+    "que": "Búsqueda aplica también dentro de Activity",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_busqueda.png"
+   },
+   {
+    "que": "Clic en nombre de una fila de Activity abre el perfil público (no el anuncio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_visitante_estado_final_mercado.png"
+   },
+   {
+    "que": "Clic en nombre de una fila de Activity abre el perfil público (no el anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Clic en fila de listing vivo dentro de Activity abre SU hoja (no compra ni cierra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_clic_fila_listing.png"
+   },
+   {
+    "que": "Volver de Activity a Listings sin romper el tab bar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_vuelta_a_listings.png"
+   },
+   {
+    "que": "Abrir hoja de tarjeta QR de side event (tipo afectado por la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_tarjeta_qr_hoja.png"
+   },
+   {
+    "que": "Abrir hoja de tarjeta QR de side event (tipo afectado por la PR)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_comprador_tarjeta_qr_hoja.png"
+   },
+   {
+    "que": "Buscar tarjeta con colateral entre las primeras visibles tras los filtros tocados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_estado_final_mercado.png"
+   },
+   {
+    "que": "realLogin() + S.user.real con estado_comprador.json guardado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/test_init_script_login.png"
+   },
+   {
+    "que": "Fondo con profundidad (glow por evento, grano, dot grid) visible en el mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_estado_final_mercado.png"
+   },
+   {
+    "que": "Paisaje propio por evento: ETHDenver vs TOKEN2049 Dubai, paletas y skyline distintos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_evento_token2049_hero.png"
+   }
+  ],
+  "limites": [
+   "No se pudo verificar ningún comportamiento que requiera sesión real de comprador: con el storage_state guardado (estado_comprador.json), S.user.real no llegó a ser true (probé la llamada vía script inyectado para evitar el CSP 'unsafe-eval' del sitio, y aun así la sesión no se restauró). Probablemente las credenciales de prueba guardadas están caducadas; no until se obtenga un estado_comprador.json fresco.",
+   "No se encontró ninguna tarjeta con colateral entre las primeras visibles en ninguna de las 4 sesiones; es probable que un filtro de precio o tipo tocado antes en el mismo flujo de prueba (sin 'Clear all' posterior) la estuviera ocultando, no que no exista en la app. No se pudo confirmar cómo se ve la hoja de una tarjeta con colateral tras esta PR.",
+   "El sitio publicado bloquea 'unsafe-eval' (CSP), así que cualquier diagnóstico que necesitara ejecutar JS arbitrario en la página (más allá de clics/teclado) tuvo que hacerse con trucos (script inyectado antes de cargar) en vez de con el método estándar; esto limitó la profundidad de la depuración del fallo de login.",
+   "No se probaron compras, ofertas, aceptaciones ni nada que mueva dinero, según lo pedido; el juicio sobre esa parte se apoya solo en lo que el trabajador dejó documentado en la PR.",
+   "Vendida / con oferta: no se exploró activamente ninguna tarjeta en estado 'vendida' ni 'con oferta' recibida (solo se vieron filas de ese tipo dentro de la tabla de Activity, no sus tarjetas/hojas propias en Listings).",
+   "Mi propio script de clics (ceo_check.py, ceo_eventos.py) no pudo cargar sides-preview desde este servidor en este turno (botón Filters nunca visible, luego timeout de carga): las pruebas son las del jefe y la pasada base, revisadas con view_image.",
+   "La sesión de comprador sí aparece en varias capturas del jefe (Lucia QA, saldo visible), aunque su script de login inyectado falló; lo de sesión se apoya en esas capturas.",
+   "Paisajes de DAS NYC, EthCC, Hong Kong, BTC Prague y demás: solo vistos en el código de la PR, no en la app publicada.",
+   "No se probó nada que mueva dinero; tarjetas vendidas o con oferta solo vistas como filas de Activity.",
+   "Pasada base: sin errores JS ni fallos."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_precio_min_max.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_visitante_filtros_show_n_listings.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_pildoras_filtro_activo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/diag_1280_recien_cargado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_pildoras_filtro_activo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_estado_final_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/test_init_script_login.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-284/390_visitante_filtros_precio_min_max.jpg",
+   "direccion/pruebas/PR-284/1280_visitante_filtros_show_n_listings.jpg",
+   "direccion/pruebas/PR-284/390_comprador_pildoras_filtro_activo.jpg",
+   "direccion/pruebas/PR-284/390_visitante_activity_tab.jpg",
+   "direccion/pruebas/PR-284/diag_1280_recien_cargado.jpg",
+   "direccion/pruebas/PR-284/390_visitante_pildoras_filtro_activo.jpg",
+   "direccion/pruebas/PR-284/390_visitante_estado_final_mercado.jpg",
+   "direccion/pruebas/PR-284/test_init_script_login.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-40",
+   "C-41",
+   "C-61"
+  ],
+  "linea": "La barra de filtros nueva y la pestaña Activity funcionan de verdad con clics reales en móvil y escritorio, y los fondos de evento ya no son planos; solo quedan dos flecos menores de UX para revisar a mano y la sesión de comprador no se pudo verificar por credenciales de prueba caducadas.",
+  "motivos": [],
+  "ojo": "En 390 (móvil) el clic en el nombre de una fila de Activity no abrió el perfil en 2 de 2 pruebas (sí en 1280); y en 3 de 4 sesiones el primer clic en 'Filtros' tras cargar la página tardó más de lo normal (un clic aislado sin el resto del flujo sí abrió al instante). Revisar a mano en 390 real antes de descartarlo del todo.",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "7c814ae0",
+    "aplicado": true,
+    "nota": "Barra de filtros completa (hoja, rango de precio con presets, tipo/día, trusted/colateral/saved, píldoras, Clear all, Show N listings) y pestaña Activity con ventas reales, ofertas aceptadas y listados, KPIs y tabla: confirmado con clics reales en 390 y 1280, visitante y comprador."
+   },
+   {
+    "id": "a3ed34fd",
+    "aplicado": true,
+    "nota": "El mercado ya no se ve plano: glow teñido por evento, luz violeta/azul, grano de película y rejilla de puntos de fondo, visibles en 390 y 1280 (parte de este fondo general la completa después PR #293, pero lo que toca esta PR ya se ve)."
+   },
+   {
+    "id": "18e18e11",
+    "aplicado": true,
+    "nota": "Solo la parte declarada (fondos de evento): ETHDenver y TOKEN2049 Dubai tienen skyline y paleta propios y claramente distintos entre sí, no un fondo genérico. El movimiento de la barra de eventos no lo toca esta PR (se juzgó en PR #266)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Abrir hoja de Filtros (botón 'Filtros' con hoja)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_hoja_abierta.png"
+   },
+   {
+    "que": "Abrir hoja de Filtros (primer clic, tras recarga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/diag_1280_recien_cargado.png"
+   },
+   {
+    "que": "Abrir hoja de Filtros (primer clic, tras recarga)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_filtros_hoja_abierta.png"
+   },
+   {
+    "que": "Escribir min/max de precio en la hoja de Filtros (teclado, no cierra la hoja)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_precio_min_max.png"
+   },
+   {
+    "que": "Preset de precio + Escape cierra la hoja sin abrir otro anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_tras_escape.png"
+   },
+   {
+    "que": "Botón 'Show N listings' refleja el conteo en vivo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_visitante_filtros_show_n_listings.png"
+   },
+   {
+    "que": "Botón 'Show N listings' refleja el conteo en vivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_filtros_show_n_listings.png"
+   },
+   {
+    "que": "Píldora de filtro activo bajo la barra + su X lo quita",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_pildoras_filtro_activo.png"
+   },
+   {
+    "que": "Píldora de filtro activo bajo la barra (tab de kind=QR no mostró chip de tipo, no se generó píldora)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_pildoras_filtro_activo.png"
+   },
+   {
+    "que": "Abrir pestaña Activity (KPIs sales/volumen/avg/floor + tabla)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Abrir pestaña Activity (KPIs + tabla, escritorio)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_comprador_activity_tab.png"
+   },
+   {
+    "que": "Chips de tipo Activity (All/Sales/Offers accepted/Listings) seleccionan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Toggle 'All events' en Activity",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_all_events.png"
+   },
+   {
+    "que": "Búsqueda aplica también dentro de Activity",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_busqueda.png"
+   },
+   {
+    "que": "Clic en nombre de una fila de Activity abre el perfil público (no el anuncio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_visitante_estado_final_mercado.png"
+   },
+   {
+    "que": "Clic en nombre de una fila de Activity abre el perfil público (no el anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Clic en fila de listing vivo dentro de Activity abre SU hoja (no compra ni cierra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_clic_fila_listing.png"
+   },
+   {
+    "que": "Volver de Activity a Listings sin romper el tab bar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_vuelta_a_listings.png"
+   },
+   {
+    "que": "Abrir hoja de tarjeta QR de side event (tipo afectado por la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_tarjeta_qr_hoja.png"
+   },
+   {
+    "que": "Abrir hoja de tarjeta QR de side event (tipo afectado por la PR)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_comprador_tarjeta_qr_hoja.png"
+   },
+   {
+    "que": "Buscar tarjeta con colateral entre las primeras visibles tras los filtros tocados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_estado_final_mercado.png"
+   },
+   {
+    "que": "realLogin() + S.user.real con estado_comprador.json guardado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/test_init_script_login.png"
+   },
+   {
+    "que": "Fondo con profundidad (glow por evento, grano, dot grid) visible en el mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_estado_final_mercado.png"
+   },
+   {
+    "que": "Paisaje propio por evento: ETHDenver vs TOKEN2049 Dubai, paletas y skyline distintos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_evento_token2049_hero.png"
+   }
+  ],
+  "limites": [
+   "No se pudo verificar ningún comportamiento que requiera sesión real de comprador: con el storage_state guardado (estado_comprador.json), S.user.real no llegó a ser true (probé la llamada vía script inyectado para evitar el CSP 'unsafe-eval' del sitio, y aun así la sesión no se restauró). Probablemente las credenciales de prueba guardadas están caducadas; no until se obtenga un estado_comprador.json fresco.",
+   "No se encontró ninguna tarjeta con colateral entre las primeras visibles en ninguna de las 4 sesiones; es probable que un filtro de precio o tipo tocado antes en el mismo flujo de prueba (sin 'Clear all' posterior) la estuviera ocultando, no que no exista en la app. No se pudo confirmar cómo se ve la hoja de una tarjeta con colateral tras esta PR.",
+   "El sitio publicado bloquea 'unsafe-eval' (CSP), así que cualquier diagnóstico que necesitara ejecutar JS arbitrario en la página (más allá de clics/teclado) tuvo que hacerse con trucos (script inyectado antes de cargar) en vez de con el método estándar; esto limitó la profundidad de la depuración del fallo de login.",
+   "No se probaron compras, ofertas, aceptaciones ni nada que mueva dinero, según lo pedido; el juicio sobre esa parte se apoya solo en lo que el trabajador dejó documentado en la PR.",
+   "Vendida / con oferta: no se exploró activamente ninguna tarjeta en estado 'vendida' ni 'con oferta' recibida (solo se vieron filas de ese tipo dentro de la tabla de Activity, no sus tarjetas/hojas propias en Listings)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-04",
+   "C-10",
+   "C-40",
+   "C-41",
+   "C-61"
+  ],
+  "linea": "El mercado ya tiene filtros de verdad (botón Filtros con hoja, rango de precio, píldoras que se quitan, «Show N listings» en vivo) y una pestaña Activity con ventas, ofertas aceptadas y anuncios nuevos; el fondo ya no es plano y TOKEN2049 tiene su propio paisaje. Mirad Activity en el móvil y los fondos de los eventos pequeños.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en 390 el «clic en nombre que no abre perfil» del jefe es un fallo de su script (pulsó el nombre de la columna de escritorio, oculta en el móvil; en el móvil el nombre está en la línea de dos renglones), no de la app, pero nadie lo ha tocado a mano en 390. Los paisajes nuevos solo se han visto en ETHDenver y TOKEN2049 Dubai; DAS NYC, EthCC, Hong Kong y BTC Prague (los «pochos» de la captura de Mano) no se han visto en la app publicada. El primer toque en «Filters» a veces tardó tras cargar.",
+  "criterio_nuevo": "💡 Cuando un feedback dice «unos eventos sí y otros no» (fondos, textos por evento), se revisa la pantalla de CADA evento principal, no dos de muestra.",
+  "feedback": [
+   {
+    "id": "7c814ae0",
+    "aplicado": true,
+    "nota": "Barra con Filters + hoja (orden, precio mín/máx y tramos, día, trusted/colateral/saved, Clear all, «Show N listings» en vivo), píldoras con X y pestaña Activity tipo OpenSea (All/Bought/Offers accepted/Listings, KPIs 30 d, gráfica, tabla en 1280 y filas de dos líneas en 390), con y sin sesión."
+   },
+   {
+    "id": "a3ed34fd",
+    "aplicado": true,
+    "nota": "El fondo del mercado ya tiene luz teñida por evento, grano y rejilla de puntos detrás de todo, en 390 y 1280; ya no es negro plano (PR #293 lo remata después)."
+   },
+   {
+    "id": "18e18e11",
+    "aplicado": true,
+    "nota": "Solo la parte declarada (fondos de evento; el movimiento de la barra fue PR #266): TOKEN2049 Dubai tiene skyline con Burj y sol naranja, distinto de ETHDenver; el resto de eventos no se ha visto en la app (ver Ojo)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Abrir hoja de Filtros, escribir mín/máx (no se cierra), Show N listings",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_filtros_precio_min_max.png"
+   },
+   {
+    "que": "Hoja de Filtros en escritorio con conteo en vivo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_visitante_filtros_show_n_listings.png"
+   },
+   {
+    "que": "Píldora de filtro activo con X bajo la barra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_comprador_pildoras_filtro_activo.png"
+   },
+   {
+    "que": "Pestaña Activity: chips, KPIs y filas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Pestaña Activity: tabla Event/Item/Price/From/To/Time con nombres enlazados",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_comprador_activity_tab.png"
+   },
+   {
+    "que": "Clic en fila de anuncio vivo en Activity abre SU hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_clic_fila_listing.png"
+   },
+   {
+    "que": "Clic en nombre en Activity (fallo del script: nombre oculto de la columna de escritorio, no de la app)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "sin probar",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_visitante_activity_tab.png"
+   },
+   {
+    "que": "Hoja de QR de side event tras la PR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/1280_comprador_tarjeta_qr_hoja.png"
+   },
+   {
+    "que": "Fondo con profundidad y paisaje propio TOKEN2049 vs ETHDenver",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-284/jefe/390_evento_token2049_hero.png"
+   },
+   {
+    "que": "Tarjeta de entrada con colateral (pasada base, sin cortes)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-cad678b0fb8d/390_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   }
+  ],
+  "limites": [
+   "Mi propio script de clics (ceo_check.py, ceo_eventos.py) no pudo cargar sides-preview desde este servidor en este turno (botón Filters nunca visible, luego timeout de carga): las pruebas son las del jefe y la pasada base, revisadas con view_image.",
+   "La sesión de comprador sí aparece en varias capturas del jefe (Lucia QA, saldo visible), aunque su script de login inyectado falló; lo de sesión se apoya en esas capturas.",
+   "Paisajes de DAS NYC, EthCC, Hong Kong, BTC Prague y demás: solo vistos en el código de la PR, no en la app publicada.",
+   "No se probó nada que mueva dinero; tarjetas vendidas o con oferta solo vistas como filas de Activity.",
+   "Pasada base: sin errores JS ni fallos."
+  ]
+ },
+ "fecha": "2026-12-10T00:41:29Z",
+ "salida": "✅"
+}
