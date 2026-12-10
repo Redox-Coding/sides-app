@@ -14,7 +14,7 @@ const usdx=n=>{const v=Math.round(n*1e6)/1e6;return "$"+v.toLocaleString("en-US"
 // Short "You pay" lines: whole cents, rounded UP so the summary never shows less than the exact charge (exact total in title + checkout).
 const usdUp=n=>{const c=Math.ceil(Math.round(n*1e6)/1e4-1e-9);return "$"+(c/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
 const usdxH=n=>{const s=usdx(n),u=usdUp(n);return u===s?s:'<span title="Exactly '+s+' USDC">'+u+'</span>'};
-const CLK="[data-e],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-msc],[data-mwk],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-repgo],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
+const CLK="[data-e],[data-eshare],[data-lshare],[data-lrm],[data-sonote],[data-k],[data-buy],[data-close],[data-pay],[data-confirm],[data-o],[data-act],[data-rate],[data-r],[data-cust],[data-lc],[data-send],[data-me],[data-day],[data-msc],[data-mwk],[data-side],[data-goqr],[data-want],[data-unfocus],[data-th],[data-gochat],[data-chat],[data-act2],[data-askx],[data-rs],[data-rsgo],[data-acct],[data-lg],[data-logout],[data-exp],[data-wd],[data-cpw],[data-topup],[data-nt],[data-wantgo],[data-unwant],[data-qrrep],[data-qrdel],[data-u],[data-lst],[data-offer],[data-fav],[data-oq],[data-offgo],[data-ctr],[data-qr],[data-pass],[data-simme],[data-unsim],[data-fx],[data-alert],[data-an],[data-algo],[data-aldel],[data-mv],[data-fclear],[data-link],[data-share],[data-report],[data-repgo],[data-watch],[data-unwatch],[data-vtx],[data-onb],[data-inst],[data-adm],[data-admm],[data-admsend],[data-admgo],[data-sfoc]";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EVENTS=[
  {id:"ethdenver27",name:"ETHDenver 2027",city:"Denver",tz:"America/Denver",end:"2027-03-26T07:00:00Z",start:"2027-03-24",dates:"Mar 24–25, 2027",venue:"Venue TBA",free:true,sideOnly:true,prov:"Official dates · venue not announced yet",
@@ -78,6 +78,8 @@ if(S.f)S.f.q=""; // typed search is for this visit only: coming back (or a reloa
 const save=()=>{try{localStorage.setItem(SKEY(S.real),JSON.stringify(S,(k,v)=>S.real&&(k==="qr"||k==="qrImg")?undefined:v))}catch(_){}};
 const $=id=>document.getElementById(id);
 const ev=id=>EVENTS.find(e=>e.id===id);
+// a shared event link (?e=<id>, the hero's Share button) opens the Market on that event with its filters reset; the param then leaves the address bar (an unknown id is just dropped)
+;(()=>{const q=new URLSearchParams(location.search),id=q.get("e");if(id===null)return;const e=ev(id);if(e&&S.ev!==id){S.ev=id;S.focus=null;S.kind=e.sideOnly?"qr":"all";if(S.f){S.f.tier="all";S.f.day="all"}save()}q.delete("e");try{history.replaceState(history.state,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}catch(_){}})();
 const side=(e,s)=>ev(e).sides.find(x=>x.id===s);
 const usd=n=>"$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:(Math.round(n*100)%100)?2:0,maximumFractionDigits:2});
 // Toasts stay up long enough to read (~60 ms per character, 2.2–10 s; a fixed 2.2 s cut ~100-character messages mid-sentence), pause while hovered, tap to dismiss.
@@ -736,6 +738,7 @@ document.addEventListener("click",e=>{
  if(d.aldel!==undefined){S.alerts.splice(+d.aldel,1);save();renderMarket();openAlert();toast("Alert removed");return}
  if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
  if(d.lshare){shareListing(d.lshare);return}
+ if(d.eshare){shareEvent();return}
  if(d.share){shareProfile();return}
  if(d.report){openReportU(hsub());return}
  if(d.repgo){const t=$("repTxt"),why=(t.value||"").trim();if(why.length<3){t.setAttribute("aria-invalid","true");t.focus();return toast("Tell us a bit more (3+ characters)")}S.reported=S.reported||{};S.reported[d.repgo]=why;save();closeM();renderProfile(d.repgo);toast("<i class=i-ok></i> Thanks · Dentro will review it");return}
@@ -842,6 +845,9 @@ function shareProfile(){const k=hsub()||ME,own=k===ME;
  const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Dentro";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
  copyLink(url,"Profile link copied")}
+function shareEvent(){const e=ev(S.ev),url=location.origin+location.pathname+"?e="+encodeURIComponent(e.id),t=e.name+" · "+(e.sideOnly?"side event QRs":"tickets")+" on Dentro";
+ if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
+ copyLink(url,"Link copied")}
 function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;
  if(l.seller===ME&&!l.real&&!l.remote)return toast("Demo listings live on this phone only · sign in to share yours"); // a local id: the receiver would wait 8 s for "isn't available anymore"
  const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Dentro";
