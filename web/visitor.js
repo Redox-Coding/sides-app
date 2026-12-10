@@ -21,7 +21,7 @@ const mon = t => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleDa
 const R0 = window.RealUI || { esc: x => String(x == null ? "" : x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])) };
 function mapPub(r) {
   const l = { id: r.id, pub: 1, ev: r.event_id, kind: r.kind, price: +r.price_usdc, seller: "u:" + r.seller.id, ts: Date.parse(r.created_at) || Date.now(), note: r.note || "" };
-  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; }
+  if (r.kind === "qr") l.side = r.side_id; else { l.tier = R0.esc(r.tier); l.custody = r.custody || "send"; } // 10-dic: escaped like userOf().n (rendered as HTML)
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; }
   if (r.qr_verdict) l.qrv = r.qr_verdict;
   if (r.collateral && +r.collateral.usdc > 0) l.coll = r.collateral; // collateral.js: 🛡️ badge, detail box, filter for visitors too
