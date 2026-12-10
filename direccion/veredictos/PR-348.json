@@ -1,0 +1,382 @@
+{
+ "pr": 348,
+ "titulo": "Event link: a newcomer opening ?e= skips the 3-step welcome (follow-up to #347)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T08:52:06Z",
+ "commit": "8ea2dfdc721b4de611c429862063130abc80a3b5",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-11",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Quien abre Dentro desde un enlace de evento compartido (?e=) aterriza directamente en ese evento (p. ej. TOKEN2049 Dubai) sin la bienvenida de 3 pasos encima; en una visita normal la bienvenida sigue saliendo.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: un enlace ?e= con un id roto también se salta la bienvenida y deja al primerizo en el mercado por defecto (ETHDenver) sin explicación; es lo que la PR declara y es coherente con ?l=, pero quizá convenga que solo se salte si el evento existe. Además, el comprador con sesión tuvo 2 taps ambiguos en tarjetas con colateral dentro del evento (captura sin hoja abierta); no parece relacionado con esta PR, pero no queda demostrado.",
+ "criterio_nuevo": "💡 Un enlace compartido (?e=, ?l=, #u/) que apunta a algo que ya no existe debe decirlo (como «This listing isn't available anymore») y no dejar al recién llegado sin bienvenida ni explicación.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-677f2f1f1ab2/hechos.json",
+  "jefe": [
+   {
+    "que": "Visita normal sin parámetro (control, sin tocar por esta PR): la bienvenida de 3 pasos SÍ sale",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_sin_parametro.png"
+   },
+   {
+    "que": "Visita normal sin parámetro (control)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_sin_parametro.png"
+   },
+   {
+    "que": "?e=token27 (enlace de evento válido, primera visita): la bienvenida NO tapa el evento; aterriza en el mercado filtrado a TOKEN2049 Dubai",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_token27.png"
+   },
+   {
+    "que": "?e=token27 (enlace de evento válido, primera visita)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_token27.png"
+   },
+   {
+    "que": "?e=zzz-no-existe (id inválido): la bienvenida tampoco sale, igual que documenta el autor en la PR (EVLINK mira solo si existe el parámetro, no si el id es real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_invalido.png"
+   },
+   {
+    "que": "?e=zzz-no-existe (id inválido)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_invalido.png"
+   },
+   {
+    "que": "?l=L7 (deep link de anuncio ya existente antes de esta PR): sigue sin bienvenida, no se rompió por tocar la misma línea de código (el anuncio ya no estaba disponible, pero eso es rotación de datos de prueba, no un fallo de esta PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_l_existente.png"
+   },
+   {
+    "que": "Dentro de ?e=token27, tap/clic real en una tarjeta QR (Stablecoin Summit Afterparty, sin colateral visible) abre su hoja con Buy/Make offer, sin bienvenida encima; Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_token27_hoja_0_21480e69-b730-4a55-afdf-2dd5b7ae845f.png"
+   },
+   {
+    "que": "Misma tarjeta QR, en escritorio con ratón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_token27_hoja_0_21480e69-b730-4a55-afdf-2dd5b7ae845f.png"
+   },
+   {
+    "que": "Comprador con sesión guardada (storage_state), ?e=token27: no queda bloqueado por la bienvenida; la pantalla muestra sesión real activa (Signed in with Privy, saldo de test, wallet)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_sesion.png"
+   },
+   {
+    "que": "Comprador con sesión guardada, ?e=token27 (escritorio)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_comprador_evlink_token27_sesion.png"
+   },
+   {
+    "que": "Comprador: tap/clic en una tarjeta dentro del evento filtrado abre una hoja (perfil propio) sin que la bienvenida interfiera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_hoja_0_d4f7974b-7d0c-41be-88f0-17442e5d36a7.png"
+   },
+   {
+    "que": "Comprador: segundo y tercer intento de abrir otras tarjetas (General Admission con colateral) dieron una captura ambigua (parece que el tap cayó en un filtro, no en la tarjeta); no se puede dar por buena ni por mala esa interacción concreta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_hoja_1_2704a4c4-68dd-42a9-992b-0dc10f940063.png"
+   }
+  ],
+  "limites": [
+   "No pude verificar con certeza S.user.real por JS (window.S no expone el estado; es una variable de módulo), pero la propia pantalla capturada confirma visualmente la sesión real activa (Signed in with Privy, wallet, saldo) — evidencia visual sí, pero no la variable interna.",
+   "Dentro de ?e=token27 no encontré en el mercado un ejemplo claro de tarjeta 'vendida' ni 'con oferta pendiente' para esa sesión en el momento de la prueba (los datos de ejemplo rotan); no se pudo comprobar la bienvenida/sheet específicamente contra esos dos estados.",
+   "Dos de los taps de repetición en tarjetas del comprador (índices 1 y 2 dentro del evento) dieron capturas que no muestran una hoja abierta con claridad; no se concluye si fue un fallo de la app o un tap que cayó en un filtro de la lista.",
+   "No instrumenté captura de errores de consola (page.on('console')) en mi propio script; me apoyo en que la pasada base no registró errores_js para la app publicada hoy.",
+   "No se tocó el botón Buy ni Make offer en ningún caso; por tanto no se comprobó con clics propios el flujo de pago en sí (fuera del alcance de esta PR y de las guardas del área).",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR.",
+   "La pasada base no registró errores JS en la app publicada; el script del jefe no capturó la consola por su cuenta.",
+   "No hubo tarjeta vendida ni con oferta dentro de TOKEN2049 en el momento de la prueba.",
+   "Dos taps del comprador en tarjetas con colateral quedaron ambiguos; no se pudo saber si fue la app o el tap cayó en un filtro.",
+   "No se pulsó Buy ni Make offer (guardas de dinero)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_sin_parametro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_sin_parametro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_token27.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_token27.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_hoja_1_2704a4c4-68dd-42a9-992b-0dc10f940063.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_comprador_evlink_token27_hoja_0_d4f7974b-7d0c-41be-88f0-17442e5d36a7.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_comprador_evlink_token27_hoja_1_2704a4c4-68dd-42a9-992b-0dc10f940063.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-348/390_visitante_sin_parametro.jpg",
+   "direccion/pruebas/PR-348/1280_visitante_sin_parametro.jpg",
+   "direccion/pruebas/PR-348/390_visitante_evlink_token27.jpg",
+   "direccion/pruebas/PR-348/1280_visitante_evlink_token27.jpg",
+   "direccion/pruebas/PR-348/390_comprador_evlink_token27_hoja_1_2704a4c4-68dd-42a9-992b-0dc10f940063.jpg",
+   "direccion/pruebas/PR-348/1280_comprador_evlink_token27_hoja_0_d4f7974b-7d0c-41be-88f0-17442e5d36a7.jpg",
+   "direccion/pruebas/PR-348/1280_comprador_evlink_token27_hoja_1_2704a4c4-68dd-42a9-992b-0dc10f940063.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-11"
+  ],
+  "linea": "Quien abre Dentro desde un enlace de evento compartido (?e=) ya no ve la bienvenida de 3 pasos tapando el evento; en visita normal, con otro enlace (?l=) o con sesión guardada todo sigue igual que antes.",
+  "motivos": [],
+  "ojo": "EVLINK solo mira si el parámetro ?e= existe, no si el id es un evento real; un enlace ?e= con un id inventado también se salta la bienvenida (la propia PR lo documenta y prueba así, no es un efecto no buscado), así que un enlace roto/mal copiado igualmente deja a un primerizo sin la explicación inicial de la app.",
+  "pruebas": [
+   {
+    "que": "Visita normal sin parámetro (control, sin tocar por esta PR): la bienvenida de 3 pasos SÍ sale",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_sin_parametro.png"
+   },
+   {
+    "que": "Visita normal sin parámetro (control)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_sin_parametro.png"
+   },
+   {
+    "que": "?e=token27 (enlace de evento válido, primera visita): la bienvenida NO tapa el evento; aterriza en el mercado filtrado a TOKEN2049 Dubai",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_token27.png"
+   },
+   {
+    "que": "?e=token27 (enlace de evento válido, primera visita)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_token27.png"
+   },
+   {
+    "que": "?e=zzz-no-existe (id inválido): la bienvenida tampoco sale, igual que documenta el autor en la PR (EVLINK mira solo si existe el parámetro, no si el id es real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_invalido.png"
+   },
+   {
+    "que": "?e=zzz-no-existe (id inválido)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_invalido.png"
+   },
+   {
+    "que": "?l=L7 (deep link de anuncio ya existente antes de esta PR): sigue sin bienvenida, no se rompió por tocar la misma línea de código (el anuncio ya no estaba disponible, pero eso es rotación de datos de prueba, no un fallo de esta PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_l_existente.png"
+   },
+   {
+    "que": "Dentro de ?e=token27, tap/clic real en una tarjeta QR (Stablecoin Summit Afterparty, sin colateral visible) abre su hoja con Buy/Make offer, sin bienvenida encima; Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_token27_hoja_0_21480e69-b730-4a55-afdf-2dd5b7ae845f.png"
+   },
+   {
+    "que": "Misma tarjeta QR, en escritorio con ratón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_token27_hoja_0_21480e69-b730-4a55-afdf-2dd5b7ae845f.png"
+   },
+   {
+    "que": "Comprador con sesión guardada (storage_state), ?e=token27: no queda bloqueado por la bienvenida; la pantalla muestra sesión real activa (Signed in with Privy, saldo de test, wallet)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_sesion.png"
+   },
+   {
+    "que": "Comprador con sesión guardada, ?e=token27 (escritorio)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_comprador_evlink_token27_sesion.png"
+   },
+   {
+    "que": "Comprador: tap/clic en una tarjeta dentro del evento filtrado abre una hoja (perfil propio) sin que la bienvenida interfiera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_hoja_0_d4f7974b-7d0c-41be-88f0-17442e5d36a7.png"
+   },
+   {
+    "que": "Comprador: segundo y tercer intento de abrir otras tarjetas (General Admission con colateral) dieron una captura ambigua (parece que el tap cayó en un filtro, no en la tarjeta); no se puede dar por buena ni por mala esa interacción concreta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_hoja_1_2704a4c4-68dd-42a9-992b-0dc10f940063.png"
+   }
+  ],
+  "limites": [
+   "No pude verificar con certeza S.user.real por JS (window.S no expone el estado; es una variable de módulo), pero la propia pantalla capturada confirma visualmente la sesión real activa (Signed in with Privy, wallet, saldo) — evidencia visual sí, pero no la variable interna.",
+   "Dentro de ?e=token27 no encontré en el mercado un ejemplo claro de tarjeta 'vendida' ni 'con oferta pendiente' para esa sesión en el momento de la prueba (los datos de ejemplo rotan); no se pudo comprobar la bienvenida/sheet específicamente contra esos dos estados.",
+   "Dos de los taps de repetición en tarjetas del comprador (índices 1 y 2 dentro del evento) dieron capturas que no muestran una hoja abierta con claridad; no se concluye si fue un fallo de la app o un tap que cayó en un filtro de la lista.",
+   "No instrumenté captura de errores de consola (page.on('console')) en mi propio script; me apoyo en que la pasada base no registró errores_js para la app publicada hoy.",
+   "No se tocó el botón Buy ni Make offer en ningún caso; por tanto no se comprobó con clics propios el flujo de pago en sí (fuera del alcance de esta PR y de las guardas del área)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-11",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Quien abre Dentro desde un enlace de evento compartido (?e=) aterriza directamente en ese evento (p. ej. TOKEN2049 Dubai) sin la bienvenida de 3 pasos encima; en una visita normal la bienvenida sigue saliendo.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: un enlace ?e= con un id roto también se salta la bienvenida y deja al primerizo en el mercado por defecto (ETHDenver) sin explicación; es lo que la PR declara y es coherente con ?l=, pero quizá convenga que solo se salte si el evento existe. Además, el comprador con sesión tuvo 2 taps ambiguos en tarjetas con colateral dentro del evento (captura sin hoja abierta); no parece relacionado con esta PR, pero no queda demostrado.",
+  "criterio_nuevo": "💡 Un enlace compartido (?e=, ?l=, #u/) que apunta a algo que ya no existe debe decirlo (como «This listing isn't available anymore») y no dejar al recién llegado sin bienvenida ni explicación.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visita normal sin parámetro: sale la bienvenida de 3 pasos (control)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_sin_parametro.png"
+   },
+   {
+    "que": "Visita normal sin parámetro: bienvenida (control)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_sin_parametro.png"
+   },
+   {
+    "que": "?e=token27 primera visita: TOKEN2049 Dubai seleccionado, 18 anuncios, sin bienvenida",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_token27.png"
+   },
+   {
+    "que": "?e=token27 primera visita en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_token27.png"
+   },
+   {
+    "que": "?e=id inválido: sin bienvenida, cae en ETHDenver (comportamiento declarado por la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_invalido.png"
+   },
+   {
+    "que": "?l= de anuncio retirado: sin bienvenida y aviso «This listing isn't available anymore» (sin cambios)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_l_existente.png"
+   },
+   {
+    "que": "Dentro de ?e=token27, tap en tarjeta QR abre su hoja con Buy y Make offer juntos, sin bienvenida",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_visitante_evlink_token27_hoja_0_21480e69-b730-4a55-afdf-2dd5b7ae845f.png"
+   },
+   {
+    "que": "Lo mismo con ratón en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_visitante_evlink_token27_hoja_0_21480e69-b730-4a55-afdf-2dd5b7ae845f.png"
+   },
+   {
+    "que": "Con sesión, ?e=token27: sin bloqueo, sesión real (Lucia QA, saldo de prueba) sobre TOKEN2049",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_sesion.png"
+   },
+   {
+    "que": "Con sesión, ?e=token27 en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/1280_comprador_evlink_token27_sesion.png"
+   },
+   {
+    "que": "Con sesión, segundo tap en tarjeta General Admission con colateral: la captura muestra el mercado sin hoja (tap ambiguo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-348/jefe/390_comprador_evlink_token27_hoja_1_2704a4c4-68dd-42a9-992b-0dc10f940063.png"
+   },
+   {
+    "que": "Lo publicado hoy (SW sides-shell-v17.494) sigue llevando EVLINK en app.js; las PR posteriores (#395-#401) lo mantienen y añaden ?t= de la guía a la misma regla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin feedback enlazado: se juzga contra la descripción de la PR.",
+   "La pasada base no registró errores JS en la app publicada; el script del jefe no capturó la consola por su cuenta.",
+   "No hubo tarjeta vendida ni con oferta dentro de TOKEN2049 en el momento de la prueba.",
+   "Dos taps del comprador en tarjetas con colateral quedaron ambiguos; no se pudo saber si fue la app o el tap cayó en un filtro.",
+   "No se pulsó Buy ni Make offer (guardas de dinero)."
+  ]
+ },
+ "fecha": "2026-12-10T22:19:43Z",
+ "salida": "✅"
+}
