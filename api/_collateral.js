@@ -42,7 +42,7 @@ function split(units, bps, reason, shareBps, priceUnits) {
   return { to_buyer: Number(toBuyer), to_seller: Number(u - toBuyer) };
 }
 async function listingRow(id, sellerId) {
-  const q = "listings?id=eq." + id + (sellerId ? "&seller_id=eq." + sellerId : "") + "&select=id,seller_id,status,price_usdc,payout_wallet,collateral,collateral_usdc&limit=1";
+  const q = "listings?id=eq." + id + (sellerId ? "&seller_id=eq." + sellerId : "") + "&select=id,seller_id,status,price_usdc,payout_wallet,collateral,collateral_usdc,kind,event_id,luma_transfer&limit=1";
   return ((await A.sb(q)) || [])[0] || null;
 }
 async function patchListing(id, body, cond) {
@@ -56,6 +56,8 @@ async function prepare(profile, id, amount) {
   if (!enabled()) throw A.err("not_found", 404);
   const l = await listingRow(id, profile.id); if (!l) throw A.err("not_found", 404);
   if (!live(l.status)) throw A.err("listing_not_live", 409);
+  // 10-dic (Redox, feedback 230ba61b): a ticket transferred to Dentro on Luma is known to be legit -> no collateral
+  if (l.kind === "transfer" && (l.luma_transfer || ((require("./_catalog").lumaFor(l.event_id, "transfer") || {}).transfer))) throw A.err("collateral_not_needed", 409);
   const c = l.collateral || {};
   if (["locked", "confirming", "in_order"].includes(c.state)) throw A.err("collateral_exists", 409);
   const usdc = r2(Number(amount)), top = r2(Math.min(MAX, +l.price_usdc || 0));

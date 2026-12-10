@@ -80,6 +80,7 @@ async function check() {
 }
 // the flow follows Luma: transfer on -> platform (flows.js A), off -> upload (B)
 function apply() {
+  if (window.DentroCollPaint) setTimeout(window.DentroCollPaint, 0); // Luma transfer on -> no collateral box (collateral.js)
   if (kindNow() !== "transfer" || !window.DentroFlows || !DentroFlows.setFlow) return;
   if ((ST.st === "ok" || ST.st === "profile") && ST.flow) DentroFlows.setFlow(ST.flow === "platform" ? "platform" : "upload");
   else if (ST.st === "need" && !ST.linked) DentroFlows.setFlow("upload"); // 9-dic: no Luma link -> upload the ticket
