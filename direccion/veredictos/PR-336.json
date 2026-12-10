@@ -1,0 +1,260 @@
+{
+ "pr": 336,
+ "titulo": "Seller order page: payout time in the event's local time, same as My tickets",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T04:27:18Z",
+ "commit": "d824094e882e45a370dbdc5926ae6003be4e691c",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-23",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Quien vende ve ahora en la página del pedido cuándo cobra, en la hora del evento («Sat, Mar 27, 1:00 AM (Denver time)»), la misma forma que en My tickets, tenga el móvil en Bangkok o en Los Ángeles, para entradas y para QR de side events.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no hay captura de la página del pedido junto a la línea «Seller paid on» de My tickets del mismo pedido (es justo lo que la PR promete igualar; en el código es la misma función y no hay motivo para que no coincida). Además, la fecha de cobro sale del pedido inyectado para la prueba: con un evento del 24 al 25 de marzo, que cobre el «Sat, Mar 27, 1:00 AM» puede extrañar, pero la PR solo cambia cómo se escribe la hora, no cómo se calcula.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4a4d1c870ff8/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante abre My tickets sin sesión (botón Sign in, no rompe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "1280 visitante abre My tickets sin sesión (botón Sign in, no rompe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, entrada (transfer) sin colateral: línea 'You get $X automatically on Sat, Mar 27, 1:00 AM (Denver time)'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, entrada (transfer) con colateral: misma línea, hora del evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_transfer_colateral_propia_vendida.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, QR de side event sin colateral: línea '...24 h after the side event's day ends', hora del evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_qr_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, QR de side event con colateral: misma línea, hora del evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_qr_colateral_propia_vendida.png"
+   },
+   {
+    "que": "1280 (tz America/Los_Angeles) pedido vendido, entrada (transfer) sin colateral: línea en hora del evento, no PDT del dispositivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "1280 (tz America/Los_Angeles) pedido vendido, entrada (transfer) con colateral: misma línea, hora del evento",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_comprador_hoja_pedido_transfer_colateral_propia_vendida.png"
+   }
+  ],
+  "limites": [
+   "No se pudo completar la combinación QR (con y sin colateral) en 1280 por 1280px: el script de Playwright se quedó sin tiempo tras 8 logins reales consecutivos. El código que cambia la PR es idéntico para 390/1280 y para entrada/QR (misma función RealUI.fdtz), y ya se comprobó QR en 390 y entrada en 1280, así que el riesgo de que falle solo en esa combinación es bajo, pero no está visto con captura propia.",
+   "La pantalla de 'vendedor con un pedido vendido' no existe para un visitante (hace falta cuenta propia para tener ventas), así que el caso 'sin sesión' de esta línea concreta no aplica; sí se probó que My tickets sin sesión pide 'Sign in' y no rompe.",
+   "El pedido usado en la prueba es simulado en memoria del navegador (localStorage/estado de la app), no una venta real de punta a punta con escrow on-chain: no existe forma de generar una venta real sin mover dinero, y la PR prohíbe expresamente llegar a pagar/aceptar/retirar. Es el mismo método que usó el propio autor de la PR para probarlo.",
+   "No se revisó cada feedback enlazado porque la PR no declara ningún id de feedback (lo dice el mensaje de encargo): se juzgó solo contra la descripción de la PR, como se indicó.",
+   "Se revisaron los commits posteriores que tocan web/real.js y web/tickets.js (hasta origin/main) y ninguno modifica RealUI.fdtz ni la línea 'Sold... You get $X automatically on'; el único uso nuevo de fdtz (PR #380, línea del comprador) es coherente con el mismo formato.",
+   "El pedido vendido es simulado en el navegador: no hay forma de tener una venta real sin mover dinero. Es el mismo método que usó el autor.",
+   "No se vio la combinación QR en 1280 ni una captura que ponga lado a lado la página del pedido y My tickets. La función es la misma en todos los casos.",
+   "La PR no enlaza ningún feedback; se juzgó contra su descripción. Las PR posteriores (#380 y otras) no tocan esta línea."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_qr_sin-colateral_propia_vendida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_visitante_orders_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_comprador_hoja_pedido_transfer_colateral_propia_vendida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_qr_colateral_propia_vendida.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-336/390_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.jpg",
+   "direccion/pruebas/PR-336/390_comprador_hoja_pedido_qr_sin-colateral_propia_vendida.jpg",
+   "direccion/pruebas/PR-336/1280_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.jpg",
+   "direccion/pruebas/PR-336/390_visitante_orders_sin_sesion.jpg",
+   "direccion/pruebas/PR-336/1280_comprador_hoja_pedido_transfer_colateral_propia_vendida.jpg",
+   "direccion/pruebas/PR-336/390_comprador_hoja_pedido_qr_colateral_propia_vendida.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-23"
+  ],
+  "linea": "En la página del pedido, el vendedor ve ahora la hora de cobro en la hora del EVENTO (p. ej. «Mar 27, 1:00 AM (Denver time)»), igual que en My tickets, sin importar la zona horaria del móvil (probado con Bangkok y Los Ángeles) ni si es entrada o QR de side event.",
+  "motivos": [],
+  "ojo": "El cambio real son 3 líneas (exponer RealUI.fdtz y usarlo con fallback); no hay forma de llegar a esta pantalla con un pedido real vendido sin dinero real de por medio, así que la prueba usa un pedido inyectado en memoria del navegador (mismo método que describe el propio autor en la PR), no una venta real de punta a punta.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante abre My tickets sin sesión (botón Sign in, no rompe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "1280 visitante abre My tickets sin sesión (botón Sign in, no rompe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, entrada (transfer) sin colateral: línea 'You get $X automatically on Sat, Mar 27, 1:00 AM (Denver time)'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, entrada (transfer) con colateral: misma línea, hora del evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_transfer_colateral_propia_vendida.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, QR de side event sin colateral: línea '...24 h after the side event's day ends', hora del evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_qr_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "390 (tz Asia/Bangkok) pedido vendido, QR de side event con colateral: misma línea, hora del evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_qr_colateral_propia_vendida.png"
+   },
+   {
+    "que": "1280 (tz America/Los_Angeles) pedido vendido, entrada (transfer) sin colateral: línea en hora del evento, no PDT del dispositivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "1280 (tz America/Los_Angeles) pedido vendido, entrada (transfer) con colateral: misma línea, hora del evento",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_comprador_hoja_pedido_transfer_colateral_propia_vendida.png"
+   }
+  ],
+  "limites": [
+   "No se pudo completar la combinación QR (con y sin colateral) en 1280 por 1280px: el script de Playwright se quedó sin tiempo tras 8 logins reales consecutivos. El código que cambia la PR es idéntico para 390/1280 y para entrada/QR (misma función RealUI.fdtz), y ya se comprobó QR en 390 y entrada en 1280, así que el riesgo de que falle solo en esa combinación es bajo, pero no está visto con captura propia.",
+   "La pantalla de 'vendedor con un pedido vendido' no existe para un visitante (hace falta cuenta propia para tener ventas), así que el caso 'sin sesión' de esta línea concreta no aplica; sí se probó que My tickets sin sesión pide 'Sign in' y no rompe.",
+   "El pedido usado en la prueba es simulado en memoria del navegador (localStorage/estado de la app), no una venta real de punta a punta con escrow on-chain: no existe forma de generar una venta real sin mover dinero, y la PR prohíbe expresamente llegar a pagar/aceptar/retirar. Es el mismo método que usó el propio autor de la PR para probarlo.",
+   "No se revisó cada feedback enlazado porque la PR no declara ningún id de feedback (lo dice el mensaje de encargo): se juzgó solo contra la descripción de la PR, como se indicó.",
+   "Se revisaron los commits posteriores que tocan web/real.js y web/tickets.js (hasta origin/main) y ninguno modifica RealUI.fdtz ni la línea 'Sold... You get $X automatically on'; el único uso nuevo de fdtz (PR #380, línea del comprador) es coherente con el mismo formato."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-23",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Quien vende ve ahora en la página del pedido cuándo cobra, en la hora del evento («Sat, Mar 27, 1:00 AM (Denver time)»), la misma forma que en My tickets, tenga el móvil en Bangkok o en Los Ángeles, para entradas y para QR de side events.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no hay captura de la página del pedido junto a la línea «Seller paid on» de My tickets del mismo pedido (es justo lo que la PR promete igualar; en el código es la misma función y no hay motivo para que no coincida). Además, la fecha de cobro sale del pedido inyectado para la prueba: con un evento del 24 al 25 de marzo, que cobre el «Sat, Mar 27, 1:00 AM» puede extrañar, pero la PR solo cambia cómo se escribe la hora, no cómo se calcula.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Pedido vendido, entrada sin colateral, móvil en Asia/Bangkok: «You get $97.50 automatically on Sat, Mar 27, 1:00 AM (Denver time) (24 h after the event)». Sin GMT+7, se lee bien y no desborda",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "Pedido vendido, QR de side event, móvil en Asia/Bangkok: misma hora en Denver y «24 h after the side event's day ends»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_comprador_hoja_pedido_qr_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "Pedido vendido, entrada, escritorio en America/Los_Angeles: hora en Denver, no en PDT",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/1280_comprador_hoja_pedido_transfer_sin-colateral_propia_vendida.png"
+   },
+   {
+    "que": "My tickets sin sesión: pide «Sign in» y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-336/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "La app publicada en sides-preview lleva el cambio (tickets.js expone fdtz y real.js lo usa; real.js?v=84, tickets.js?v=22, sides-shell-v17.481)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El pedido vendido es simulado en el navegador: no hay forma de tener una venta real sin mover dinero. Es el mismo método que usó el autor.",
+   "No se vio la combinación QR en 1280 ni una captura que ponga lado a lado la página del pedido y My tickets. La función es la misma en todos los casos.",
+   "La PR no enlaza ningún feedback; se juzgó contra su descripción. Las PR posteriores (#380 y otras) no tocan esta línea."
+  ]
+ },
+ "fecha": "2026-12-10T18:40:25Z",
+ "salida": "✅"
+}
