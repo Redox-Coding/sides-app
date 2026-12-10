@@ -1,0 +1,752 @@
+{
+ "pr": 312,
+ "titulo": "Sales: listings for sale and orders in progress first, finished ones under Completed (QA M11)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T21:12:26Z",
+ "commit": "3d113cf0f8ea0bfdad413563b1c499ce6b9ed0a5",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-20",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En Sales, lo que está vivo sale arriba: primero tus anuncios («For sale · N»), luego los pedidos en curso («In progress · N») y al final los terminados («Completed · N»); ya no hay que bajar por 40 ventas viejas para ver lo que tienes a la venta.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) un vendedor con solo anuncios ve «For sale · 2» suelto, aunque la PR dice que los encabezados solo salen con más de un grupo; cosmético y hasta útil, no bloquea. (2) Con sesión real no se pudo probar (no hay sesión de pruebas guardada): el orden y los encabezados se ven en la simulación local del jefe (390 y 1280) y en la prueba que declara la PR. (3) Si llega un pedido «cancelled» o «expired», su etiqueta saldría «undefined» (no está en LABEL); viene de antes, no de esta PR, pero ahora esos pedidos se agrupan en «Completed» (C-23).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-312",
+  "base": "/home/node/.dentro-direccion/pruebas/base-8ea2dfdc721b/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir pantalla Orders con clic en la navegación",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vista Sales sin sesión: título «Sales», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_seller.png"
+   },
+   {
+    "que": "«Sign in» de Sales abre la hoja de acceso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_seller_signin.png"
+   },
+   {
+    "que": "vista My tickets sin sesión: título «My tickets», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_buyer.png"
+   },
+   {
+    "que": "«Sign in» de My tickets abre la hoja de acceso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_buyer_signin.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_listados: encabezados ['For sale · 2'] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_listados: encabezados [] con 0 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_activo_cerrado: encabezados ['For sale · 2', 'In progress · 2', 'Completed · 3'] con 3 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_activo_cerrado: encabezados ['In progress · 2', 'Completed · 3'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_activo: encabezados ['For sale · 1', 'In progress · 1'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_cerrado: encabezados ['For sale · 1', 'Completed · 1'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un anuncio de «For sale» (vendedor)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_clic_listado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un pedido «In progress» abre su detalle (#orders/…)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_clic_pedido_activo.png"
+   },
+   {
+    "que": "abrir pantalla Orders con clic en la navegación",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vista Sales sin sesión: título «Sales», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_seller.png"
+   },
+   {
+    "que": "«Sign in» de Sales abre la hoja de acceso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_seller_signin.png"
+   },
+   {
+    "que": "vista My tickets sin sesión: título «My tickets», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_buyer.png"
+   },
+   {
+    "que": "«Sign in» de My tickets abre la hoja de acceso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_buyer_signin.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_listados: encabezados ['For sale · 2'] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_listados: encabezados [] con 0 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_activo_cerrado: encabezados ['For sale · 2', 'In progress · 2', 'Completed · 3'] con 3 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_activo_cerrado: encabezados ['In progress · 2', 'Completed · 3'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_activo: encabezados ['For sale · 1', 'In progress · 1'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_cerrado: encabezados ['For sale · 1', 'Completed · 1'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un anuncio de «For sale» (vendedor)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_clic_listado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un pedido «In progress» abre su detalle (#orders/…)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_clic_pedido_activo.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y la pasada base solo corrió como visitante: no pude entrar con sesión ni ver los pedidos y anuncios reales de un vendedor. C-01 con sesión queda sin prueba mía.",
+   "Para ver el orden y los encabezados cargué pedidos y anuncios ficticios en la memoria de MI navegador de prueba (sin red, sin tocar la app ni datos publicados) y repasé 7 combinaciones × vendedor/comprador en 390 y 1280, marcadas «[SIMULACIÓN LOCAL]»; no cuentan como prueba con sesión real. En esas capturas la pestaña «My tickets» sale marcada con el título «Sales» porque forcé el rol por código: es un artefacto de la simulación, no un fallo de la app.",
+   "Lo que sí se ve en la app publicada con clics reales: la pantalla Tickets/Sales sin sesión en 390 táctil y 1280, el cambio de pestaña My tickets ↔ Sales, el botón «Sign in» que abre «Sign in to Dentro», sin errores JS (pageerror/console 0). Publicado: app.js?v=234 y SW v17.030 (incluye el código de la PR; el bloque renderOrders de origin/main (8ea2dfd) es idéntico al de la PR, así que ninguna PR posterior lo ha roto).",
+   "El estado real 'cancelled'/'expired' cuenta como «Completed» en el código pero no está en LABEL (mostraría «undefined»); no lo vi con datos reales y no es de esta PR.",
+   "No toqué nada que mueva dinero: no abrí ofertas, compras ni aceptaciones. Los tipos de tarjeta de mercado (entrada/QR, con/sin colateral, vendida) no cambian con esta PR: la pasada base no tiene errores nuevos.",
+   "Para correr Playwright usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al node del pw-lib le falta libatomic.so.1; script en /home/node/.dentro-direccion/scripts-jefe/jefe_pr312.py.",
+   "Sin sesión de pruebas (pasada base y jefe solo como visitante): el orden con datos reales de un vendedor no se vio en la app publicada; se juzga con la simulación local del jefe y la prueba declarada en la PR.",
+   "En las capturas simuladas la pestaña marcada es «My tickets» con título «Sales»: artefacto de forzar el rol en la simulación, no de la app.",
+   "No pulsé nada que mueva dinero; esta PR no toca pagos."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_seller.png",
+   "/home/node/.dentro-direccion/pruebas/base-8ea2dfdc721b/390_visitante_pantalla_orders.png",
+   "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_activo_cerrado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_activo_cerrado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_listados.png",
+   "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_solo_listados.png",
+   "/home/node/.dentro-direccion/pruebas/base-8ea2dfdc721b/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-8ea2dfdc721b/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-312/390_visitante_orders_seller.jpg",
+   "direccion/pruebas/PR-312/390_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-312/390_SIM_seller_listados_activo_cerrado.jpg",
+   "direccion/pruebas/PR-312/1280_SIM_seller_listados_activo_cerrado.jpg",
+   "direccion/pruebas/PR-312/390_SIM_seller_solo_listados.jpg",
+   "direccion/pruebas/PR-312/1280_SIM_seller_solo_listados.jpg",
+   "direccion/pruebas/PR-312/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-312/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-20",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En Sales, lo que está vivo sale primero: «For sale · N», luego «In progress · N» y las ventas terminadas bajo «Completed · N»; con solo un grupo no hay encabezados, salvo si solo tienes anuncios.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la PR dice «los encabezados solo salen si hay más de un grupo», pero un vendedor con solo anuncios y ningún pedido ve «For sale · N» suelto (390 y 1280, simulación local; el código lo pone sin condición: `if(lst)h='<h2>For sale · …`). Cosmético, no bloquea. Y no pude entrar con sesión: lo de con-sesión se apoya en la simulación local y en la prueba que declara la PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir pantalla Orders con clic en la navegación",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vista Sales sin sesión: título «Sales», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_seller.png"
+   },
+   {
+    "que": "«Sign in» de Sales abre la hoja de acceso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_seller_signin.png"
+   },
+   {
+    "que": "vista My tickets sin sesión: título «My tickets», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_buyer.png"
+   },
+   {
+    "que": "«Sign in» de My tickets abre la hoja de acceso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_buyer_signin.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_listados: encabezados ['For sale · 2'] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_listados: encabezados [] con 0 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_activo_cerrado: encabezados ['For sale · 2', 'In progress · 2', 'Completed · 3'] con 3 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_activo_cerrado: encabezados ['In progress · 2', 'Completed · 3'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_activo: encabezados ['For sale · 1', 'In progress · 1'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_cerrado: encabezados ['For sale · 1', 'Completed · 1'] con 2 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_buyer_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un anuncio de «For sale» (vendedor)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_clic_listado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un pedido «In progress» abre su detalle (#orders/…)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_clic_pedido_activo.png"
+   },
+   {
+    "que": "abrir pantalla Orders con clic en la navegación",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vista Sales sin sesión: título «Sales», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_seller.png"
+   },
+   {
+    "que": "«Sign in» de Sales abre la hoja de acceso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_seller_signin.png"
+   },
+   {
+    "que": "vista My tickets sin sesión: título «My tickets», estado vacío con «Sign in», sin errores ni encabezados raros",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_buyer.png"
+   },
+   {
+    "que": "«Sign in» de My tickets abre la hoja de acceso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_visitante_orders_buyer_signin.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_listados: encabezados ['For sale · 2'] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_listados: encabezados [] con 0 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_solo_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_activo_cerrado: encabezados ['For sale · 2', 'In progress · 2', 'Completed · 3'] con 3 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_activo_cerrado: encabezados ['In progress · 2', 'Completed · 3'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer activo_cerrado_sin_listados: encabezados ['In progress · 1', 'Completed · 2'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_activo_cerrado_sin_listados.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_solo_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer solo_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_solo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_activo: encabezados ['For sale · 1', 'In progress · 1'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_activo: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_listados_y_activo.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] seller listados_y_cerrado: encabezados ['For sale · 1', 'Completed · 1'] con 2 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] buyer listados_y_cerrado: encabezados [] con 1 grupo(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_buyer_listados_y_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un anuncio de «For sale» (vendedor)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_clic_listado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL] tocar un pedido «In progress» abre su detalle (#orders/…)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_clic_pedido_activo.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y la pasada base solo corrió como visitante: no pude entrar con sesión ni ver los pedidos y anuncios reales de un vendedor. C-01 con sesión queda sin prueba mía.",
+   "Para ver el orden y los encabezados cargué pedidos y anuncios ficticios en la memoria de MI navegador de prueba (sin red, sin tocar la app ni datos publicados) y repasé 7 combinaciones × vendedor/comprador en 390 y 1280, marcadas «[SIMULACIÓN LOCAL]»; no cuentan como prueba con sesión real. En esas capturas la pestaña «My tickets» sale marcada con el título «Sales» porque forcé el rol por código: es un artefacto de la simulación, no un fallo de la app.",
+   "Lo que sí se ve en la app publicada con clics reales: la pantalla Tickets/Sales sin sesión en 390 táctil y 1280, el cambio de pestaña My tickets ↔ Sales, el botón «Sign in» que abre «Sign in to Dentro», sin errores JS (pageerror/console 0). Publicado: app.js?v=234 y SW v17.030 (incluye el código de la PR; el bloque renderOrders de origin/main (8ea2dfd) es idéntico al de la PR, así que ninguna PR posterior lo ha roto).",
+   "El estado real 'cancelled'/'expired' cuenta como «Completed» en el código pero no está en LABEL (mostraría «undefined»); no lo vi con datos reales y no es de esta PR.",
+   "No toqué nada que mueva dinero: no abrí ofertas, compras ni aceptaciones. Los tipos de tarjeta de mercado (entrada/QR, con/sin colateral, vendida) no cambian con esta PR: la pasada base no tiene errores nuevos.",
+   "Para correr Playwright usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al node del pw-lib le falta libatomic.so.1; script en /home/node/.dentro-direccion/scripts-jefe/jefe_pr312.py."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-20",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En Sales, lo que está vivo sale arriba: primero tus anuncios («For sale · N»), luego los pedidos en curso («In progress · N») y al final los terminados («Completed · N»); ya no hay que bajar por 40 ventas viejas para ver lo que tienes a la venta.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) un vendedor con solo anuncios ve «For sale · 2» suelto, aunque la PR dice que los encabezados solo salen con más de un grupo; cosmético y hasta útil, no bloquea. (2) Con sesión real no se pudo probar (no hay sesión de pruebas guardada): el orden y los encabezados se ven en la simulación local del jefe (390 y 1280) y en la prueba que declara la PR. (3) Si llega un pedido «cancelled» o «expired», su etiqueta saldría «undefined» (no está en LABEL); viene de antes, no de esta PR, pero ahora esos pedidos se agrupan en «Completed» (C-23).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "publicado: sides-preview sirve app.js?v=234 y SW sides-shell-v17.030; el bloque renderOrders de origin/main es idéntico al de la PR (nada posterior lo cambió)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Sales sin sesión: título «Sales», estado vacío «Sign in to see your sales» con Sign in y Sell a ticket, sin encabezados sueltos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_visitante_orders_seller.png"
+   },
+   {
+    "que": "My tickets sin sesión (pasada base): estado vacío correcto, sin errores JS en la pasada base",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-8ea2dfdc721b/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL del jefe] vendedor con anuncios, en curso y terminados: For sale · 2 → In progress · 2 → Completed · 3, en ese orden, nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL del jefe] mismo caso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/1280_SIM_seller_listados_activo_cerrado.png"
+   },
+   {
+    "que": "[SIMULACIÓN LOCAL del jefe] vendedor con solo anuncios: encabezado «For sale · 2» suelto (cosmético)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-312/jefe/390_SIM_seller_solo_listados.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (pasada base y jefe solo como visitante): el orden con datos reales de un vendedor no se vio en la app publicada; se juzga con la simulación local del jefe y la prueba declarada en la PR.",
+   "En las capturas simuladas la pestaña marcada es «My tickets» con título «Sales»: artefacto de forzar el rol en la simulación, no de la app.",
+   "No pulsé nada que mueva dinero; esta PR no toca pagos."
+  ]
+ },
+ "fecha": "2026-12-10T09:14:44Z",
+ "salida": "✅"
+}
