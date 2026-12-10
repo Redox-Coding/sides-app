@@ -40,7 +40,7 @@ const noRate = () => { const cur = curNow(); return !!(cur && cur !== "USD" && w
 const priceNow = () => { const p = +(($("sPrice") || {}).value || 0); if (!(p > 0) || noRate()) return 0; const cur = curNow(); return cur && window.PayAny && PayAny.toUsdc ? (PayAny.toUsdc(p, cur) || p) : p; }; // never the unconverted EUR/AED/GBP figure as if it were USDC
 const sugg = pct => Math.round(priceNow() * pct) / 100;
 const okAmt = (a, p) => a >= MINC && a <= p + 1e-9; // 5 USDC .. the ticket price (the server and the program check it too)
-function lumaTransfer() { const L = window.DentroLuma && window.DentroLuma.state && window.DentroLuma.state(); return kindNow() === "transfer" && !!L && L.st === "ok" && L.flow === "platform"; }
+function lumaTransfer() { const L = window.DentroLuma && window.DentroLuma.state && window.DentroLuma.state(); return !(typeof sKind !== "undefined" && sKind === "qr") && !!L && L.st === "ok" && L.flow === "platform"; }
 window.DentroCollPaint = () => paint();
 function amount() { if (!ST.on || lumaTransfer()) return 0; const p = priceNow(), a = Math.round((ST.pct ? sugg(ST.pct) : +ST.amt) * 100) / 100; return okAmt(a, p) ? a : 0; }
 function boxH() {
