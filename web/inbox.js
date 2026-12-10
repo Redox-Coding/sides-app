@@ -184,6 +184,8 @@ window.openListing = function (id) {
 const feeOf = a => Math.floor(a * 0.025 * 1e6) / 1e6; // buyer fee 2.5 % (as the escrow computes it)
 const r2 = n => Math.round(n * 100) / 100;
 const range = l => { const c = l.coll && +l.coll.usdc > 0 ? +l.coll.usdc : 0; return { lo: Math.max(1, r2(l.price / 2), c), hi: r2(l.price - 0.01), c }; };
+// 11-dic (Vacas, 🔁 #330): "1.200" (European thousands) read as $1.20 here too -> the same hint as the Sell price (decErr in app.js)
+const decHint = v => (typeof decErr === "function" ? decErr(v) : "");
 const rangeErr = (l, a) => { const { lo, hi, c } = range(l); a = r2(a);
   if (lo > hi) return "Offers aren't possible on this price · tap Buy";
   if (!(a > 0)) return "Enter an amount";
@@ -203,7 +205,7 @@ function openOffer(id) {
     '<div id="ofrErr" class="small" role="alert" style="color:#f87171;margin-top:10px;white-space:normal;min-height:0"></div><button class="btn" style="width:100%;margin-top:8px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
   // 9-dic (Redox): the $0.05 network charge is locked with the offer and charged ONLY if the seller accepts (back otherwise)
   const nf = +N.network_fee || 0;
-  const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = lo > hi ? rangeErr(l, a) : i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer" : !Number.isFinite(a) ? "Type a number, like " + money(lo) : rangeErr(l, a), er = $("ofrErr");
+  const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = lo > hi ? rangeErr(l, a) : i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer" : decHint(raw) ? decHint(raw) : !Number.isFinite(a) ? "Type a number, like " + money(lo) : rangeErr(l, a), er = $("ofrErr");
     if (go) go.disabled = !!why; if (er) er.textContent = why ? why : "";
     // 9-dic (Vacas): the reason is shown once, above the button (the range is already on top); the line under the field only shows the amount to lock
     if (t) { t.hidden = !!why; t.textContent = why ? "" : "You lock " + money(r2(a) + feeOf(r2(a)) + nf) + " now (offer + 2.5% fee" + (nf ? " + " + money(nf) + " network" : "") + ") · " + (N.network === "devnet" ? "test USDC" : "USDC"); } };
@@ -211,7 +213,7 @@ function openOffer(id) {
 }
 const ofrErr = t => { const e = $("ofrErr"); if (e) e.textContent = t; else toast(esc(t)); }; // 9-dic M4: the reason stays next to the button
 async function sendOffer(id, btn) {
-  const l = S.listings.find(x => x.id === id), a = r2(+($("ofrAmt") || {}).value), why = l ? rangeErr(l, a) : (a >= 1 ? "" : "Type your offer"); if (why) return ofrErr(why);
+  const raw = String(($("ofrAmt") || {}).value || "").trim(), l = S.listings.find(x => x.id === id), a = r2(+raw), why = decHint(raw) || (l ? rangeErr(l, a) : (a >= 1 ? "" : "Type your offer")); if (why) return ofrErr(why);
   ofrErr("");
   const mail = $("ofrEmail"), body = { id, amount: a }; if (mail) body.ticket_email = mail.value.trim();
   btn.disabled = true; const label = btn.textContent;
