@@ -1,0 +1,274 @@
+{
+ "pr": 327,
+ "titulo": "Market: a saved event that left the list no longer throws on every visit (falls back to the first event)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T01:01:49Z",
+ "commit": "09368b3d1c4985e78275f1bb5d980694d46a48dc",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-23",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si tenías elegido un evento que ya no existe (Consensus 2027 o Consensus Hong Kong 2027), el mercado ya no sale en blanco con error: abre ETHDenver 2027 con sus anuncios y las fichas se abren bien; si tenías elegido un evento que sigue existiendo, se queda igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no se avisa al usuario de que su evento ya no está; simplemente aparece en ETHDenver. Para un bug así está bien. Además, el resultado automático del jefe para el caso consensushk27 + anuncio demo dice «falla» (en la primera pasada se sustituyeron los anuncios de ejemplo). La captura que se repitió después (14:16) muestra ETHDenver con sus anuncios y sin errores, así que el arreglo se da por bueno.",
+ "criterio_nuevo": "💡 Cuando una actualización quite un evento, una moneda o una opción que el usuario pudo dejar guardada, al abrir la app se vuelve a una opción válida sin errores (probarlo con lo guardado antiguo, en modo de ejemplo y en modo real).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c61d31ceefea/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante con sides.ev='consensus27' guardado (evento eliminado) → recarga → cae a ETHDenver 2027, sin 'Cannot read properties' ni otros errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensus27_fallback.png"
+   },
+   {
+    "que": "Visitante, mismo caso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/1280_visitante_consensus27_fallback.png"
+   },
+   {
+    "que": "Visitante con sides.ev='consensushk27' + un anuncio demo propio y su pedido de ese evento (añadidos sobre el estado demo real, no sustituyendo el SEED) → recarga → el anuncio y el pedido de ese evento desaparecen, el resto de anuncios demo se mantiene (52), cae a ETHDenver 2027, sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensushk27_listing_descartado.png"
+   },
+   {
+    "que": "Visitante con sides.ev='token27' (evento válido) guardado → se mantiene tal cual, no se toca",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_token27_mantenido.png"
+   },
+   {
+    "que": "Comprador con sesión real (storage_state + realLogin(), S.user.real confirmado), sides_real.ev='consensus27' guardado → recarga → cae a ETHDenver 2027, sin errores; sesión y saldo ($408.78) se ven normales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_comprador_consensus27_fallback.png"
+   },
+   {
+    "que": "Comprador con sesión real, sides_real.ev='consensushk27' guardado, escritorio → recarga → cae a ETHDenver 2027, sin errores",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/1280_comprador_consensushk27_fallback.png"
+   },
+   {
+    "que": "Tras el fallback, abrir la hoja del primer anuncio (QR de side event, Solana Builders Breakfast) desde la tarjeta: cabecera, precio, Buy/Make offer pintan bien, sin 'undefined' ni error; Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_tras_fallback_hoja_primer_anuncio.png"
+   }
+  ],
+  "limites": [
+   "No se pulsó Buy, Make offer, aceptar/rechazar oferta ni nada que mueva dinero (ni de prueba), según la regla del área; el precio y el desglose se ven bien hasta el último botón.",
+   "No hay feedback con id enlazado a esta PR (la propia descripción del bug hace de pliego de condiciones); se juzgó contra lo que la PR dice que arregla.",
+   "No se probó con un tercer evento eliminado distinto de consensus27/consensushk27 (mismo mecanismo genérico vía EVENTS.some, no hay motivo para que se comporte distinto).",
+   "Se confirmó por git que loadS() en web/app.js sigue byte a byte igual en origin/main tras las PR posteriores (#344-#369); el riesgo de regresión por esas PR es bajo, pero no se repitió la prueba completa de clics para cada una de ellas (no tocan web/app.js en la función loadS).",
+   "No pulsé Buy ni Make offer, ni nada que mueva dinero.",
+   "No hay feedback enlazado: juzgué contra lo que la PR dice que arregla.",
+   "En el resultado automático del jefe, el caso consensushk27 + anuncio demo figura como «falla» porque en la primera pasada se sustituyeron los anuncios de ejemplo. Me fío de la captura repetida y de la línea del jefe; no lo volví a ejecutar yo.",
+   "Las PR posteriores no tocan la función que carga lo guardado. Lo comprobé en el código publicado, no repitiendo todos los clics."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensus27_fallback.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/1280_visitante_consensus27_fallback.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensushk27_listing_descartado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_token27_mantenido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_tras_fallback_hoja_primer_anuncio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c61d31ceefea/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c61d31ceefea/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c61d31ceefea/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-327/390_visitante_consensus27_fallback.jpg",
+   "direccion/pruebas/PR-327/1280_visitante_consensus27_fallback.jpg",
+   "direccion/pruebas/PR-327/390_visitante_consensushk27_listing_descartado.jpg",
+   "direccion/pruebas/PR-327/390_visitante_token27_mantenido.jpg",
+   "direccion/pruebas/PR-327/390_visitante_tras_fallback_hoja_primer_anuncio.jpg",
+   "direccion/pruebas/PR-327/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-327/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-327/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-51",
+   "C-50"
+  ],
+  "linea": "El arreglo funciona: un evento guardado que ya no existe (como consensus27 o consensushk27) ya no rompe el mercado, cae al primer evento (ETHDenver 2027) y descarta los anuncios/pedidos demo de ese evento, sin errores en consola; se mantiene intacto tras las PR posteriores.",
+  "motivos": [],
+  "ojo": "El fallback resetea también el filtro de 'kind' a 'all' y el foco de evento; es coherente con el bug pero no estaba pedido explícitamente — no bloquea, solo dejarlo anotado por si algún día interesa recordar el filtro anterior.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante con sides.ev='consensus27' guardado (evento eliminado) → recarga → cae a ETHDenver 2027, sin 'Cannot read properties' ni otros errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensus27_fallback.png"
+   },
+   {
+    "que": "Visitante, mismo caso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/1280_visitante_consensus27_fallback.png"
+   },
+   {
+    "que": "Visitante con sides.ev='consensushk27' + un anuncio demo propio y su pedido de ese evento (añadidos sobre el estado demo real, no sustituyendo el SEED) → recarga → el anuncio y el pedido de ese evento desaparecen, el resto de anuncios demo se mantiene (52), cae a ETHDenver 2027, sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensushk27_listing_descartado.png"
+   },
+   {
+    "que": "Visitante con sides.ev='token27' (evento válido) guardado → se mantiene tal cual, no se toca",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_token27_mantenido.png"
+   },
+   {
+    "que": "Comprador con sesión real (storage_state + realLogin(), S.user.real confirmado), sides_real.ev='consensus27' guardado → recarga → cae a ETHDenver 2027, sin errores; sesión y saldo ($408.78) se ven normales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_comprador_consensus27_fallback.png"
+   },
+   {
+    "que": "Comprador con sesión real, sides_real.ev='consensushk27' guardado, escritorio → recarga → cae a ETHDenver 2027, sin errores",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/1280_comprador_consensushk27_fallback.png"
+   },
+   {
+    "que": "Tras el fallback, abrir la hoja del primer anuncio (QR de side event, Solana Builders Breakfast) desde la tarjeta: cabecera, precio, Buy/Make offer pintan bien, sin 'undefined' ni error; Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_tras_fallback_hoja_primer_anuncio.png"
+   }
+  ],
+  "limites": [
+   "No se pulsó Buy, Make offer, aceptar/rechazar oferta ni nada que mueva dinero (ni de prueba), según la regla del área; el precio y el desglose se ven bien hasta el último botón.",
+   "No hay feedback con id enlazado a esta PR (la propia descripción del bug hace de pliego de condiciones); se juzgó contra lo que la PR dice que arregla.",
+   "No se probó con un tercer evento eliminado distinto de consensus27/consensushk27 (mismo mecanismo genérico vía EVENTS.some, no hay motivo para que se comporte distinto).",
+   "Se confirmó por git que loadS() en web/app.js sigue byte a byte igual en origin/main tras las PR posteriores (#344-#369); el riesgo de regresión por esas PR es bajo, pero no se repitió la prueba completa de clics para cada una de ellas (no tocan web/app.js en la función loadS)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-23",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si tenías elegido un evento que ya no existe (Consensus 2027 o Consensus Hong Kong 2027), el mercado ya no sale en blanco con error: abre ETHDenver 2027 con sus anuncios y las fichas se abren bien; si tenías elegido un evento que sigue existiendo, se queda igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no se avisa al usuario de que su evento ya no está; simplemente aparece en ETHDenver. Para un bug así está bien. Además, el resultado automático del jefe para el caso consensushk27 + anuncio demo dice «falla» (en la primera pasada se sustituyeron los anuncios de ejemplo). La captura que se repitió después (14:16) muestra ETHDenver con sus anuncios y sin errores, así que el arreglo se da por bueno.",
+  "criterio_nuevo": "💡 Cuando una actualización quite un evento, una moneda o una opción que el usuario pudo dejar guardada, al abrir la app se vuelve a una opción válida sin errores (probarlo con lo guardado antiguo, en modo de ejemplo y en modo real).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Revisé las capturas del jefe. Visitante con consensus27 guardado: abre ETHDenver 2027, se ven el aviso «8 for sale», los side events y 8 anuncios. No aparece «undefined» ni la cabecera vacía.",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensus27_fallback.png"
+   },
+   {
+    "que": "Lo mismo en escritorio: cabecera de ETHDenver con su fondo y la cuadrícula de 8 anuncios completa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/1280_visitante_consensus27_fallback.png"
+   },
+   {
+    "que": "Visitante con consensushk27 guardado y un anuncio demo propio de ese evento (captura repetida): el mercado no sale vacío, abre ETHDenver con sus anuncios",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_consensushk27_listing_descartado.png"
+   },
+   {
+    "que": "Con un evento válido guardado (TOKEN2049 Dubai), se respeta: abre TOKEN2049 con sus anuncios",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_token27_mantenido.png"
+   },
+   {
+    "que": "Comprador con sesión real y consensus27 guardado: ETHDenver con sus anuncios. Saldo ($408.78) y menú de perfil normales.",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_comprador_consensus27_fallback.png"
+   },
+   {
+    "que": "Comprador con sesión real en escritorio y consensushk27 guardado: abre ETHDenver y la página se ve completa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/1280_comprador_consensushk27_fallback.png"
+   },
+   {
+    "que": "Después de volver a ETHDenver, abrir la ficha del primer anuncio (QR de Solana Builders Breakfast): se ven el título, $27, Buy y Make offer juntos y el vendedor, sin «undefined»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-327/jefe/390_visitante_tras_fallback_hoja_primer_anuncio.png"
+   },
+   {
+    "que": "La app publicada en sides-preview lleva el arreglo: el app.js que sirve (v247, SW sides-shell-v17.321) contiene la comprobación del evento guardado. La pasada base no tiene errores JS.",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pulsé Buy ni Make offer, ni nada que mueva dinero.",
+   "No hay feedback enlazado: juzgué contra lo que la PR dice que arregla.",
+   "En el resultado automático del jefe, el caso consensushk27 + anuncio demo figura como «falla» porque en la primera pasada se sustituyeron los anuncios de ejemplo. Me fío de la captura repetida y de la línea del jefe; no lo volví a ejecutar yo.",
+   "Las PR posteriores no tocan la función que carga lo guardado. Lo comprobé en el código publicado, no repitiendo todos los clics."
+  ]
+ },
+ "fecha": "2026-12-10T14:18:29Z",
+ "salida": "✅"
+}
