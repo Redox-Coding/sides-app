@@ -18,6 +18,7 @@ Object.assign(R.ERR, {
   bad_collateral: "Collateral must be at least " + MINC + " USDC and no more than the ticket price",
   collateral_price_too_low: "Collateral needs a ticket price of at least " + MINC + " USDC",
   collateral_exists: "This listing already has collateral",
+  collateral_not_needed: "No collateral needed · Dentro receives this ticket on Luma",
   collateral_changed: "The seller's collateral changed just now · check the listing again",
   listing_not_live: "Collateral can only be added to a listing that is for sale",
   listing_reserved: "Someone is paying for this listing right now · try again in a few minutes",
@@ -39,7 +40,9 @@ const noRate = () => { const cur = curNow(); return !!(cur && cur !== "USD" && w
 const priceNow = () => { const p = +(($("sPrice") || {}).value || 0); if (!(p > 0) || noRate()) return 0; const cur = curNow(); return cur && window.PayAny && PayAny.toUsdc ? (PayAny.toUsdc(p, cur) || p) : p; }; // never the unconverted EUR/AED/GBP figure as if it were USDC
 const sugg = pct => Math.round(priceNow() * pct) / 100;
 const okAmt = (a, p) => a >= MINC && a <= p + 1e-9; // 5 USDC .. the ticket price (the server and the program check it too)
-function amount() { if (!ST.on) return 0; const p = priceNow(), a = Math.round((ST.pct ? sugg(ST.pct) : +ST.amt) * 100) / 100; return okAmt(a, p) ? a : 0; }
+function lumaTransfer() { const L = window.DentroLuma && window.DentroLuma.state && window.DentroLuma.state(); return !(typeof sKind !== "undefined" && sKind === "qr") && !!L && L.st === "ok" && L.flow === "platform"; }
+window.DentroCollPaint = () => paint();
+function amount() { if (!ST.on || lumaTransfer()) return 0; const p = priceNow(), a = Math.round((ST.pct ? sugg(ST.pct) : +ST.amt) * 100) / 100; return okAmt(a, p) ? a : 0; }
 function boxH() {
   const a = amount(), p = priceNow();
   let h = '<label class="ck"><input type="checkbox" id="sCollOn"' + (ST.on ? " checked" : "") + '> 🛡️ Add collateral <span class="small mut" style="font-weight:400">(optional)</span></label>'
@@ -62,6 +65,8 @@ function boxH() {
 function paint() {
   if (!S.real || !S.user || !$("sPayTo")) return;
   let b = $("sColl"); if (!b) { (($("sNoteWrap") || $("sPayTo"))).insertAdjacentHTML("beforebegin", '<div id="sColl" aria-live="polite"></div>'); b = $("sColl"); }
+  // 10-dic (Redox, feedback 230ba61b): a ticket transferred to Dentro on Luma needs no collateral (Dentro sees it in its Luma account: it's legit)
+  if (lumaTransfer()) { ST.on = false; b.innerHTML = '<div class="small mut" id="sCollNo"><i class=i-ok></i> No collateral needed · Dentro receives this ticket on Luma and checks it before it goes on sale.</div>'; return; }
   b.innerHTML = boxH();
   clearTimeout(ST.rt); if (ST.on && noRate() && (ST.tries = (ST.tries || 0) + 1) <= 40) ST.rt = setTimeout(paint, 500); else if (!noRate()) ST.tries = 0; // repaint once the rate arrives (pay.js loads it async)
 }
@@ -124,7 +129,7 @@ const whyH = l => { const pct = l.coll.to_buyer_pct === undefined ? TOB : l.coll
   + (pct >= 100 ? "it" : pct + "% of it") + " on top of your refund" + (pct < 100 ? " (the rest goes back to the seller)" : "") + "; otherwise it all goes back to the seller.</div>"; };
 function ownH(l) {
   const c = l.coll && Object.assign({ state: "locked" }, l.coll); // the public copy of the listing has no state: it is shown, so it is locked
-  if (!c) return l.sold || l.gone || l.review ? "" : '<div class="collbox" style="border-color:var(--bd);background:none"><b style="color:inherit">🛡️ No collateral</b> · add some so buyers trust your ticket more (optional).<button class="btn sec" style="width:100%;margin-top:8px" data-colladd="' + esc(l.id) + '">Add collateral</button></div>';
+  if (!c) return l.sold || l.gone || l.review || (l.kind === "transfer" && l.luma && l.luma.transfer) ? "" : '<div class="collbox" style="border-color:var(--bd);background:none"><b style="color:inherit">🛡️ No collateral</b> · add some so buyers trust your ticket more (optional).<button class="btn sec" style="width:100%;margin-top:8px" data-colladd="' + esc(l.id) + '">Add collateral</button></div>';
   let h = '<div class="collbox"><b>🛡️ Collateral ' + money(c.usdc) + " " + UNIT + "</b> · " + esc(stTxt(c)) + (c.url ? ' · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">on-chain <i class=i-ext></i></a>' : "");
   if (c.state === "locked") h += '<button class="btn sec" style="width:100%;margin-top:8px" data-collback="' + esc(l.id) + '">Take it back</button>';
   if (["returned", "gone"].includes(c.state) && !l.sold && !l.gone) h += '<button class="btn sec" style="width:100%;margin-top:8px" data-colladd="' + esc(l.id) + '">Add collateral again</button>';
