@@ -203,7 +203,7 @@ function openOffer(id) {
     '<div id="ofrErr" class="small" role="alert" style="color:#f87171;margin-top:10px;white-space:normal;min-height:0"></div><button class="btn" style="width:100%;margin-top:8px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
   // 9-dic (Redox): the $0.05 network charge is locked with the offer and charged ONLY if the seller accepts (back otherwise)
   const nf = +N.network_fee || 0;
-  const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = lo > hi ? rangeErr(l, a) : i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer" : rangeErr(l, a), er = $("ofrErr");
+  const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = lo > hi ? rangeErr(l, a) : i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer" : !Number.isFinite(a) ? "Type a number, like " + money(lo) : rangeErr(l, a), er = $("ofrErr");
     if (go) go.disabled = !!why; if (er) er.textContent = why ? why : "";
     // 9-dic (Vacas): the reason is shown once, above the button (the range is already on top); the line under the field only shows the amount to lock
     if (t) { t.hidden = !!why; t.textContent = why ? "" : "You lock " + money(r2(a) + feeOf(r2(a)) + nf) + " now (offer + 2.5% fee" + (nf ? " + " + money(nf) + " network" : "") + ") · " + (N.network === "devnet" ? "test USDC" : "USDC"); } };
