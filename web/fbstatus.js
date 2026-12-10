@@ -17,10 +17,10 @@ const signed = () => { try { return !!(S.user && S.user.real); } catch (_) { ret
 const isAdmin = () => { try { return !!(S.user && S.user.real && S.user.admin); } catch (_) { return false; } };
 // the 8 statuses (same keys as tools/estado_feedback.py)
 const ST = [
-  ["received", "📥", "Received", "#a1a1aa"], ["queued", "⏳", "Queued", "#f2c14e"], ["progress", "🔧", "In progress", "#60a5fa"],
-  ["applied", "🧪", "Applied · awaiting review", "#c4b5fd"], ["approved", "✅", "Applied · CEO approved", "#4ade80"],
-  ["returned", "🔁", "Sent back by the CEO", "#fb923c"], ["waiting", "❓", "Waiting for Redox", "#f472b6"], ["dismissed", "🚫", "Dismissed", "#8b8b94"]];
-const SM = Object.fromEntries(ST.map(([k, e, t, c]) => [k, { e, t, c }]));
+  ["received", "📥", "Received", "#a1a1aa", "Received"], ["queued", "⏳", "Queued", "#f2c14e", "Queued"], ["progress", "🔧", "In progress", "#60a5fa", "In progress"],
+  ["applied", "🧪", "Applied · awaiting review", "#c4b5fd", "To review"], ["approved", "✅", "Applied · CEO approved", "#4ade80", "Approved"],
+  ["returned", "🔁", "Sent back by the CEO", "#fb923c", "Sent back"], ["waiting", "❓", "Waiting for Redox", "#f472b6", "For Redox"], ["dismissed", "🚫", "Dismissed", "#8b8b94", "Dismissed"]];
+const SM = Object.fromEntries(ST.map(([k, e, t, c, sh]) => [k, { e, t, c, sh }]));
 const KIND = { bug: "🐞 Bug", idea: "💡 Idea", text: "✏️ Text" };
 let D = null, FIL = "all", WHO = "all", ONLY = null, BUSY = false, ERR = "", OPEN = new Set(), LOADED_AT = 0;
 const css = document.createElement("style");
@@ -28,7 +28,7 @@ css.textContent = ".tabbar.fb6{grid-template-columns:repeat(6,minmax(0,1fr))}"
   + "#fsBody{padding-bottom:24px}#fsBody .fsc{border:1px solid var(--bd,#2a2a33);border-radius:16px;padding:12px;margin-top:10px;background:var(--bg2,#18181d)}"
   + "#fsBody .fsrow{display:flex;gap:12px;align-items:flex-start}#fsBody .fsth{flex:none;width:64px;height:86px;border-radius:10px;border:1px solid var(--bd2,#333);overflow:hidden;background:#0e0e12;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mut,#999);font-size:11px;text-align:center}"
   + "#fsBody .fsth img{width:100%;height:100%;object-fit:cover;object-position:top}#fsBody .fsmain{min-width:0;flex:1}"
-  + "#fsBody .fst{display:inline-block;font-size:13px;border-radius:99px;padding:2px 10px;font-weight:700;border:1px solid currentColor;background:color-mix(in srgb,currentColor 14%,transparent)}"
+  + "#fsBody .fsbdg{display:inline-block;font-size:13px;border-radius:99px;padding:2px 10px;font-weight:700;border:1px solid currentColor;background:color-mix(in srgb,currentColor 14%,transparent);text-transform:none;letter-spacing:0}#fsBody .fsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}@media(min-width:820px){#fsBody .fsg{grid-template-columns:repeat(9,minmax(0,1fr))}}#fsBody .fsg button{min-height:56px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:12px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}#fsBody .fsg button b{font-size:19px}#fsBody .fsg button.on{background:#f2c14e;color:#1a1408;border-color:#f2c14e}#fsBody .fsg button.zero{opacity:.5}"
   + "#fsBody .fssum{font-weight:600;margin-top:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
   + "#fsBody .fsmeta{font-size:13px;color:var(--mut,#999);margin-top:4px;overflow-wrap:anywhere}#fsBody .fsown{font-size:13px;margin-top:4px;overflow-wrap:anywhere}"
   + "#fsBody .fsf{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#fsBody .fsf button{min-height:44px;border-radius:99px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:14px;padding:0 12px;cursor:pointer}"
@@ -56,7 +56,7 @@ function ensure() {
 const when = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 const ago = t => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return !isFinite(m) ? "" : m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
 const stage = f => (f.track && SM[f.track.stage]) ? f.track.stage : "received";
-const badge = k => '<span class="fst" style="color:' + SM[k].c + '">' + SM[k].e + " " + esc(SM[k].t) + "</span>";
+const badge = k => '<span class="fsbdg" style="color:' + SM[k].c + '">' + SM[k].e + " " + esc(SM[k].t) + "</span>";
 
 function head() {
   return '<h1 style="margin:14px 0 0">Feedback</h1><div class="small mut" style="white-space:normal;margin-top:4px">Everything the team sent with the golden bubble, newest first. '
@@ -76,8 +76,8 @@ function filters(L) {
   const n = k => L.filter(f => stage(f) === k).length;
   const people = [...new Set(L.map(f => f.who))].sort((a, b) => a.localeCompare(b));
   const pc = w => L.filter(f => f.who === w).length;
-  return '<div class="fsf" role="group" aria-label="Status">' + '<button data-fsfil="all" class="' + (FIL === "all" ? "on" : "") + '" aria-pressed="' + (FIL === "all") + '">All ' + L.length + "</button>"
-    + ST.map(([k, e, t]) => { const c = n(k); return '<button data-fsfil="' + k + '" class="' + (FIL === k ? "on" : "") + (c ? "" : " zero") + '" aria-pressed="' + (FIL === k) + '" title="' + esc(t) + '">' + e + " " + esc(t) + " " + c + "</button>"; }).join("") + "</div>"
+  return '<div class="fsg" role="group" aria-label="Status">' + '<button data-fsfil="all" data-n="' + L.length + '" class="' + (FIL === "all" ? "on" : "") + '" aria-pressed="' + (FIL === "all") + '"><b>' + L.length + "</b><span>All</span></button>"
+    + ST.map(([k, e, t, , sh]) => { const c = n(k); return '<button data-fsfil="' + k + '" data-n="' + c + '" class="' + (FIL === k ? "on" : "") + (c ? "" : " zero") + '" aria-pressed="' + (FIL === k) + '" title="' + esc(t) + '" aria-label="' + esc(t) + ": " + c + '"><b>' + c + "</b><span>" + e + " " + esc(sh) + "</span></button>"; }).join("") + "</div>"
     + '<div class="fsf" role="group" aria-label="Person"><button data-fswho="all" class="' + (WHO === "all" ? "on" : "") + '" aria-pressed="' + (WHO === "all") + '">Everyone</button>'
     + people.map(w => '<button data-fswho="' + esc(w) + '" class="' + (WHO === w ? "on" : "") + '" aria-pressed="' + (WHO === w) + '">' + esc(w) + " " + pc(w) + "</button>").join("")
     + '<button data-fsre="1" aria-label="Reload">↻</button></div>';

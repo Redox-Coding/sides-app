@@ -130,7 +130,7 @@ async function mine(req, res) {
 // Mano and the test accounts); the simulated sellers can't sign in. Status, owner, PRs, CEO verdicts, history, one-line summary
 // and thumbnail come from feedback.track, written every 5 min by the server job tools/estado_feedback.py (no AI); the alerts
 // from feedback_audit (tools/auditar_feedback.py, every 10 min). Never sent: IP hash, device, profile ids, errors, audio.
-const TEAM = "id,created_at,user_name,visitor,body,screen,url,point,kind,priority,image_path,extra_images,audio_path,state_text,track";
+const TEAM = "id,created_at,profile_id,user_name,visitor,body,screen,url,point,kind,priority,image_path,extra_images,audio_path,state_text,track";
 const sameOrigin = (u, req) => { try { const x = new URL(u); return /^(sides-preview\.vercel\.app|localhost|127\.0\.0\.1)(:\d+)?$/.test(x.host) || x.host === String(req.headers && req.headers.host || "") ? x.pathname + x.search + x.hash : ""; } catch (_) { return ""; } };
 async function team(req, res) {
   await A.guard(req, "feedback_team", 120, 600);
@@ -138,8 +138,11 @@ async function team(req, res) {
   if (!u) return send(res, 401, { ok: false, error: "sign_in_required" });
   if (A.q(req, "img")) return send(res, 200, { ok: true, image: await imageOf(A.q(req, "img"), A.q(req, "n")) });
   const rows = await A.sb("feedback?select=" + TEAM + "&order=created_at.desc&limit=300") || [];
+  // the sender's CURRENT name (an account renamed «Test» → «Morlito» shows as one person in the filter)
+  const pids = [...new Set(rows.map(r => r.profile_id).filter(x => A.UUID.test(String(x || ""))))], names = {};
+  if (pids.length) { try { for (const p of (await A.sb("profiles?id=in.(" + pids.join(",") + ")&select=id,display_name")) || []) if (p.display_name) names[p.id] = p.display_name; } catch (_) {} }
   let audit = null; try { audit = ((await A.sb("feedback_audit?id=eq.1&select=at,alerts,info")) || [])[0] || null; } catch (_) { audit = null; }
-  const out = rows.map(r => ({ id: r.id, created_at: r.created_at, who: r.visitor ? "Visitor" : (r.user_name || "User"), body: String(r.body || "").slice(0, 2000),
+  const out = rows.map(r => ({ id: r.id, created_at: r.created_at, who: r.visitor ? "Visitor" : (names[r.profile_id] || r.user_name || "User"), body: String(r.body || "").slice(0, 2000),
     screen: r.screen || "", path: sameOrigin(r.url, req), point: r.point || null, kind: r.kind || null, priority: r.priority || null,
     shots: (r.image_path ? 1 : 0) + (Array.isArray(r.extra_images) ? r.extra_images.length : 0), voice: !!r.audio_path,
     state: r.state_text || null, track: r.track && typeof r.track === "object" ? r.track : {} }));
