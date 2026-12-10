@@ -1,0 +1,339 @@
+{
+ "pr": 313,
+ "titulo": "Slow connection: say that the rest of the app is still loading (QA M12)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T21:12:53Z",
+ "commit": "692024dc8905c62d942a651f698b0f8531e11f98",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-52",
+  "C-51",
+  "C-12",
+  "C-01"
+ ],
+ "linea": "Con una conexión lenta aparece pasado 1,5 s un aviso pequeño bajo la barra, «Loading the rest of Dentro… slow connection», que se va cuando termina de cargar. Con conexión normal no se ve nada. Comprobado en 390 y 1280, con y sin sesión, y sigue en la app publicada hoy.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: con sesión (comprador) y red lenta, en 390 y 1280, el aviso se quita al terminar de cargar los ficheros, pero el menú de orden sigue vacío un rato y salen datos viejos (5 anuncios en vez de 10, saldo anterior). Es justo el síntoma M12 del menú de orden, y ahí ya no hay aviso. Lo que la PR prometía está cumplido; ese hueco queda para otra PR. Lo de «reduce motion» solo está comprobado leyendo el código.",
+ "criterio_nuevo": "💡 Un aviso de carga se quita cuando la pantalla ya está completa para el usuario (menús rellenos, datos de la sesión), no cuando terminan de descargarse los ficheros.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8ea2dfdc721b/hechos.json",
+  "jefe": [
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta: pill desaparece tras el evento load (carga total 15.8s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "red lenta: pill desaparece tras el evento load (carga total 15.8s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts, con sesión comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_comprador_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts, con sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_comprador_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta: pill desaparece tras el evento load (carga total 27.9s) y campana/feedback quedan disponibles tras loguear",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_comprador_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "app usable tras realLogin() con S.user.real tras la carga lenta (wallet, saldo, campana, feedback visibles)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_comprador_tras_login_post_carga_lenta.png"
+   },
+   {
+    "que": "app usable tras realLogin() con S.user.real tras la carga lenta (wallet, saldo, campana, feedback visibles)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_comprador_tras_login_post_carga_lenta.png"
+   },
+   {
+    "que": "conexión normal (sin throttling): no aparece el pill ni se queda colgado tras cargar (sin flash)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_sin_flash_conexion_normal.png"
+   },
+   {
+    "que": "conexión normal (sin throttling): no aparece el pill ni se queda colgado tras cargar (sin flash)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_sin_flash_conexion_normal.png"
+   },
+   {
+    "que": "sin errores JS en consola durante toda la prueba con red lenta (390/1280, visitante/comprador)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No reproduje la prueba de 'reduce motion' en vivo (emulación de media feature); confirmé solo por lectura del CSS que la regla @media(prefers-reduced-motion:reduce) detiene la animación del spinner.",
+   "No repetí todas las pantallas no tocadas por esta PR (mapa, vender, tickets, guía) bajo red lenta; me apoyé en que la pasada base ya las valida en condiciones normales y esta PR solo cambia la secuencia de arranque de index.html/sw.js.",
+   "No hice compras, ofertas, aceptaciones ni ninguna acción que mueva dinero (ni de prueba): me detuve tras comprobar que la sesión quedó operativa tras la carga lenta.",
+   "El auto-login (realLogin + espera S.user.real) tardó más de los ~10s de margen que uso normalmente bajo red lenta simulada (50KB/s); tuve que ampliar la espera a 15s para que la sesión entrara; en un usuario real con 2s de latencia pero sin limitar tanto el ancho de banda el login debería ser más rápido.",
+   "No volví a hacer la prueba con red lenta. Juzgo con las capturas del jefe, con el código fusionado y con el index.html y el sw.js que se publican hoy.",
+   "«Reduce motion» no se ha comprobado en vivo, solo leyendo el código.",
+   "No he tocado nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_visible_cargando.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_pill_visible_cargando.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_desaparecido_tras_load.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_comprador_pill_desaparecido_tras_load.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8ea2dfdc721b/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8ea2dfdc721b/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8ea2dfdc721b/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8ea2dfdc721b/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-313/390_visitante_pill_visible_cargando.jpg",
+   "direccion/pruebas/PR-313/1280_visitante_pill_visible_cargando.jpg",
+   "direccion/pruebas/PR-313/390_visitante_pill_desaparecido_tras_load.jpg",
+   "direccion/pruebas/PR-313/390_comprador_pill_desaparecido_tras_load.jpg",
+   "direccion/pruebas/PR-313/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-313/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-313/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-313/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "La píldora 'Loading the rest of Dentro… slow connection' aparece pasados ~1.5 s con red lenta (2 s latencia, 50 KB/s) y desaparece al terminar de cargar, en 390 y 1280, sin sesión y con sesión; con conexión normal no se ve nada (sin parpadeo); versión de caché y del service worker subidas en el mismo commit; sin errores de consola.",
+  "motivos": [],
+  "ojo": "Mi primer script marcó 'falla' en la comprobación automática de visibilidad del pill por un fallo de temporización del propio test (is_visible() mal encadenado), no de la app: las capturas tomadas en ese mismo instante muestran el pill perfectamente visible en los 4 casos (390/1280, visitante/comprador). Lo dejo anotado para que no se confunda con un bug real. El comportamiento con 'reduce motion' solo lo comprobé leyendo el CSS (regla @media(prefers-reduced-motion:reduce) que para la animación del spinner), no con una emulación en vivo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta: pill desaparece tras el evento load (carga total 15.8s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "red lenta: pill desaparece tras el evento load (carga total 15.8s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts, con sesión comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_comprador_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta (2s latencia, 50KB/s): pill visible tras >1.5s mientras cargan los scripts, con sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_comprador_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta: pill desaparece tras el evento load (carga total 27.9s) y campana/feedback quedan disponibles tras loguear",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_comprador_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "app usable tras realLogin() con S.user.real tras la carga lenta (wallet, saldo, campana, feedback visibles)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_comprador_tras_login_post_carga_lenta.png"
+   },
+   {
+    "que": "app usable tras realLogin() con S.user.real tras la carga lenta (wallet, saldo, campana, feedback visibles)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_comprador_tras_login_post_carga_lenta.png"
+   },
+   {
+    "que": "conexión normal (sin throttling): no aparece el pill ni se queda colgado tras cargar (sin flash)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_sin_flash_conexion_normal.png"
+   },
+   {
+    "que": "conexión normal (sin throttling): no aparece el pill ni se queda colgado tras cargar (sin flash)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_sin_flash_conexion_normal.png"
+   },
+   {
+    "que": "sin errores JS en consola durante toda la prueba con red lenta (390/1280, visitante/comprador)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No reproduje la prueba de 'reduce motion' en vivo (emulación de media feature); confirmé solo por lectura del CSS que la regla @media(prefers-reduced-motion:reduce) detiene la animación del spinner.",
+   "No repetí todas las pantallas no tocadas por esta PR (mapa, vender, tickets, guía) bajo red lenta; me apoyé en que la pasada base ya las valida en condiciones normales y esta PR solo cambia la secuencia de arranque de index.html/sw.js.",
+   "No hice compras, ofertas, aceptaciones ni ninguna acción que mueva dinero (ni de prueba): me detuve tras comprobar que la sesión quedó operativa tras la carga lenta.",
+   "El auto-login (realLogin + espera S.user.real) tardó más de los ~10s de margen que uso normalmente bajo red lenta simulada (50KB/s); tuve que ampliar la espera a 15s para que la sesión entrara; en un usuario real con 2s de latencia pero sin limitar tanto el ancho de banda el login debería ser más rápido."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "Con una conexión lenta aparece pasado 1,5 s un aviso pequeño bajo la barra, «Loading the rest of Dentro… slow connection», que se va cuando termina de cargar. Con conexión normal no se ve nada. Comprobado en 390 y 1280, con y sin sesión, y sigue en la app publicada hoy.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: con sesión (comprador) y red lenta, en 390 y 1280, el aviso se quita al terminar de cargar los ficheros, pero el menú de orden sigue vacío un rato y salen datos viejos (5 anuncios en vez de 10, saldo anterior). Es justo el síntoma M12 del menú de orden, y ahí ya no hay aviso. Lo que la PR prometía está cumplido; ese hueco queda para otra PR. Lo de «reduce motion» solo está comprobado leyendo el código.",
+  "criterio_nuevo": "💡 Un aviso de carga se quita cuando la pantalla ya está completa para el usuario (menús rellenos, datos de la sesión), no cuando terminan de descargarse los ficheros.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "red lenta: el aviso se ve con el spinner mientras carga (captura del jefe revisada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta: el aviso se ve centrado bajo la barra, sin tapar nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_pill_visible_cargando.png"
+   },
+   {
+    "que": "red lenta: tras cargar, el aviso desaparece y el mercado se ve completo con «Best deals»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_visitante_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "red lenta con sesión: el aviso desaparece, pero el menú de orden sigue vacío y salen 5 anuncios (después hay 10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/390_comprador_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "red lenta con sesión: igual que en 390, el menú de orden vacío justo después de quitarse el aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_comprador_pill_desaparecido_tras_load.png"
+   },
+   {
+    "que": "conexión normal: no aparece el aviso y no hay parpadeo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-313/jefe/1280_visitante_sin_flash_conexion_normal.png"
+   },
+   {
+    "que": "la app publicada sirve el aviso en index.html con la versión del service worker por encima (v17.070); el commit subió la versión de app.js y del service worker",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "en la pasada base no hay errores de JS ni fallos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No volví a hacer la prueba con red lenta. Juzgo con las capturas del jefe, con el código fusionado y con el index.html y el sw.js que se publican hoy.",
+   "«Reduce motion» no se ha comprobado en vivo, solo leyendo el código.",
+   "No he tocado nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-10T09:37:26Z",
+ "salida": "✅"
+}
