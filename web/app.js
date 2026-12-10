@@ -463,7 +463,7 @@ function route(){
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+h));
  document.querySelectorAll("a[data-s]").forEach(a=>{const on=a.dataset.s===h||(h==="u"&&a.dataset.s==="market");a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
  document.title=(PAGE_T[h]?PAGE_T[h]+" · Dentro":TITLE0); // each screen gets its own tab/history/switcher title (Market keeps the share title)
- renderTop();if(h==="chats")renderChats((location.hash.split("/")[1])||null);if(h==="market")renderMarket();if(h==="map")renderMap();if(h==="orders")renderOrders();if(h==="sell")renderSell();if(h==="u")renderProfile(location.hash.split("/")[1]||ME);if(h==="admin")renderAdmin(location.hash.split("/")[1]||null);
+ renderTop();if(h==="chats")renderChats((location.hash.split("/")[1])||null);if(h==="market")renderMarket();if(h==="map")renderMap();if(h==="orders")renderOrders();if(h==="sell")renderSell();if(h==="u")renderProfile(hsub()||ME);if(h==="admin")renderAdmin(location.hash.split("/")[1]||null);
  if(window.RealUI)RealUI.afterRoute(h);
  const y=HPOS[HCUR]||0;window.scrollTo(0,y);if(y)requestAnimationFrame(()=>window.scrollTo(0,y));
  // in-page links (Back, a profile, an order) hide the section holding focus → it fell to <body> and a screen reader restarted at «Skip to content»; land on the new screen's heading instead (the first visible h1: an open order hides #ordTitle and has its own h1)
@@ -471,6 +471,8 @@ function route(){
 }
 let MAP=null,LAYER=null,mapDay=null,NOFIT=0;
 function pr(k){if(k===ME){const u=S.user||{};const v=[u.via==="email"?"Email":u.via?u.via:"",u.links&&u.links.x?"𝕏 "+escH(u.links.x):"",u.links&&u.links.tg?"Telegram":"",u.wallet?"Wallet":""].filter(Boolean);return {n:escH(u.name||"you"),since:"Nov 2026",sales:S.orders.filter(o=>o.seller===ME&&o.state==="released").length,resp:"—",ver:v,evs:[]}}const ru=S.users&&S.users[k];if(ru)return {n:ru.n,since:ru.since||"—",sales:ru.sales||0,resp:"—",ver:ru.ver||[],evs:[]};return SELLERS[k]||{n:k,since:"—",sales:0,resp:"—",ver:[],evs:[]}}
+// the id after #u/ as text: a profile link whose ":" was percent-encoded on the way (#u/u%3A…) opens the same seller, a broken % escape doesn't throw
+const hsub=()=>{const x=location.hash.split("/")[1]||"";try{return decodeURIComponent(x)}catch(_){return x}};
 function renderProfile(k){const me=k===ME;if(me&&!S.user){$("uBody").innerHTML=emptyH("user","Sign in to see your profile","Your ratings, sales and verifications live here.",'<button class="btn" data-acct="1">Sign in</button>',1);return}
  // a profile link to someone we don't know (typo, old or edited link) → say so instead of inventing an empty profile from the URL
  if(!me&&!SELLERS[k]&&!(S.users&&S.users[k])){$("uBody").innerHTML='<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a>'+emptyH("user","Profile not available","This seller doesn't exist or was paused by Dentro moderation.",'<a class="btn sec" href="#market">Browse the market</a>',1);return}
@@ -735,7 +737,7 @@ document.addEventListener("click",e=>{
  if(d.link){S.user.links=S.user.links||{};S.user.links[d.link]=S.user.links[d.link]?"":(d.link==="x"?"@"+S.user.name:"1");save();renderProfile(ME);toast(S.user.links[d.link]?"Connected":"Disconnected");return}
  if(d.lshare){shareListing(d.lshare);return}
  if(d.share){shareProfile();return}
- if(d.report){openReportU(decodeURIComponent(location.hash.split("/")[1]||""));return}
+ if(d.report){openReportU(hsub());return}
  if(d.repgo){const t=$("repTxt"),why=(t.value||"").trim();if(why.length<3){t.setAttribute("aria-invalid","true");t.focus();return toast("Tell us a bit more (3+ characters)")}S.reported=S.reported||{};S.reported[d.repgo]=why;save();closeM();renderProfile(d.repgo);toast("<i class=i-ok></i> Thanks · Dentro will review it");return}
  if(d.lst){if(e.target.closest("#m"))return;openListing(d.lst);return}
  if(d.qrrep){e.stopPropagation();$("qrFile").click();return}
@@ -835,7 +837,7 @@ function openReportU(k){if(!k||k===ME)return;
 // no share sheet and no clipboard (http, old WebView, permission denied): the link went into a 2.2 s toast nobody could copy → a sheet with the link selected and a Copy button
 function copyLink(url,ok){const no=()=>{showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Copy this link</h2><label for="shUrl">Couldn\'t copy it automatically. Press and hold the link to copy it.</label><div class="chatbar" style="margin-top:0"><textarea id="shUrl" class="addr" rows="3" readonly autocomplete="off" spellcheck="false">'+escH(url)+'</textarea><button class="btn sec" data-cpw="shUrl" aria-label="Copy link">Copy</button></div>');setTimeout(()=>{const f=$("shUrl");if(f){f.focus();f.select()}},50)};
  try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> "+ok),no)}catch(_){no()}}
-function shareProfile(){const k=decodeURIComponent(location.hash.split("/")[1]||ME),own=k===ME;
+function shareProfile(){const k=hsub()||ME,own=k===ME;
  if(own&&!(S.real&&S.user&&S.user.pid))return toast("Demo profiles live on this phone only · sign in to share yours");
  const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Dentro";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
