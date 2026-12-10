@@ -1,0 +1,282 @@
+{
+ "pr": 290,
+ "titulo": "Activity: names get a 28px tap box on phones so a near miss opens the profile, not the listing",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T21:35:41Z",
+ "commit": "5649ad5df6c8c29c9601d61b1ab80e6b663b7476",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-10",
+  "C-11",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En Activity en el móvil, si tocas un poco por encima o por debajo de un nombre, ahora se abre el perfil de esa persona y no el anuncio. La fila se ve igual y en escritorio no cambia nada.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la zona de toque es de 28 px y no llega a los 44 px que pide C-40 para botones. Para un nombre dentro de una línea de texto me parece razonable. Además, solo se probó con filas «Listed» de QR y no con una de venta u oferta, aunque el arreglo se aplica igual a todas.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7a7601a44354/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante: medir caja del nombre en fila Activity (debe rondar 28px alto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 visitante: tap 9px bajo el centro del nombre (dentro de la caja de 28px) abre el perfil y no el anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 visitante: tap lejos del nombre (fuera de la caja de 28px, dentro de la fila) sigue abriendo el anuncio, no rompe nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_row_tap_opens_listing.png"
+   },
+   {
+    "que": "1280 visitante (control, tabla de escritorio sin cambios de esta PR): clic en el nombre abre el perfil",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_visitante_activity_name_click.png"
+   },
+   {
+    "que": "1280 visitante (control): clic en la fila fuera del nombre abre el anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_visitante_activity_row_click.png"
+   },
+   {
+    "que": "390 con sesión (comprador): tap 9px bajo el centro del nombre (dentro de la caja de 28px) abre el perfil y no el anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 con sesión (comprador): tap lejos del nombre (fuera de la caja) sigue abriendo el anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_row_tap_opens_listing.png"
+   },
+   {
+    "que": "1280 con sesión (comprador, control): clic en el nombre abre el perfil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_comprador_activity_name_click.png"
+   },
+   {
+    "que": "1280 con sesión (comprador, control): clic en la fila fuera del nombre abre el anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_comprador_activity_row_click.png"
+   }
+  ],
+  "limites": [
+   "La comprobación automática de 'S.user.real' no se resolvió en 20s tras cargar el storage_state y llamar a realLogin(); igualmente las capturas 'comprador' muestran la UI ya autenticada (avatar con saldo y campana en vez de 'Sign in'), así que trato esas pruebas como hechas con sesión real, pero sin la confirmación estricta del flag interno.",
+   "Los únicos tipos de fila con nombre enlazado (aopen) que aparecieron en los datos visibles eran 'Listed' de QR de side event; no encontré una fila de venta (sale) u oferta (offer) ya cerrada/con lid abierto para repetir la misma prueba en ese tipo exacto. El CSS del fix no distingue por tipo de fila (aplica a toda .awho a.ul), así que el riesgo de que falle solo en sale/offer es bajo, pero no lo vi con mis propios ojos.",
+   "No había filas de venta propia (vendida por el usuario logueado) visibles en Activity durante la prueba para distinguir 'propia' vs 'de-otro' en ese tab concreto.",
+   "Confirmé por git show que el código de esta PR (web/index.html líneas .awho{padding-block:6px;margin-block:-6px} y .awho a.ul{padding:6px 3px;...}) sigue intacto en el estado actual del repo (post-merges posteriores #321-#325), y en la app publicada el alto medido del link es 27px (objetivo 28px), así que ninguna PR posterior lo rompió.",
+   "No se pulsó Buy, Make offer, ni ninguna acción que mueva dinero: las pruebas pararon en el último botón visible.",
+   "No se probaron filas de venta ni de oferta, solo «Listed» de QR, porque eran las que había. El arreglo vale para todas las filas.",
+   "En la sesión de comprador no se confirmó la marca interna de sesión real, pero las capturas muestran la sesión iniciada.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_near_miss_tap.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_row_tap_opens_listing.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_near_miss_tap.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_row_tap_opens_listing.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7a7601a44354/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7a7601a44354/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7a7601a44354/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7a7601a44354/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-290/390_visitante_activity_near_miss_tap.jpg",
+   "direccion/pruebas/PR-290/390_visitante_activity_row_tap_opens_listing.jpg",
+   "direccion/pruebas/PR-290/390_comprador_activity_near_miss_tap.jpg",
+   "direccion/pruebas/PR-290/390_comprador_activity_row_tap_opens_listing.jpg",
+   "direccion/pruebas/PR-290/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-290/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-290/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-290/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-40"
+  ],
+  "linea": "El nombre en Activity ahora tiene una zona de toque de 28 px en móvil y un roce cerca del texto abre el perfil, no el anuncio; en escritorio no cambió nada y sigue bien.",
+  "motivos": [],
+  "ojo": "Solo hay filas de tipo 'Listed' (QR) con nombre enlazado en los datos de muestra visibles; no vi una fila de venta u oferta abierta para repetir la prueba exacta en ese tipo, aunque el CSS que arregla el toque se aplica igual a toda .awho a.ul sin distinguir tipo de fila.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: medir caja del nombre en fila Activity (debe rondar 28px alto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 visitante: tap 9px bajo el centro del nombre (dentro de la caja de 28px) abre el perfil y no el anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 visitante: tap lejos del nombre (fuera de la caja de 28px, dentro de la fila) sigue abriendo el anuncio, no rompe nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_row_tap_opens_listing.png"
+   },
+   {
+    "que": "1280 visitante (control, tabla de escritorio sin cambios de esta PR): clic en el nombre abre el perfil",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_visitante_activity_name_click.png"
+   },
+   {
+    "que": "1280 visitante (control): clic en la fila fuera del nombre abre el anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_visitante_activity_row_click.png"
+   },
+   {
+    "que": "390 con sesión (comprador): tap 9px bajo el centro del nombre (dentro de la caja de 28px) abre el perfil y no el anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 con sesión (comprador): tap lejos del nombre (fuera de la caja) sigue abriendo el anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_row_tap_opens_listing.png"
+   },
+   {
+    "que": "1280 con sesión (comprador, control): clic en el nombre abre el perfil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_comprador_activity_name_click.png"
+   },
+   {
+    "que": "1280 con sesión (comprador, control): clic en la fila fuera del nombre abre el anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_comprador_activity_row_click.png"
+   }
+  ],
+  "limites": [
+   "La comprobación automática de 'S.user.real' no se resolvió en 20s tras cargar el storage_state y llamar a realLogin(); igualmente las capturas 'comprador' muestran la UI ya autenticada (avatar con saldo y campana en vez de 'Sign in'), así que trato esas pruebas como hechas con sesión real, pero sin la confirmación estricta del flag interno.",
+   "Los únicos tipos de fila con nombre enlazado (aopen) que aparecieron en los datos visibles eran 'Listed' de QR de side event; no encontré una fila de venta (sale) u oferta (offer) ya cerrada/con lid abierto para repetir la misma prueba en ese tipo exacto. El CSS del fix no distingue por tipo de fila (aplica a toda .awho a.ul), así que el riesgo de que falle solo en sale/offer es bajo, pero no lo vi con mis propios ojos.",
+   "No había filas de venta propia (vendida por el usuario logueado) visibles en Activity durante la prueba para distinguir 'propia' vs 'de-otro' en ese tab concreto.",
+   "Confirmé por git show que el código de esta PR (web/index.html líneas .awho{padding-block:6px;margin-block:-6px} y .awho a.ul{padding:6px 3px;...}) sigue intacto en el estado actual del repo (post-merges posteriores #321-#325), y en la app publicada el alto medido del link es 27px (objetivo 28px), así que ninguna PR posterior lo rompió.",
+   "No se pulsó Buy, Make offer, ni ninguna acción que mueva dinero: las pruebas pararon en el último botón visible."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-11",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En Activity en el móvil, si tocas un poco por encima o por debajo de un nombre, ahora se abre el perfil de esa persona y no el anuncio. La fila se ve igual y en escritorio no cambia nada.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la zona de toque es de 28 px y no llega a los 44 px que pide C-40 para botones. Para un nombre dentro de una línea de texto me parece razonable. Además, solo se probó con filas «Listed» de QR y no con una de venta u oferta, aunque el arreglo se aplica igual a todas.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: tocar 9 px por debajo del nombre en Activity abre el perfil (Morlito) y no la hoja del anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 visitante: tocar la fila lejos del nombre abre la hoja del anuncio (AI Agents Night)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_visitante_activity_row_tap_opens_listing.png"
+   },
+   {
+    "que": "390 comprador: tocar cerca del nombre abre el perfil; la cabecera muestra la sesión iniciada con su saldo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_near_miss_tap.png"
+   },
+   {
+    "que": "390 comprador: tocar la fila abre la hoja del anuncio y se ve bien en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/390_comprador_activity_row_tap_opens_listing.png"
+   },
+   {
+    "que": "1280 visitante y comprador: hacer clic en el nombre abre el perfil y hacer clic en la fila abre el anuncio, igual que antes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-290/jefe/1280_comprador_activity_row_click.png"
+   },
+   {
+    "que": "La app publicada incluye el CSS de esta PR y una versión de caché posterior (SW v16.660), así que ninguna PR fusionada después la ha pisado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se probaron filas de venta ni de oferta, solo «Listed» de QR, porque eran las que había. El arreglo vale para todas las filas.",
+   "En la sesión de comprador no se confirmó la marca interna de sesión real, pero las capturas muestran la sesión iniciada.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-10T02:05:51Z",
+ "salida": "✅"
+}
