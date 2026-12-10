@@ -10,6 +10,9 @@ const A = require("./_auth");
 const { send } = require("./_helius");
 const BUCKET = "qr"; // reuses the existing private bucket (no new bucket to create); path prefix "feedback/"
 const MAX_IMG = 1.5e6;        // bytes after base64 decoding
+const MAX_EXTRA = 3;          // 10-dic: up to 4 screenshots per feedback (the first one + 3)
+const MAX_AUDIO = 4.5e5;      // 10-dic: voice note, about 60 s at 24 kbps
+const AUDIO_EXT = { webm: "webm", ogg: "ogg", mp4: "m4a", "x-m4a": "m4a", aac: "m4a", mpeg: "mp3" };
 const on = () => String(process.env.SIDES_FEEDBACK || "") === "1";
 const storage = p => process.env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + BUCKET + "/" + String(p).split("/").map(encodeURIComponent).join("/");
 const skey = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -26,6 +29,35 @@ function parseImage(v) {
   if (m[1] === "jpeg" ? !jpg : !png) return null;
   return { buf, mime: "image/" + m[1], ext: m[1] === "jpeg" ? "jpg" : "png" };
 }
+// data:audio/webm;codecs=opus;base64,... -> {buf, mime, ext} | {none} | null (container magic checked, size capped)
+function parseAudio(v) {
+  if (v === undefined || v === null || v === "") return { none: true };
+  if (typeof v !== "string" || v.length > 7e5) return null;
+  const m = /^data:audio\/(webm|ogg|mp4|x-m4a|aac|mpeg)(?:;codecs=[a-z0-9.,\s"-]+)?;base64,([A-Za-z0-9+/=]+)$/i.exec(v);
+  if (!m) return null;
+  const buf = Buffer.from(m[2], "base64"), t = m[1].toLowerCase();
+  if (buf.length < 64 || buf.length > MAX_AUDIO) return null;
+  const webm = buf.readUInt32BE(0) === 0x1a45dfa3, ogg = buf.slice(0, 4).toString("latin1") === "OggS", mp4 = buf.slice(4, 8).toString("latin1") === "ftyp";
+  if (!(webm || ogg || mp4 || t === "mpeg" || t === "aac")) return null;
+  return { buf, mime: "audio/" + (t === "x-m4a" ? "mp4" : t), ext: AUDIO_EXT[t] || "webm" };
+}
+const KINDS = ["bug", "idea", "text"], PRIOS = ["low", "normal", "high"];
+// what the app attaches by itself (web/feedback.js): app version, account label, last errors, the element pointed at, voice length
+function cleanMeta(m) {
+  m = m && typeof m === "object" && !Array.isArray(m) ? m : {};
+  const t = (v, n) => (A.text(v, 0, n) || "").replace(/[\u0000-\u001f]/g, " ");
+  const out = { version: t(m.version, 200), account: t(m.account, 80), errors: (Array.isArray(m.errors) ? m.errors : []).slice(-5).map(x => t(x, 200)).filter(Boolean) };
+  if (m.element && typeof m.element === "object") out.element = { sel: t(m.element.sel, 200), text: t(m.element.text, 120) };
+  const n = Number(m.voice_s); if (Number.isFinite(n) && n > 0 && n <= 120) out.voice_s = Math.round(n);
+  const s = Number(m.shots); if (Number.isFinite(s) && s >= 0 && s <= 4) out.shots = s;
+  return out;
+}
+const put = async (path, buf, mime) => {
+  let r; try { r = await fetch(storage(path), { method: "POST", headers: { apikey: skey(), authorization: "Bearer " + skey(), "content-type": mime, "x-upsert": "false" }, body: buf }); }
+  catch (_) { throw A.err("storage_unreachable", 502); }
+  if (!r.ok) throw A.err("storage_error", 502);
+};
+const del = p => fetch(storage(p), { method: "DELETE", headers: { apikey: skey(), authorization: "Bearer " + skey() } }).catch(() => {});
 function cleanDevice(d) {
   d = d && typeof d === "object" && !Array.isArray(d) ? d : {};
   const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 100) / 100 : null; };
@@ -37,9 +69,12 @@ function cleanUrl(v) {
   try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.toString().slice(0, 500) : ""; } catch (_) { return ""; }
 }
 
-// POST /api/feedback {text, image?, marked?, screen, url, device, client_at}
+// POST /api/feedback {text, image?, images?[], marked?, kind?, priority?, point?, meta?, audio?, screen, url, device, client_at}
+// GET  /api/social?feedback=1&mine=1        -> my feedback with its status (signed in)
+// GET  /api/social?feedback=1&ids=<uuid,…>  -> status of feedback sent from this device (visitors: ids kept on the device)
 async function post(req, res) {
   if (!on()) return send(res, 404, { ok: false, error: "not_found" });
+  if (req.method === "GET" && (A.q(req, "mine") || A.q(req, "ids"))) return mine(req, res);
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "method_not_allowed" });
   // anti-spam: per IP 6 / 10 min (conference Wi-Fi: SIDES_RL_IP_FACTOR scales it), per account 20 / hour, whole app 300 / day
   await A.guard(req, "feedback", 6, 600);
@@ -50,40 +85,58 @@ async function post(req, res) {
   const b = A.body(req);
   const text = A.text(b.text, 0, 2000); if (text === null) return send(res, 400, { ok: false, error: "bad_text" });
   const img = parseImage(b.image); if (!img) return send(res, 400, { ok: false, error: "bad_image" });
+  const extra = (Array.isArray(b.images) ? b.images : []).slice(0, MAX_EXTRA + 1).map(parseImage);
+  if (extra.length > MAX_EXTRA || extra.some(x => !x || x.none) || (extra.length && img.none)) return send(res, 400, { ok: false, error: "bad_image" });
+  const aud = parseAudio(b.audio); if (!aud) return send(res, 400, { ok: false, error: "bad_audio" });
   const marked = !img.none && b.marked === true;
-  if (text.length < 2 && !marked) return send(res, 400, { ok: false, error: "empty_feedback" });
+  if (text.length < 2 && !marked && aud.none) return send(res, 400, { ok: false, error: "empty_feedback" });
   const id = crypto.randomUUID(), now = new Date();
   const row = { id, profile_id: u ? u.profile.id : null, user_name: u ? (u.profile.display_name || "Dentro user") : "visitor", visitor: !u,
     body: text, screen: (A.text(b.screen, 0, 120) || "").slice(0, 120), url: cleanUrl(b.url), device: cleanDevice(b.device), marked,
     ip_hash: crypto.createHash("sha256").update("dentro-fb:" + A.ip(req)).digest("hex").slice(0, 16),
     point: (A.text(b.point, 0, 40) || "").replace(/[^a-z0-9-]/g, "") || null, // 10-dic: the Test guide point it was sent from (web/guide.js)
+    kind: KINDS.includes(b.kind) ? b.kind : null, priority: PRIOS.includes(b.priority) ? b.priority : null, meta: cleanMeta(b.meta), extra_images: [],
     client_at: (t => Number.isFinite(t) && Math.abs(t - now.getTime()) < 7 * 864e5 ? new Date(t).toISOString() : null)(Date.parse(b.client_at)) };
-  if (!img.none) {
-    const path = "feedback/" + now.toISOString().slice(0, 7) + "/" + id + "." + img.ext;
-    let r;
-    try { r = await fetch(storage(path), { method: "POST", headers: { apikey: skey(), authorization: "Bearer " + skey(), "content-type": img.mime, "x-upsert": "false" }, body: img.buf }); }
-    catch (_) { throw A.err("storage_unreachable", 502); }
-    if (!r.ok) throw A.err("storage_error", 502);
-    row.image_path = path;
-  }
-  try { await A.sb("feedback", { method: "POST", body: row }); }
-  catch (e) { if (row.image_path) fetch(storage(row.image_path), { method: "DELETE", headers: { apikey: skey(), authorization: "Bearer " + skey() } }).catch(() => {}); throw e; }
+  const dir = "feedback/" + now.toISOString().slice(0, 7) + "/", up = [];
+  try {
+    if (!img.none) { const p = dir + id + "." + img.ext; await put(p, img.buf, img.mime); up.push(p); row.image_path = p; }
+    for (let i = 0; i < extra.length; i++) { const p = dir + id + "-" + (i + 2) + "." + extra[i].ext; await put(p, extra[i].buf, extra[i].mime); up.push(p); row.extra_images.push(p); }
+    if (!aud.none) { const p = dir + id + "." + aud.ext; await put(p, aud.buf, aud.mime); up.push(p); row.audio_path = p; }
+    await A.sb("feedback", { method: "POST", body: row });
+  } catch (e) { up.forEach(del); throw e; }
   return send(res, 201, { ok: true, id });
+}
+
+// what the sender may see of their own feedback (never the IP hash, device or other people's rows)
+const MINE = "id,created_at,body,screen,point,kind,priority,status,state_text,state_at,image_path,extra_images,audio_path";
+const pub = r => ({ id: r.id, created_at: r.created_at, body: String(r.body || "").slice(0, 400), screen: r.screen, point: r.point, kind: r.kind, priority: r.priority,
+  status: r.status, state: r.state_text || null, state_at: r.state_at || null, shots: (r.image_path ? 1 : 0) + (Array.isArray(r.extra_images) ? r.extra_images.length : 0), voice: !!r.audio_path });
+async function mine(req, res) {
+  await A.guard(req, "feedback_mine", 60, 600);
+  let u = null; try { u = await A.optionalUser(req); } catch (_) { u = null; }
+  const ids = String(A.q(req, "ids") || "").split(",").map(s => s.trim()).filter(s => A.UUID.test(s)).slice(0, 50);
+  let rows = [];
+  if (u) rows = await A.sb("feedback?profile_id=eq." + u.profile.id + "&select=" + MINE + "&order=created_at.desc&limit=50") || [];
+  if (ids.length) { const more = await A.sb("feedback?id=in.(" + ids.join(",") + ")&select=" + MINE + "&order=created_at.desc&limit=50") || []; for (const r of more) if (!rows.some(x => x.id === r.id)) rows.push(r); }
+  rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return send(res, 200, { ok: true, feedback: rows.slice(0, 50).map(pub) });
 }
 
 // ---- admin (called from api/admin.js after its admin check) ----
 async function adminList(req) {
   if (!on()) throw A.err("not_found", 404);
   const st = A.q(req, "status") === "all" ? "" : "&status=eq.new";
-  const rows = await A.sb("feedback?select=id,created_at,profile_id,user_name,visitor,body,screen,url,device,image_path,marked,status,notified_at" + st + "&order=created_at.desc&limit=200");
-  return (rows || []).map(r => { const o = Object.assign({}, r, { has_image: !!r.image_path }); delete o.image_path; return o; });
+  const rows = await A.sb("feedback?select=id,created_at,profile_id,user_name,visitor,body,screen,url,device,image_path,marked,status,notified_at,point,kind,priority,meta,extra_images,audio_path,state_text" + st + "&order=created_at.desc&limit=200");
+  return (rows || []).map(r => { const o = Object.assign({}, r, { has_image: !!r.image_path, extra: Array.isArray(r.extra_images) ? r.extra_images.length : 0, has_audio: !!r.audio_path }); delete o.image_path; delete o.extra_images; delete o.audio_path; return o; });
 }
 async function adminImage(req) {
   if (!on()) throw A.err("not_found", 404);
   const id = A.q(req, "id"); if (!A.UUID.test(id)) throw A.err("bad_id", 400);
-  const f = (await A.sb("feedback?id=eq." + id + "&select=image_path"))[0];
-  if (!f || !f.image_path) throw A.err("not_found", 404);
-  const r = await fetch(storage(f.image_path), { headers: { apikey: skey(), authorization: "Bearer " + skey() } });
+  const n = Math.max(0, Math.min(MAX_EXTRA, parseInt(A.q(req, "n") || "0", 10) || 0)); // 10-dic: 0 = first screenshot, 1..3 = the others
+  const f = (await A.sb("feedback?id=eq." + id + "&select=image_path,extra_images"))[0];
+  const path = f && (n ? (f.extra_images || [])[n - 1] : f.image_path);
+  if (!path) throw A.err("not_found", 404);
+  const r = await fetch(storage(path), { headers: { apikey: skey(), authorization: "Bearer " + skey() } });
   if (!r.ok) throw A.err("not_found", 404);
   const mime = (r.headers.get("content-type") || "").split(";")[0];
   if (!/^image\/(png|jpeg)$/.test(mime)) throw A.err("not_found", 404);
@@ -96,4 +149,4 @@ async function adminStatus(b) {
   const r = await A.sb("feedback?id=eq." + b.id, { method: "PATCH", body: { status: b.status }, headers: { prefer: "return=representation" } });
   if (!r || !r.length) throw A.err("not_found", 404);
 }
-module.exports = { post, adminList, adminImage, adminStatus, parseImage, cleanDevice, cleanUrl, on };
+module.exports = { post, mine, adminList, adminImage, adminStatus, parseImage, parseAudio, cleanMeta, cleanDevice, cleanUrl, on };

@@ -132,6 +132,38 @@ T("off (SIDES_FEEDBACK unset) -> 404 everywhere, main app untouched", async () =
   } finally { process.env.SIDES_FEEDBACK = prev; }
 });
 
+T("10-dic v2: up to 4 screenshots, voice note, type, priority, guide point and auto context are stored; 5 screenshots or a bad voice note -> 400", async () => {
+  CUR_USER = { profile: { id: "u2", display_name: "redox_test" } }; LIMITS = {};
+  const webm = "data:audio/webm;codecs=opus;base64," + Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(200, 7)]).toString("base64");
+  const r = res(); await F.post(req("POST", { text: "two screens", image: JPG, images: [JPG, JPG], audio: webm, kind: "bug", priority: "high", point: "offer-make",
+    meta: { version: "app 253", account: "redox_test", errors: ["TypeError: x @ app.js:1"], element: { sel: "button[data-ofr]", text: "Make offer" }, voice_s: 7, shots: 3 }, screen: "market", device: {} }), r);
+  if (r.statusCode !== 201) throw new Error("expected 201, got " + r.statusCode + " " + r.body);
+  const row = DB.feedback.find(x => x.id === JSON.parse(r.body).id);
+  if (row.kind !== "bug" || row.priority !== "high" || row.point !== "offer-make") throw new Error("type/priority/point not stored: " + JSON.stringify(row));
+  if (row.extra_images.length !== 2 || !row.extra_images.every(p => STORE[p] && /-[23]\.jpg$/.test(p))) throw new Error("extra screenshots not stored: " + JSON.stringify(row.extra_images));
+  if (!row.audio_path || !/\.webm$/.test(row.audio_path) || !STORE[row.audio_path]) throw new Error("voice note not stored");
+  if (row.meta.element.sel !== "button[data-ofr]" || row.meta.errors.length !== 1 || row.meta.voice_s !== 7) throw new Error("meta not cleaned/stored: " + JSON.stringify(row.meta));
+  const r2 = res(); await F.post(req("POST", { text: "x too many", image: JPG, images: [JPG, JPG, JPG, JPG], device: {} }), r2);
+  if (r2.statusCode !== 400 || JSON.parse(r2.body).error !== "bad_image") throw new Error("5 screenshots should be refused: " + r2.body);
+  const r3 = res(); await F.post(req("POST", { text: "bad audio", audio: "data:audio/webm;base64," + Buffer.from("hello world, not a webm file at all.................................................").toString("base64"), device: {} }), r3);
+  if (r3.statusCode !== 400 || JSON.parse(r3.body).error !== "bad_audio") throw new Error("a fake voice note should be refused: " + r3.body);
+  const r4 = res(); await F.post(req("POST", { text: "odd kind", kind: "rant", priority: "urgent", device: {} }), r4);
+  const row4 = DB.feedback.find(x => x.id === JSON.parse(r4.body).id); if (row4.kind !== null || row4.priority !== null) throw new Error("unknown type/priority must be dropped");
+});
+
+T("10-dic v2: My feedback lists only my own rows (signed in) or the ids kept on this phone, with the team's status, never ip/device", async () => {
+  CUR_USER = { profile: { id: "u2", display_name: "redox_test" } };
+  const mineRow = DB.feedback.find(x => x.profile_id === "u2"); mineRow.state_text = "aplicado (PR #400)";
+  const r = res(); await F.post(Object.assign(req("GET"), { query: { feedback: "1", mine: "1" } }), r);
+  const L = JSON.parse(r.body).feedback;
+  if (!L.length || L.some(f => !DB.feedback.find(x => x.id === f.id && x.profile_id === "u2"))) throw new Error("someone else's feedback listed");
+  if (!L.some(f => f.state === "aplicado (PR #400)")) throw new Error("status not returned");
+  if (L.some(f => "ip_hash" in f || "device" in f || "profile_id" in f)) throw new Error("private fields leaked");
+  CUR_USER = null; const vis = DB.feedback.find(x => x.visitor);
+  const r2 = res(); await F.post(Object.assign(req("GET"), { query: { feedback: "1", mine: "1", ids: vis.id + ",not-a-uuid" } }), r2);
+  const L2 = JSON.parse(r2.body).feedback; if (L2.length !== 1 || L2[0].id !== vis.id) throw new Error("visitor ids lookup wrong: " + r2.body);
+});
+
 T("schema: every column the API writes exists in supabase/schema_v21_feedback.sql, and RLS is on", async () => {
   // 6-dic: the first run of the schema lacked client_at -> every real POST failed with db_error (mock DB accepted anything)
   const fs = require("fs"), path = require("path");
@@ -189,7 +221,7 @@ T("web: zoom maths: a stroke drawn at 2x lands on the right image pixel, and bac
   ZM.zoomAt(w, 1000, 0, 0); if (w.z !== ZM.MAX) throw new Error("zoom not capped"); ZM.zoomAt(w, 1e-6, 0, 0); if (w.z !== ZM.MIN) throw new Error("zoom below 1");
   const wv = { iw: 1080, ih: 675, vw: 480, vh: 300, z: 1, cx: 540, cy: 337.5 }, w1 = ZM.width(wv); wv.z = 2; if (!(ZM.width(wv) < w1) || Math.abs(ZM.width(wv) * ZM.scale(wv) - 3.5) > 1e-9) throw new Error("strokes should keep ~3.5 px on screen (thinner on the picture when zoomed in)");
   // the sent picture is the full-size export (strokes at full resolution), with undo, +/-, Fit and a move mode
-  if (!/image = full\.toDataURL/.test(js) || !/function exportCanvas\(\)[\s\S]{0,300}ST\.base\.width/.test(js)) throw new Error("send must use the full-size export");
+  if (!/image = full\.toDataURL/.test(js) || !/function exportCanvas\(sh?\)[\s\S]{0,300}ST\.base\.width/.test(js)) throw new Error("send must use the full-size export");
   for (const id of ["fbZin", "fbZout", "fbZfit", "fbHand", "fbUndo"]) if (!js.includes('id="' + id + '"')) throw new Error("missing control #" + id);
   if (!/addEventListener\("wheel"/.test(js) || !/k: "pinch"/.test(js)) throw new Error("wheel zoom / pinch missing");
 });

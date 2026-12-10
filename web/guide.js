@@ -71,6 +71,11 @@ const P = [
   { id: "admin-feedback", g: "admin", t: "Admin › Feedback", who: "admin", need: ["signin", "admin"], what: "Admin › Feedback.", ok: "Every feedback with its screenshot; Done takes it off New.", go: [{ h: "#admin" }, { click: "[data-fbtab]" }] },
   // ---------- feedback ----------
   { id: "fb-send", g: "feedback", t: "Send feedback", who: "any", what: "The golden speech bubble at the top, on any screen.", ok: "A picture of what you see; zoom, mark it and write; \"Thanks!\" after Send.", go: [{ fb: 1 }] },
+  { id: "fb-shapes", g: "feedback", t: "Arrow, box, circle, text", who: "any", what: "In the feedback sheet: pick ➚ ▭ ◯ or T and a colour, drag on the screenshot (finger or mouse).", ok: "Each mark appears where you dragged; ↶ Undo / ↷ Redo work; ⌫ then tap a mark deletes it.", go: [{ fb: 1 }] },
+  { id: "fb-blur", g: "feedback", t: "Blur private data", who: "any", what: "Pick ▦ and drag over an email, wallet or name.", ok: "That area turns into big blocks in the picture that is sent.", go: [{ fb: 1 }] },
+  { id: "fb-more", g: "feedback", t: "More screenshots · point at it", who: "any", what: "＋ Screenshot: go to another screen and 📸 Take it. 👆 Point at it: tap a button or text on the page.", ok: "Up to 4 screenshots as thumbnails; with Point at it the element comes out boxed on a new screenshot.", go: [{ fb: 1 }] },
+  { id: "fb-voice", g: "feedback", t: "Voice note", who: "any", what: "🎙 Voice note, talk, ■ Stop (max 60 s).", ok: "You can play it back or delete it before Send; it arrives with the feedback.", go: [{ fb: 1 }] },
+  { id: "fb-mine", g: "feedback", t: "My feedback and its status", who: "any", what: "Open the list of what you sent.", ok: "Each one with ⏳ Pending, ✅ Applied (PR #…) or 🙋 Question, and Try it ▸ when it came from this guide.", go: [{ fbmine: 1 }] },
 ];
 const GROUPS = [["start", "Before you start", "Each of you on your own phone and email. Everything is test money on Solana devnet. Maya, Lucas, Sofía, Tom, Aisha, Kenji, Priya, Marco, Hannah, Diego and Emma are simulated people."],
   ["buy", "Buy", ""], ["sell", "Sell", ""], ["price", "Change price", "Works on your own listing: Go creates a $5 test listing for you if you have none."], ["offers", "Offers", "Offering locks the money in the escrow; accepting sells at once; declining, withdrawing or 24 h gives it back."],
@@ -194,6 +199,7 @@ async function step(s, p) {
   if (s.chat) { const o = ORD.any(); if (!o) return false; closeSheet(); location.hash = "#chats/" + o.id; await sleep(600); return true; }
   if (s.acct) { if (typeof openAccount === "function") openAccount(); await sleep(400); return true; }
   if (s.fb) { if (window.DentroFeedback) DentroFeedback.open({ point: p.id, title: p.t }); return true; }
+  if (s.fbmine) { if (window.DentroFeedback && DentroFeedback.mine) DentroFeedback.mine(); return true; }
   if (s.click) { const el = await until(() => find(s.click), s.soft ? 2500 : 8000); if (!el) return !!s.soft; try { el.scrollIntoView({ block: "center" }); } catch (_) {} el.click(); await sleep(450); return true; }
   if (s.hl) { hl(await until(() => find(s.hl), 5000)); return true; }
   return true;
