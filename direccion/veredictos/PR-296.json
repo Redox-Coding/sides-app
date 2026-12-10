@@ -1,0 +1,448 @@
+{
+ "pr": 296,
+ "titulo": "Orders: buyer can withdraw a complaint (I got in · pay the seller) with a confirmation step",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T16:00:29Z",
+ "commit": "9957466f7dd542132489af34a428bdac745b6b48",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-10",
+  "C-12",
+  "C-20",
+  "C-30",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Si te quejaste por error o al final entraste, ahora puedes retirar la queja con «I got in · pay the seller» en la orden y en el chat. Antes de pagar sale una hoja que dice cuánto recibe el vendedor y que no se puede deshacer, con Yes o Back. El vendedor no ve el botón.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en la hoja del chat, el importe sale con tres decimales («The seller gets $2.925») y la cabecera dice «$3». Es el precio menos la comisión del vendedor, pero en pantalla parece un número raro que no cuadra. Convendría redondear a 2 decimales, o decir «$3 minus the 2.5% fee». El pago final («Yes») no se ha probado en la app publicada: la única prueba es el E2E del trabajador.",
+ "criterio_nuevo": "💡 Los importes de dinero que ve el usuario se muestran siempre con 2 decimales como máximo, y si no coinciden con el precio visible se dice por qué (p. ej. comisión).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d5b209381139/hechos.json",
+  "jefe": [
+   {
+    "que": "Orden QR en disputa: botón \"I got in · pay the seller\" visible dentro de \"Problem reported\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_qr_disputa_boton.png"
+   },
+   {
+    "que": "Clic en el botón abre la hoja \"Pay the seller?\" con importe exacto, aviso de irreversible y Yes/Back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_qr.png"
+   },
+   {
+    "que": "Back cierra la hoja sin pagar; el botón sigue disponible para repetir",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_cerrada_tras_back_qr.png"
+   },
+   {
+    "que": "Orden tipo entrada (transfer, TOKEN2049): mismo botón visible en disputa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_entrada_disputa_boton.png"
+   },
+   {
+    "que": "Chat del pedido en disputa: botón visible junto a \"Ask Dentro to step in\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_chat_disputa_boton.png"
+   },
+   {
+    "que": "En el chat, clic abre la misma hoja de confirmación",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_chat.png"
+   },
+   {
+    "que": "En el chat, Back cierra la hoja sin pagar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_chat_hoja_cerrada_tras_back.png"
+   },
+   {
+    "que": "Simulando que la cuenta actual es el vendedor (comprador≠yo) en el chat: el botón NO aparece",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_vendedor_sim_chat_sin_boton.png"
+   },
+   {
+    "que": "Orden real ya liquidada (released, no en disputa): el botón no aparece, se ve \"Completed · The seller was paid\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_real_liquidada_sin_boton.png"
+   },
+   {
+    "que": "Sin sesión, \"My tickets\" pide \"Sign in to see your tickets\" (no rompe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_visitante_orders_puerta_sesion.png"
+   },
+   {
+    "que": "Orden QR en disputa: botón visible",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_orden_qr_disputa_boton.png"
+   },
+   {
+    "que": "Hoja de confirmación \"Pay the seller?\" con importe y Yes/Back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_confirmar_pagar_qr.png"
+   },
+   {
+    "que": "Back cierra la hoja sin pagar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_cerrada_tras_back_qr.png"
+   },
+   {
+    "que": "Orden tipo entrada: botón visible en disputa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_orden_entrada_disputa_boton.png"
+   },
+   {
+    "que": "Chat del pedido en disputa: botón visible",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_chat_disputa_boton.png"
+   },
+   {
+    "que": "En el chat, clic abre la hoja de confirmación",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_confirmar_pagar_chat.png"
+   },
+   {
+    "que": "En el chat, Back cierra la hoja sin pagar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_chat_hoja_cerrada_tras_back.png"
+   },
+   {
+    "que": "Simulando vendedor (comprador≠yo) en el chat: el botón NO aparece",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_vendedor_sim_chat_sin_boton.png"
+   }
+  ],
+  "limites": [
+   "La cuenta de prueba (estado_comprador.json) no tenía ninguna orden propia real en estado \"issue\"/\"dispute\" viva (la única que hubo, 9d1413c4, ya está \"released\"/liquidada). Para ver el botón y la hoja inyecté el estado de disputa en memoria del navegador (sin llamadas de red, sin guardar nada en el servidor) sólo para renderizar la pantalla; no es una disputa real abierta on-chain.",
+   "No encontré ninguna orden propia con colateral (collateral:true) para combinarla con el estado de disputa; el código de disputeBox no distingue por colateral, pero no llegué a verlo en vivo con esa combinación exacta.",
+   "No pulsé \"Yes, I got in · pay the seller\" en ningún caso porque mueve dinero de prueba real en devnet (firma + prepare op=confirm). No pude comprobar por mi cuenta el tramo \"Approve in your Dentro wallet…\" / \"Paying the seller…\" ni el error \"This order is already settled on-chain\" que describe el trabajador; para esa parte me apoyo en el E2E que él dejó documentado con la orden 9d1413c4.",
+   "La comprobación de que el vendedor no ve el botón es una simulación lógica (cambié o.buyer en el navegador de la comprador de pruebas), no una sesión de vendedor real logueada por separado.",
+   "No hay feedback con id enlazado a esta PR (la propia PR lo dice); juzgo solo contra su descripción, como indica la instrucción.",
+   "No se pulsó «Yes» porque mueve dinero de prueba. El pago final y el error «already settled» se apoyan en el E2E del trabajador.",
+   "La disputa se inyectó en el navegador para ver la pantalla, porque la cuenta de pruebas no tenía ninguna disputa viva.",
+   "No se ha visto una orden con colateral en disputa.",
+   "Al vendedor se le simuló cambiando el comprador; no se probó con una sesión de vendedor real.",
+   "En las capturas, la barra superior y la de pestañas salen a mitad de página. Es por cómo se hacen las capturas de página completa, no por la app.",
+   "Las PR fusionadas después (campos de dinero, barra en horizontal, mercado) no tocan este flujo. La pasada base no muestra nada roto aquí."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_qr_disputa_boton.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_chat.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_vendedor_sim_chat_sin_boton.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_chat_hoja_cerrada_tras_back.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_cerrada_tras_back_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_confirmar_pagar_chat.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_confirmar_pagar_entrada.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-296/390_comprador_orden_qr_disputa_boton.jpg",
+   "direccion/pruebas/PR-296/390_comprador_hoja_confirmar_pagar_qr.jpg",
+   "direccion/pruebas/PR-296/390_comprador_hoja_confirmar_pagar_chat.jpg",
+   "direccion/pruebas/PR-296/390_vendedor_sim_chat_sin_boton.jpg",
+   "direccion/pruebas/PR-296/1280_comprador_chat_hoja_cerrada_tras_back.jpg",
+   "direccion/pruebas/PR-296/1280_comprador_hoja_cerrada_tras_back_qr.jpg",
+   "direccion/pruebas/PR-296/1280_comprador_hoja_confirmar_pagar_chat.jpg",
+   "direccion/pruebas/PR-296/1280_comprador_hoja_confirmar_pagar_entrada.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-30",
+   "C-20"
+  ],
+  "linea": "El comprador puede retirar su queja (\"I got in · pay the seller\") con una confirmación clara antes de pagar, el vendedor no ve el botón, y funciona igual en entradas y QR, en la orden y en el chat, en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "No pude probar en vivo el tramo final (pulsar \"Yes\") porque mueve dinero de prueba real en devnet, ni combinar la disputa con una orden con colateral porque no había ninguna en la cuenta de pruebas; el resto del flujo (botón, hoja, Back, guardas) sí quedó verificado con clics reales.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Orden QR en disputa: botón \"I got in · pay the seller\" visible dentro de \"Problem reported\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_qr_disputa_boton.png"
+   },
+   {
+    "que": "Clic en el botón abre la hoja \"Pay the seller?\" con importe exacto, aviso de irreversible y Yes/Back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_qr.png"
+   },
+   {
+    "que": "Back cierra la hoja sin pagar; el botón sigue disponible para repetir",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_cerrada_tras_back_qr.png"
+   },
+   {
+    "que": "Orden tipo entrada (transfer, TOKEN2049): mismo botón visible en disputa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_entrada_disputa_boton.png"
+   },
+   {
+    "que": "Chat del pedido en disputa: botón visible junto a \"Ask Dentro to step in\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_chat_disputa_boton.png"
+   },
+   {
+    "que": "En el chat, clic abre la misma hoja de confirmación",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_chat.png"
+   },
+   {
+    "que": "En el chat, Back cierra la hoja sin pagar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_chat_hoja_cerrada_tras_back.png"
+   },
+   {
+    "que": "Simulando que la cuenta actual es el vendedor (comprador≠yo) en el chat: el botón NO aparece",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_vendedor_sim_chat_sin_boton.png"
+   },
+   {
+    "que": "Orden real ya liquidada (released, no en disputa): el botón no aparece, se ve \"Completed · The seller was paid\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_real_liquidada_sin_boton.png"
+   },
+   {
+    "que": "Sin sesión, \"My tickets\" pide \"Sign in to see your tickets\" (no rompe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_visitante_orders_puerta_sesion.png"
+   },
+   {
+    "que": "Orden QR en disputa: botón visible",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_orden_qr_disputa_boton.png"
+   },
+   {
+    "que": "Hoja de confirmación \"Pay the seller?\" con importe y Yes/Back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_confirmar_pagar_qr.png"
+   },
+   {
+    "que": "Back cierra la hoja sin pagar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_cerrada_tras_back_qr.png"
+   },
+   {
+    "que": "Orden tipo entrada: botón visible en disputa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_orden_entrada_disputa_boton.png"
+   },
+   {
+    "que": "Chat del pedido en disputa: botón visible",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_chat_disputa_boton.png"
+   },
+   {
+    "que": "En el chat, clic abre la hoja de confirmación",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_confirmar_pagar_chat.png"
+   },
+   {
+    "que": "En el chat, Back cierra la hoja sin pagar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_chat_hoja_cerrada_tras_back.png"
+   },
+   {
+    "que": "Simulando vendedor (comprador≠yo) en el chat: el botón NO aparece",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_vendedor_sim_chat_sin_boton.png"
+   }
+  ],
+  "limites": [
+   "La cuenta de prueba (estado_comprador.json) no tenía ninguna orden propia real en estado \"issue\"/\"dispute\" viva (la única que hubo, 9d1413c4, ya está \"released\"/liquidada). Para ver el botón y la hoja inyecté el estado de disputa en memoria del navegador (sin llamadas de red, sin guardar nada en el servidor) sólo para renderizar la pantalla; no es una disputa real abierta on-chain.",
+   "No encontré ninguna orden propia con colateral (collateral:true) para combinarla con el estado de disputa; el código de disputeBox no distingue por colateral, pero no llegué a verlo en vivo con esa combinación exacta.",
+   "No pulsé \"Yes, I got in · pay the seller\" en ningún caso porque mueve dinero de prueba real en devnet (firma + prepare op=confirm). No pude comprobar por mi cuenta el tramo \"Approve in your Dentro wallet…\" / \"Paying the seller…\" ni el error \"This order is already settled on-chain\" que describe el trabajador; para esa parte me apoyo en el E2E que él dejó documentado con la orden 9d1413c4.",
+   "La comprobación de que el vendedor no ve el botón es una simulación lógica (cambié o.buyer en el navegador de la comprador de pruebas), no una sesión de vendedor real logueada por separado.",
+   "No hay feedback con id enlazado a esta PR (la propia PR lo dice); juzgo solo contra su descripción, como indica la instrucción."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-12",
+   "C-20",
+   "C-30",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si te quejaste por error o al final entraste, ahora puedes retirar la queja con «I got in · pay the seller» en la orden y en el chat. Antes de pagar sale una hoja que dice cuánto recibe el vendedor y que no se puede deshacer, con Yes o Back. El vendedor no ve el botón.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en la hoja del chat, el importe sale con tres decimales («The seller gets $2.925») y la cabecera dice «$3». Es el precio menos la comisión del vendedor, pero en pantalla parece un número raro que no cuadra. Convendría redondear a 2 decimales, o decir «$3 minus the 2.5% fee». El pago final («Yes») no se ha probado en la app publicada: la única prueba es el E2E del trabajador.",
+  "criterio_nuevo": "💡 Los importes de dinero que ve el usuario se muestran siempre con 2 decimales como máximo, y si no coinciden con el precio visible se dice por qué (p. ej. comisión).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Orden QR en disputa: botón «I got in · pay the seller» dentro de Problem reported",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_qr_disputa_boton.png"
+   },
+   {
+    "que": "Hoja «Pay the seller?» con importe, aviso de irreversible y Yes/Back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_qr.png"
+   },
+   {
+    "que": "Chat en disputa: misma hoja; importe $2.925 con 3 decimales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_hoja_confirmar_pagar_chat.png"
+   },
+   {
+    "que": "Vendedor (simulado) en el chat: sin botón, solo «Ask Dentro to look at it»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_vendedor_sim_chat_sin_boton.png"
+   },
+   {
+    "que": "Orden ya pagada: no aparece el botón",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_comprador_orden_real_liquidada_sin_boton.png"
+   },
+   {
+    "que": "Visitante en My tickets: pide Sign in sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/390_visitante_orders_puerta_sesion.png"
+   },
+   {
+    "que": "Hoja de confirmación en escritorio, centrada, Yes/Back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_hoja_confirmar_pagar_qr.png"
+   },
+   {
+    "que": "Chat en escritorio: botón junto a «Ask Dentro to step in»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-296/jefe/1280_comprador_chat_disputa_boton.png"
+   },
+   {
+    "que": "sides-preview sirve tickets.js con «I got in» y sw.js con versión subida; pasada base sin errores JS",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pulsó «Yes» porque mueve dinero de prueba. El pago final y el error «already settled» se apoyan en el E2E del trabajador.",
+   "La disputa se inyectó en el navegador para ver la pantalla, porque la cuenta de pruebas no tenía ninguna disputa viva.",
+   "No se ha visto una orden con colateral en disputa.",
+   "Al vendedor se le simuló cambiando el comprador; no se probó con una sesión de vendedor real.",
+   "En las capturas, la barra superior y la de pestañas salen a mitad de página. Es por cómo se hacen las capturas de página completa, no por la app.",
+   "Las PR fusionadas después (campos de dinero, barra en horizontal, mercado) no tocan este flujo. La pasada base no muestra nada roto aquí."
+  ]
+ },
+ "fecha": "2026-12-10T04:11:30Z",
+ "salida": "✅"
+}
