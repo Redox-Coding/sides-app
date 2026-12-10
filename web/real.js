@@ -166,7 +166,7 @@ function rerender() {
   if (h === "market") renderMarket();
   else if (h === "orders") { if (sub) { if (S.orders.some(o => o.id === sub)) openOrder(sub); } else renderOrders(); }
   else if (h === "map" && MAP) renderMap();
-  else if (h === "u") renderProfile(sub || ME);
+  else if (h === "u") renderProfile(hsub() || ME);
   scrollTo(0, y);
 }
 
