@@ -14,6 +14,12 @@
 const CFG = window.SIDES_NET || {};
 if (!CFG.feedback) return;
 const LIB = "vendor/html2canvas.min.js?v=1.4.1";
+// 10-dic: the last errors on this page go with the feedback (message + file:line), never more than 8 kept
+const ERRLOG = [];
+const logErr = m => { m = String(m || "").replace(/\s+/g, " ").slice(0, 200); if (m && ERRLOG[ERRLOG.length - 1] !== m) { ERRLOG.push(m); if (ERRLOG.length > 8) ERRLOG.shift(); } };
+addEventListener("error", e => logErr((e.message || "error") + (e.filename ? " @ " + String(e.filename).split("/").pop() + ":" + e.lineno : "")));
+addEventListener("unhandledrejection", e => logErr("promise: " + ((e.reason && (e.reason.message || e.reason)) || "rejected")));
+try { const ce = console.error; console.error = function () { try { logErr("console: " + Array.from(arguments).map(x => x && x.message ? x.message : String(x)).join(" ")); } catch (_) {} return ce.apply(this, arguments); }; } catch (_) {}
 const MAXW = 1080;          // screenshot width sent to the server (px); JPEG
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const say = t => { try { if (typeof toast === "function") return toast(t); } catch (_) {} };
@@ -50,7 +56,16 @@ css.textContent = ":root{--fbgold:#f2c14e}.i-fb{--m:" + BUBBLE + "}"
  + ".fbdlg textarea{width:100%;box-sizing:border-box;min-height:96px;margin-top:6px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg,#0e0e12);color:var(--tx,#eee);font:inherit;font-size:16px;padding:10px}"
  + ".fbacts{display:flex;gap:8px;margin-top:12px}.fbacts .fbsend{flex:1;background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.fbacts .fbsend[disabled]{opacity:.6}"
  + ".fberr{color:var(--neg,#f87171);font-size:13px;margin-top:6px}.fbmeta{font-size:12px;color:var(--mut,#999);margin-top:8px}"
- + ".fbadm .card{padding:12px}.fbadm img{max-width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--bd2,#333)}.fbadm .fbtxt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}";
+ + ".fbtl,.fbcols,.fbrow,.fbshots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.fbtl button,.fbcols>button[id],.fbrow button,.fbshots .fbadd{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:15px;padding:0 10px;cursor:pointer}"
+  + ".fbtl button.on,.fbrow .fbchip.on{background:var(--fbgold,#f2c14e);color:#1a1408;border-color:var(--fbgold,#f2c14e);font-weight:700}.fbtl button{font-size:18px;padding:0;width:44px}.fbtl button span{pointer-events:none}"
+  + ".fbcols [data-fbcol]{width:34px;height:34px;min-height:34px;border-radius:99px;border:2px solid #555;background:var(--c);cursor:pointer;padding:0;position:relative}.fbcols [data-fbcol]::after{content:'';position:absolute;inset:-6px}.fbcols [data-fbcol].on{outline:3px solid var(--fbgold,#f2c14e);outline-offset:2px}.fbsp{flex:1}"
+  + "#fbTxtBox[hidden]{display:none}.fbcols #fbUndo,.fbcols #fbRedo{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font-size:20px;padding:0;cursor:pointer}.fbcols #fbUndo[disabled],.fbcols #fbRedo[disabled]{opacity:.4}.fbzoom #fbHand.on{background:var(--fbgold,#f2c14e);color:#1a1408}"
+  + ".fbtip{font-size:12px;color:var(--mut,#999);margin-top:4px;min-height:16px}.fbsm{font-size:12px;color:var(--mut,#999)}.fbrow audio{height:40px;max-width:220px}#fbTxtBox input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg,#0e0e12);color:var(--tx,#eee);font:inherit;font-size:16px;padding:0 10px}"
+  + ".fbshots .fbth{position:relative;display:inline-flex}.fbshots .fbth>button:first-child{padding:0;border:2px solid var(--bd2,#333);border-radius:8px;background:none;cursor:pointer;min-height:44px}.fbshots .fbth.on>button:first-child{border-color:var(--fbgold,#f2c14e)}.fbshots img{display:block;height:56px;border-radius:6px}.fbthx{position:absolute;top:-10px;right:-10px;width:28px;height:28px;border-radius:99px;border:1px solid #555;background:#222;color:#eee;cursor:pointer;padding:0}.fbthx::after{content:'';position:absolute;inset:-8px}"
+  + ".fbbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--fbnav,60px) + 8px);z-index:2700;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);box-sizing:border-box;background:#1d1a10;border:1px solid #f2c14e;color:#f6e7bf;border-radius:16px;padding:6px 8px 6px 12px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:14px}.fbbar button{min-height:44px;border-radius:12px;border:1px solid rgba(242,193,78,.5);background:transparent;color:#f6e7bf;font:inherit;padding:0 12px;cursor:pointer}.fbbar .fbgo{background:#f2c14e;color:#1a1408;border:0;font-weight:700}"
+  + "details.fbmeta summary{cursor:pointer;min-height:32px}.fblink{background:none;border:0;color:var(--acc,#a78bfa);text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}"
+  + ".fbst{font-size:13px;border-radius:99px;padding:2px 10px}.fbst.p{background:rgba(242,193,78,.15);color:#f2c14e}.fbst.ok{background:rgba(94,234,212,.15);color:#5eead4}.fbst.q,.fbst.re{background:rgba(167,139,250,.18);color:#c4b5fd}"
+  + ".fbadm .card{padding:12px}.fbadm img{max-width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--bd2,#333)}.fbadm .fbtxt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}";
 document.head.appendChild(css);
 
 // ---------- context: what the person is looking at ----------
@@ -243,6 +258,11 @@ const ZM = {
 /*ZOOM-MATH-END*/
 
 // ---------- the dialog ----------
+// 10-dic (Redox, encargo B): marking tools on the screenshot (arrow, box, circle, short text, colours, undo/redo, delete a mark,
+// blur an area with private data), several screenshots per feedback, "point at it" (tap an element: highlighted on a new
+// screenshot), type and priority, a voice note, and what is attached by itself (screen, URL, account, app version, screen size,
+// last errors). Marks are stored in IMAGE pixels (like the strokes before), so they stay in place at any zoom and are drawn
+// 1:1 on the full-size picture that is sent.
 let ST = null;
 // 9-dic (QA M8): the phone's Back button closes the Feedback sheet (like the other sheets) instead of moving the page under it.
 // Opening pushes one history entry; Back pops it and we close. Closing any other way (Cancel, Send, Esc) pops our entry
@@ -255,21 +275,83 @@ window.fbPop = () => {
   return false;
 };
 function fbPush() { try { history.pushState(Object.assign({}, history.state || {}, { fb: 1 }), "", location.href); FBH = true; } catch (_) {} }
-function close() { if (FBH) { FBH = false; if (history.state && history.state.fb) { FBSKIP = true; history.back(); } } if (ST && ST.ro) ST.ro.disconnect(); if (ST && ST.esc) document.removeEventListener("keydown", ST.esc, true); const r = document.getElementById("fbRoot"); if (r) r.remove(); const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null; }
-function paintStrokes(x, strokes) {
-  x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#ff3b30"; x.fillStyle = "#ff3b30";
-  for (const st of strokes) {
-    const p = st.pts; x.lineWidth = st.w; if (!p.length) continue;
-    if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], st.w / 2, 0, 7); x.fill(); continue; }
-    x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke();
+function close() {
+  if (FBH) { FBH = false; if (history.state && history.state.fb) { FBSKIP = true; history.back(); } }
+  if (ST && ST.ro) ST.ro.disconnect(); if (ST && ST.esc) document.removeEventListener("keydown", ST.esc, true);
+  if (ST && ST.rec) { try { ST.rec.stop(); } catch (_) {} } stopPick();
+  const r = document.getElementById("fbRoot"); if (r) r.remove();
+  const b = document.getElementById("fbBtn"); if (b) { b.disabled = false; b.focus({ preventScroll: true }); } ST = null;
+}
+const COLORS = [["#ff3b30", "Red"], ["#f2c14e", "Gold"], ["#34c759", "Green"], ["#0a84ff", "Blue"], ["#ffffff", "White"], ["#111111", "Black"]];
+const TOOLS = [["pen", "✏️", "Draw"], ["arrow", "➚", "Arrow"], ["rect", "▭", "Box"], ["ellipse", "◯", "Circle"], ["text", "T", "Text"], ["blur", "▦", "Blur: hide private data"], ["erase", "⌫", "Delete a mark: tap it"]]; // ✋ Move lives in the zoom row
+const MAXSHOTS = 4;
+// pixelate one area of the picture (hides private data for real: the sent JPEG only has the big blocks)
+function pixelate(x, base, a, b) {
+  const x0 = Math.max(0, Math.round(Math.min(a[0], b[0]))), y0 = Math.max(0, Math.round(Math.min(a[1], b[1])));
+  const w = Math.min(base.width, Math.round(Math.max(a[0], b[0]))) - x0, h = Math.min(base.height, Math.round(Math.max(a[1], b[1]))) - y0;
+  if (w < 2 || h < 2) return;
+  const k = Math.max(8, Math.round(Math.min(base.width, base.height) / 45));
+  const t = document.createElement("canvas"); t.width = Math.max(1, Math.ceil(w / k)); t.height = Math.max(1, Math.ceil(h / k));
+  t.getContext("2d").drawImage(base, x0, y0, w, h, 0, 0, t.width, t.height);
+  const sm = x.imageSmoothingEnabled; x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, t.width, t.height, x0, y0, w, h); x.imageSmoothingEnabled = sm;
+}
+function paintShape(x, s) {
+  x.strokeStyle = s.c || "#ff3b30"; x.fillStyle = s.c || "#ff3b30"; x.lineWidth = s.w; x.lineCap = "round"; x.lineJoin = "round";
+  if (s.type === "pen") {
+    const p = s.pts; if (!p.length) return;
+    if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], s.w / 2, 0, 7); x.fill(); return; }
+    x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); return;
+  }
+  const [ax, ay] = s.a, [bx, by] = s.b || s.a;
+  if (s.type === "rect") { x.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)); return; }
+  if (s.type === "ellipse") { x.beginPath(); x.ellipse((ax + bx) / 2, (ay + by) / 2, Math.max(1, Math.abs(bx - ax) / 2), Math.max(1, Math.abs(by - ay) / 2), 0, 0, Math.PI * 2); x.stroke(); return; }
+  if (s.type === "arrow") {
+    const an = Math.atan2(by - ay, bx - ax), hl = Math.max(s.w * 4, 14);
+    x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
+    x.beginPath(); x.moveTo(bx, by); x.lineTo(bx - hl * Math.cos(an - 0.45), by - hl * Math.sin(an - 0.45)); x.lineTo(bx - hl * Math.cos(an + 0.45), by - hl * Math.sin(an + 0.45)); x.closePath(); x.fill(); return;
+  }
+  if (s.type === "text") {
+    x.font = "700 " + s.size + "px system-ui,-apple-system,Segoe UI,Roboto,sans-serif"; x.textBaseline = "top";
+    x.lineWidth = Math.max(2, s.size / 5); x.strokeStyle = s.c === "#111111" ? "#ffffff" : "#000000"; x.strokeText(s.text, ax, ay); x.fillText(s.text, ax, ay);
   }
 }
-// the picture that is sent: full size, with the strokes drawn at full resolution
-function exportCanvas() {
-  if (!ST || !ST.base) return null;
-  const c = document.createElement("canvas"); c.width = ST.base.width; c.height = ST.base.height;
-  const x = c.getContext("2d"); x.drawImage(ST.base, 0, 0); paintStrokes(x, ST.strokes); return c;
+// blurred areas first (they repaint the picture underneath), then every other mark in the order it was made
+function paintShapes(x, shapes, base) {
+  for (const s of shapes) if (s.type === "blur" && base) pixelate(x, base, s.a, s.b);
+  for (const s of shapes) if (s.type !== "blur") paintShape(x, s);
 }
+// the blur boxes are shown with a dashed outline while editing (not in the sent picture)
+function paintBlurFrames(x, shapes, sc) {
+  x.save(); x.setLineDash([6 / sc, 4 / sc]); x.lineWidth = 1.5 / sc; x.strokeStyle = "#f2c14e";
+  for (const s of shapes) if (s.type === "blur") x.strokeRect(Math.min(s.a[0], s.b[0]), Math.min(s.a[1], s.b[1]), Math.abs(s.b[0] - s.a[0]), Math.abs(s.b[1] - s.a[1]));
+  x.restore();
+}
+// the picture that is sent: full size, with the marks drawn at full resolution
+function exportCanvas(sh) {
+  if (!ST || !ST.base) return null;
+  const s = sh || ST.shots[ST.i], c = document.createElement("canvas"); c.width = s === ST.shots[ST.i] ? ST.base.width : s.base.width; c.height = s.base.height;
+  const x = c.getContext("2d"); x.drawImage(s.base, 0, 0); paintShapes(x, s.shapes, s.base); return c;
+}
+// distance from point p to segment a-b
+function dseg(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+function hit(p, tol) {
+  const sh = ST.shapes;
+  for (let i = sh.length - 1; i >= 0; i--) {
+    const s = sh[i];
+    if (s.type === "pen") { const q = s.pts; if (q.length === 1 ? Math.hypot(p[0] - q[0][0], p[1] - q[0][1]) < tol : q.some((v, j) => j && dseg(p, q[j - 1], v) < tol)) return i; continue; }
+    if (s.type === "text") { const w = s.text.length * s.size * 0.62; if (p[0] > s.a[0] - tol && p[0] < s.a[0] + w + tol && p[1] > s.a[1] - tol && p[1] < s.a[1] + s.size + tol) return i; continue; }
+    const x0 = Math.min(s.a[0], s.b[0]), x1 = Math.max(s.a[0], s.b[0]), y0 = Math.min(s.a[1], s.b[1]), y1 = Math.max(s.a[1], s.b[1]);
+    if (s.type === "arrow" && dseg(p, s.a, s.b) < tol) return i;
+    if (s.type === "blur" && p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1) return i;
+    if (s.type === "rect" && p[0] > x0 - tol && p[0] < x1 + tol && p[1] > y0 - tol && p[1] < y1 + tol && !(p[0] > x0 + tol && p[0] < x1 - tol && p[1] > y0 + tol && p[1] < y1 - tol)) return i;
+    if (s.type === "ellipse") { const rx = (x1 - x0) / 2 || 1, ry = (y1 - y0) / 2 || 1, d = Math.hypot((p[0] - (x0 + rx)) / rx, (p[1] - (y0 + ry)) / ry); if (Math.abs(d - 1) * Math.min(rx, ry) < tol) return i; }
+  }
+  return -1;
+}
+// undo / redo: a list of what was done (add a mark, delete a mark) per screenshot
+function did(op) { ST.hist.push(op); ST.redo.length = 0; redraw(); }
+function undo() { const op = ST.hist.pop(); if (!op) return; if (op.op === "add") { const i = ST.shapes.indexOf(op.s); if (i >= 0) ST.shapes.splice(i, 1); } else ST.shapes.splice(Math.min(op.i, ST.shapes.length), 0, op.s); ST.redo.push(op); redraw(); }
+function redoOp() { const op = ST.redo.pop(); if (!op) return; if (op.op === "add") ST.shapes.push(op.s); else { const i = ST.shapes.indexOf(op.s); if (i >= 0) ST.shapes.splice(i, 1); } ST.hist.push(op); redraw(); }
 function layout() {
   if (!ST || !ST.cv) return;
   const box = document.getElementById("fbShot"), c = ST.cv, v = ST.v;
@@ -288,35 +370,45 @@ function redraw() {
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height);
   x.setTransform(d * s, 0, 0, d * s, d * (v.vw / 2 - v.cx * s), d * (v.vh / 2 - v.cy * s));
   x.imageSmoothingEnabled = v.z < 3; x.drawImage(ST.base, 0, 0);
-  paintStrokes(x, ST.strokes);
+  paintShapes(x, ST.shapes, ST.base); paintBlurFrames(x, ST.shapes, s);
   x.setTransform(1, 0, 0, 1, 0, 0);
   const z = document.getElementById("fbZoomV"); if (z) z.textContent = Math.round(v.z * 100) + "%";
   const zi = document.getElementById("fbZin"), zo = document.getElementById("fbZout"), zf = document.getElementById("fbZfit");
   if (zi) zi.disabled = v.z >= ZM.MAX - 1e-6; if (zo) zo.disabled = v.z <= ZM.MIN + 1e-6; if (zf) zf.disabled = v.z <= ZM.MIN + 1e-6;
-  const u = document.getElementById("fbUndo"); if (u) u.disabled = !ST.strokes.length;
+  const u = document.getElementById("fbUndo"); if (u) u.disabled = !ST.hist.length;
+  const r = document.getElementById("fbRedo"); if (r) r.disabled = !ST.redo.length;
 }
-function setMode(m) {
-  ST.mode = m; const b = document.getElementById("fbHand");
-  if (b) { b.setAttribute("aria-pressed", m === "move" ? "true" : "false"); b.classList.toggle("on", m === "move"); }
-  ST.cv.style.cursor = m === "move" ? "grab" : "crosshair";
+function setTool(t) {
+  if (t !== "move") ST.lastTool = t; ST.tool = t; ST.mode = t === "move" ? "move" : "draw";
+  document.querySelectorAll("#fbRoot [data-fbtool]").forEach(b => { const on = b.dataset.fbtool === t; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  const h = document.getElementById("fbHand"); if (h) { h.setAttribute("aria-pressed", t === "move" ? "true" : "false"); h.classList.toggle("on", t === "move"); }
+  if (ST.cv) ST.cv.style.cursor = t === "move" ? "grab" : t === "erase" ? "pointer" : t === "text" ? "text" : "crosshair";
+  const tip = document.getElementById("fbTip"); if (tip) tip.textContent = TIPS[t] || "";
 }
+function setMode(m) { setTool(m === "move" ? "move" : (ST.tool && ST.tool !== "move" ? ST.tool : "pen")); }
+const TIPS = { pen: "Draw with your finger or the mouse", arrow: "Drag from where the arrow starts to what it points at", rect: "Drag to draw a box", ellipse: "Drag to draw a circle",
+  text: "Tap where the text goes", blur: "Drag over private data (email, wallet…) to hide it", erase: "Tap a mark to delete it", move: "Drag to move the zoomed picture (two fingers also move it)" };
+function setColor(c) { ST.color = c; document.querySelectorAll("#fbRoot [data-fbcol]").forEach(b => { const on = b.dataset.fbcol === c; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); }); }
 function zoomBy(k) { const v = ST.v; ZM.zoomAt(v, k, v.vw / 2, v.vh / 2); redraw(); }
-// one finger / mouse: draw (or move in hand mode); two fingers: pinch to zoom + move; wheel: zoom at the pointer
+// one finger / mouse: the chosen tool (or move in hand mode); two fingers: pinch to zoom + move; wheel: zoom at the pointer
 function bindView(c) {
-  const P = new Map(); let g = null; // gesture: {k:"draw"|"pan"|"pinch"|"none", ...}
+  const P = new Map(); let g = null; // gesture: {k:"draw"|"shape"|"text"|"erase"|"pan"|"pinch"|"none", ...}
   const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const two = () => { const a = Array.from(P.values()); return { d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1, m: [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] }; };
   const ip = p => { const q = ZM.toImg(ST.v, p[0], p[1]); return [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]; };
+  const drop = st => { const i = ST.shapes.indexOf(st); if (i >= 0) ST.shapes.splice(i, 1); };
   c.addEventListener("pointerdown", e => {
     e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (_) {}
     P.set(e.pointerId, at(e));
     if (P.size === 1) {
-      const p = at(e);
+      const p = at(e), w = ZM.width(ST.v), col = ST.color;
       if (ST.mode === "move" || e.button === 1 || e.button === 2) { g = { k: "pan", last: p }; c.style.cursor = "grabbing"; }
-      else { const st = { w: ZM.width(ST.v), pts: [ip(p)], t: performance.now() }; ST.strokes.push(st); g = { k: "draw", st }; redraw(); }
+      else if (ST.tool === "erase" || ST.tool === "text") g = { k: ST.tool, p0: p };
+      else if (ST.tool === "pen") { const st = { type: "pen", c: col, w, pts: [ip(p)], t0: performance.now() }; ST.shapes.push(st); g = { k: "draw", st }; redraw(); }
+      else { const q = ip(p), st = { type: ST.tool, c: col, w: ST.tool === "blur" ? 0 : w * 1.2, a: q, b: q.slice(), t0: performance.now() }; ST.shapes.push(st); g = { k: "shape", st, p0: p }; redraw(); }
     } else if (P.size === 2) {
-      // a second finger: this is a pinch, not a drawing; drop the stroke the first finger had just started
-      if (g && g.k === "draw") { const st = g.st; if (performance.now() - st.t < 400 || st.pts.length < 8) { const i = ST.strokes.indexOf(st); if (i >= 0) ST.strokes.splice(i, 1); } }
+      // a second finger: this is a pinch, not a mark; drop the one the first finger had just started
+      if (g && (g.k === "draw" || g.k === "shape")) { const st = g.st; if (g.k === "shape" || performance.now() - st.t0 < 400 || st.pts.length < 8) drop(st); }
       const t = two(); g = { k: "pinch", d: t.d, m: t.m }; redraw();
     }
   });
@@ -325,56 +417,189 @@ function bindView(c) {
     const p = at(e); P.set(e.pointerId, p);
     if (!g) return;
     if (g.k === "draw") { g.st.pts.push(ip(p)); redraw(); }
+    else if (g.k === "shape") { g.st.b = ip(p); redraw(); }
     else if (g.k === "pan") { ZM.panBy(ST.v, p[0] - g.last[0], p[1] - g.last[1]); g.last = p; redraw(); }
     else if (g.k === "pinch" && P.size >= 2) { const t = two(); ZM.zoomAt(ST.v, t.d / g.d, t.m[0], t.m[1]); ZM.panBy(ST.v, t.m[0] - g.m[0], t.m[1] - g.m[1]); g.d = t.d; g.m = t.m; redraw(); }
   });
   const end = e => {
-    P.delete(e.pointerId);
-    if (!P.size) { g = null; setMode(ST.mode); redraw(); }
-    else if (g && g.k === "pinch") g = { k: "none" }; // lifting one finger of a pinch never starts a stroke
+    const p = P.get(e.pointerId); P.delete(e.pointerId);
+    if (P.size) { if (g && g.k === "pinch") g = { k: "none" }; return; } // lifting one finger of a pinch never starts a mark
+    const G = g; g = null;
+    if (G && e.type === "pointerup") {
+      if (G.k === "draw") did({ op: "add", s: G.st });
+      else if (G.k === "shape") { if (Math.hypot(p[0] - G.p0[0], p[1] - G.p0[1]) < 6) drop(G.st); else did({ op: "add", s: G.st }); }
+      else if (G.k === "erase") { const i = hit(ip(p), 14 / ZM.scale(ST.v)); if (i >= 0) { const s = ST.shapes.splice(i, 1)[0]; did({ op: "del", s, i }); } else say("Tap right on a mark to delete it"); }
+      else if (G.k === "text" && Math.hypot(p[0] - G.p0[0], p[1] - G.p0[1]) < 12) addText(ip(p));
+    } else if (G && (G.k === "draw" || G.k === "shape")) drop(G.st);
+    setTool(ST.tool); redraw();
   };
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
   c.addEventListener("contextmenu", e => e.preventDefault());
   c.addEventListener("wheel", e => { e.preventDefault(); const p = at(e); const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; ZM.zoomAt(ST.v, Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.002), p[0], p[1]); redraw(); }, { passive: false });
 }
+// short text on the picture: a small box right in the dialog (no browser prompt), Enter or OK puts it
+function addText(at) {
+  const box = document.getElementById("fbTxtBox"); if (!box) return;
+  box.hidden = false; const i = document.getElementById("fbTxtIn"); i.value = ""; i.focus(); ST.textAt = at;
+}
+function putText() {
+  const i = document.getElementById("fbTxtIn"), t = (i.value || "").trim().slice(0, 60), box = document.getElementById("fbTxtBox");
+  box.hidden = true; if (!t || !ST.textAt) return;
+  const s = { type: "text", c: ST.color, text: t, size: Math.round(Math.max(12, 20 / ZM.scale(ST.v))), a: ST.textAt }; ST.shapes.push(s); ST.textAt = null; did({ op: "add", s });
+}
+// ---------- several screenshots + "point at it" ----------
+function newShot(base) { return { base, shapes: [], hist: [], redo: [], v: { iw: base.width, ih: base.height, vw: 0, vh: 0, z: 1, cx: base.width / 2, cy: base.height / 2 } }; }
+function useShot(i) {
+  const s = ST.shots[i]; if (!s) return; ST.i = i; ST.base = s.base; ST.shapes = s.shapes; ST.hist = s.hist; ST.redo = s.redo;
+  const keep = ST.v ? { vw: ST.v.vw, vh: ST.v.vh } : null; ST.v = s.v; if (keep && !s.v.vw) Object.assign(s.v, keep);
+  ST.strokes = s.shapes; // older code / tests count ST.strokes
+  drawThumbs(); layout();
+}
+function drawThumbs() {
+  const el = document.getElementById("fbShots"); if (!el || !ST) return;
+  el.innerHTML = ST.shots.map((s, i) => { if (!s.thumb) { const c = document.createElement("canvas"), k = 72 / s.base.height; c.width = Math.max(1, Math.round(s.base.width * k)); c.height = 72; c.getContext("2d").drawImage(s.base, 0, 0, c.width, c.height); s.thumb = c.toDataURL("image/jpeg", 0.6); }
+    return '<span class="fbth' + (i === ST.i ? " on" : "") + '"><button type="button" data-fbshot="' + i + '" aria-label="Screenshot ' + (i + 1) + '" aria-pressed="' + (i === ST.i) + '"><img alt="" src="' + s.thumb + '"></button>' + (ST.shots.length > 1 ? '<button type="button" class="fbthx" data-fbshotx="' + i + '" aria-label="Remove screenshot ' + (i + 1) + '">×</button>' : "") + "</span>"; }).join("")
+    + (ST.shots.length < MAXSHOTS ? '<button type="button" class="fbadd" data-fbmore="shot" title="Go to another screen and take one more">＋ Screenshot</button><button type="button" class="fbadd" data-fbmore="pick" title="Tap the part of the screen you mean: it gets highlighted">👆 Point at it</button>' : "");
+}
+let PICK = null;
+function stopPick() { if (!PICK) return; document.removeEventListener("pointerdown", PICK.down, true); document.removeEventListener("click", PICK.click, true); const b = document.getElementById("fbBar"); if (b) b.remove(); PICK = null; }
+function selOf(el) {
+  const parts = []; let e = el;
+  for (let n = 0; e && e.nodeType === 1 && n < 4; n++, e = e.parentElement) {
+    let s = e.tagName.toLowerCase(); if (e.id) { parts.unshift(s + "#" + e.id); break; }
+    const d = Array.from(e.attributes).find(a => /^data-/.test(a.name)); if (d) s += "[" + d.name + (d.value && d.value.length < 40 ? '="' + d.value + '"' : "") + "]";
+    else if (e.classList.length) s += "." + Array.from(e.classList).slice(0, 2).join(".");
+    parts.unshift(s);
+  }
+  return parts.join(" > ").slice(0, 200);
+}
+// the dialog steps aside: a small bar says what to do; "pick" takes the next tap on the page (it does nothing else)
+function more(kind) {
+  if (!ST || ST.shots.length >= MAXSHOTS) return;
+  const root = document.getElementById("fbRoot"); root.style.display = "none";
+  const bar = document.createElement("div"); bar.id = "fbBar"; bar.className = "fbbar"; bar.setAttribute("role", "status");
+  bar.innerHTML = (kind === "pick" ? "<span>👆 Tap the part of the screen you mean</span>" : '<span>Go to the screen you want, then</span><button type="button" class="fbgo" data-fbtake="1">📸 Take it</button>') + '<button type="button" data-fbback="1">Cancel</button>';
+  document.body.appendChild(bar);
+  const back = async (shot, el) => {
+    stopPick(); root.style.display = "";
+    if (!shot) return;
+    ST.shots.push(newShot(shot)); const i = ST.shots.length - 1;
+    if (el) { // highlight it on the new screenshot: a box around it, in the colour chosen
+      const k = shot.width / (document.documentElement.clientWidth || innerWidth), r = el.r, pad = 6;
+      const s = { type: "rect", c: ST.color === "#111111" ? "#ff3b30" : ST.color, w: Math.max(3, 3 * k), a: [Math.max(0, (r.left - pad) * k), Math.max(0, (r.top - pad) * k)], b: [Math.min(shot.width, (r.right + pad) * k), Math.min(shot.height, (r.bottom + pad) * k)] };
+      ST.shots[i].shapes.push(s); ST.shots[i].hist.push({ op: "add", s }); ST.element = { sel: el.sel, text: el.text };
+    }
+    useShot(i);
+  };
+  const take = async el => { bar.remove(); let shot = null; try { shot = await capture(); } catch (_) {} if (!shot) say("Couldn't take the screenshot"); back(shot, el); };
+  PICK = { down: null, click: null };
+  bar.addEventListener("click", e => { const t = e.target.closest("button"); if (!t) return; e.preventDefault(); e.stopPropagation(); if (t.dataset.fbback) back(null); else if (t.dataset.fbtake) { PICK.down && document.removeEventListener("pointerdown", PICK.down, true); take(null); } });
+  if (kind === "pick") {
+    PICK.down = e => { if (e.target.closest && e.target.closest("#fbBar")) return; e.preventDefault(); e.stopPropagation();
+      const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!el) return;
+      const r = el.getBoundingClientRect(), info = { r: { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, sel: selOf(el), text: String(el.innerText || el.getAttribute("aria-label") || el.getAttribute("alt") || "").replace(/\s+/g, " ").trim().slice(0, 120) };
+      document.removeEventListener("pointerdown", PICK.down, true); setTimeout(() => take(info), 60); };
+    PICK.click = e => { if (e.target.closest && e.target.closest("#fbBar")) return; e.preventDefault(); e.stopPropagation(); };
+    document.addEventListener("pointerdown", PICK.down, true); document.addEventListener("click", PICK.click, true);
+  }
+}
+// ---------- what is attached by itself ----------
+function appVersion() {
+  const v = Array.from(document.scripts).map(s => /\/(app|real|tickets|inbox|guide|feedback|pay|market)\.js\?v=(\d+)/.exec(s.src || "")).filter(Boolean).map(m => m[1] + " " + m[2]);
+  return ((CTXV.sw ? CTXV.sw + " · " : "") + v.join(" · ")).slice(0, 200);
+}
+const CTXV = { sw: "" };
+try { if (window.caches) caches.keys().then(k => { CTXV.sw = (k.find(x => /^sides-shell-/.test(x)) || "").replace("sides-shell-", "shell "); }).catch(() => {}); } catch (_) {}
+// ---------- voice note (if the browser can record) ----------
+const CANREC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+async function recToggle() {
+  const b = document.getElementById("fbRec"); if (!b || !ST) return;
+  if (ST.rec) { try { ST.rec.stop(); } catch (_) {} return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { say("No microphone access · you can still write"); return; }
+  const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || "";
+  let mr; try { mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : undefined); } catch (_) { stream.getTracks().forEach(t => t.stop()); say("Can't record on this browser"); return; }
+  const chunks = [], t0 = Date.now(); ST.rec = mr;
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearInterval(tick); if (!ST) return; ST.rec = null;
+    const blob = new Blob(chunks, { type: (mr.mimeType || mime || "audio/webm").split(";")[0] }); ST.voice = { blob, secs: Math.max(1, Math.round((Date.now() - t0) / 1000)) };
+    drawVoice(); };
+  const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); b.textContent = "■ Stop · 0:" + String(s).padStart(2, "0"); if (s >= 60) { try { mr.stop(); } catch (_) {} } }, 250);
+  mr.start(); b.textContent = "■ Stop · 0:00"; b.classList.add("on");
+}
+function drawVoice() {
+  const box = document.getElementById("fbVoice"); if (!box || !ST) return;
+  if (!ST.voice) { box.innerHTML = CANREC ? '<button type="button" id="fbRec" data-fbrec="1">🎙 Voice note</button><span class="fbsm">up to 60 s</span>' : ""; return; }
+  if (ST.voiceUrl) URL.revokeObjectURL(ST.voiceUrl); ST.voiceUrl = URL.createObjectURL(ST.voice.blob);
+  box.innerHTML = '<audio controls src="' + ST.voiceUrl + '"></audio><button type="button" data-fbrecx="1" aria-label="Delete the voice note">🗑</button>';
+}
+const blobUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
+// ---------- the sheet ----------
+function chips(name, list, cur) { return list.map(([k, n]) => '<button type="button" class="fbchip' + (cur === k ? " on" : "") + '" data-fb' + name + '="' + k + '" aria-pressed="' + (cur === k) + '">' + n + "</button>").join(""); }
 function openDialog(shot, ctx) {
-  ST = { base: shot, cv: null, strokes: [], ctx, mode: "draw", v: shot ? { iw: shot.width, ih: shot.height, vw: 0, vh: 0, z: 1, cx: shot.width / 2, cy: shot.height / 2 } : null };
+  ST = { shots: shot ? [newShot(shot)] : [], i: 0, base: null, cv: null, shapes: [], hist: [], redo: [], strokes: [], ctx, mode: "draw", tool: "pen", color: COLORS[0][0], kind: null, prio: null, v: null };
   const root = document.createElement("div");
   root.id = "fbRoot"; root.className = "fbov";
   if (!FBH) fbPush();
   root.innerHTML = '<div class="fbdlg" role="dialog" aria-modal="true" aria-labelledby="fbT"><h2 id="fbT" tabindex="-1">Send feedback</h2>'
     + '<div class="fbsub">It goes straight to the Dentro team, with a picture of this screen.</div>'
+    + (ctx.point ? '<div class="fbmeta" style="color:var(--fbgold,#f2c14e)">🧪 About the test: <b>' + esc(ctx.pointTitle || ctx.point) + "</b></div>" : "")
     // the comment first: below the screenshot + zoom tools it opened under the fold on an iPhone 13 (y 643 of 664) and in landscape
     + '<label for="fbTx" class="fblbl">What should change?</label><textarea id="fbTx" maxlength="2000" placeholder="What should change?"></textarea>'
-    + (shot ? '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Draw on it to point at something. Pinch or use + and − to zoom."></canvas></div>'
+    + '<div class="fbrow" role="group" aria-label="Type">' + chips("kind", [["bug", "🐞 Bug"], ["idea", "💡 Idea"], ["text", "✏️ Text"]], null) + '</div>'
+    + '<div class="fbrow" role="group" aria-label="Priority (optional)"><span class="fbsm">Priority</span>' + chips("prio", [["low", "Low"], ["normal", "Normal"], ["high", "High"]], null) + "</div>"
+    + '<div id="fbVoice" class="fbrow"></div>'
+    + (shot ? '<div class="fbtl" role="toolbar" aria-label="Marking tools">' + TOOLS.map(([k, ic, n]) => '<button type="button" data-fbtool="' + k + '"' + (k === "move" ? ' id="fbHand"' : "") + ' aria-pressed="false" title="' + n + '" aria-label="' + n + '"><span aria-hidden="true">' + ic + "</span></button>").join("") + "</div>"
+      + '<div class="fbcols" role="radiogroup" aria-label="Colour">' + COLORS.map(([c, n]) => '<button type="button" role="radio" aria-checked="false" data-fbcol="' + c + '" aria-label="' + n + '" title="' + n + '" style="--c:' + c + '"></button>').join("")
+      + '<span class="fbsp"></span><button type="button" id="fbUndo" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button type="button" id="fbRedo" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>'
+      + '<div class="fbtip" id="fbTip" aria-live="polite"></div>'
+      + '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Mark it with the tools above. Pinch or use + and − to zoom."></canvas></div>'
+      + '<div id="fbTxtBox" class="fbrow" hidden><input id="fbTxtIn" maxlength="60" placeholder="Short text" aria-label="Text to put on the picture"><button type="button" data-fbtxtok="1">OK</button></div>'
       + '<div class="fbzoom" role="toolbar" aria-label="Zoom"><button type="button" id="fbZout" aria-label="Zoom out">−</button><span id="fbZoomV" aria-live="polite">100%</span><button type="button" id="fbZin" aria-label="Zoom in">+</button>'
-      + '<button type="button" id="fbZfit" title="See the whole screenshot">Fit</button><button type="button" id="fbHand" aria-pressed="false" title="Move the zoomed picture (two fingers also move it)">✋ Move</button>'
-      + '<button type="button" id="fbUndo" disabled>Undo</button><button type="button" id="fbBig">Bigger</button></div>'
-      + '<div class="fbtools"><span>Draw to point at something · pinch or +/− to zoom · two fingers or ✋ to move</span><label><input type="checkbox" id="fbInc" checked> Include screenshot</label></div>'
+      + '<button type="button" id="fbZfit" title="See the whole screenshot">Fit</button><button type="button" id="fbHand" data-fbtool="move" aria-pressed="false" title="Move the zoomed picture (two fingers also move it)">✋ Move</button><button type="button" id="fbBig">Bigger</button></div>'
+      + '<div class="fbshots" id="fbShots"></div>'
+      + '<div class="fbtools"><label><input type="checkbox" id="fbInc" checked> Include screenshots</label></div>'
       : '<div class="fberr">Couldn\'t take the screenshot on this device. You can still send your comment.</div>')
-    + (ctx.point ? '<div class="fbmeta" style="color:var(--fbgold,#f2c14e)">🧪 About the test: <b>' + esc(ctx.pointTitle || ctx.point) + '</b></div>' : '')
-    + '<div class="fbmeta">Sent with: this screen (' + esc(ctx.screen) + '), ' + (ctx.who === "visitor" ? "you as a visitor" : "your name") + ', your device and the time.</div>'
+    + '<details class="fbmeta"><summary>Sent with it: this screen (' + esc(ctx.screen) + "), " + (ctx.who === "visitor" ? "you as a visitor" : "your name") + ', the app version, your screen size and the last errors</summary><div class="fbsm" style="white-space:normal;overflow-wrap:anywhere">'
+      + esc(location.href.slice(0, 160)) + "<br>" + esc(ctx.who) + " · " + esc(ctx.version || appVersion()) + " · " + innerWidth + "×" + innerHeight + (ERRLOG.length ? "<br>Errors: " + esc(ERRLOG.slice(-3).join(" | ")) : "<br>No errors seen") + "</div></details>"
     + '<div id="fbErr" class="fberr" role="alert"></div>'
-    + '<div class="fbacts"><button type="button" id="fbCancel">Cancel</button><button type="button" class="fbsend" id="fbSend">Send</button></div></div>';
+    + '<div class="fbacts"><button type="button" id="fbCancel">Cancel</button><button type="button" class="fbsend" id="fbSend">Send</button></div>'
+    + '<div class="fbsm" style="margin-top:10px;text-align:center"><button type="button" class="fblink" data-fbmine="1">My feedback and its status</button></div></div>';
   document.body.appendChild(root);
+  drawVoice();
   if (shot) {
-    ST.cv = document.getElementById("fbCv"); bindView(ST.cv); setMode("draw"); layout();
+    ST.cv = document.getElementById("fbCv"); bindView(ST.cv); useShot(0); setTool("pen"); setColor(COLORS[0][0]);
     if (window.ResizeObserver) { ST.ro = new ResizeObserver(() => layout()); ST.ro.observe(document.getElementById("fbShot")); }
     document.getElementById("fbZin").onclick = () => zoomBy(1.5);
     document.getElementById("fbZout").onclick = () => zoomBy(1 / 1.5);
     document.getElementById("fbZfit").onclick = () => { ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); };
-    document.getElementById("fbHand").onclick = () => setMode(ST.mode === "move" ? "draw" : "move");
-    document.getElementById("fbUndo").onclick = () => { ST.strokes.pop(); redraw(); };
+    document.getElementById("fbUndo").onclick = undo;
+    document.getElementById("fbRedo").onclick = redoOp;
     const bg = document.getElementById("fbBig"); bg.onclick = () => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; layout(); };
+    document.getElementById("fbTxtIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); putText(); } });
   }
-  root.addEventListener("click", e => { if (e.target === root) close(); });
+  root.addEventListener("click", e => {
+    if (e.target === root) return close();
+    const t = e.target.closest && e.target.closest("button"); if (!t || !ST) return; const d = t.dataset;
+    if (d.fbtool) setTool(d.fbtool === "move" && ST.tool === "move" ? (ST.lastTool || "pen") : d.fbtool);
+    else if (d.fbcol) setColor(d.fbcol);
+    else if (d.fbkind) { ST.kind = ST.kind === d.fbkind ? null : d.fbkind; root.querySelectorAll("[data-fbkind]").forEach(b => { const on = b.dataset.fbkind === ST.kind; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
+    else if (d.fbprio) { ST.prio = ST.prio === d.fbprio ? null : d.fbprio; root.querySelectorAll("[data-fbprio]").forEach(b => { const on = b.dataset.fbprio === ST.prio; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
+    else if (d.fbshot) useShot(+d.fbshot);
+    else if (d.fbshotx) { const i = +d.fbshotx; ST.shots.splice(i, 1); useShot(Math.min(ST.i >= i ? Math.max(0, ST.i - 1) : ST.i, ST.shots.length - 1)); }
+    else if (d.fbmore) more(d.fbmore);
+    else if (d.fbrec) recToggle();
+    else if (d.fbrecx) { ST.voice = null; drawVoice(); }
+    else if (d.fbtxtok) putText();
+    else if (d.fbmine && window.DentroFeedback && DentroFeedback.mine) DentroFeedback.mine();
+  });
   // Escape on document: on touch the dialog may not hold focus (keys go to body), #253
   // Tab stays inside the dialog (like the other sheets); it used to walk out to the page behind
   ST.esc = e => {
+    if (!document.getElementById("fbRoot") || document.getElementById("fbRoot").style.display === "none") { if (e.key === "Escape" && PICK) { e.preventDefault(); stopPick(); const r = document.getElementById("fbRoot"); if (r) r.style.display = ""; } return; }
     if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); return; }
     if (e.key !== "Tab") return;
     const d = root.querySelector(".fbdlg"); e.stopPropagation();
-    const f = [...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
+    const f = [...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea,summary,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
     if (!f.length) { e.preventDefault(); return; }
     const i = f.indexOf(document.activeElement);
     if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
@@ -384,24 +609,38 @@ function openDialog(shot, ctx) {
     if (!ST || !ST.cv || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) return;
     if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(1.5); } else if (e.key === "-") { e.preventDefault(); zoomBy(1 / 1.5); }
     else if (e.key === "0") { e.preventDefault(); ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); ST.strokes.pop(); redraw(); }
+    else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); redoOp(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
   }, true);
   document.getElementById("fbCancel").onclick = close;
   document.getElementById("fbSend").onclick = send;
   setTimeout(() => { const t = document.getElementById("fbTx"); if (t && !matchMedia("(pointer:coarse)").matches) t.focus({ preventScroll: true }); else { const h = document.getElementById("fbT"); if (h) h.focus({ preventScroll: true }); } }, 50);
 }
-const ERRS = { rate_limited: "You've sent several in a short time. Try again in a few minutes.", empty_feedback: "Write what should change (or draw on the screenshot) first.",
-  bad_image: "The screenshot was too big. Untick Include screenshot and send again.", body_too_large: "The screenshot was too big. Untick Include screenshot and send again." };
+const ERRS = { rate_limited: "You've sent several in a short time. Try again in a few minutes.", empty_feedback: "Write what should change (or mark the screenshot) first.",
+  bad_image: "The screenshots were too big. Remove one or untick Include screenshots.", body_too_large: "The screenshots were too big. Remove one or untick Include screenshots.", bad_audio: "The voice note couldn't be sent. Delete it and try again." };
+// JPEGs that fit the request (the API takes 2.5 MB of text in total): lower quality / size until they fit
+function jpegs(list, budget) {
+  for (const [q, k] of [[0.82, 1], [0.66, 1], [0.5, 1], [0.5, 0.75], [0.4, 0.6]]) {
+    const out = list.map(c => { if (k === 1) return c.toDataURL("image/jpeg", q); const s = document.createElement("canvas"); s.width = Math.round(c.width * k); s.height = Math.round(c.height * k); s.getContext("2d").drawImage(c, 0, 0, s.width, s.height); return s.toDataURL("image/jpeg", q); });
+    if (out.reduce((a, x) => a + x.length, 0) <= budget) return out;
+  }
+  return null;
+}
 async function send() {
   if (!ST) return;
-  const tx = (document.getElementById("fbTx").value || "").trim(), inc = ST.cv && document.getElementById("fbInc") && document.getElementById("fbInc").checked;
+  const tx = (document.getElementById("fbTx").value || "").trim(), inc = !!(ST.shots.length && document.getElementById("fbInc") && document.getElementById("fbInc").checked);
   const er = document.getElementById("fbErr"), btn = document.getElementById("fbSend");
-  if (!tx && !(inc && ST.strokes.length)) { er.textContent = ERRS.empty_feedback; document.getElementById("fbTx").focus(); return; }
+  const marked = inc && ST.shots.some(s => s.shapes.length);
+  if (!tx && !marked && !ST.voice) { er.textContent = ERRS.empty_feedback; document.getElementById("fbTx").focus(); return; }
   btn.disabled = true; btn.textContent = "Sending…"; er.textContent = "";
-  let image = null;
-  if (inc) { const full = exportCanvas(); image = full.toDataURL("image/jpeg", 0.82); if (image.length > 1.9e6) image = full.toDataURL("image/jpeg", 0.6); }
+  let image = null, images = [], audio = null;
+  if (ST.voice) { audio = await blobUrl(ST.voice.blob); if (audio && audio.length > 6e5) { audio = null; say("The voice note was too long · sent without it"); } }
+  if (inc) { const full = exportCanvas(); const all = jpegs([full].concat(ST.shots.filter((s, i) => i !== ST.i).map(s => exportCanvas(s))), 2.2e6 - (audio ? audio.length : 0)); if (all) { image = all[0]; images = all.slice(1); } else { image = full.toDataURL("image/jpeg", 0.5); images = []; } }
+  const meta = { version: ST.ctx.version || appVersion(), account: ST.ctx.who, errors: ERRLOG.slice(-5), element: ST.element || undefined, voice_s: ST.voice ? ST.voice.secs : undefined, shots: inc ? 1 + images.length : 0 };
   try {
-    await api("/api/feedback", { method: "POST", body: { action: "feedback", text: tx, image, marked: !!(inc && ST.strokes.length), screen: ST.ctx.screen, point: ST.ctx.point || undefined, url: location.href.slice(0, 500), device: device(), client_at: new Date().toISOString() } });
+    const j = await api("/api/feedback", { method: "POST", body: { action: "feedback", text: tx, image, images, marked, kind: ST.kind || undefined, priority: ST.prio || undefined, audio: audio || undefined, meta,
+      screen: ST.ctx.screen, point: ST.ctx.point || undefined, url: location.href.slice(0, 500), device: device(), client_at: new Date().toISOString() } });
+    try { const k = "sides_fb_sent", a = JSON.parse(localStorage.getItem(k) || "[]"); if (j && j.id) { a.unshift(j.id); localStorage.setItem(k, JSON.stringify(a.slice(0, 50))); } } catch (_) {}
     close(); say("Thanks! Your feedback reached the Dentro team.");
   } catch (e) {
     btn.disabled = false; btn.textContent = "Send";
@@ -411,8 +650,9 @@ async function send() {
 async function start(opts) {
   if (document.getElementById("fbRoot")) return;
   const b = document.getElementById("fbBtn"); if (b) { b.disabled = true; b.setAttribute("aria-busy", "true"); }
-  const ctx = { screen: screenName(), who: who() };
+  const ctx = { screen: screenName(), who: who(), version: appVersion() };
   if (opts && typeof opts.point === "string") { ctx.point = opts.point.slice(0, 40); ctx.pointTitle = String(opts.title || "").slice(0, 80); } // 10-dic: sent from the Test guide (guide.js)
+  else { try { const a = sessionStorage.getItem("sides_guide_active"); if (a && window.SidesGuide) { const p = SidesGuide.all().find(x => x.id === a); if (p) { ctx.point = p.id; ctx.pointTitle = p.t; } } } catch (_) {} }
   let shot = null;
   try { shot = await capture(); } catch (_) { shot = null; }
   if (b) b.removeAttribute("aria-busy");
@@ -434,6 +674,31 @@ function mountButton() {
   host.parentNode.insertBefore(b, before);
 }
 
+
+// ---------- My feedback: what I sent and its status (10-dic, encargo B) ----------
+// Status = the line the team keeps in FEEDBACK.md (copied to the test DB by the server job): pending / applied (PR #…) / question.
+const STATE = s => { const t = String(s || "").toLowerCase(); return /^aplicado|applied/.test(t) ? ["ok", "✅ Applied"] : /^duda|🙋|question/.test(t) ? ["q", "🙋 Question for you"] : /🔁/.test(t) ? ["re", "🔁 Being redone"] : ["p", "⏳ Pending"]; };
+const KIND = { bug: "🐞 Bug", idea: "💡 Idea", text: "✏️ Text" };
+function shortState(s) { const m = /PR #(\d+)/.exec(String(s || "")); return m ? "PR #" + m[1] : ""; }
+async function mine() {
+  if (document.getElementById("fbRoot")) close();
+  if (typeof showM !== "function") return;
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut">Loading…</div>');
+  let ids = []; try { ids = JSON.parse(localStorage.getItem("sides_fb_sent") || "[]"); } catch (_) {}
+  try {
+    const j = await api("/api/social?feedback=1&mine=1" + (ids.length ? "&ids=" + ids.slice(0, 50).join(",") : ""), {});
+    const L = j.feedback || [];
+    const h = L.length ? L.map(f => { const [c, lab] = f.status === "done" && !f.state ? ["ok", "✅ Done"] : STATE(f.state), pr = shortState(f.state);
+      return '<div class="card fbmine" style="padding:12px;margin-top:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b class="fbst ' + c + '">' + lab + "</b>" + (pr ? '<span class="small mut">' + esc(pr) + "</span>" : "") + '<span class="small mut" style="margin-left:auto">' + esc(new Date(f.created_at).toLocaleString()) + "</span></div>"
+        + '<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">' + esc(f.body || "(only the marked screenshot)") + "</div>"
+        + '<div class="small mut" style="margin-top:4px">' + [f.kind ? KIND[f.kind] : "", f.screen ? esc(f.screen) : "", f.shots ? f.shots + " screenshot" + (f.shots > 1 ? "s" : "") : "", f.voice ? "🎙 voice" : ""].filter(Boolean).join(" · ") + "</div>"
+        + (f.state && c !== "p" ? '<div class="small" style="margin-top:4px;overflow-wrap:anywhere">' + esc(String(f.state).slice(0, 220)) + "</div>" : "")
+        + (f.point && window.SidesGuide ? '<button class="btn sec" style="margin-top:8px" data-gpgo="go:' + esc(f.point) + '">Try it ▸</button>' : "") + "</div>"; }).join("")
+      : '<div class="small mut" style="margin-top:10px">Nothing sent from this account or this phone yet.</div>';
+    const b = document.getElementById("mBody"); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut">What you sent with the golden bubble and what the team did with it.</div>' + h;
+  } catch (e) { const b = document.getElementById("mBody"); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small" style="color:var(--neg)">Couldn\'t load it · ' + esc(e.message) + "</div>"; }
+}
+
 // ---------- Admin > Feedback ----------
 let FILTER = "new";
 function addAdminTab() {
@@ -453,7 +718,9 @@ async function adminList() {
       + (j.feedback.length ? '<div class="lst">' + j.feedback.map(f => {
         const d = f.device || {}, when = new Date(f.created_at).toLocaleString();
         return '<div class="card" data-fbid="' + esc(f.id) + '"><b>' + esc(f.visitor ? "Visitor" : (f.user_name || "User")) + "</b> · " + esc(f.screen || "?") + '<div class="small mut">' + esc(when) + " · " + esc((d.w || "?") + "×" + (d.h || "?")) + (d.touch ? " · touch" : "") + (d.standalone ? " · installed app" : "") + " · " + esc(String(d.ua || "").slice(0, 80)) + "</div>"
-          + (f.body ? '<div class="fbtxt">' + esc(f.body) + "</div>" : '<div class="small mut fbtxt">(no comment · marked screenshot)</div>')
+          + (f.kind || f.priority || f.point ? '<div class="small" style="margin-top:4px">' + [f.kind ? KIND[f.kind] : "", f.priority ? "priority " + esc(f.priority) : "", f.point ? "🧪 " + esc(f.point) : "", f.extra ? (f.extra + 1) + " screenshots" : "", f.has_audio ? "🎙 voice note" : ""].filter(Boolean).join(" · ") + "</div>" : "")
+           + (f.body ? '<div class="fbtxt">' + esc(f.body) + "</div>" : '<div class="small mut fbtxt">(no comment · marked screenshot)</div>')
+           + (f.state_text ? '<div class="small" style="margin-top:4px">' + esc(STATE(f.state_text)[1]) + " · " + esc(String(f.state_text).slice(0, 160)) + "</div>" : "")
           + (f.url ? '<div class="small mut" style="overflow-wrap:anywhere;margin-top:4px">' + esc(f.url) + "</div>" : "")
           + '<div class="small mut" style="margin-top:4px">' + (f.notified_at ? "Sent to Telegram" : "Telegram: pending") + (f.status === "done" ? " · Done" : "") + "</div>"
           + '<div class="acts" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (f.has_image ? '<button class="btn sec" data-fbimg="' + esc(f.id) + '">Show screenshot</button>' : "")
@@ -501,5 +768,5 @@ function boot() {
   addAdminTab();
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-window.DentroFeedback = { open: start, screenName, capture, timing: T, zoom: ZM, setZoom: z => { if (ST && ST.v) { ST.v.z = z; ZM.clamp(ST.v); redraw(); } }, view: () => ST && ST.v ? Object.assign({}, ST.v, { strokes: ST.strokes.length, mode: ST.mode }) : null, exportCanvas };
+window.DentroFeedback = { open: start, screenName, capture, timing: T, zoom: ZM, setZoom: z => { if (ST && ST.v) { ST.v.z = z; ZM.clamp(ST.v); redraw(); } }, view: () => ST && ST.v ? Object.assign({}, ST.v, { strokes: ST.shapes.length, shapes: ST.shapes.map(x => x.type), shots: ST.shots.length, hist: ST.hist.length, redo: ST.redo.length, tool: ST.tool, mode: ST.mode, kind: ST.kind, prio: ST.prio, element: ST.element || null }) : null, exportCanvas, mine, errors: () => ERRLOG.slice(), add: (sh) => { if (ST && sh) { ST.shots.push(newShot(sh)); useShot(ST.shots.length - 1); } } };
 })();
