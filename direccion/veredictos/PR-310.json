@@ -1,0 +1,538 @@
+{
+ "pr": 310,
+ "titulo": "Change price: show the new price at once",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T21:08:56Z",
+ "commit": "0da26fe8558506f45b0fd1952ea9d059357d9876",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-01",
+  "C-50",
+  "C-51",
+  "C-12"
+ ],
+ "linea": "Al cambiar el precio de tu anuncio, el nuevo precio se veía un momento y volvía el viejo a los 1,5 s; hoy ya está arreglado por otra PR.",
+ "motivos": [
+  "No cumplió lo que prometía (C-01): la PR actualiza el anuncio con la respuesta del servidor y lanza un sync a los 1,5 s (web/lprice.js, setTimeout(RealUI.sync,1500)). Si la lista pública va atrasada (el caso que motivó la PR), ese sync trae el precio viejo de vuelta. En mi simulación local con el lprice.js exacto del commit 0da26fe (clic real en «Change price» y «Save price» con red simulada; sync con respuesta atrasada): 390 → 340 a los 0,4 s, 333 a los 2,8 s y 4,5 s; 1280 → 333 ya a los 0,4 s y después. Con el lprice.js publicado hoy (#317) se queda en 340 en los dos tamaños.",
+  "La PR dice «probado con toques reales» pero solo probó el toast; no comprobó el precio de la tarjeta unos segundos después del sync. #317, 13 min más tarde, tuvo que guardar el precio 2 min por encima de los sync (OV en lprice.js): una PR que necesita otra PR para funcionar es un fallo de la primera. Cambiar el precio debía verificarse a 0 s, 2 s y 5 s.",
+  "C-50 sí cumplido: lprice.js?v=1→2 y sides-shell-v16.297→v16.298 en la misma PR (app.js?v=151→152 se subió sin cambiar app.js, inofensivo).",
+  "Para la próxima: si el precio se muestra por el estado local, no programar un sync que lo pise; o conservar el precio del servidor sobre los sync (lo que hizo #317)."
+ ],
+ "ojo": "Hoy ya está bien: sides-preview sirve sw v17.000 y lprice.js?v=4 (idénticos a origin/main); #317 arregló el vuelta atrás y #328 tocó los campos de precio (coma decimal). Ninguna de las PR posteriores rompió esto; en mis clics sin errores JS ni desborde en 390 y 1280.",
+ "criterio_nuevo": "💡 Un cambio de precio/estado que se ve «al instante» se comprueba otra vez 2 s y 5 s después (tras el sync siguiente), no solo en el toast.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-310",
+  "base": "/home/node/.dentro-direccion/pruebas/base-e56a427c47be/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir hoja entrada_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "simulación «PR310»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 340, 2800: 333, 4500: 333})",
+    "tamano": "390",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_sim_PR310_2_despues.png"
+   },
+   {
+    "que": "simulación «publicado»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 340, 2800: 340, 4500: 340})",
+    "tamano": "390",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_sim_publicado_2_despues.png"
+   },
+   {
+    "que": "abrir hoja entrada_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "simulación «PR310»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 333, 2800: 333, 4500: 333})",
+    "tamano": "1280",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_sim_PR310_2_despues.png"
+   },
+   {
+    "que": "simulación «publicado»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 340, 2800: 340, 4500: 340})",
+    "tamano": "1280",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_sim_publicado_2_despues.png"
+   },
+   {
+    "que": "la app publicada sirve el commit de main: sw.js sides-shell-v17.000 y lprice.js?v=4, idénticos a origin/main (C-52)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), igual que en la pasada base. No pude abrir una hoja de anuncio PROPIO real ni pulsar «Change price» con la API real (PATCH /api/listings), así que lo de dueño con sesión no se puede dar por bueno (C-01).",
+   "El flujo de cambio de precio lo probé en simulación local: con clics reales (tap en 390, ratón en 1280) sobre la app publicada pero con S.real/S.user forzados en mi navegador, PATCH y sync simulados, el lprice.js del commit 0da26fe frente al publicado. Demuestra la lógica del código, no el servidor real ni su caché.",
+   "Con sesión real queda sin probar: anuncios propios en moneda local (EUR/GBP/AED; ruta l.cur/fiat), anuncio vendido y rechazos del servidor (reserved, offer_at_or_above). Solo hay anuncios de ejemplo en la lista (0 reales).",
+   "Visitante: en las 4 tarjetas de ejemplo (entrada y QR, con y sin colateral, de otro, a la venta) la hoja abre con clic real, no muestra «Change price» (correcto, no son mías) y muestra el precio en 390 y 1280; sin errores JS ni HTTP 5xx. Faltan tarjeta propia, vendida y con oferta (no existen sin sesión).",
+   "No pude ver las capturas con view_image (ruta fuera del área permitida); las comprobaciones son por DOM/estado, no visuales.",
+   "El Playwright de la máquina no arranca con su node propio (falta libatomic); usé PLAYWRIGHT_NODEJS_PATH=node del sistema, con chromium y args pedidos."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_sim_PR310_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_sim_PR310_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-310/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-310/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-310/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-310/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-310/390_sim_PR310_2_despues.jpg",
+   "direccion/pruebas/PR-310/1280_sim_PR310_2_despues.jpg",
+   "direccion/pruebas/PR-310/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-310/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-50",
+   "C-51",
+   "C-12"
+  ],
+  "linea": "Al cambiar el precio de tu anuncio, el nuevo precio se veía un momento y volvía el viejo a los 1,5 s; hoy ya está arreglado por otra PR.",
+  "motivos": [
+   "No cumplió lo que prometía (C-01): la PR actualiza el anuncio con la respuesta del servidor y lanza un sync a los 1,5 s (web/lprice.js, setTimeout(RealUI.sync,1500)). Si la lista pública va atrasada (el caso que motivó la PR), ese sync trae el precio viejo de vuelta. En mi simulación local con el lprice.js exacto del commit 0da26fe (clic real en «Change price» y «Save price» con red simulada; sync con respuesta atrasada): 390 → 340 a los 0,4 s, 333 a los 2,8 s y 4,5 s; 1280 → 333 ya a los 0,4 s y después. Con el lprice.js publicado hoy (#317) se queda en 340 en los dos tamaños.",
+   "La PR dice «probado con toques reales» pero solo probó el toast; no comprobó el precio de la tarjeta unos segundos después del sync. #317, 13 min más tarde, tuvo que guardar el precio 2 min por encima de los sync (OV en lprice.js): una PR que necesita otra PR para funcionar es un fallo de la primera. Cambiar el precio debía verificarse a 0 s, 2 s y 5 s.",
+   "C-50 sí cumplido: lprice.js?v=1→2 y sides-shell-v16.297→v16.298 en la misma PR (app.js?v=151→152 se subió sin cambiar app.js, inofensivo).",
+   "Para la próxima: si el precio se muestra por el estado local, no programar un sync que lo pise; o conservar el precio del servidor sobre los sync (lo que hizo #317)."
+  ],
+  "ojo": "Hoy ya está bien: sides-preview sirve sw v17.000 y lprice.js?v=4 (idénticos a origin/main); #317 arregló el vuelta atrás y #328 tocó los campos de precio (coma decimal). Ninguna de las PR posteriores rompió esto; en mis clics sin errores JS ni desborde en 390 y 1280.",
+  "criterio_nuevo": "💡 Un cambio de precio/estado que se ve «al instante» se comprueba otra vez 2 s y 5 s después (tras el sync siguiente), no solo en el toast.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir hoja entrada_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "simulación «PR310»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 340, 2800: 333, 4500: 333})",
+    "tamano": "390",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_sim_PR310_2_despues.png"
+   },
+   {
+    "que": "simulación «publicado»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 340, 2800: 340, 4500: 340})",
+    "tamano": "390",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/390_sim_publicado_2_despues.png"
+   },
+   {
+    "que": "abrir hoja entrada_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja entrada_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo con clic real; sin «Change price» (no es mía) y con precio visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar dentro de la hoja qr_sin-colateral_de-otro_a-la-venta_ejemplo no cambia de anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "simulación «PR310»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 333, 2800: 333, 4500: 333})",
+    "tamano": "1280",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_sim_PR310_2_despues.png"
+   },
+   {
+    "que": "simulación «publicado»: tras Save y un sync con respuesta pública atrasada el precio sigue siendo el nuevo ({400: 340, 2800: 340, 4500: 340})",
+    "tamano": "1280",
+    "sesion": "comprador (simulado en local, sin sesión real)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-310/jefe/1280_sim_publicado_2_despues.png"
+   },
+   {
+    "que": "la app publicada sirve el commit de main: sw.js sides-shell-v17.000 y lprice.js?v=4, idénticos a origin/main (C-52)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), igual que en la pasada base. No pude abrir una hoja de anuncio PROPIO real ni pulsar «Change price» con la API real (PATCH /api/listings), así que lo de dueño con sesión no se puede dar por bueno (C-01).",
+   "El flujo de cambio de precio lo probé en simulación local: con clics reales (tap en 390, ratón en 1280) sobre la app publicada pero con S.real/S.user forzados en mi navegador, PATCH y sync simulados, el lprice.js del commit 0da26fe frente al publicado. Demuestra la lógica del código, no el servidor real ni su caché.",
+   "Con sesión real queda sin probar: anuncios propios en moneda local (EUR/GBP/AED; ruta l.cur/fiat), anuncio vendido y rechazos del servidor (reserved, offer_at_or_above). Solo hay anuncios de ejemplo en la lista (0 reales).",
+   "Visitante: en las 4 tarjetas de ejemplo (entrada y QR, con y sin colateral, de otro, a la venta) la hoja abre con clic real, no muestra «Change price» (correcto, no son mías) y muestra el precio en 390 y 1280; sin errores JS ni HTTP 5xx. Faltan tarjeta propia, vendida y con oferta (no existen sin sesión).",
+   "No pude ver las capturas con view_image (ruta fuera del área permitida); las comprobaciones son por DOM/estado, no visuales.",
+   "El Playwright de la máquina no arranca con su node propio (falta libatomic); usé PLAYWRIGHT_NODEJS_PATH=node del sistema, con chromium y args pedidos."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-10T08:45:46Z",
+ "salida": "🔁"
+}
