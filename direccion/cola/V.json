@@ -1,3 +1,23 @@
 {
- "items": []
+ "items": [
+  {
+   "pr": 330,
+   "titulo": "Money fields: '1.200' (European thousands) no longer lists at $1.20 — hint 'Did you mean 1,200?'",
+   "salida": "🔁",
+   "veredicto": "devuelto",
+   "fecha": "2026-12-10T15:38:55Z",
+   "criterios": [
+    "C-02",
+    "C-03"
+   ],
+   "linea": "El precio al vender ya avisa bien con '1.200', pero la hoja real de 'Make offer' (con sesión, oferta sobre una entrada de otra persona) sigue leyendo '1.200' como $1,20 sin avisar.",
+   "motivos": [
+    "C-02/C-03 · Oferta real (logueado, listado de otra persona, 390 y 1280): escribir '1.200' en 'Your offer ($)' no muestra 'Did you mean 1,200?'. El campo #ofrAmt de inbox.js usa su propia validación (rangeErr) y nunca llama a decErr()/amtErr() de app.js. Resultado: el usuario ve 'Offers start at $166.50 (half the price)', un mensaje que no explica el error real (sigue leyendo 1,2 en vez de 1.200) y en listados más baratos (precio bajo donde $1.20 cae dentro del rango mínimo) se podría llegar a enviar una oferta real de $1.20 pensando que son 1.200. Arreglo: llamar a decErr(raw) dentro de upd() y sendOffer() en inbox.js, igual que en sPrice/offIn de app.js.",
+    "La hoja de oferta 'de ejemplo' (app.js, #offIn/data-offer) ya casi no se usa estando logueado: hoy todos los listados de otros vendedores son 'reales' (l.real), así que el único camino de oferta que ve un comprador con sesión es el de inbox.js, justo el que no tiene el aviso."
+   ],
+   "feedback": [],
+   "veredicto_json": "direccion-estado:direccion/veredictos/PR-330.json",
+   "revisado_por": "R"
+  }
+ ]
 }
