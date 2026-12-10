@@ -1,0 +1,307 @@
+{
+ "pr": 311,
+ "titulo": "Sell: keep a draft of the form (reload no longer wipes it) and show the collateral box after a reload (QA M9)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T21:10:55Z",
+ "commit": "748b67e9ce987e3552319519d12452ece53d36e2",
+ "ficheros": [
+  "web/draft.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-40"
+ ],
+ "linea": "Sin sesión, recargar a mitad de Sell ya no vacía el formulario y avisa con «Draft restored from your last visit · Clear», pero nadie ha visto en la app publicada la otra mitad de lo prometido: que con la cuenta iniciada vuelvan la nota y la caja de colateral sin salir de Sell.",
+ "motivos": [
+  "C-01: la mitad del título de la PR («show the collateral box after a reload») solo se ve con sesión y no hay ninguna prueba en sides-preview. El jefe no consiguió iniciar sesión y yo tampoco pude (hoy el navegador de pruebas no termina de cargar la página). Lo que dice el trabajador se probó en local, no en la app publicada. Qué falta: en sides-preview, con cuenta de vendedor, en 390 táctil y en 1280, rellenar precio + nota + «Add collateral» activado con importe, recargar y capturar que la nota y la caja de colateral aparecen ya rellenas sin salir de Sell; y lo mismo abriendo la app directamente en #sell. Sin pulsar Publish.",
+  "C-40: el botón «Clear» del aviso de borrador mide 36 px de alto (min-height:36px en draft.js); en el móvil (390) los botones tienen que medir al menos 44 px. Subirlo a 44 px."
+ ],
+ "ojo": "El script del jefe comprueba la sesión con window.S, pero S no cuelga de window (draft.js usa S directamente). Seguramente por eso su login dio «falla» aunque la sesión guardada fuera válida. Conviene corregirlo en el script de prueba con sesión antes de la próxima revisión.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-49bc3f7ef340/hechos.json",
+  "jefe": [
+   {
+    "que": "rellenar evento/tipo QR/side event/precio/moneda en Sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_rellenado.png"
+   },
+   {
+    "que": "recargar a mitad de Sell: aparece 'Draft restored from your last visit · Clear' y se restauran los campos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_reload.png"
+   },
+   {
+    "que": "botón Clear vacía precio y quita el aviso; tras otra recarga no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_clear.png"
+   },
+   {
+    "que": "sin errores JS en consola durante todo el flujo de Sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "rellenar evento/tipo QR/side event/precio/moneda en Sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_rellenado.png"
+   },
+   {
+    "que": "recargar a mitad de Sell: aparece 'Draft restored from your last visit · Clear' y se restauran los campos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_tras_reload.png"
+   },
+   {
+    "que": "botón Clear vacía precio y quita el aviso; tras otra recarga no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_tras_clear.png"
+   },
+   {
+    "que": "sin errores JS en consola durante todo el flujo de Sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "realLogin() + esperar S.user.real con la sesión guardada de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/debug_login3.png"
+   },
+   {
+    "que": "realLogin() + esperar S.user.real con la sesión guardada de comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) no completó el login real en mi entorno de pruebas tras 50 s esperando S.user.real; por eso no verifiqué con clics propios que la casilla de nota (#sNoteWrap) y la caja de colateral (#sColl) reaparecen tras recargar sin salir de Sell, ni que su valor se restaura junto al precio. Esa parte queda juzgada por revisión de código (draft.js + collateral.js, que gatean correctamente por S.real && S.user) y por las pruebas que el propio trabajador describe haber hecho a mano.",
+   "No se pulsó Publish en ningún momento (se llegó hasta el botón, sin publicar nada), conforme a la regla de no mover dinero.",
+   "No pude ver con sesión la nota ni la caja de colateral tras recargar. Mi Playwright contra sides-preview no llegó a terminar de cargar la página (ni Sell ni la sesión se dibujaron, y las capturas se quedaban colgadas), aunque el servidor respondía rápido. No sé si es el entorno de pruebas o la app publicada; la pasada base de las 08:52 sí cargó con sesión.",
+   "Entre la pasada base y esta revisión se publicó #348 (SW v17.030), que también toca index.html/sw.js; draft.js sigue cargándose. No vi nada posterior que rompa o arregle el borrador sin sesión.",
+   "No se pulsó Publish, así que no se comprobó que publicar borre el borrador; solo lo dice el código (borra si sales de Sell en los 30 s siguientes a pulsar Publish)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_rellenado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_reload.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_clear_reload.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_tras_reload.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/debug_login3.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-49bc3f7ef340/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-49bc3f7ef340/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-311/390_visitante_sell_rellenado.jpg",
+   "direccion/pruebas/PR-311/390_visitante_sell_tras_reload.jpg",
+   "direccion/pruebas/PR-311/390_visitante_sell_tras_clear_reload.jpg",
+   "direccion/pruebas/PR-311/1280_visitante_sell_tras_reload.jpg",
+   "direccion/pruebas/PR-311/debug_login3.jpg",
+   "direccion/pruebas/PR-311/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-311/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-10",
+   "C-20",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "El formulario de Sell ya no se vacía al recargar a mitad de venta: precio, tipo de evento, side event y moneda vuelven con un aviso «Draft restored from your last visit · Clear», probado con toques/clics reales en 390 y 1280 sin sesión.",
+  "motivos": [],
+  "ojo": "No pude iniciar sesión como comprador en mi propio script (realLogin() no completó tras 50 s con la sesión guardada), así que no vi con mis propios clics que la nota y la caja de colateral reaparecen tras recargar sin salir de Sell. El código (draft.js + collateral.js) está bien encadenado para eso y coincide con lo que el trabajador dice haber probado a mano; conviene refrescar la sesión de prueba guardada para la próxima revisión con cuenta.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "rellenar evento/tipo QR/side event/precio/moneda en Sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_rellenado.png"
+   },
+   {
+    "que": "recargar a mitad de Sell: aparece 'Draft restored from your last visit · Clear' y se restauran los campos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_reload.png"
+   },
+   {
+    "que": "botón Clear vacía precio y quita el aviso; tras otra recarga no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_clear.png"
+   },
+   {
+    "que": "sin errores JS en consola durante todo el flujo de Sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "rellenar evento/tipo QR/side event/precio/moneda en Sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_rellenado.png"
+   },
+   {
+    "que": "recargar a mitad de Sell: aparece 'Draft restored from your last visit · Clear' y se restauran los campos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_tras_reload.png"
+   },
+   {
+    "que": "botón Clear vacía precio y quita el aviso; tras otra recarga no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_tras_clear.png"
+   },
+   {
+    "que": "sin errores JS en consola durante todo el flujo de Sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "realLogin() + esperar S.user.real con la sesión guardada de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/debug_login3.png"
+   },
+   {
+    "que": "realLogin() + esperar S.user.real con la sesión guardada de comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) no completó el login real en mi entorno de pruebas tras 50 s esperando S.user.real; por eso no verifiqué con clics propios que la casilla de nota (#sNoteWrap) y la caja de colateral (#sColl) reaparecen tras recargar sin salir de Sell, ni que su valor se restaura junto al precio. Esa parte queda juzgada por revisión de código (draft.js + collateral.js, que gatean correctamente por S.real && S.user) y por las pruebas que el propio trabajador describe haber hecho a mano.",
+   "No se pulsó Publish en ningún momento (se llegó hasta el botón, sin publicar nada), conforme a la regla de no mover dinero."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-40"
+  ],
+  "linea": "Sin sesión, recargar a mitad de Sell ya no vacía el formulario y avisa con «Draft restored from your last visit · Clear», pero nadie ha visto en la app publicada la otra mitad de lo prometido: que con la cuenta iniciada vuelvan la nota y la caja de colateral sin salir de Sell.",
+  "motivos": [
+   "C-01: la mitad del título de la PR («show the collateral box after a reload») solo se ve con sesión y no hay ninguna prueba en sides-preview. El jefe no consiguió iniciar sesión y yo tampoco pude (hoy el navegador de pruebas no termina de cargar la página). Lo que dice el trabajador se probó en local, no en la app publicada. Qué falta: en sides-preview, con cuenta de vendedor, en 390 táctil y en 1280, rellenar precio + nota + «Add collateral» activado con importe, recargar y capturar que la nota y la caja de colateral aparecen ya rellenas sin salir de Sell; y lo mismo abriendo la app directamente en #sell. Sin pulsar Publish.",
+   "C-40: el botón «Clear» del aviso de borrador mide 36 px de alto (min-height:36px en draft.js); en el móvil (390) los botones tienen que medir al menos 44 px. Subirlo a 44 px."
+  ],
+  "ojo": "El script del jefe comprueba la sesión con window.S, pero S no cuelga de window (draft.js usa S directamente). Seguramente por eso su login dio «falla» aunque la sesión guardada fuera válida. Conviene corregirlo en el script de prueba con sesión antes de la próxima revisión.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "(captura del jefe) rellenar Sell sin sesión: evento, QR de side event, side event, EUR 17.50",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_rellenado.png"
+   },
+   {
+    "que": "(captura del jefe) recargar: aparece «Draft restored from your last visit · Clear» y vuelven tipo, side event, moneda y precio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_reload.png"
+   },
+   {
+    "que": "(captura del jefe) Clear vacía el precio y quita el aviso; tras otra recarga no vuelve",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_clear_reload.png"
+   },
+   {
+    "que": "(capturas del jefe) mismo flujo en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/1280_visitante_sell_tras_reload.png"
+   },
+   {
+    "que": "botón Clear del aviso: alto mínimo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-311/jefe/390_visitante_sell_tras_reload.png"
+   },
+   {
+    "que": "(pasada base) Sell con sesión antes de recargar: se ve la pantalla normal con saldo, sin rastro del borrador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-49bc3f7ef340/390_comprador_pantalla_sell.png"
+   },
+   {
+    "que": "(script propio ceo_probar_sesion.py) con sesión: rellenar precio + nota + colateral, recargar y ver que vuelven",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "lo publicado lleva draft.js?v=1 en index.html y draft.js en la lista del service worker (sides-shell-v17.030, ya incluye PRs posteriores)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude ver con sesión la nota ni la caja de colateral tras recargar. Mi Playwright contra sides-preview no llegó a terminar de cargar la página (ni Sell ni la sesión se dibujaron, y las capturas se quedaban colgadas), aunque el servidor respondía rápido. No sé si es el entorno de pruebas o la app publicada; la pasada base de las 08:52 sí cargó con sesión.",
+   "Entre la pasada base y esta revisión se publicó #348 (SW v17.030), que también toca index.html/sw.js; draft.js sigue cargándose. No vi nada posterior que rompa o arregle el borrador sin sesión.",
+   "No se pulsó Publish, así que no se comprobó que publicar borre el borrador; solo lo dice el código (borra si sales de Sell en los 30 s siguientes a pulsar Publish)."
+  ]
+ },
+ "fecha": "2026-12-10T09:18:18Z",
+ "salida": "🔁"
+}
