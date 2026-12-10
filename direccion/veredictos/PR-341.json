@@ -1,0 +1,253 @@
+{
+ "pr": 341,
+ "titulo": "Market filters: drop a day/type/side event the open event doesn't have (shared link or Map switch showed 0 results)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T06:22:17Z",
+ "commit": "a37f73bbe584dadfdd568dde38be7caf277f494b",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-03",
+  "C-05",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Si entras por un enlace compartido de otro evento o cambias de evento desde el Map, ya no te quedas en «0 results» por un día, tipo de entrada o side event del evento anterior: la lista muestra lo que hay en el evento nuevo.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no se probó el tercer camino (abrir un anuncio desde un chat) ni un tipo de entrada inexistente forzado a mano; usan la misma línea de código que sí se vio funcionar con día y con side event. El arreglo sigue en lo publicado hoy (app.js v253) tras las PR posteriores.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9add48dd5d6c/hechos.json",
+  "jefe": [
+   {
+    "que": "Día 'Mar 21' fijado en ETHDenver y cambio de evento a EthCC[10] desde los chips del Map (tap)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_1_dia_filtrado_ethdenver.png"
+   },
+   {
+    "que": "Tras el cambio de evento por el Map: vuelta a Market, el chip de día pasa a 'Any day' y la lista de EthCC muestra 7 resultados (no '0 results' con 'Mar 21' colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_3_market_tras_switch_EthCC.png"
+   },
+   {
+    "que": "Mismo flujo (día fijado + cambio de evento por el Map a EthCC[10], clic de ratón) en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_3_market_tras_switch_EthCC.png"
+   },
+   {
+    "que": "Día 'Mar 20' fijado en ETHDenver y luego se abre un enlace compartido (?l=) de un listing de TOKEN2049 Dubai (otro evento): el evento cambia y el día se suelta a 'Any day', sin quedarse en 0 resultados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_6_market_del_evento_del_link_tras_cerrar_hoja.png"
+   },
+   {
+    "que": "Mismo enlace compartido (?l=) de TOKEN2049 Dubai con un día stale de ETHDenver guardado, en móvil con las cookies de la cuenta de comprador cargadas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_comprador_6_market_del_evento_del_link_tras_cerrar_hoja.png"
+   },
+   {
+    "que": "Intento de confirmar sesión real de comprador: realLogin() + esperar S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Foco en una tarjeta de side-event QR ('Solana Builders Breakfast') en ETHDenver y luego cambio de evento por el Map a TOKEN2049 Dubai: el foco de ese side event se suelta (no sigue filtrando por un side event que no existe en el nuevo evento)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_8_qr_focus_tras_cambiar_evento_TOKEN2049_Dubai.png"
+   }
+  ],
+  "limites": [
+   "No pude confirmar al 100% la sesión de comprador: realLogin() no llevó S.user.real a true en mi ventana de prueba (posible paso interactivo de Privy no automatizable, y la CSP del sitio bloquea eval() para sondearlo con wait_for_function); probé el flujo igualmente con las cookies guardadas cargadas, pero no es una sesión logueada verificada.",
+   "No forcé a mano un filtro de 'tipo de entrada' (tier) con un valor inexistente en el evento nuevo antes de cambiar de evento; sí lo hice con 'día' y con el foco de side-event QR (misma línea de código del fix), y ambos se soltaron bien.",
+   "No probé el tercer camino que la PR dice arreglar (abrir un listing desde un chat / inbox.js): no tengo un chat de prueba con un listing de otro evento a mano sin generar datos nuevos; me limité a los otros dos caminos (enlace compartido y Map), que sí cubren el mismo punto de código (renderMarket) y ambos funcionan.",
+   "No comprobé explícitamente teclado (Escape para cerrar la hoja del listing) ni capturé la consola JS en busca de errores nuevos; no vi ningún error ni comportamiento colgado durante las pruebas.",
+   "No se probó abrir un anuncio de otro evento desde un chat (no hay chat de prueba sin crear datos).",
+   "No se forzó un tipo de entrada inexistente en el evento nuevo; cubierto por la misma línea que día y side event.",
+   "El jefe no pudo confirmar la sesión por script, aunque la captura de 390 con sesión muestra la cuenta entrada; no se revisaron teclado ni consola JS en esta PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_3_market_tras_switch_EthCC.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_3_market_tras_switch_EthCC.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_6_market_del_evento_del_link_tras_cerrar_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_comprador_6_market_del_evento_del_link_tras_cerrar_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9add48dd5d6c/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-9add48dd5d6c/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-341/390_visitante_3_market_tras_switch_EthCC.jpg",
+   "direccion/pruebas/PR-341/1280_visitante_3_market_tras_switch_EthCC.jpg",
+   "direccion/pruebas/PR-341/1280_visitante_6_market_del_evento_del_link_tras_cerrar_hoja.jpg",
+   "direccion/pruebas/PR-341/390_comprador_6_market_del_evento_del_link_tras_cerrar_hoja.jpg",
+   "direccion/pruebas/PR-341/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-341/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-05"
+  ],
+  "linea": "Si entras por un enlace compartido de otro evento o cambias de evento desde el Map, el filtro de día (y el tipo/side-event marcados antes) ya no se quedan pegados del evento anterior: la lista deja de decir '0 results' y muestra lo que toca.",
+  "motivos": [],
+  "ojo": "La sesión de comprador cargó las cookies guardadas pero realLogin() no llegó a confirmar S.user.real en mi ventana de prueba (la app bloquea eval() por CSP, así que no pude usar wait_for_function; con sondeo normal tampoco terminó de entrar) — el arreglo de filtros en sí no depende de estar logueado y se comprobó igual con esas cookies cargadas, pero no puedo dar por buena una sesión de comprador 100% confirmada para esta PR. Tampoco forcé a mano un filtro de tipo de entrada (tier) a un valor que no exista en el evento nuevo (sí lo hice con día y con el foco de side-event QR, que usan la misma línea de código): mismo riesgo, no lo vi fallar.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Día 'Mar 21' fijado en ETHDenver y cambio de evento a EthCC[10] desde los chips del Map (tap)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_1_dia_filtrado_ethdenver.png"
+   },
+   {
+    "que": "Tras el cambio de evento por el Map: vuelta a Market, el chip de día pasa a 'Any day' y la lista de EthCC muestra 7 resultados (no '0 results' con 'Mar 21' colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_3_market_tras_switch_EthCC.png"
+   },
+   {
+    "que": "Mismo flujo (día fijado + cambio de evento por el Map a EthCC[10], clic de ratón) en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_3_market_tras_switch_EthCC.png"
+   },
+   {
+    "que": "Día 'Mar 20' fijado en ETHDenver y luego se abre un enlace compartido (?l=) de un listing de TOKEN2049 Dubai (otro evento): el evento cambia y el día se suelta a 'Any day', sin quedarse en 0 resultados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_6_market_del_evento_del_link_tras_cerrar_hoja.png"
+   },
+   {
+    "que": "Mismo enlace compartido (?l=) de TOKEN2049 Dubai con un día stale de ETHDenver guardado, en móvil con las cookies de la cuenta de comprador cargadas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_comprador_6_market_del_evento_del_link_tras_cerrar_hoja.png"
+   },
+   {
+    "que": "Intento de confirmar sesión real de comprador: realLogin() + esperar S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Foco en una tarjeta de side-event QR ('Solana Builders Breakfast') en ETHDenver y luego cambio de evento por el Map a TOKEN2049 Dubai: el foco de ese side event se suelta (no sigue filtrando por un side event que no existe en el nuevo evento)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_8_qr_focus_tras_cambiar_evento_TOKEN2049_Dubai.png"
+   }
+  ],
+  "limites": [
+   "No pude confirmar al 100% la sesión de comprador: realLogin() no llevó S.user.real a true en mi ventana de prueba (posible paso interactivo de Privy no automatizable, y la CSP del sitio bloquea eval() para sondearlo con wait_for_function); probé el flujo igualmente con las cookies guardadas cargadas, pero no es una sesión logueada verificada.",
+   "No forcé a mano un filtro de 'tipo de entrada' (tier) con un valor inexistente en el evento nuevo antes de cambiar de evento; sí lo hice con 'día' y con el foco de side-event QR (misma línea de código del fix), y ambos se soltaron bien.",
+   "No probé el tercer camino que la PR dice arreglar (abrir un listing desde un chat / inbox.js): no tengo un chat de prueba con un listing de otro evento a mano sin generar datos nuevos; me limité a los otros dos caminos (enlace compartido y Map), que sí cubren el mismo punto de código (renderMarket) y ambos funcionan.",
+   "No comprobé explícitamente teclado (Escape para cerrar la hoja del listing) ni capturé la consola JS en busca de errores nuevos; no vi ningún error ni comportamiento colgado durante las pruebas."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-05",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si entras por un enlace compartido de otro evento o cambias de evento desde el Map, ya no te quedas en «0 results» por un día, tipo de entrada o side event del evento anterior: la lista muestra lo que hay en el evento nuevo.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no se probó el tercer camino (abrir un anuncio desde un chat) ni un tipo de entrada inexistente forzado a mano; usan la misma línea de código que sí se vio funcionar con día y con side event. El arreglo sigue en lo publicado hoy (app.js v253) tras las PR posteriores.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Día Mar 21 en ETHDenver y cambio a EthCC[10] desde el Map: Market de EthCC con 6 anuncios, «Any day», sin chip colgado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_3_market_tras_switch_EthCC.png"
+   },
+   {
+    "que": "Mismo flujo con ratón: EthCC 6 results, filtros sin día marcado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_3_market_tras_switch_EthCC.png"
+   },
+   {
+    "que": "Día de ETHDenver fijado y enlace compartido (?l=) de TOKEN2049: tras cerrar la hoja, TOKEN2049 con 10 results y «Any day»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/1280_visitante_6_market_del_evento_del_link_tras_cerrar_hoja.png"
+   },
+   {
+    "que": "Mismo enlace en móvil con sesión: la captura muestra la cuenta entrada (saldo $408.78) y TOKEN2049 con 10 anuncios",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_comprador_6_market_del_evento_del_link_tras_cerrar_hoja.png"
+   },
+   {
+    "que": "Foco en un side event QR de ETHDenver y cambio a TOKEN2049 por el Map: el foco se suelta y se ven sus anuncios",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-341/jefe/390_visitante_8_qr_focus_tras_cambiar_evento_TOKEN2049_Dubai.png"
+   },
+   {
+    "que": "Lo publicado (app.js v253, SW v17.492) mantiene la línea que suelta día, tipo y side event ajenos al evento abierto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se probó abrir un anuncio de otro evento desde un chat (no hay chat de prueba sin crear datos).",
+   "No se forzó un tipo de entrada inexistente en el evento nuevo; cubierto por la misma línea que día y side event.",
+   "El jefe no pudo confirmar la sesión por script, aunque la captura de 390 con sesión muestra la cuenta entrada; no se revisaron teclado ni consola JS en esta PR."
+  ]
+ },
+ "fecha": "2026-12-10T20:21:26Z",
+ "salida": "✅"
+}
