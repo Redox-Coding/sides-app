@@ -23,7 +23,7 @@ const show = (el, v) => { if (el) el.style.display = v ? "" : "none"; };
 const CSS = document.createElement("style");
 CSS.textContent = "#sFirst{border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:12px 0;text-align:left}#sFirst ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}"
   + "#sFirst li{position:relative;padding-left:34px;min-height:26px}#sFirst li>.n{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:800;background:rgba(255,255,255,.08);color:var(--mut)}"
-  + "#sFirst li.now>.n{background:var(--acc);color:#0b0a18}#sFirst li.done>.n{background:var(--ok,#22c55e);color:#04140a}#sFirst li.bad>.n{background:var(--warn,#f59e0b);color:#1a1002}#sFirst li b{display:block}#sFirst li:not(.now):not(.done):not(.bad) b{color:var(--mut)}"
+  + "#sFirst li.now>.n{background:var(--acc);color:#0b0a18}#sFirst li.done>.n{background:var(--ok,#22c55e);color:#04140a}#sFirst li.bad>.n{background:var(--warn,#f59e0b);color:#1a1002}#sFirst>ol>li>b{display:block}#sFirst>ol>li:not(.now):not(.done):not(.bad)>b{color:var(--mut)}"
   + "#sFirst .btn{width:100%;margin-top:8px}#sFirst .chatbar{margin-top:6px}#sFirst .tfaddr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}#sFirst .lnk{background:none;border:0;color:var(--acc);padding:0;cursor:pointer;font:inherit;text-decoration:underline}"
   + "#sFirst .tfh{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}#sTf3{margin:14px 0 2px;font-weight:700}";
 document.head.appendChild(CSS);
