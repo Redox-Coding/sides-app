@@ -1,5 +1,5 @@
 // Sides service worker: offline app shell. API calls are never cached.
-const V = "sides-shell-v17.180";
+const V = "sides-shell-v17.200";
 const SHELL = ["./", "index.html", "app.js", "real.js", "pay.js", "tickets.js", "custody.js", "flows.js", "visitor.js", "luma.js", "collateral.js", "people.js", "inbox.js", "market.js", "guide.js", "feedback.js", "loaded.js", "draft.js", "lprice.js", "config.js", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/logo.svg", "icons/dentro-logo-bar.png"];
 const RUNTIME = "sides-rt-v1";
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -18,7 +18,10 @@ self.addEventListener("fetch", e => {
     // 9-dic (feedback 232b9268: an installed app kept showing an old card after a deploy): a file asked with a NEW ?v= must not be
     // answered with the cached copy of the old one. Exact match first (same ?v=); otherwise the network; the cached copy of any
     // version only when offline.
-    e.respondWith(caches.match(r).then(hit => { const net = fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; }).catch(() => hit || caches.match(r, { ignoreSearch: true })); return hit || net; }));
+    // 10-dic (#41): a ?v= file never changes under the same ?v=, so an exact hit is served without asking the network again
+    // (it used to re-fetch all 18 scripts on every open). Files without ?v= keep the refresh in the background.
+    const pinned = u.searchParams.has("v");
+    e.respondWith(caches.match(r).then(hit => { if (hit && pinned) return hit; const net = fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; }).catch(() => hit || caches.match(r, { ignoreSearch: true })); return hit || net; }));
     return;
   }
   if (u.hostname === "cdn.jsdelivr.net") { // fonts: cache first
