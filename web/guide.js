@@ -1,106 +1,308 @@
-/* Dentro test app · 6-dic (Redox) "Test guide": a step-by-step checklist for Redox and Vacas, inside the app (#guide).
-   Test app only (window.SIDES_NET.guide). Progress and notes are saved on this device (localStorage sides_guide_v1).
-   Same content in Spanish: proyectos/sides/GUIA-PRUEBAS.md (workspace). Links: footer, Account sheet and your own Profile. */
+/* Dentro test app · Test guide (#guide). 6-dic (Redox): a checklist inside the app. 10-dic (Redox, encargo B): every point
+   says what to try, what should happen and with which account, and has a "Go" button that opens EXACTLY that screen or
+   sheet (listing open, order with Report a problem, offer sheet, Change price…), preparing what is missing first (test
+   USDC, your own test listing). Each point also has a shareable link (https://<test app>/?t=<point>, works from Telegram),
+   a ✓ saved on this device and "Report a problem here" (the feedback sheet, already tied to that point).
+   Test app only (window.SIDES_NET.guide, false on the main app): nothing here exists in the main app.
+   HOW TO ADD A POINT when you ship a feature: direccion/GUIA-DE-PRUEBAS.md (one line in P below). */
 (() => {
 "use strict";
 const N = window.SIDES_NET || {};
 if (!N.guide) return;
-const KEY = "sides_guide_v1";
-const G = [
-  { id: "start", t: "0 · Before you start", d: "Each of you uses your own phone and your own email. Everything here is test money on Solana devnet: nothing is real. The people called Maya, Lucas, Sofía, Tom, Aisha, Kenji, Priya, Marco, Hannah, Diego and Emma are simulated: their listings, ratings and messages are made up, but buying from them works end to end with test money.", s: [
-    ["s1", "Sign in", "Tap Sign in, type your email and the 6-digit code.", "You're in without reloading. The top bar shows your initial, your balance and TEST."],
-    ["s2", "Get test USDC", "Tap your balance › Get 100 test USDC (up to 3 times a day).", "A few seconds later your balance goes up by 100."],
-    ["s3", "Set your name", "Account › Display name › Save.", "Your name shows on your listings and in chats."] ] },
-  { id: "visitor", t: "1 · Visitor (no account)", d: "Open the app in a private / incognito tab, without signing in.", s: [
-    ["v1", "The market looks alive", "Browse Market and switch events at the top.", "Many listings for several events, prices in USDC or €, some with 🛡️ collateral."],
-    ["v2", "Open a listing", "Tap any listing.", "You see the event, date, price with fees and the seller with ratings."],
-    ["v3", "Try to buy", "Tap Buy.", "It asks you to sign in first (\"Sign in to …\"), nothing breaks."],
-    ["v4", "Seller profile", "Tap the seller's name.", "Profile with picture, 👍/👎, sales and recent ratings."],
-    ["v5", "Map", "Open Map.", "Side events on the map, with dates."] ] },
-  { id: "buyer", t: "2 · Buyer", d: "Signed in, with test USDC.", s: [
-    ["b1", "Buy a side-event QR", "Market › ETHDenver or TOKEN2049 › a QR from a simulated person › Buy › approve.", "One approval. The money is locked in the escrow and the QR appears in My tickets."],
-    ["b2", "See the QR", "My tickets › the ticket › show the QR full screen.", "Big, sharp QR and the money steps in plain words."],
-    ["b3", "Chat with the seller", "Open the order chat and say hi.", "The simulated seller answers with a short message within about 20–40 minutes, and 🔔 tells you."],
-    ["b4", "It worked → seller paid", "On the order, confirm it worked.", "The order is closed and the seller is paid. You can rate the seller."],
-    ["b5", "Rate the seller", "Rate 👍 or 👎 with a short comment.", "The rating shows on the seller's profile."],
-    ["b6", "Make an offer", "Open a listing from a simulated person › Make an offer (e.g. 85–90 % of the price).", "Your offer + 2.5 % is locked in the escrow when you send it. Within ~40 min the bell says accepted (the ticket is yours, in My tickets) or declined (money back). You can withdraw it from the listing until then."] ] },
-  { id: "collat", t: "3 · Collateral 🛡️", d: "A seller can lock USDC as a guarantee. If the buyer wins a complaint, the buyer gets half of it.", s: [
-    ["c1", "Find listings with collateral", "Market › With collateral filter.", "Only listings with 🛡️ remain, with the amount shown."],
-    ["c2", "Buy one with collateral", "Buy it as usual.", "The order says the collateral is locked for this order."],
-    ["c3", "Sell with collateral", "Sell › Add collateral (min 5 USDC, max the price) › approve.", "Your listing shows 🛡️ and your balance goes down by the collateral."],
-    ["c4", "Take it back", "Remove that listing (or Take it back).", "The collateral returns to your balance."] ] },
-  { id: "complaint", t: "4 · Complaint and refund", d: "Buy something cheap first. Redox's account is the admin that decides.", s: [
-    ["q1", "Report a problem", "My tickets › the order › Report a problem (add a photo) or Ask Dentro to step in.", "The order turns red (in review) and the money is frozen."],
-    ["q2", "Admin decides (Redox)", "Admin › Disputes › the case › refund the buyer.", "The buyer gets the money back (and half the collateral if there was one). The $0.05 network charge is never refunded."],
-    ["q3", "Both sides see it", "Check the order as buyer and as seller.", "Same final state on both phones, explained in the chat."] ] },
-  { id: "delivery", t: "5 · Ticket delivery", d: "Main-event tickets held by Dentro.", s: [
-    ["d1", "Buy a ticket file", "Buy a Devcon IX or TOKEN2049 ticket from a simulated person.", "After paying, the ticket (QR/PDF) is in My tickets and works offline."],
-    ["d2", "Luma transfer", "Buy a Solana Breakpoint or DAS NYC ticket and give your email at checkout.", "The order says Dentro will send it to that email on Luma (simulated in the test app)."],
-    ["d3", "Offline", "Airplane mode › open the app › My tickets.", "Your tickets and QRs still open, with a \"You're offline\" bar."] ] },
-  { id: "seller", t: "6 · Seller", d: "Best done by one of you while the other buys.", s: [
-    ["e1", "Sell a side-event QR", "Sell › a side event › Use a sample QR (test app) › price › Publish.", "Your listing appears in the Market in 1–2 s."],
-    ["e2", "Get an offer", "Wait with your listing live.", "Now and then a simulated person sends an offer with the money already locked: 🔔 shows it with Accept (sold at once) / Decline (they get it back)."],
-    ["e3", "The other one buys it", "Your partner buys your listing.", "🔔 \"Sold\" and the sale in My tickets › Sales, with when you get paid."],
-    ["e4", "Wrong QR is refused", "Try to sell with a screenshot of any non-Luma QR.", "Refused with a clear reason; nothing goes on sale."] ] },
-  { id: "profile", t: "7 · Profile and notifications", d: "", s: [
-    ["p1", "Your profile", "Account › My profile.", "Your name, ratings, sales and live listings."],
-    ["p2", "The bell", "Tap 🔔 at the top.", "Offers, sales and messages in one list; tapping one takes you there."],
-    ["p3", "Share a listing", "Listing › Share › open the link on the other phone.", "The link opens that same listing."] ] },
-  { id: "feedback", t: "8 · Feedback", d: "Tap the speech bubble in the top bar on any screen: it takes a picture of what you see, you can zoom in (pinch or +/−), mark it and write what should change, and it goes straight to the team. You can also write notes below and Copy summary for the Telegram group.", s: [] },
+const KEY = "sides_guide_v2", ACT = "sides_guide_active";
+const FIXED_NOTE = /fixed data for reviews/i;          // direccion/DATOS-DE-PRUEBA.md (a): Morlito's fixed listing
+const MY_NOTE = "Dentro test guide · my test listing";  // the listing "Go" creates for whoever is testing
+// who: any · signed (signed in) · visitor (signed out / private tab) · admin (Redox's account)
+// need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, order, dispute, myoffer, admin, visitor, rated
+// go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released) · {chat}
+//     {click} selector (waits until visible; soft = optional) · {hl} highlight selector · {acct} account sheet · {fb} feedback · {login}
+const P = [
+  // ---------- before you start ----------
+  { id: "signin", g: "start", t: "Sign in", who: "any", what: "Sign in with your email and the 6-digit code.", ok: "You're in without reloading; the top bar shows your initial, your balance and TEST.", go: [{ login: 1 }] },
+  { id: "faucet", g: "start", t: "Get test USDC", who: "signed", need: ["signin"], what: "Account › Get 100 test USDC (3 times a day).", ok: "A few seconds later your balance goes up by 100. It's test money on Solana devnet.", go: [{ acct: 1 }, { hl: '[data-faucet="acct"]' }] },
+  { id: "name", g: "start", t: "Set your name", who: "signed", need: ["signin"], what: "Account › Display name › Save.", ok: "Your name shows on your listings and in chats; a wrong name explains why (n/32).", go: [{ acct: 1 }, { hl: "#mBody input" }] },
+  // ---------- buy ----------
+  { id: "buy-open", g: "buy", t: "Open a listing", who: "any", what: "This opens the fixed test listing.", ok: "Event, date, price and seller with ratings. Buy and Make offer side by side, same size. No \"You pay\" breakdown here.", go: [{ open: "fixed" }] },
+  { id: "buy-checkout", g: "buy", t: "Checkout", who: "signed", need: ["signin", "bal:10"], what: "This opens the cheapest listing and taps Buy.", ok: "The breakdown: price + 2.5 % fee + $0.05 network charge, and one Pay button. Close it if you don't want to buy.", go: [{ open: "cheap" }, { click: "#mBody [data-buy]" }] },
+  { id: "buy-pay", g: "buy", t: "Buy a side-event QR", who: "signed", need: ["signin", "bal:10"], what: "Same checkout: tap Pay and approve.", ok: "One approval. The money is locked in the escrow and the QR appears in My tickets.", go: [{ open: "cheap" }, { click: "#mBody [data-buy]" }] },
+  { id: "buy-token", g: "buy", t: "Pay with another token", who: "signed", need: ["signin", "bal:10"], what: "In the checkout, open \"Pay with another token\".", ok: "A preview of paying with another token; tapping inside never opens another listing.", go: [{ open: "cheap" }, { click: "#mBody [data-buy]" }, { hl: "#mBody .anyd, #mBody #anyBox" }] },
+  { id: "buy-coll", g: "buy", t: "A listing with collateral 🛡️", who: "any", what: "This opens a listing whose seller locked collateral.", ok: "The 🛡️ line under Verified says how much is locked; if you win a complaint you get half.", go: [{ open: "coll" }] },
+  { id: "buy-visitor", g: "buy", t: "Buy without an account", who: "visitor", need: ["visitor"], what: "Signed out, open a listing and tap Buy.", ok: "It asks you to sign in first (\"Sign in to …\"); nothing breaks.", go: [{ open: "fixed" }, { click: "#mBody [data-buy]" }] },
+  // ---------- sell ----------
+  { id: "sell-qr", g: "sell", t: "Sell a side-event QR", who: "signed", need: ["signin"], what: "Sell › side event › Use a sample QR (test app) › price › Publish.", ok: "Your listing appears in the Market in 1–2 s.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }, { hl: "#qrSample" }] },
+  { id: "sell-draft", g: "sell", t: "Draft is kept", who: "signed", need: ["signin"], what: "Start a listing (price, note), reload the page and come back to Sell.", ok: "\"Draft restored · Clear\" with your price and note (never the QR).", go: [{ h: "#sell" }, { hl: "#sPrice" }] },
+  { id: "sell-wrongqr", g: "sell", t: "A wrong QR is refused", who: "signed", need: ["signin"], what: "Sell a side event with a screenshot of any QR that isn't Luma's.", ok: "Refused with a clear reason; nothing goes on sale.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }] },
+  { id: "sell-coll", g: "sell", t: "Sell with collateral", who: "signed", need: ["signin", "bal:10"], what: "Sell › Add collateral (min 5 USDC, max the price) › approve.", ok: "Your listing shows 🛡️ and your balance goes down by the collateral.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }, { hl: "#sColl, .collbox, [data-coll]" }] },
+  { id: "sell-remove", g: "sell", t: "Remove my listing", who: "signed", need: ["signin", "mylisting"], what: "This opens your test listing: Remove my listing.", ok: "It asks first; then it leaves the Market (and pending offers on it are refunded).", go: [{ open: "mine" }, { hl: "#mBody [data-rcancel]" }] },
+  // ---------- change price ----------
+  { id: "price-change", g: "price", t: "Change price", who: "signed", need: ["signin", "mylisting"], what: "This opens your test listing and taps Change price. Type a new price and save.", ok: "The new price shows at once in the sheet and the Market, and stays after a refresh.", go: [{ open: "mine" }, { click: "#mBody [data-lpopen]" }] },
+  { id: "price-rule", g: "price", t: "Price under an offer is refused", who: "signed", need: ["signin", "mylisting"], what: "With an offer pending on your listing, try a price at or below the offer.", ok: "Refused with the reason (accept the offer instead).", go: [{ open: "mine" }, { click: "#mBody [data-lpopen]" }] },
+  // ---------- offers ----------
+  { id: "offer-make", g: "offers", t: "Make an offer", who: "signed", need: ["signin", "bal:10"], what: "This opens a listing and taps Make offer.", ok: "\"Offer between $X and $Y\" before you type; Lock and send offer locks offer + 2.5 % (no network charge unless accepted).", go: [{ open: "cheap" }, { click: "#mBody [data-ofr]" }] },
+  { id: "offer-withdraw", g: "offers", t: "Withdraw my offer", who: "signed", need: ["signin", "myoffer"], what: "This opens the listing where your offer is waiting.", ok: "\"Offer $X · Withdraw\" next to Buy; it asks first and the whole amount comes back.", go: [{ open: "myoffer" }, { hl: "#mBody .ofrb" }] },
+  { id: "offer-receive", g: "offers", t: "Accept or decline an offer", who: "signed", need: ["signin", "mylisting"], what: "Keep your listing live; a simulated buyer sends offers now and then. Open 🔔.", ok: "One line per offer; Accept asks \"Sell for $X?\" (sold at once), Decline gives them their money back.", go: [{ click: "#bellBtn" }] },
+  { id: "offer-bell", g: "offers", t: "The bell 🔔", who: "signed", need: ["signin"], what: "Tap 🔔 at the top.", ok: "Offers, sales and messages, one short line each; tapping one opens it.", go: [{ click: "#bellBtn" }] },
+  // ---------- orders and complaints ----------
+  { id: "order-list", g: "orders", t: "My tickets", who: "signed", need: ["signin"], what: "My tickets: what you bought, the active ones on top.", ok: "Each card says \"Paid $X · from <seller> · <date>\".", go: [{ h: "#orders" }, { click: '[data-r="buyer"]', soft: 1 }] },
+  { id: "order-qr", g: "orders", t: "QR full screen", who: "signed", need: ["signin", "order"], what: "This opens your latest ticket and its QR full screen.", ok: "A big, sharp QR; it also works offline (airplane mode).", go: [{ order: "any" }, { click: "#ordList [data-qr]" }] },
+  { id: "order-orig", g: "orders", t: "Show original QR", who: "signed", need: ["signin", "order"], what: "On your ticket, tap Show original QR.", ok: "The crop of the seller's original QR (same content as the clean one).", go: [{ order: "any" }, { hl: "[data-tkorig]" }] },
+  { id: "order-report", g: "orders", t: "Report a problem", who: "signed", need: ["signin", "order"], what: "This opens your ticket and taps ⚠️ Report a problem. You can close it without sending.", ok: "Reasons as buttons, a text box and a photo; sending freezes the payment while Dentro checks.", go: [{ order: "report" }, { click: "[data-tkrep]" }] },
+  { id: "order-gotin", g: "orders", t: "Take back a complaint", who: "signed", need: ["signin", "dispute"], what: "On a ticket you reported: I got in · pay the seller.", ok: "A second step \"Pay the seller? … can't be undone\"; then the order closes.", go: [{ order: "dispute" }, { hl: "[data-relask]" }] },
+  { id: "order-rate", g: "orders", t: "Rate the seller", who: "signed", need: ["signin", "rated"], what: "On a finished ticket, 👍 or 👎 and Send rating.", ok: "The rating shows on the seller's profile.", go: [{ order: "released" }, { hl: "#thumbs" }] },
+  { id: "order-sales", g: "orders", t: "My sales", who: "signed", need: ["signin"], what: "My tickets › Sales.", ok: "\"For sale · N\" on top, then In progress, then Completed; each sale says when you get paid.", go: [{ h: "#orders" }, { click: '[data-r="seller"]', soft: 1 }] },
+  // ---------- chat ----------
+  { id: "chat-order", g: "chat", t: "Order chat", who: "signed", need: ["signin", "order"], what: "This opens the chat of your latest ticket. Say hi.", ok: "One message per send (no doubles); a simulated seller answers in a few minutes and 🔔 tells you.", go: [{ chat: "order" }] },
+  { id: "chat-list", g: "chat", t: "Chats", who: "signed", need: ["signin"], what: "Open Chats.", ok: "Order chats and event chats, newest first.", go: [{ h: "#chats" }] },
+  // ---------- balance ----------
+  { id: "bal-locked", g: "balance", t: "Locked money 🔒", who: "signed", need: ["signin", "myoffer"], what: "With an offer waiting, look at the balance at the top and in Account.", ok: "Balance = what's in your wallet now, plus \"🔒 $X\" locked in offers (fee included).", go: [{ acct: 1 }] },
+  // ---------- map ----------
+  { id: "map-all", g: "map", t: "Map: everything first", who: "any", what: "Open Map.", ok: "All side events of the event (\"All · N\"); day cards filter; All goes back.", go: [{ h: "#map" }] },
+  { id: "map-month", g: "map", t: "Map: the whole month", who: "any", what: "Map › All of <month>.", ok: "Side events of every event that month, week cards with ‹ › and Whole month.", go: [{ h: "#map" }] },
+  // ---------- market: filters and Activity ----------
+  { id: "mk-filters", g: "market", t: "Filters", who: "any", what: "This opens the Filters sheet.", ok: "Filters by price, type, seller and collateral; active filters show as pills with Clear all.", go: [{ h: "#market" }, { click: "#fBtn" }] },
+  { id: "mk-activity", g: "market", t: "Activity", who: "any", what: "Market › Activity.", ok: "Recent sales, accepted offers and new listings, like OpenSea's Activity; \"Sales · 30d\" adds up.", go: [{ h: "#market" }, { click: '[data-mv="act"]' }] },
+  { id: "mk-events", g: "market", t: "Event bar", who: "any", what: "Drag the event cards at the top (or use the arrows on a computer).", ok: "It moves with inertia; the chosen event slides to the middle; each event has its own background.", go: [{ h: "#market" }, { hl: "#evTabs" }] },
+  { id: "mk-share", g: "market", t: "Share a listing", who: "any", what: "Listing › Share › open the link on another phone.", ok: "The link opens that same listing.", go: [{ open: "fixed" }, { hl: "#mBody [data-share]" }] },
+  // ---------- profiles ----------
+  { id: "prof-seller", g: "profile", t: "Seller profile", who: "any", what: "This opens the fixed listing; tap the seller's name.", ok: "Picture, 👍/👎, sales, recent ratings and Report user.", go: [{ open: "fixed" }, { hl: "#mBody [data-u]" }] },
+  { id: "prof-me", g: "profile", t: "My profile", who: "signed", need: ["signin"], what: "Your own profile.", ok: "Your name, ratings, sales and live listings.", go: [{ h: "#u" }] },
+  // ---------- admin ----------
+  { id: "admin-disputes", g: "admin", t: "Admin › Disputes", who: "admin", need: ["signin", "admin"], what: "Open the fixed case \"[fixture Dirección]\" and resolve it.", ok: "The button never stays on \"Sending…\"; both sides see the same final state.", go: [{ h: "#admin" }] },
+  { id: "admin-feedback", g: "admin", t: "Admin › Feedback", who: "admin", need: ["signin", "admin"], what: "Admin › Feedback.", ok: "Every feedback with its screenshot; Done takes it off New.", go: [{ h: "#admin" }, { click: "[data-fbtab]" }] },
+  // ---------- feedback ----------
+  { id: "fb-send", g: "feedback", t: "Send feedback", who: "any", what: "The golden speech bubble at the top, on any screen.", ok: "A picture of what you see; zoom, mark it and write; \"Thanks!\" after Send.", go: [{ fb: 1 }] },
 ];
-const ALL = G.reduce((n, g) => n + g.s.length, 0);
+const GROUPS = [["start", "Before you start", "Each of you on your own phone and email. Everything is test money on Solana devnet. Maya, Lucas, Sofía, Tom, Aisha, Kenji, Priya, Marco, Hannah, Diego and Emma are simulated people."],
+  ["buy", "Buy", ""], ["sell", "Sell", ""], ["price", "Change price", "Works on your own listing: Go creates a $5 test listing for you if you have none."], ["offers", "Offers", "Offering locks the money in the escrow; accepting sells at once; declining, withdrawing or 24 h gives it back."],
+  ["orders", "Orders and complaints", "Needs a ticket you bought: Go tells you how to get one if you have none."], ["chat", "Chat", ""], ["balance", "Balance and test USDC", ""], ["map", "Map", ""],
+  ["market", "Filters and Activity", ""], ["profile", "Profiles", ""], ["admin", "Admin (Redox's account)", "Only the admin account sees Admin."], ["feedback", "Feedback", ""]];
+const WHO = { any: "Any account or none", signed: "Signed in", visitor: "Signed out (private tab)", admin: "Admin: Redox's account" };
+const NEEDTXT = { "bal:10": "test USDC (Go adds 100 if you have less than 10)", mylisting: "your own listing (Go creates a $5 test one)", order: "a ticket you bought", dispute: "a ticket you reported", myoffer: "an offer of yours waiting", rated: "a finished ticket" };
+
+const extra = []; // other files can add points: window.SidesGuide.add({...})
+const all = () => P.concat(extra);
 let ST = {}; try { ST = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) { ST = {}; }
 const put = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (_) {} };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const done = () => G.reduce((n, g) => n + g.s.filter(x => ST[x[0]]).length, 0);
+const say = t => { try { toast(t); } catch (_) {} };
+const pt = id => all().find(p => p.id === id) || null;
+const done = () => all().filter(p => ST[p.id]).length;
+const link = id => location.origin + "/?t=" + encodeURIComponent(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const signed = () => { try { return !!(S.user && S.user.real); } catch (_) { return false; } };
+const isAdmin = () => { try { return !!(S.user && S.user.admin); } catch (_) { return false; } };
+const vis = el => !!(el && el.isConnected && (el.offsetWidth || el.offsetHeight || el.getClientRects().length) && getComputedStyle(el).visibility !== "hidden");
+async function until(fn, ms) { const end = Date.now() + (ms || 8000); for (;;) { let v; try { v = fn(); } catch (_) { v = null; } if (v) return v; if (Date.now() > end) return null; await sleep(150); } }
+const find = sel => { for (const el of document.querySelectorAll(sel)) if (vis(el)) return el; return null; };
+const closeSheet = () => { try { if (document.getElementById("m").classList.contains("on")) closeM(); } catch (_) {} };
+
 const css = document.createElement("style");
-css.textContent = ".gd h2{margin:22px 0 4px}.gd .gi{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);align-items:flex-start;cursor:pointer}.gd .gi input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--ok,#22c55e)}" +
-  ".gd .gi b{display:block}.gd .gi.ok b{text-decoration:line-through;opacity:.7}.gd .bar{height:10px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:8px 0}.gd .bar i{display:block;height:100%;background:var(--grad)}.gd textarea{width:100%;min-height:110px}";
+css.textContent = ".gd h2{margin:24px 0 4px}.gd .gp{padding:12px 0;border-bottom:1px solid var(--bd)}.gd .gp.on{background:rgba(242,193,78,.08);border-radius:12px;padding:12px 10px}"
+  + ".gd .gh{display:flex;gap:12px;align-items:flex-start}.gd .gh input{width:26px;height:26px;flex:none;margin:1px 0 0;accent-color:var(--ok,#22c55e)}.gd .gp.ok .gt{text-decoration:line-through;opacity:.7}"
+  + ".gd .gt{font-weight:700}.gd .gw{display:inline-block;font-size:12px;border:1px solid var(--bd2,#333);border-radius:99px;padding:1px 8px;margin:4px 0 0;color:var(--mut,#999);white-space:normal}"
+  + ".gd .gb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.gd .gb button{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:14px;padding:0 12px;cursor:pointer;white-space:nowrap}"
+  + ".gd .gb .ggo{background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.gd .bar{height:10px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:8px 0}.gd .bar i{display:block;height:100%;background:var(--grad)}"
+  + ".gd textarea{width:100%;min-height:96px}.gd .gtoc{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.gd .gtoc a{font-size:13px;border:1px solid var(--bd2,#333);border-radius:99px;padding:10px 12px;text-decoration:none;color:inherit}"
+  + "#gPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:900;display:flex;gap:6px;align-items:center;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;background:#1d1a10;border:1px solid #f2c14e;color:#f6e7bf;border-radius:16px;padding:6px 6px 6px 10px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:13px}"
+  + "#gPill b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}#gPill button{min-height:44px;min-width:44px;border-radius:12px;border:1px solid rgba(242,193,78,.5);background:transparent;color:#f6e7bf;font:inherit;cursor:pointer;padding:0 8px;flex:none}"
+  + "#gPill .gpok{background:#f2c14e;color:#1a1408;border:0;font-weight:700}#gPill .gpr{display:contents}#gPill .gpexp{border:0;padding:0 2px;min-width:32px}@media(min-width:820px){#gPill{bottom:20px}}"
+  // a sheet is open: the pill folds into a small 🧪 on the right edge so it never covers the sheet's buttons (Buy / Make offer); tap to unfold
+  + "body:has(.modal.on) #gPill{z-index:1002}body:has(.modal.on) #gPill:not(.open){left:auto;right:4px;bottom:auto;top:38%;transform:none;padding:0;border-radius:999px;width:auto}body:has(.modal.on) #gPill:not(.open) .gpr{display:none}body:has(.modal.on) #gPill:not(.open) .gpexp{min-width:44px;min-height:44px;font-size:20px}"
+  + ".ghl{outline:3px solid #f2c14e!important;outline-offset:3px;border-radius:10px;animation:ghl 1s ease-in-out 3}@keyframes ghl{50%{outline-color:transparent}}@media(prefers-reduced-motion:reduce){.ghl{animation:none}}";
 document.head.appendChild(css);
+
+// ---------- finders (what each point needs, from the data the app already has) ----------
+const live = l => l && !l.sold && !l.gone;
+const L = () => { try { return S.listings || []; } catch (_) { return []; } };
+const O = () => { try { return (S.orders || []).filter(o => o.real); } catch (_) { return []; } };
+const ME_ = () => { try { return ME; } catch (_) { return "you"; } };
+const buyable = l => live(l) && l.real && l.seller !== ME_() && (l.kind === "qr" || l.kind === "transfer");
+const F = {
+  fixedOnly: () => L().find(l => live(l) && FIXED_NOTE.test(l.note || "")),
+  fixed: () => F.fixedOnly() || L().find(buyable),
+  cheap: () => L().filter(l => buyable(l) && l.kind === "qr" && !FIXED_NOTE.test(l.note || "")).sort((a, b) => a.price - b.price)[0] || F.fixed(),
+  coll: () => L().find(l => buyable(l) && (l.coll || l.collateral || l.bond)),
+  mine: () => L().filter(l => live(l) && l.real && l.seller === ME_()).sort((a, b) => (b.note === MY_NOTE) - (a.note === MY_NOTE))[0],
+  myoffer: () => { const m = window.DentroOffers && DentroOffers.mine ? DentroOffers.mine() : []; const o = m.find(x => x.listing && L().some(l => l.id === x.listing)); return o ? L().find(l => l.id === o.listing) : null; },
+};
+const ORD = {
+  report: () => O().filter(o => o.buyer === ME_() && !/^(pending|offer|released|refunded|expired|dispute|issue)$/.test(o.state || "") && (!o.rel || o.rel > Date.now())).sort((a, b) => b.at - a.at)[0],
+  any: () => O().filter(o => o.buyer === ME_() && !/^(pending|offer)$/.test(o.state || "")).sort((a, b) => b.at - a.at)[0],
+  dispute: () => O().filter(o => o.buyer === ME_() && /^(dispute|issue)$/.test(o.state || "")).sort((a, b) => b.at - a.at)[0],
+  released: () => O().filter(o => o.buyer === ME_() && o.state === "released" && !o.rated).sort((a, b) => b.at - a.at)[0],
+};
+
+// ---------- preparing what a point needs ----------
+function explain(p, title, body, btn) {
+  if (typeof showM !== "function") return say(title);
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + esc(title) + '</h2><div class="small" style="white-space:normal">' + body + "</div>"
+    + (btn ? '<button class="btn" style="width:100%;margin-top:14px" data-gpgo="' + esc(btn[0]) + '">' + esc(btn[1]) + "</button>" : "")
+    + '<div class="small mut" style="margin-top:10px">🧪 Test guide · ' + esc(p.t) + "</div>");
+}
+async function faucet(min) {
+  const bal = () => { try { return +S.user.bal || 0; } catch (_) { return 0; } };
+  if (bal() >= min) return true;
+  say("Adding 100 test USDC first…");
+  if (typeof openAccount === "function") openAccount();
+  const b = await until(() => find('[data-faucet="acct"]'), 6000); if (!b) return false;
+  const was = bal(); b.click();
+  const ok = await until(() => bal() > was, 25000);
+  closeSheet();
+  return !!ok;
+}
+async function makeMyListing() {
+  say("Creating your $5 test listing…");
+  closeSheet(); location.hash = "#sell"; await sleep(500);
+  const k = await until(() => find('#sKind [data-k="qr"]'), 6000); if (!k) return null; k.click(); await sleep(400);
+  const smp = await until(() => find("#qrSample"), 6000); if (!smp) return null; smp.click();
+  await until(() => { const v = document.getElementById("sGo"); const box = document.querySelector("#qrBox"); return v && box && box.querySelector("img"); }, 15000);
+  await sleep(800);
+  const pr = document.getElementById("sPrice"); if (pr) { pr.value = "5"; pr.dispatchEvent(new Event("input", { bubbles: true })); pr.dispatchEvent(new Event("change", { bubbles: true })); }
+  const nt = document.getElementById("sNote"); if (nt) { nt.value = MY_NOTE; nt.dispatchEvent(new Event("input", { bubbles: true })); }
+  const go = find("#sGo"); if (!go) return null; go.click();
+  return await until(() => F.mine(), 25000);
+}
+async function prepare(p) {
+  for (const n of p.need || []) {
+    if (n === "signin" && !signed()) { say("Sign in first · then this test opens by itself"); if (typeof openLogin === "function") openLogin(() => setTimeout(() => run(p.id), 800)); return false; }
+    if (n === "visitor" && signed()) { explain(p, "Open this signed out", 'This test is for someone without an account. Open this link in a private / incognito tab:<div style="margin-top:8px;overflow-wrap:anywhere"><b>' + esc(link(p.id)) + "</b></div>", ["copy:" + p.id, "Copy link"]); return false; }
+    if (n === "admin" && !isAdmin()) { explain(p, "Admin only", "Only the admin account (Redox's) sees Admin. Sign in with it to try this."); return false; }
+    if (/^bal:/.test(n) && N.faucet && !(await faucet(+n.slice(4)))) say("Couldn't add test USDC · Account › Get 100 test USDC");
+    if (n === "mylisting" && !F.mine()) { const l = await makeMyListing(); if (!l) { explain(p, "Couldn't create your test listing", "Sell › a side event › Use a sample QR › price 5 › Publish, then try again.", ["go:sell-qr", "Open Sell"]); return false; } }
+    if (n === "order" && !ORD.any()) { explain(p, "You need a ticket first", "Buy the cheapest test QR (a few dollars of test money). Then come back to this test.", ["go:buy-pay", "Buy a test QR"]); return false; }
+    if (n === "dispute" && !ORD.dispute()) { explain(p, "Report a ticket first", "This needs a ticket you reported. Report a problem on one of your tickets first.", ["go:order-report", "Report a problem"]); return false; }
+    if (n === "myoffer" && !F.myoffer()) { explain(p, "Make an offer first", "This needs an offer of yours that is still waiting.", ["go:offer-make", "Make an offer"]); return false; }
+    if (n === "rated" && !ORD.released()) { explain(p, "You need a finished ticket", "Buy a test QR and confirm it worked (I got in · pay the seller).", ["go:buy-pay", "Buy a test QR"]); return false; }
+  }
+  if (p.id === "order-report" && !ORD.report()) { explain(p, "No ticket you can report", "Your tickets are finished or already reported. Buy a cheap test QR to try this.", ["go:buy-pay", "Buy a test QR"]); return false; }
+  return true;
+}
+// ---------- running a point ----------
+function hl(el) { if (!el) return; el.classList.add("ghl"); try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) {} setTimeout(() => el.classList.remove("ghl"), 4200); }
+async function step(s, p) {
+  if (s.login) { if (signed()) { if (typeof openAccount === "function") openAccount(); } else if (typeof openLogin === "function") openLogin(null); return true; }
+  if (s.h) { closeSheet(); if (location.hash !== s.h) location.hash = s.h; else if (typeof route === "function") route(); await sleep(500); return true; }
+  if (s.open) {
+    // the fixed test listing arrives with the first full sync: wait for it before falling back to any listing
+    const l = (s.open === "fixed" && await until(() => F.fixedOnly(), 9000)) || await until(() => F[s.open] && F[s.open](), 8000);
+    if (!l) { explain(p, "Nothing to open yet", s.open === "coll" ? "No listing with collateral is live right now. Sell one with collateral (Sell › Add collateral) or try later." : "The listings are still loading or there's none of this kind. Try again in a moment."); return false; }
+    closeSheet(); if ((location.hash || "#market").split("/")[0] !== "#market") { location.hash = "#market"; await sleep(400); }
+    try { if (S.ev !== l.ev) { S.ev = l.ev; save(); if (typeof renderMarket === "function") renderMarket(); } } catch (_) {}
+    openListing(l.id); await until(() => document.getElementById("m").classList.contains("on"), 4000); await sleep(300); return true;
+  }
+  if (s.order) { const o = ORD[s.order] && ORD[s.order](); if (!o) return false; closeSheet(); openOrder(o.id); await until(() => location.hash === "#orders/" + o.id, 3000); await until(() => document.querySelector("#ordList h1"), 6000); await sleep(500); return true; }
+  if (s.chat) { const o = ORD.any(); if (!o) return false; closeSheet(); location.hash = "#chats/" + o.id; await sleep(600); return true; }
+  if (s.acct) { if (typeof openAccount === "function") openAccount(); await sleep(400); return true; }
+  if (s.fb) { if (window.DentroFeedback) DentroFeedback.open({ point: p.id, title: p.t }); return true; }
+  if (s.click) { const el = await until(() => find(s.click), s.soft ? 2500 : 8000); if (!el) return !!s.soft; try { el.scrollIntoView({ block: "center" }); } catch (_) {} el.click(); await sleep(450); return true; }
+  if (s.hl) { hl(await until(() => find(s.hl), 5000)); return true; }
+  return true;
+}
+let RUN = 0;
+async function run(id, opt) {
+  const p = pt(id); if (!p) return false;
+  const my = ++RUN; setActive(id);
+  if (!(await prepare(p))) return false;
+  for (const s of p.go || []) { if (my !== RUN) return false; if (!(await step(s, p))) return false; }
+  if (opt && opt.report && window.DentroFeedback) { await sleep(600); DentroFeedback.open({ point: p.id, title: p.t }); }
+  return true;
+}
+// ---------- the pill while you test a point: tick it or report it from the real screen ----------
+function setActive(id) { try { sessionStorage.setItem(ACT, id); } catch (_) {} pill(); }
+function active() { try { return sessionStorage.getItem(ACT); } catch (_) { return null; } }
+function pill() {
+  let el = document.getElementById("gPill"); const id = active(), p = id && pt(id);
+  if (!p || (location.hash || "").split("/")[0] === "#guide") { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "gPill"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Test guide"); document.body.appendChild(el); }
+  el.innerHTML = '<button type="button" class="gpexp" data-gpexp="1" aria-label="Test guide: ' + esc(p.t) + '" aria-expanded="' + el.classList.contains("open") + '">🧪</button><span class="gpr"><b title="' + esc(p.ok) + '">' + esc(p.t) + '</b><button type="button" class="gpok" data-gpok="' + esc(p.id) + '" aria-pressed="' + !!ST[p.id] + '">' + (ST[p.id] ? "✓ Works" : "Works?") + '</button><button type="button" data-gprep="' + esc(p.id) + '" aria-label="Report a problem here">⚠️</button><button type="button" data-gpguide="1" aria-label="Back to the test guide">📋</button><button type="button" data-gpx="1" aria-label="Stop testing this">✕</button></span>';
+}
+// ---------- the guide page ----------
 function ensureSection() {
   if (document.getElementById("s-guide")) return;
   const s = document.createElement("section"); s.id = "s-guide"; s.innerHTML = '<div id="guideBody" class="gd"></div>';
   const ref = document.getElementById("s-u"); ref.parentNode.insertBefore(s, ref);
 }
+function pointH(p) {
+  const need = (p.need || []).map(n => NEEDTXT[n]).filter(Boolean);
+  return '<div class="gp' + (ST[p.id] ? " ok" : "") + '" id="gp-' + esc(p.id) + '"><div class="gh"><input type="checkbox" data-gck="' + esc(p.id) + '" aria-label="Works: ' + esc(p.t) + '"' + (ST[p.id] ? " checked" : "") + '><div style="min-width:0">'
+    + '<div class="gt">' + esc(p.t) + '</div><div class="small" style="white-space:normal">' + esc(p.what) + '</div><div class="small mut" style="white-space:normal">Should happen: ' + esc(p.ok) + "</div>"
+    + '<span class="gw">' + esc(WHO[p.who] || WHO.any) + (need.length ? " · needs " + esc(need.join(", ")) : "") + "</span></div></div>"
+    + '<div class="gb"><button type="button" class="ggo" data-gpgo="go:' + esc(p.id) + '">Go ▸</button><button type="button" data-gprep="' + esc(p.id) + '">⚠️ Report a problem here</button><button type="button" data-gpgo="copy:' + esc(p.id) + '" aria-label="Copy the link to this test" title="Copy the link to this test">🔗</button></div></div>';
+}
 function render() {
   const b = document.getElementById("guideBody"); if (!b) return;
-  const n = done();
-  let h = '<a href="#market" class="back"><i class=i-left></i>Back</a><h1 style="margin:14px 0 0">Test guide</h1><div class="small mut" style="white-space:normal">For Redox and Vacas · test app · free test money (Solana devnet). Tick each step when it works. Your progress stays on this phone.</div>' +
-    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + ALL + '" aria-valuenow="' + n + '"><i style="width:' + Math.round(n / ALL * 100) + '%"></i></div><div class="small"><b>' + n + " of " + ALL + "</b> done</div>";
-  for (const g of G) {
-    h += "<h2>" + esc(g.t) + "</h2>" + (g.d ? '<div class="small mut" style="white-space:normal">' + esc(g.d) + "</div>" : "");
-    for (const [id, t, what, ok] of g.s) h += '<label class="gi' + (ST[id] ? " ok" : "") + '"><input type="checkbox" data-gck="' + id + '"' + (ST[id] ? " checked" : "") + '><span><b>' + esc(t) + '</b><span class="small" style="white-space:normal;display:block">' + esc(what) + '</span><span class="small mut" style="white-space:normal;display:block">Should happen: ' + esc(ok) + "</span></span></label>";
+  const n = done(), A = all().length, who = signed() ? (S.user.rawName || S.user.name || "you") : "not signed in";
+  let h = '<a href="#market" class="back"><i class=i-left></i>Back</a><h1 style="margin:14px 0 0">🧪 Test guide</h1><div class="small mut" style="white-space:normal">Test app only · free test money (Solana devnet). <b>Go ▸</b> opens the exact screen and prepares what is missing. Tick ✓ when it works; ⚠️ sends feedback tied to that test. Ticks stay on this phone. You: <b>' + esc(who) + "</b>.</div>"
+    + '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + A + '" aria-valuenow="' + n + '"><i style="width:' + Math.round(n / Math.max(1, A) * 100) + '%"></i></div><div class="small"><b>' + n + " of " + A + "</b> done</div>"
+    + '<nav class="gtoc" aria-label="Sections">' + GROUPS.filter(g => all().some(p => p.g === g[0])).map(g => '<a href="#guide/' + g[0] + '">' + esc(g[1]) + "</a>").join("") + "</nav>";
+  for (const [g, t, d] of GROUPS) {
+    const ps = all().filter(p => p.g === g); if (!ps.length) continue;
+    h += '<h2 id="gg-' + g + '">' + esc(t) + "</h2>" + (d ? '<div class="small mut" style="white-space:normal">' + esc(d) + "</div>" : "") + ps.map(pointH).join("");
   }
-  h += '<label for="gNotes">Notes (what failed, what was confusing)</label><textarea id="gNotes" maxlength="2000" placeholder="E.g. step 2.3: the seller never answered">' + esc(ST._notes || "") + "</textarea>" +
-    '<div class="acts" style="margin-top:12px"><button class="btn" data-gcopy="1">Copy summary</button><button class="btn sec" data-greset="1">Start again</button></div>';
+  h += '<label for="gNotes" style="display:block;margin-top:20px">Notes (what failed, what was confusing)</label><textarea id="gNotes" maxlength="2000">' + esc(ST._notes || "") + "</textarea>"
+    + '<div class="acts" style="margin-top:12px"><button class="btn" data-gcopy="1">Copy summary</button><button class="btn sec" data-greset="1">Start again</button></div>';
   b.innerHTML = h;
+  let sub = location.hash.split("/")[1] || ""; try { sub = decodeURIComponent(sub); } catch (_) {}
+  const tgt = sub && (document.getElementById("gp-" + sub) || document.getElementById("gg-" + sub));
+  if (tgt) { if (pt(sub)) tgt.classList.add("on"); setTimeout(() => { try { tgt.scrollIntoView({ block: "start" }); } catch (_) {} }, 30); }
 }
 function summary() {
-  const who = (window.S && S.user && (S.user.rawName || S.user.name)) || "me";
-  let t = "Dentro test guide · " + who + " · " + done() + "/" + ALL + "\n";
-  for (const g of G) if (g.s.length) t += g.t + ": " + g.s.map(x => (ST[x[0]] ? "✅" : "⬜") + " " + x[1]).join(" · ") + "\n";
+  const who = signed() ? (S.user.rawName || S.user.name) : "visitor";
+  let t = "Dentro test guide · " + who + " · " + done() + "/" + all().length + "\n";
+  for (const [g, tt] of GROUPS) { const ps = all().filter(p => p.g === g); if (ps.length) t += tt + ": " + ps.map(p => (ST[p.id] ? "✅" : "⬜") + " " + p.t).join(" · ") + "\n"; }
   if (ST._notes) t += "Notes: " + ST._notes + "\n";
   return t;
 }
-function show() { ensureSection(); if ((location.hash || "").split("/")[0] === "#guide") { document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "s-guide")); document.title = "Test guide · Dentro"; render(); } }
-document.addEventListener("change", e => { const c = e.target.closest("[data-gck]"); if (!c) return; ST[c.dataset.gck] = c.checked; if (!c.checked) delete ST[c.dataset.gck]; put(); render(); });
+function show() {
+  ensureSection(); pill();
+  if ((location.hash || "").split("/")[0] !== "#guide") return;
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "s-guide"));
+  document.title = "Test guide · Dentro"; render();
+}
+function copy(txt, okMsg) {
+  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => say(okMsg))
+    .catch(() => { if (typeof showM === "function") showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Copy this</h2><textarea readonly style="width:100%;min-height:120px">' + esc(txt) + "</textarea>"); });
+}
+document.addEventListener("change", e => { const c = e.target.closest && e.target.closest("[data-gck]"); if (!c) return; if (c.checked) ST[c.dataset.gck] = Date.now(); else delete ST[c.dataset.gck]; put(); render(); pill(); });
 document.addEventListener("input", e => { if (e.target.id === "gNotes") { ST._notes = e.target.value; put(); } });
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-gcopy],[data-greset],[data-guide]"); if (!t) return;
-  if (t.dataset.guide) { e.preventDefault(); if (typeof closeM === "function") closeM(); location.hash = "#guide"; return; }
-  if (t.dataset.greset) { if (confirm("Clear all ticks and notes on this phone?")) { ST = {}; put(); render(); } return; }
-  const txt = summary();
-  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("<i class=i-ok></i> Summary copied · paste it in the group"))
-    .catch(() => { if (typeof showM === "function") showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Summary</h2><textarea readonly style="width:100%;min-height:220px">' + esc(txt) + "</textarea>"); });
-});
-// entry points: footer link (everyone, also signed out), Account sheet and your own profile
-const foot = document.querySelector("footer nav.legal"); if (foot && !foot.querySelector("[data-guide]")) { const a = document.createElement("a"); a.href = "#guide"; a.dataset.guide = "1"; a.textContent = "Test guide"; foot.insertBefore(a, foot.firstChild); }
-const btnH = '<button class="btn sec" data-guide="1" style="width:100%;margin-top:8px">📋 Test guide · ' + "{n}" + "</button>";
+  const t = e.target.closest && e.target.closest("[data-gcopy],[data-greset],[data-guide],[data-gpgo],[data-gprep],[data-gpok],[data-gpguide],[data-gpx],[data-gpexp]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  const d = t.dataset;
+  if (d.guide || d.gpguide) { const a = active(); closeSheet(); location.hash = "#guide" + (d.gpguide && a ? "/" + a : ""); return; }
+  if (d.gpexp) { const el = document.getElementById("gPill"); if (el) { el.classList.toggle("open"); t.setAttribute("aria-expanded", el.classList.contains("open")); } return; }
+  if (d.gpx) { try { sessionStorage.removeItem(ACT); } catch (_) {} pill(); return; }
+  if (d.gpok) { if (ST[d.gpok]) delete ST[d.gpok]; else ST[d.gpok] = Date.now(); put(); pill(); say(ST[d.gpok] ? "✓ Marked as working" : "Unmarked"); return; }
+  if (d.gprep) { const p = pt(d.gprep); if (!p) return; if ((location.hash || "").split("/")[0] === "#guide") run(p.id, { report: true }); else if (window.DentroFeedback) DentroFeedback.open({ point: p.id, title: p.t }); return; }
+  if (d.gpgo) { const i = d.gpgo.indexOf(":"), k = d.gpgo.slice(0, i), id = d.gpgo.slice(i + 1); if (k === "copy") return copy(link(id), "🔗 Link copied · it opens this test directly"); closeSheet(); run(id); return; }
+  if (d.greset) { if (confirm("Clear all ticks and notes on this phone?")) { ST = {}; put(); render(); pill(); } return; }
+  copy(summary(), "<i class=i-ok></i> Summary copied · paste it in the group");
+}, true);
+// entry points: footer link (everyone), Account sheet and your own Profile
+const foot = document.querySelector("footer nav.legal"); if (foot && !foot.querySelector("[data-guide]")) { const a = document.createElement("a"); a.href = "#guide"; a.dataset.guide = "1"; a.textContent = "🧪 Test guide"; foot.insertBefore(a, foot.firstChild); }
+const btnH = () => '<button class="btn sec" data-guide="1" style="width:100%;margin-top:8px">🧪 Test guide · ' + done() + "/" + all().length + "</button>";
 const _oa = window.openAccount;
-window.openAccount = function () { const r = _oa.apply(this, arguments); const m = document.getElementById("mBody"); if (m && !m.querySelector("[data-guide]")) m.insertAdjacentHTML("beforeend", btnH.replace("{n}", done() + "/" + ALL)); return r; };
+window.openAccount = function () { const r = _oa.apply(this, arguments); const m = document.getElementById("mBody"); if (m && !m.querySelector("[data-guide]")) m.insertAdjacentHTML("beforeend", btnH()); return r; };
 const _rp = window.renderProfile;
-window.renderProfile = function (k) { const r = _rp.apply(this, arguments); const u = document.getElementById("uBody"); if (u && k === ME && !u.querySelector("[data-guide]")) u.insertAdjacentHTML("beforeend", btnH.replace("{n}", done() + "/" + ALL)); return r; };
+window.renderProfile = function (k) { const r = _rp.apply(this, arguments); const u = document.getElementById("uBody"); if (u && k === ME && !u.querySelector("[data-guide]")) u.insertAdjacentHTML("beforeend", btnH()); return r; };
 addEventListener("hashchange", show);
+// fold the pill again whenever a sheet opens
+new MutationObserver(() => { const el = document.getElementById("gPill"); if (el && el.classList.contains("open") && document.getElementById("m").classList.contains("on")) el.classList.remove("open"); }).observe(document.getElementById("m"), { attributes: true, attributeFilter: ["class"] });
 ensureSection(); show();
-window.SidesGuide = { G, summary };
+// ---------- deep link: https://<test app>/?t=<point> (shareable, e.g. from Telegram) ----------
+(async () => {
+  const q = new URLSearchParams(location.search), id = q.get("t"); if (id === null) return;
+  q.delete("t"); try { history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); } catch (_) {}
+  if (!pt(id)) { location.hash = "#guide"; return; }
+  const hasTok = (() => { try { return !!localStorage.getItem("privy:token"); } catch (_) { return false; } })();
+  await until(() => L().some(l => l.real), 15000);
+  if (hasTok) await until(() => signed() && S.user.wallet, 10000);
+  await sleep(700);
+  await run(id);
+  // the first sync after opening can repaint the page and close a sheet that was just opened: open it again once
+  const p = pt(id), first = p && p.go && p.go[0];
+  await sleep(2500);
+  if (first && (first.open || first.order) && !document.getElementById("m").classList.contains("on") && !document.getElementById("fbRoot") && active() === id) run(id);
+})();
+window.SidesGuide = { P, all, run, link, summary, add: p => { if (p && p.id && !pt(p.id)) { extra.push(p); if ((location.hash || "").split("/")[0] === "#guide") render(); } }, finders: F, orders: ORD };
 })();

@@ -197,7 +197,7 @@ async function capture() {
     scale: Math.min(devicePixelRatio || 1, 2), logging: false, useCORS: true, allowTaint: false, imageTimeout: 6000,
     backgroundColor: bg && bg !== "rgba(0, 0, 0, 0)" ? bg : "#0e0e12",
     // the bubble keeps its place (hidden, so the bar does not shift); the dialog, iframes and toasts are left out
-    ignoreElements: el => el.id === "fbRoot" || el.tagName === "IFRAME" || (el.classList && el.classList.contains("toast")),
+    ignoreElements: el => el.id === "fbRoot" || el.id === "gPill" || el.tagName === "IFRAME" || (el.classList && el.classList.contains("toast")),
     onclone: async doc => { const t = performance.now(); const fb = doc.getElementById("fbBtn"); if (fb) fb.style.setProperty("visibility", "hidden", "important"); pinSticky(doc); try { pruneBelow(doc, H); } catch (_) {} await fixClone(doc); T.fix = Math.round(performance.now() - t); } });
   const cv = await Promise.race([run, new Promise((_, ko) => setTimeout(() => ko(new Error("timeout")), 20000))]);
   if (!cv || !cv.width || !cv.height) throw new Error("empty");
@@ -352,6 +352,7 @@ function openDialog(shot, ctx) {
       + '<button type="button" id="fbUndo" disabled>Undo</button><button type="button" id="fbBig">Bigger</button></div>'
       + '<div class="fbtools"><span>Draw to point at something · pinch or +/− to zoom · two fingers or ✋ to move</span><label><input type="checkbox" id="fbInc" checked> Include screenshot</label></div>'
       : '<div class="fberr">Couldn\'t take the screenshot on this device. You can still send your comment.</div>')
+    + (ctx.point ? '<div class="fbmeta" style="color:var(--fbgold,#f2c14e)">🧪 About the test: <b>' + esc(ctx.pointTitle || ctx.point) + '</b></div>' : '')
     + '<div class="fbmeta">Sent with: this screen (' + esc(ctx.screen) + '), ' + (ctx.who === "visitor" ? "you as a visitor" : "your name") + ', your device and the time.</div>'
     + '<div id="fbErr" class="fberr" role="alert"></div>'
     + '<div class="fbacts"><button type="button" id="fbCancel">Cancel</button><button type="button" class="fbsend" id="fbSend">Send</button></div></div>';
@@ -400,17 +401,18 @@ async function send() {
   let image = null;
   if (inc) { const full = exportCanvas(); image = full.toDataURL("image/jpeg", 0.82); if (image.length > 1.9e6) image = full.toDataURL("image/jpeg", 0.6); }
   try {
-    await api("/api/feedback", { method: "POST", body: { action: "feedback", text: tx, image, marked: !!(inc && ST.strokes.length), screen: ST.ctx.screen, url: location.href.slice(0, 500), device: device(), client_at: new Date().toISOString() } });
+    await api("/api/feedback", { method: "POST", body: { action: "feedback", text: tx, image, marked: !!(inc && ST.strokes.length), screen: ST.ctx.screen, point: ST.ctx.point || undefined, url: location.href.slice(0, 500), device: device(), client_at: new Date().toISOString() } });
     close(); say("Thanks! Your feedback reached the Dentro team.");
   } catch (e) {
     btn.disabled = false; btn.textContent = "Send";
     er.textContent = ERRS[e.message] || (e.message === "You're offline" ? "You're offline. Try again when you're back online." : "Couldn't send it (" + esc(e.message) + "). Try again.");
   }
 }
-async function start() {
+async function start(opts) {
   if (document.getElementById("fbRoot")) return;
   const b = document.getElementById("fbBtn"); if (b) { b.disabled = true; b.setAttribute("aria-busy", "true"); }
   const ctx = { screen: screenName(), who: who() };
+  if (opts && typeof opts.point === "string") { ctx.point = opts.point.slice(0, 40); ctx.pointTitle = String(opts.title || "").slice(0, 80); } // 10-dic: sent from the Test guide (guide.js)
   let shot = null;
   try { shot = await capture(); } catch (_) { shot = null; }
   if (b) b.removeAttribute("aria-busy");

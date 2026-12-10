@@ -135,7 +135,8 @@ T("off (SIDES_FEEDBACK unset) -> 404 everywhere, main app untouched", async () =
 T("schema: every column the API writes exists in supabase/schema_v21_feedback.sql, and RLS is on", async () => {
   // 6-dic: the first run of the schema lacked client_at -> every real POST failed with db_error (mock DB accepted anything)
   const fs = require("fs"), path = require("path");
-  const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "schema_v21_feedback.sql"), "utf8");
+  const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "schema_v21_feedback.sql"), "utf8")
+    + fs.readFileSync(path.join(__dirname, "..", "supabase", "schema_v23_feedback_v2.sql"), "utf8"); // 10-dic: point, kind, priority, meta, extra images, voice note, state
   const m = /create table if not exists public\.feedback \(([\s\S]*?)\n\);/.exec(sql); if (!m) throw new Error("create table not found");
   const cols = new Set(m[1].split("\n").map(l => (/^\s*([a-z_]+)\s+[a-z]/.exec(l) || [])[1]).filter(Boolean));
   for (const a of sql.matchAll(/add column if not exists ([a-z_]+)/g)) cols.add(a[1]);
