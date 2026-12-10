@@ -108,6 +108,7 @@ function mapL(r, k) {
   if (r.status === "removed") { l.sold = true; l.gone = true; } // 4-dic: cancelled while Dentro held the ticket -> "Returned to you" (custody.js)
   if (r.custody_out) l.cout = r.custody_out; if (r.ticket) l.tk = r.ticket;
   if (r.status === "review") l.review = true; // QR waiting for Dentro: only the seller sees it
+  if (r.draft) l.draft = true; // 10-dic ticket first (sellfirst.js): no price yet, never on the market
   if (r.qr_verdict) l.qrv = r.qr_verdict;
   if (r.collateral) l.coll = r.collateral; // 5-dic: seller collateral (collateral.js)
   if (r.luma !== undefined) l.luma = r.luma; // 5-dic: {evt,name,url,transfer} or false = not on Luma (luma.js marks it)
@@ -135,7 +136,7 @@ R.sync = () => {
       for (const r of pub.listings || []) { if (!okL(r) || !r.seller) continue; const k = r.seller.id === S.user.pid ? ME : "u:" + r.seller.id; if (k !== ME) users[k] = userOf(r.seller); L.push(mapL(r, k)); }
       for (const r of mine.listings || []) { if (!okL(r)) continue; const ex = L.find(x => x.id === r.id); if (ex) { if (r.custody_email) ex.cmail = r.custody_email; ex.creason = r.custody_reason || null; if (r.return_email) ex.retmail = r.return_email; continue; } L.push(mapL(r, ME)); } // the public row has no custody_email
       // 4-dic automatic custody: tell the seller when the ticket arrived (listed) or needs a look, without them asking
-      for (const l of L) { if (l.seller !== ME || l.kind !== "transfer") continue; const was = CSEEN[l.id]; CSEEN[l.id] = l.custody; if (was && was !== l.custody) { if (l.custody === "held") toast("<i class=i-ok></i> Ticket received · " + title(l) + " is live on the market"); else if (l.custody === "review") toast("Ticket email received · Dentro needs to review it"); } }
+      for (const l of L) { if (l.seller !== ME || l.kind !== "transfer") continue; const was = CSEEN[l.id]; CSEEN[l.id] = l.custody; if (was && was !== l.custody) { if (l.custody === "held") toast(l.draft ? "<i class=i-ok></i> Dentro has your " + title(l) + " · set the price in Sell" : "<i class=i-ok></i> Ticket received · " + title(l) + " is live on the market"); else if (l.custody === "review") toast("Ticket email received · Dentro needs to review it"); } }
       const O = [];
       for (const o of ords.orders || []) {
         if (!o.listing || !ev(o.listing.event_id)) continue;

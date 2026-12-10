@@ -145,9 +145,19 @@ async function storagePut(path, img) {
   const r = await fetch(url, { method: "POST", headers: { apikey: k, authorization: "Bearer " + k, "content-type": img.mime, "x-upsert": "true" }, body: img.buf });
   if (!r.ok) throw A.err("upload_failed", 502);
 }
+// 10-dic (Redox, feedback 230ba61b) «ticket first» for Luma transfers: the listing is born as a DRAFT (schema_v25 listings.draft)
+// so the seller gets their own Dentro address before setting a price. A draft is never public, never buyable and never offered on;
+// it is published (price + currency + note, draft=false) only once Dentro holds the ticket. Older databases (no column) -> off.
+let HAS_DRAFT = null;
+async function hasDraft() {
+  if (HAS_DRAFT !== null) return HAS_DRAFT;
+  try { await A.sb("listings?select=draft&limit=1"); HAS_DRAFT = true; } catch (e) { if (e.message !== "db_error") return false; HAS_DRAFT = false; }
+  return HAS_DRAFT;
+}
 async function publicList(evq) {
   const live = "or=(status.eq.active,and(status.eq.reserved,reserved_until.lt." + nowIso() + "))";
-  const pq = c => "listings?" + live + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + c + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300";
+  const ND = (await hasDraft()) ? "&draft=is.false" : "";
+  const pq = c => "listings?" + live + ND + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + c + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300";
   // 5-dic: custody_flow / custody_platform (schema_v17) tell the buyer how the ticket reaches them (flow A asks for an email)
   const CC = require("./_collateral").enabled() ? ",collateral_usdc,collateral" : ""; // 5-dic collateral (schema_v19)
   const rows = await A.sb(pq(",custody_flow,custody_platform,qr_luma_evt" + LUMA_COLS + CC)).catch(e => { if (e.message === "db_error" && CC) return A.sb(pq(",custody_flow,custody_platform,qr_luma_evt" + LUMA_COLS)); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(pq(",custody_flow,custody_platform")); throw e; }).catch(e => { if (e.message === "db_error") return A.sb(pq("")); throw e; });
@@ -167,7 +177,7 @@ async function activity(evq) {
   const who = p => p ? { id: p.id, name: p.blocked_at ? "Dentro user" : (p.display_name || "Dentro user") } : null;
   const [ords, lsts, offs] = await Promise.all([
     A.sb("orders?state=in.(paid,issue,dispute,released)" + (evq ? "&event_id=eq." + evq : "") + "&select=id,price_usdc,currency,price_fiat,paid_at,created_at,event_id,listing:listings!orders_listing_id_fkey(id,kind,side_id,tier,event_id),buyer:profiles!orders_buyer_id_fkey" + P + ",seller:profiles!orders_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
-    A.sb("listings?status=in.(active,reserved,sold)" + (evq ? "&event_id=eq." + evq : "") + "&select=id,kind,side_id,tier,event_id,price_usdc,currency,price_fiat,created_at,seller:profiles!listings_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
+    A.sb("listings?status=in.(active,reserved,sold)" + ((await hasDraft()) ? "&draft=is.false" : "") + (evq ? "&event_id=eq." + evq : "") + "&select=id,kind,side_id,tier,event_id,price_usdc,currency,price_fiat,created_at,seller:profiles!listings_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
     A.sb("offers?status=eq.accepted&order_id=not.is.null&select=order_id&order=decided_at.desc&limit=1000").catch(() => [])]);
   const viaOffer = new Set((offs || []).map(x => x.order_id));
   const item = (t, at, r, l, from, to) => ({ t, at, price: +r.price_usdc, cur: r.currency && +r.price_fiat > 0 ? r.currency : null, fiat: r.currency && +r.price_fiat > 0 ? +r.price_fiat : null,
@@ -262,7 +272,7 @@ module.exports = async (req, res) => {
       if (A.q(req, "mine")) {
         await A.guard(req);
         const { profile } = await A.requireUser(req, { allowBlocked: true });
-        const q = "listings?seller_id=eq." + profile.id + "&status=neq.removed&order=created_at.desc&limit=200&select=" + COLS + ",payout_wallet,qr_path";
+        const q = "listings?seller_id=eq." + profile.id + "&status=neq.removed&order=created_at.desc&limit=200&select=" + COLS + ((await hasDraft()) ? ",draft" : "") + ",payout_wallet,qr_path";
         // custody_reason/custody_at come with schema_v16; a database without it (main app before migrating) still answers
         // 5-dic: + custody_flow/custody_platform/return_email (schema_v17); older databases still answer
         const CC = require("./_collateral").enabled() ? ",collateral_usdc,collateral" : ""; // 5-dic collateral (schema_v19)
@@ -363,6 +373,10 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req);
       const b = A.body(req);
       const kind = b.kind === "transfer" ? "transfer" : b.kind === "qr" ? "qr" : null;
+      // 10-dic ticket first: a draft has no price yet (placeholder 1, never shown); it must be a Luma/platform transfer (below)
+      const DRAFT = b.draft === true && kind === "transfer" && await hasDraft();
+      if (b.draft === true && !DRAFT) return send(res, 400, { ok: false, error: "draft_unavailable" });
+      if (DRAFT) { b.price = 1; b.currency = null; b.note = ""; }
       const pr = Number(b.price), cur = b.currency === undefined || b.currency === null || b.currency === "" ? null : String(b.currency).toUpperCase();
       if (cur !== null && !CURS.includes(cur)) return send(res, 400, { ok: false, error: "bad_currency" });
       const fiat = Math.round(pr * 100) / 100;
@@ -416,6 +430,7 @@ module.exports = async (req, res) => {
           if (await F.duplicateOf(pf.fp)) return send(res, 409, { ok: false, error: "ticket_duplicate" });
           row.custody_flow = "upload"; up = { tf, pf };
         } else if (b.flow !== undefined && b.flow !== null && b.flow !== "") return send(res, 400, { ok: false, error: "bad_flow" });
+        if (DRAFT) { if (row.custody_flow !== "platform") return send(res, 409, { ok: false, error: "draft_only_transfer" }); row.draft = true; }
       }
       await A.limit("u:" + profile.id + ":listings", 15, 3600); // counted only for valid requests
       // live listings cap per user (anti-spam)
@@ -457,6 +472,25 @@ module.exports = async (req, res) => {
       // 9-dic (QA M15): the seller changes the price of an active listing without removing it and uploading the QR again.
       // Same limits as when publishing (1..10,000 USDC, per-order cap, same currency as the listing). Refused while
       // someone is paying (reservation), and when a pending offer is already at or above the new price (accept it instead).
+      // 10-dic ticket first, step 3: publish a draft once Dentro holds the ticket (same price rules as publishing)
+      if (b.publish === true) {
+        if (!(await hasDraft())) return send(res, 400, { ok: false, error: "bad_update" });
+        const own = (await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&draft=is.true&select=id,custody,kind")) || [];
+        const l0 = own[0]; if (!l0) return send(res, 404, { ok: false, error: "not_found" });
+        if (l0.custody !== "held") return send(res, 409, { ok: false, error: "ticket_not_in_custody" });
+        const pr = Number(b.price), cur = b.currency === undefined || b.currency === null || b.currency === "" ? null : String(b.currency).toUpperCase();
+        if (cur !== null && !CURS.includes(cur)) return send(res, 400, { ok: false, error: "bad_currency" });
+        const fiat = Math.round(pr * 100) / 100; let price = fiat;
+        if (cur && Number.isFinite(pr) && fiat >= 1 && fiat <= 40000) price = Math.round(fiat / (await G.usdcRates())[cur.toLowerCase()] * 100) / 100;
+        if (!Number.isFinite(pr) || !(fiat >= 1) || !(price >= 1 && price <= 10000)) return send(res, 400, { ok: false, error: "bad_price" });
+        const maxOrder = require("./_net").net().maxOrder;
+        if (maxOrder > 0 && price > maxOrder) return send(res, 409, { ok: false, error: "over_order_limit", max: maxOrder });
+        const note = A.text(b.note, 0, 280); if (note === null) return send(res, 400, { ok: false, error: "bad_note" });
+        const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&draft=is.true&custody=eq.held&select=" + COLS,
+          { method: "PATCH", body: { price_usdc: price, currency: cur, price_fiat: cur ? fiat : null, note: note || null, draft: false, created_at: nowIso(), updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+        if (!out || !out.length) return send(res, 409, { ok: false, error: "ticket_not_in_custody" });
+        return send(res, 200, { ok: true, listing: out[0], published: true });
+      }
       if (b.price !== undefined && b.custody === undefined) {
         const own = (await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,currency,price_usdc,price_fiat,reserved_until")) || [];
         const l0 = own[0]; if (!l0) return send(res, 404, { ok: false, error: "not_found" });

@@ -252,6 +252,7 @@ module.exports = async (req, res) => {
       if (l.seller_id === profile.id) return send(res, 400, { ok: false, error: "own_listing" });
       if (!l.seller || l.seller.blocked_at) return send(res, 404, { ok: false, error: "listing_unavailable" });
       if (l.kind === "transfer" && l.custody !== "held") return send(res, 409, { ok: false, error: "ticket_not_in_custody" });
+      if (l.kind === "transfer" && (((await A.sb("listings?id=eq." + lid + "&select=draft").catch(() => [])) || [])[0] || {}).draft) return send(res, 404, { ok: false, error: "listing_unavailable" }); // 10-dic draft (ticket first, no price yet)
       if (l.kind === "qr" && !l.qr_path) return send(res, 409, { ok: false, error: "listing_unavailable" });
       // 5-dic (Redox: Luma only, net().lumaOnly): a main ticket of an event that is not on Luma (listed before the rule, e.g.
       // TOKEN2049 General Admission) stays visible and marked, but can't be bought. Side-event QRs are Luma QRs by construction.
