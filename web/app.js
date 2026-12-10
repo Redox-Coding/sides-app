@@ -247,7 +247,8 @@ function renderMarket(){
  $("kindTabs").innerHTML=(e.sideOnly?[["qr","<i class=i-qr></i> Side event QRs"]]:[["all","All"],["transfer","<i class=i-ticket></i> Tickets"]].concat(noSides?[]:[["qr","<i class=i-qr></i> Side events"]])).map(([k,n])=>'<span class="chip'+(S.kind===k?' on':'')+'" data-k="'+k+'">'+n+'</span>').join("")+(S.focus&&side(S.ev,S.focus)?'<span class="chip on" data-unfocus="1" aria-label="Remove filter">'+side(S.ev,S.focus).name+' <i class=i-x></i></span>':'');
  $("kindTabs").style.display=e.sideOnly&&!S.focus?"none":"";
  // a main ticket is good for every day of the event, so "Apr 21" also finds the General Admission tickets, not only that day's side-event QRs
- const mainDays=[];if(!e.sideOnly&&e.start&&e.end)for(let t=Date.parse(e.start+"T00:00:00Z");t<Date.parse(e.end);t+=864e5)mainDays.push(new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}));
+ // last day = the end's date in UTC or in the event's time zone, whichever is earlier (an end at local midnight in Denver/NY/LA is already the next day in UTC: Breakpoint Sep 8–10 offered "Sep 11")
+ const mainDays=[];if(!e.sideOnly&&e.start&&e.end){const eM=Date.parse(e.end)-1,lastD=[new Date(eM).toISOString().slice(0,10),new Date(eM).toLocaleDateString("en-CA",{timeZone:e.tz||"UTC"})].sort()[0];for(let t=Date.parse(e.start+"T00:00:00Z");new Date(t).toISOString().slice(0,10)<=lastD;t+=864e5)mainDays.push(new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}));}
  const onDay=(l,d)=>l.kind==="qr"?dayOf(side(l.ev,l.side))===d:mainDays.includes(d);
  const tiers=Object.keys(FACEV[S.ev]||{}),days=[...new Set([...bySide(e).map(dayOf),...mainDays])];
  // each option says how many listings of the open tab it has ("VIP · 0"), so nobody picks a type, day or price that only leads to "No matches"
