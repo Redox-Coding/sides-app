@@ -1,0 +1,246 @@
+{
+ "pr": 306,
+ "titulo": "Escrow sweep: orders stuck in the retired devnet program are closed as expired (fixes 2195c4d1 'complaint open')",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T20:50:39Z",
+ "commit": "c45f70d94cbd9f8f2f726268073b79ad10d072a4",
+ "ficheros": [
+  "api/_escrow_sweep.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-01",
+  "C-34",
+  "C-20",
+  "C-31"
+ ],
+ "linea": "Los pedidos de prueba atascados en el escrow antiguo se cierran, pero desaparecen de la app sin avisar y el mensaje que explica por qué no lo ve nadie.",
+ "motivos": [
+  "El mensaje de sistema «This test order used an old version of the escrow… nothing can move on it» (api/_escrow_sweep.js retireRow) es inalcanzable: GET /api/orders (api/orders.js:226) solo lista paid/issue/dispute/released/refunded/pending y además hace `continue` con 'expired' (l.229), y api/chat.js:25 tampoco incluye 'expired'. El pedido se esfuma de Tickets, Sales y Chats (390 y 1280, comprador y vendedor) y nadie lee por qué ni dónde queda su test USDC (C-34). Cambiar una de dos: (a) dejar que /api/orders y /api/chat devuelvan los 'expired' con resolution.reason='retired_program' y mostrarlos en «Completed» con una etiqueta corta («Closed · old test escrow»; hoy web/app.js RESL[r.to] con to:'none' daría undefined), o (b) quitar el mensaje de chat que nadie ve y decir en la PR que el pedido simplemente desaparece.",
+  "La ruta real de escritura no está probada: el «dry run» de la PR devuelve 'dry' antes de llamar a retireRow, así que el PATCH a 'expired', el insert en chat_messages y la idempotencia (segunda pasada = 0 cambios) nunca se ejecutaron contra la BD de pruebas. Pegar en la PR (o en un comentario) la salida de una pasada real sobre los 9 pedidos, incluido 2195c4d1, y de una segunda pasada vacía, y comprobar en sides-preview con sesión de Lucia QA que 2195c4d1 ya no dice «complaint open» (C-01).",
+  "retireRow no toca el colateral ni la custodia: onSettled (api/_collateral.js) no se llama y el pedido/anuncio con colateral queda en 'locked' para siempre, y el ticket que Dentro guardaba no vuelve al vendedor. Decir en la PR qué pasa con esos pedidos con colateral (o marcar el colateral como 'stuck_retired_program')."
+ ],
+ "ojo": "Lo bueno: solo devnet (`!X.net().main`), solo programas conocidos (5ZN2…), el resto sigue en 'skipped', y el PATCH está acotado a state in (paid,issue,dispute) y es seguro de repetir. Sin OK de mainnet necesario (C-31 cumplido). El texto del chat dice «retired on 3 Dec», dato de desarrollo que al usuario no le sirve; bastaría «Closed: old test escrow, nothing can move».",
+ "criterio_nuevo": "💡 C-36: un cierre automático de pedidos (barrido, caducidad, migración) debe verse en la app: o el pedido sigue en «Completed» con su motivo, o la PR dice que desaparece; un mensaje que ningún listado devuelve no cuenta como aviso al usuario.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-306",
+  "base": "/home/node/.dentro-direccion/pruebas/base-45e5fee29cf6/hechos.json",
+  "jefe": [
+   {
+    "que": "hoja qr_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla my-tickets: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_my-tickets.png"
+   },
+   {
+    "que": "pantalla campana: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_campana.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla my-tickets: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_my-tickets.png"
+   },
+   {
+    "que": "pantalla campana: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_campana.png"
+   },
+   {
+    "que": "sin errores JS ni de consola (hojas, Tickets, campana)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores JS ni de consola (hojas, Tickets, campana)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "revisión de código: GET /api/orders (api/orders.js:226) pide state=in.(paid,issue,dispute,released,refunded,pending) y salta 'expired'; api/chat.js:25 igual. Un pedido retirado por el barrido deja de salir en My tickets, Sales y Chats para comprador y vendedor",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), así que solo probé como visitante. Lo que esta PR cambia (pedido 2195c4d1 de Lucia QA y los otros 8) solo se ve con sesión y con datos de la BD: no pude comprobar con clics que «complaint open» desapareció ni que el pedido ya no sale en My tickets/Sales (la desaparición la deduzco del código, no la vi).",
+   "La PR no cambia nada de interfaz (solo api/_escrow_sweep.js, tarea de cron): lo visible lo probé como regresión (hojas de entrada y QR sin colateral, My tickets, Sales, campana, 390 táctil y 1280). Las tarjetas con colateral (entrada y QR) no estaban a la venta en ninguno de los 12 eventos en esta pasada, así que no las abrí hoy (la pasada base de esta mañana sí las tiene); propia, de otro con sesión y vendida tampoco se pudieron probar sin sesión.",
+   "No ejecuté ni pude ejecutar el barrido (requiere CRON_SECRET y clave de operador, y moverlo es una acción de datos fuera de mi alcance): no verifiqué que lo desplegado en sides-preview sea el commit c45f70d (el repo local ya va por #343) ni su efecto sobre la BD.",
+   "Nada que mueva dinero: no pulsé Buy, Make offer ni nada de checkout, y las pruebas de bloquear/aceptar/rechazar/retirar/caducar no son de esta PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_hoja_qr_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_my-tickets.png",
+   "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_campana.png",
+   "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-306/390_visitante_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-306/390_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-306/390_visitante_my-tickets.jpg",
+   "direccion/pruebas/PR-306/390_visitante_campana.jpg",
+   "direccion/pruebas/PR-306/1280_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-306/1280_visitante_hoja_qr_sin-colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-34",
+   "C-20",
+   "C-31"
+  ],
+  "linea": "Los pedidos de prueba atascados en el escrow antiguo se cierran, pero desaparecen de la app sin avisar y el mensaje que explica por qué no lo ve nadie.",
+  "motivos": [
+   "El mensaje de sistema «This test order used an old version of the escrow… nothing can move on it» (api/_escrow_sweep.js retireRow) es inalcanzable: GET /api/orders (api/orders.js:226) solo lista paid/issue/dispute/released/refunded/pending y además hace `continue` con 'expired' (l.229), y api/chat.js:25 tampoco incluye 'expired'. El pedido se esfuma de Tickets, Sales y Chats (390 y 1280, comprador y vendedor) y nadie lee por qué ni dónde queda su test USDC (C-34). Cambiar una de dos: (a) dejar que /api/orders y /api/chat devuelvan los 'expired' con resolution.reason='retired_program' y mostrarlos en «Completed» con una etiqueta corta («Closed · old test escrow»; hoy web/app.js RESL[r.to] con to:'none' daría undefined), o (b) quitar el mensaje de chat que nadie ve y decir en la PR que el pedido simplemente desaparece.",
+   "La ruta real de escritura no está probada: el «dry run» de la PR devuelve 'dry' antes de llamar a retireRow, así que el PATCH a 'expired', el insert en chat_messages y la idempotencia (segunda pasada = 0 cambios) nunca se ejecutaron contra la BD de pruebas. Pegar en la PR (o en un comentario) la salida de una pasada real sobre los 9 pedidos, incluido 2195c4d1, y de una segunda pasada vacía, y comprobar en sides-preview con sesión de Lucia QA que 2195c4d1 ya no dice «complaint open» (C-01).",
+   "retireRow no toca el colateral ni la custodia: onSettled (api/_collateral.js) no se llama y el pedido/anuncio con colateral queda en 'locked' para siempre, y el ticket que Dentro guardaba no vuelve al vendedor. Decir en la PR qué pasa con esos pedidos con colateral (o marcar el colateral como 'stuck_retired_program')."
+  ],
+  "ojo": "Lo bueno: solo devnet (`!X.net().main`), solo programas conocidos (5ZN2…), el resto sigue en 'skipped', y el PATCH está acotado a state in (paid,issue,dispute) y es seguro de repetir. Sin OK de mainnet necesario (C-31 cumplido). El texto del chat dice «retired on 3 Dec», dato de desarrollo que al usuario no le sirve; bastaría «Closed: old test escrow, nothing can move».",
+  "criterio_nuevo": "💡 C-36: un cierre automático de pedidos (barrido, caducidad, migración) debe verse en la app: o el pedido sigue en «Completed» con su motivo, o la PR dice que desaparece; un mensaje que ningún listado devuelve no cuenta como aviso al usuario.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "hoja qr_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla my-tickets: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_my-tickets.png"
+   },
+   {
+    "que": "pantalla campana: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/390_visitante_campana.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abre, Buy y Make offer visibles, sin 'complaint open'/undefined/NaN, sin desborde (se para antes de pagar) · buy=True offer=True desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla my-tickets: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_my-tickets.png"
+   },
+   {
+    "que": "pantalla campana: no muestra 'complaint open' ni pedidos colgados · coincidencias=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-306/jefe/1280_visitante_campana.png"
+   },
+   {
+    "que": "sin errores JS ni de consola (hojas, Tickets, campana)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores JS ni de consola (hojas, Tickets, campana)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "revisión de código: GET /api/orders (api/orders.js:226) pide state=in.(paid,issue,dispute,released,refunded,pending) y salta 'expired'; api/chat.js:25 igual. Un pedido retirado por el barrido deja de salir en My tickets, Sales y Chats para comprador y vendedor",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), así que solo probé como visitante. Lo que esta PR cambia (pedido 2195c4d1 de Lucia QA y los otros 8) solo se ve con sesión y con datos de la BD: no pude comprobar con clics que «complaint open» desapareció ni que el pedido ya no sale en My tickets/Sales (la desaparición la deduzco del código, no la vi).",
+   "La PR no cambia nada de interfaz (solo api/_escrow_sweep.js, tarea de cron): lo visible lo probé como regresión (hojas de entrada y QR sin colateral, My tickets, Sales, campana, 390 táctil y 1280). Las tarjetas con colateral (entrada y QR) no estaban a la venta en ninguno de los 12 eventos en esta pasada, así que no las abrí hoy (la pasada base de esta mañana sí las tiene); propia, de otro con sesión y vendida tampoco se pudieron probar sin sesión.",
+   "No ejecuté ni pude ejecutar el barrido (requiere CRON_SECRET y clave de operador, y moverlo es una acción de datos fuera de mi alcance): no verifiqué que lo desplegado en sides-preview sea el commit c45f70d (el repo local ya va por #343) ni su efecto sobre la BD.",
+   "Nada que mueva dinero: no pulsé Buy, Make offer ni nada de checkout, y las pruebas de bloquear/aceptar/rechazar/retirar/caducar no son de esta PR."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-10T07:25:09Z",
+ "salida": "🔁"
+}
