@@ -1,0 +1,542 @@
+{
+ "pr": 318,
+ "titulo": "Slow connection note: hide it when the last script has run",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T21:23:29Z",
+ "commit": "6cce9220ff6c830aae3d92f4c2dcebff810de8de",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-01",
+  "C-51"
+ ],
+ "linea": "El aviso «Loading the rest of Dentro… slow connection» no se quitaba antes del load con esta PR, porque el script en línea que añadía lo bloquea la política de seguridad de la web; hoy sí se quita, gracias a una PR posterior.",
+ "motivos": [
+  "web/index.html (PR #318): el arreglo es un <script> en línea al final del body, pero la CSP publicada es script-src 'self' (sin 'unsafe-inline' ni hash). El navegador lo bloquea («Executing inline script violates the following Content Security Policy directive 'script-src 'self'…'») y #bootLd sigue en pantalla mientras 'load' no llega. Reproducido en 390 táctil y 1280 sirviendo el index.html EXACTO del commit 6cce922 con esa CSP y los iconos retenidos (load pendiente): la nota sigue ahí a los 6 s y la consola da el error CSP. Capturas: 390_visitante_SIMULACION_html_de_la_PR_csp.png y 1280_visitante_SIMULACION_html_de_la_PR_csp.png.",
+  "El mismo bloqueo afectaba al script en línea que ya existía (addEventListener('load', …)): la nota nunca tenía una vía que funcionase en la app publicada. La PR no lo detectó porque no se probó en sides-preview con clics reales (C-01); un fallo así lo habría mostrado la consola (C-51). La corrección real es #319 (ddfdb83: loaded.js externo, 'self'), que dejó la nota funcionando.",
+  "Qué cambiar si vuelve a pasar: probar en la app PUBLICADA (con su cabecera CSP) y con la red lenta o una imagen retenida, no solo en local; no usar scripts en línea en web/ (la CSP los bloquea), usar un fichero .js externo con ?v= y añadirlo a SHELL del SW."
+ ],
+ "ojo": "Menor: la PR sube app.js a ?v=159 sin cambiar app.js (inofensivo, solo invalida caché). Sí subió SW (v16.305). Hoy lo publicado ya está bien: la nota se quita a 0,5–1,1 s tras DOMContentLoaded con load pendiente, sin errores de consola, y no hay regresión en mapa, vender, entradas, guía ni mercado.",
+ "criterio_nuevo": "💡 C-54: web/ no admite <script> ni handlers en línea: la CSP (script-src 'self') los bloquea en sides-preview; todo JS va en un .js externo con ?v= y en SHELL del SW. Se prueba en la app publicada (la cabecera CSP solo está allí) mirando la consola.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-318",
+  "base": "/home/node/.dentro-direccion/pruebas/base-27695f5b2bee/hechos.json",
+  "jefe": [
+   {
+    "que": "publicada: con iconos retenidos (load no llega) la nota 'Loading the rest of Dentro… slow connection' desaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado con tarjetas visibles mientras load sigue pendiente",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_carga_lenta_publicada.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_qr_sin-colateral_ejemplo_ev0.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_entrada_sin-colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_entrada_colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_qr_colateral_ejemplo_ev1.png"
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "SIMULACION (html de la PR bajo CSP script-src 'self', load retenido): la nota se quita sin esperar al load",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_SIMULACION_html_de_la_PR_csp.png"
+   },
+   {
+    "que": "publicada: con iconos retenidos (load no llega) la nota 'Loading the rest of Dentro… slow connection' desaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado con tarjetas visibles mientras load sigue pendiente",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_carga_lenta_publicada.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_qr_sin-colateral_ejemplo_ev0.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_entrada_sin-colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_entrada_colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_qr_colateral_ejemplo_ev1.png"
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "SIMULACION (html de la PR bajo CSP script-src 'self', load retenido): la nota se quita sin esperar al load",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_SIMULACION_html_de_la_PR_csp.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base también solo tuvo visitante. Nada de lo que solo se ve con sesión (hojas propias, vendidas, con oferta, QR propio) está probado; esos estados no dependen de esta PR (solo toca la nota de arranque), pero C-01 no se cumple del todo.",
+   "No se pudo desplegar el commit 6cce922 tal cual: el comportamiento de la PR se demostró sirviendo su index.html con una CSP equivalente a la publicada (cabeceras copiadas, con img/font/connect simplificadas: los avisos de fuentes de la simulación son del recorte de mi CSP, no de la app). Lo publicado hoy es posterior (index.html con loaded.js?v=1, sw.js v17.140, igual que origin/main 27695f5).",
+   "Carga lenta simulada reteniendo los iconos (el evento load no llega), no con una red 3G real; la nota se quitó a 0,5 s (1280) y 1,1 s (390) tras DOMContentLoaded.",
+   "Tipos de tarjeta publicados hoy probados con clic/tap: entrada con y sin colateral (reales), QR con y sin colateral (de ejemplo). No hay tarjeta de otro vendida, propia ni con oferta en el mercado de visitante, y no se pulsó nada que mueva dinero.",
+   "Playwright del entorno no arrancaba con su node (falta libatomic.so.1): usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node; script en /home/node/.dentro-direccion/scripts-jefe/pr318.py."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_carga_lenta_publicada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_qr_sin-colateral_ejemplo_ev0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_entrada_sin-colateral_real_ev1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_entrada_colateral_real_ev1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_SIMULACION_html_de_la_PR_csp.png",
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_SIMULACION_html_de_la_PR_csp.png",
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_entrada_colateral_real_ev1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_entrada_sin-colateral_real_ev1.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-318/390_visitante_hoja_qr_sin-colateral_ejemplo_ev0.jpg",
+   "direccion/pruebas/PR-318/390_visitante_hoja_entrada_sin-colateral_real_ev1.jpg",
+   "direccion/pruebas/PR-318/390_visitante_hoja_entrada_colateral_real_ev1.jpg",
+   "direccion/pruebas/PR-318/390_visitante_SIMULACION_html_de_la_PR_csp.jpg",
+   "direccion/pruebas/PR-318/1280_visitante_SIMULACION_html_de_la_PR_csp.jpg",
+   "direccion/pruebas/PR-318/1280_visitante_hoja_entrada_colateral_real_ev1.jpg",
+   "direccion/pruebas/PR-318/1280_visitante_hoja_entrada_sin-colateral_real_ev1.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-51"
+  ],
+  "linea": "El aviso «Loading the rest of Dentro… slow connection» no se quitaba antes del load con esta PR, porque el script en línea que añadía lo bloquea la política de seguridad de la web; hoy sí se quita, gracias a una PR posterior.",
+  "motivos": [
+   "web/index.html (PR #318): el arreglo es un <script> en línea al final del body, pero la CSP publicada es script-src 'self' (sin 'unsafe-inline' ni hash). El navegador lo bloquea («Executing inline script violates the following Content Security Policy directive 'script-src 'self'…'») y #bootLd sigue en pantalla mientras 'load' no llega. Reproducido en 390 táctil y 1280 sirviendo el index.html EXACTO del commit 6cce922 con esa CSP y los iconos retenidos (load pendiente): la nota sigue ahí a los 6 s y la consola da el error CSP. Capturas: 390_visitante_SIMULACION_html_de_la_PR_csp.png y 1280_visitante_SIMULACION_html_de_la_PR_csp.png.",
+   "El mismo bloqueo afectaba al script en línea que ya existía (addEventListener('load', …)): la nota nunca tenía una vía que funcionase en la app publicada. La PR no lo detectó porque no se probó en sides-preview con clics reales (C-01); un fallo así lo habría mostrado la consola (C-51). La corrección real es #319 (ddfdb83: loaded.js externo, 'self'), que dejó la nota funcionando.",
+   "Qué cambiar si vuelve a pasar: probar en la app PUBLICADA (con su cabecera CSP) y con la red lenta o una imagen retenida, no solo en local; no usar scripts en línea en web/ (la CSP los bloquea), usar un fichero .js externo con ?v= y añadirlo a SHELL del SW."
+  ],
+  "ojo": "Menor: la PR sube app.js a ?v=159 sin cambiar app.js (inofensivo, solo invalida caché). Sí subió SW (v16.305). Hoy lo publicado ya está bien: la nota se quita a 0,5–1,1 s tras DOMContentLoaded con load pendiente, sin errores de consola, y no hay regresión en mapa, vender, entradas, guía ni mercado.",
+  "criterio_nuevo": "💡 C-54: web/ no admite <script> ni handlers en línea: la CSP (script-src 'self') los bloquea en sides-preview; todo JS va en un .js externo con ?v= y en SHELL del SW. Se prueba en la app publicada (la cabecera CSP solo está allí) mirando la consola.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "publicada: con iconos retenidos (load no llega) la nota 'Loading the rest of Dentro… slow connection' desaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado con tarjetas visibles mientras load sigue pendiente",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_carga_lenta_publicada.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_qr_sin-colateral_ejemplo_ev0.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_entrada_sin-colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_entrada_colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_hoja_qr_colateral_ejemplo_ev1.png"
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "SIMULACION (html de la PR bajo CSP script-src 'self', load retenido): la nota se quita sin esperar al load",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/390_visitante_SIMULACION_html_de_la_PR_csp.png"
+   },
+   {
+    "que": "publicada: con iconos retenidos (load no llega) la nota 'Loading the rest of Dentro… slow connection' desaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado con tarjetas visibles mientras load sigue pendiente",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_carga_lenta_publicada.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_qr_sin-colateral_ejemplo_ev0.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_ejemplo_ev0 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_entrada_sin-colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_entrada_colateral_real_ev1.png"
+   },
+   {
+    "que": "hoja entrada_colateral_real_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 abre al tocar la tarjeta y la nota no reaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_hoja_qr_colateral_ejemplo_ev1.png"
+   },
+   {
+    "que": "hoja qr_colateral_ejemplo_ev1 se cierra (sin hoja visible tras cerrar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "SIMULACION (html de la PR bajo CSP script-src 'self', load retenido): la nota se quita sin esperar al load",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-318/jefe/1280_visitante_SIMULACION_html_de_la_PR_csp.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base también solo tuvo visitante. Nada de lo que solo se ve con sesión (hojas propias, vendidas, con oferta, QR propio) está probado; esos estados no dependen de esta PR (solo toca la nota de arranque), pero C-01 no se cumple del todo.",
+   "No se pudo desplegar el commit 6cce922 tal cual: el comportamiento de la PR se demostró sirviendo su index.html con una CSP equivalente a la publicada (cabeceras copiadas, con img/font/connect simplificadas: los avisos de fuentes de la simulación son del recorte de mi CSP, no de la app). Lo publicado hoy es posterior (index.html con loaded.js?v=1, sw.js v17.140, igual que origin/main 27695f5).",
+   "Carga lenta simulada reteniendo los iconos (el evento load no llega), no con una red 3G real; la nota se quitó a 0,5 s (1280) y 1,1 s (390) tras DOMContentLoaded.",
+   "Tipos de tarjeta publicados hoy probados con clic/tap: entrada con y sin colateral (reales), QR con y sin colateral (de ejemplo). No hay tarjeta de otro vendida, propia ni con oferta en el mercado de visitante, y no se pulsó nada que mueva dinero.",
+   "Playwright del entorno no arrancaba con su node (falta libatomic.so.1): usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node; script en /home/node/.dentro-direccion/scripts-jefe/pr318.py."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-10T11:22:35Z",
+ "salida": "🔁"
+}
