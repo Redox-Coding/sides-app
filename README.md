@@ -81,15 +81,21 @@ python3 tools/probar_real_v12.py    # mobile browser E2E (Playwright), screensho
 
 ## Screenshots
 
-| Sell in EUR | Checkout: which tokens can pay | Quote before swapping |
-|---|---|---|
-| ![](docs/screenshots/80_vender_eur_iphone.png) | ![](docs/screenshots/80_checkout_tokens_iphone.png) | ![](docs/screenshots/80_cotizacion_iphone.png) |
+Test app (https://sides-preview.vercel.app) on an iPhone 13, 11 Dec 2026. Signed-in state simulated (no real account, nothing signed); listings, events and CoinGecko prices are live; wallet balances are sample values.
 
-| Your tokens, valued by CoinGecko | Real mode switch | Demo video script |
+| Market: events + side-event QRs | Listing: what was checked, who sells | Pay with any token (CoinGecko prices) |
 |---|---|---|
-| ![](docs/screenshots/92_wallet_view_iphone.png) | ![](docs/screenshots/91_modo_real.png) | [docs/demo-video-script.md](docs/demo-video-script.md) |
+| ![](docs/screenshots/dec11/market.png) | ![](docs/screenshots/dec11/sheet.png) | ![](docs/screenshots/dec11/tokens.png) |
+
+| My tickets: protected until the event | Your QR, saved offline | Your Dentro wallet + tokens |
+|---|---|---|
+| ![](docs/screenshots/dec11/tickets.png) | ![](docs/screenshots/dec11/ticket.png) | ![](docs/screenshots/dec11/wallet.png) |
+
+| Sell a side-event QR (Luma) | Map of side events | Demo video script |
+|---|---|---|
+| ![](docs/screenshots/dec11/sell.png) | ![](docs/screenshots/dec11/map.png) | [docs/demo-video-script.md](docs/demo-video-script.md) |
 
 ## Attribution
 
-Price data by [CoinGecko](https://www.coingecko.com/?utm_source=sides&utm_medium=referral) · On-chain data by
+Data by [CoinGecko API](https://www.coingecko.com/?utm_source=sides&utm_medium=referral) · On-chain data by
 [GeckoTerminal](https://www.geckoterminal.com/?utm_source=sides&utm_medium=referral) · Swap routes by [Jupiter](https://jup.ag).
