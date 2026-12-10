@@ -251,6 +251,8 @@ function renderMarket(){
  const mainDays=[];if(!e.sideOnly&&e.start&&e.end){const eM=Date.parse(e.end)-1,lastD=[new Date(eM).toISOString().slice(0,10),new Date(eM).toLocaleDateString("en-CA",{timeZone:e.tz||"UTC"})].sort()[0];for(let t=Date.parse(e.start+"T00:00:00Z");new Date(t).toISOString().slice(0,10)<=lastD;t+=864e5)mainDays.push(new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}));}
  const onDay=(l,d)=>l.kind==="qr"?dayOf(side(l.ev,l.side))===d:mainDays.includes(d);
  const tiers=Object.keys(FACEV[S.ev]||{}),days=[...new Set([...bySide(e).map(dayOf),...mainDays])];
+ // a shared link (?l=), the Map or a chat can switch the event without the event bar: a day, ticket type or side event picked on the previous event would hide every listing here ("0 results" with a stale "Mar 21" chip) → drop what this event doesn't have
+ if(F.day!=="all"&&!days.includes(F.day))F.day="all";if(F.tier!=="all"&&!tiers.includes(F.tier))F.tier="all";if(S.focus&&!side(S.ev,S.focus))S.focus=null;
  // each option says how many listings of the open tab it has ("VIP · 0"), so nobody picks a type, day or price that only leads to "No matches"
  const base=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)),nOf=f=>base.filter(f).length;
  // 9-dic (feedback 7c814ae0) filter bar like OpenSea/StubHub: a Filters sheet (market.js) + quick chips · price range, type, day, trusted, collateral, saved
