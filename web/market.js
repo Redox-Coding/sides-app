@@ -43,7 +43,16 @@
   }
   function fsGo() {
     const b = $("fsGo"), n = (window.MK || {}).n || 0; if (b) b.textContent = "Show " + n + " " + (n === 1 ? "listing" : "listings");
-    const w = $("fsPrW"); if (w) w.textContent = prInv(F()) ? "Min is above Max · showing " + prLabel(F()) : "";
+    const bad = ["fsMin", "fsMax"].filter(id => $(id) && Number.isNaN(prNum($(id).value)));
+    ["fsMin", "fsMax"].forEach(id => { if ($(id)) $(id).toggleAttribute("aria-invalid", bad.includes(id)); });
+    const w = $("fsPrW"); if (w) w.textContent = bad.length ? "Type " + (bad.length > 1 ? "numbers" : "a number") + " for " + bad.map(id => id === "fsMin" ? "Min" : "Max").join(" and ") + ", like 100" : prInv(F()) ? "Min is above Max · showing " + prLabel(F()) : "";
+  }
+  // 10-dic: what a price box means — "" (none), a number, or NaN (not a number: the filter keeps its last value and fsGo says so).
+  // "$100" / "100 USD" are 100 (they were ignored, so the box said $100 while every price showed); "1.000" is a European 1,000, not $1 (a price filter has no 3-decimal prices).
+  function prNum(s) {
+    let v = String(s).trim().replace(/^(\$|usdc?)\s*|\s*(\$|usdc?)$/gi, "");
+    if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "");
+    return v === "" ? "" : +v >= 0 ? +v : NaN;
   }
   function fsRefresh() {
     const b = $("fsBody"); if (!b) return;
@@ -63,8 +72,8 @@
   let T = 0;
   document.addEventListener("input", e => {
     const t = e.target; if (t.id !== "fsMin" && t.id !== "fsMax") return;
-    const v = t.value.trim(), n = +v; if (v !== "" && !(n >= 0)) return;
-    if (t.id === "fsMin") F().min = v === "" || n === 0 ? "" : String(n); else F().max = v === "" ? "any" : String(n);
+    const n = prNum(t.value); if (Number.isNaN(n)) return fsGo();
+    if (t.id === "fsMin") F().min = n === "" || n === 0 ? "" : String(n); else F().max = n === "" ? "any" : String(n);
     clearTimeout(T); T = setTimeout(apply, 220);
   });
 
