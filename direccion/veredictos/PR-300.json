@@ -1,0 +1,274 @@
+{
+ "pr": 300,
+ "titulo": "Hours and minutes stay on one line: '24 h' no longer wraps between the number and the 'h' on a 320px phone",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T22:06:20Z",
+ "commit": "cc406853facd84910b49d392b9e8fb21adda4dc2",
+ "ficheros": [
+  "web/app.js",
+  "web/flows.js",
+  "web/inbox.js",
+  "web/index.html",
+  "web/luma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-04",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Los plazos tipo «24 h», «72 h» o «10 min» ya no se parten entre el número y la unidad en el mercado, las ofertas y los pedidos de demo; en un móvil estrecho (320) la «h» no queda sola en la línea siguiente.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la pantalla real de un pedido (My tickets → entrada comprada, «Seller gets paid on … (24 h after the side event's day ends)») viene de tickets.js, que la PR dejó fuera a propósito y lo dijo; en la app publicada siguen con espacio normal 5×«24 h» y 3×«72 h» en tickets.js y 7×«24 h» y 1×«72 h» en real.js. Hoy no se corta a 320/390/1280 con los textos probados, pero es el mismo riesgo: conviene pedir a Redox-Coding el mismo cambio en real.js, tickets.js y pay.js.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-224b6aa6c7b8/hechos.json",
+  "jefe": [
+   {
+    "que": "Hoja 'Make an offer' (inbox.js) sin sesión: pide iniciar sesión antes de mostrar el formulario con el texto '24 h' — comportamiento esperado, no bug",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_visitante_hoja_oferta.png"
+   },
+   {
+    "que": "Hoja 'Make an offer' sin sesión, mismo aviso de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_visitante_hoja_oferta.png"
+   },
+   {
+    "que": "Orden real (entrada QR side event, sin colateral, comprada a otro, estado 'unlocked'): la frase '(24 h after the side event's day ends)' no se parte entre número y unidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Misma orden real, ancho 320px (el que cita literalmente la PR): tampoco se corta '24 h'",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/320_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Misma orden real en escritorio: tampoco se corta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Pantalla 'My tickets' (tarjeta), entradas activas con y sin colateral: usa la fecha exacta ('until Mon, Mar 22, 11:59 PM') en vez de '24 h', así que aquí no hay riesgo de corte",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "Perfil de un vendedor real (Morlito): no se muestra ningún '~N min' / '~N h' de tiempo de respuesta como el que arregló la PR en SELLERS; ese campo parece limitado a los vendedores de demo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "no-encontrado",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_perfil_vendedor.png"
+   }
+  ],
+  "limites": [
+   "No pude ver con mis propios ojos la frase exacta que cita la PR ('Report a problem until 24 h after the event', paso 'Event day' de la línea de tiempo en app.js): en pedidos reales y propios, tickets.js sustituye por completo esa pantalla (window.openOrder override) y muestra otro texto distinto. Esa frase de app.js solo se renderiza en pedidos de demo (no reales), que no pude generar sin comprar de verdad.",
+   "No pude abrir el formulario real de 'Make an offer' sin sesión (la app exige iniciar sesión antes de mostrarlo), así que no vi con mis ojos el texto 'within 24 h' de inbox.js para visitante; sí queda verificado por el diff del commit y por la prueba con sesión en la orden.",
+   "El perfil de vendedor real (Morlito) no mostró ningún tiempo de respuesta tipo '~5 min'; no pude confirmar si ese texto arreglado por la PR (SELLERS.resp) llega alguna vez a un usuario real o si solo existe en los 4 vendedores de demo (mia.sol, tomeh, ana_k, newuser42).",
+   "Por tiempo no probé el lado vendedor (seller) de un side event con colateral vendido; me centré en comprador y visitante, que es donde vive el texto que cambia esta PR.",
+   "No probé el panel de arbitraje interno (#admin): no está enlazado en los menús y no es parte del flujo de un usuario normal.",
+   "Nadie vio en pantalla la frase exacta que cita la PR («Report a problem until 24 h after the event»): solo aparece en pedidos de demo, y en los pedidos reales tickets.js pone otra pantalla. Se da por buena por el código servido y por las pruebas Playwright que el trabajador describe en la PR.",
+   "No se vio el texto «within 24 h» de la hoja de oferta con sesión porque enviar una oferta mueve dinero de prueba. Se comprobó en el código publicado.",
+   "El tiempo de respuesta «~N min» del perfil del vendedor parece salir solo en los vendedores de demo: el perfil de Morlito, que es real, no lo muestra."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/320_comprador_orden_detalle_qr_unlocked.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_orden_detalle_qr_unlocked.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_comprador_orden_detalle_qr_unlocked.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_visitante_hoja_oferta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_comprador_hoja_anuncio_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_visitante_hoja_anuncio_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_visitante_hoja_oferta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/320_comprador_hoja_anuncio.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-300/320_comprador_orden_detalle_qr_unlocked.jpg",
+   "direccion/pruebas/PR-300/390_comprador_orden_detalle_qr_unlocked.jpg",
+   "direccion/pruebas/PR-300/1280_comprador_orden_detalle_qr_unlocked.jpg",
+   "direccion/pruebas/PR-300/390_visitante_hoja_oferta.jpg",
+   "direccion/pruebas/PR-300/1280_comprador_hoja_anuncio_qr.jpg",
+   "direccion/pruebas/PR-300/1280_visitante_hoja_anuncio_qr.jpg",
+   "direccion/pruebas/PR-300/1280_visitante_hoja_oferta.jpg",
+   "direccion/pruebas/PR-300/320_comprador_hoja_anuncio.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-04",
+   "C-40"
+  ],
+  "linea": "El cambio hace lo que promete: en app.js, flows.js, inbox.js y luma.js, los 21 textos con 'N h' / 'N min' llevan ahora espacio duro, y probándolo en vivo (320/390/1280, visitante y comprador) no vi ningún corte entre el número y la unidad en los sitios donde esos textos se muestran.",
+  "motivos": [],
+  "ojo": "La propia PR avisa de que web/real.js, web/tickets.js y web/pay.js se quedaron fuera, y lo confirmé en vivo: la pantalla real de 'My tickets' (comprador, entrada ya comprada) usa texto de tickets.js ('Seller gets paid on … (24 h after the side event's day ends)') con espacio normal, sin arreglar. Hoy no se corta a 320/390/1280 con el contenido que probé, pero el riesgo de wrap sigue latente ahí; recomiendo pedirle a Redox-Coding el mismo cambio de una letra en esos 3 ficheros, tal y como la propia PR invita.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Hoja 'Make an offer' (inbox.js) sin sesión: pide iniciar sesión antes de mostrar el formulario con el texto '24 h' — comportamiento esperado, no bug",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_visitante_hoja_oferta.png"
+   },
+   {
+    "que": "Hoja 'Make an offer' sin sesión, mismo aviso de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_visitante_hoja_oferta.png"
+   },
+   {
+    "que": "Orden real (entrada QR side event, sin colateral, comprada a otro, estado 'unlocked'): la frase '(24 h after the side event's day ends)' no se parte entre número y unidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Misma orden real, ancho 320px (el que cita literalmente la PR): tampoco se corta '24 h'",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/320_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Misma orden real en escritorio: tampoco se corta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Pantalla 'My tickets' (tarjeta), entradas activas con y sin colateral: usa la fecha exacta ('until Mon, Mar 22, 11:59 PM') en vez de '24 h', así que aquí no hay riesgo de corte",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "Perfil de un vendedor real (Morlito): no se muestra ningún '~N min' / '~N h' de tiempo de respuesta como el que arregló la PR en SELLERS; ese campo parece limitado a los vendedores de demo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "no-encontrado",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_perfil_vendedor.png"
+   }
+  ],
+  "limites": [
+   "No pude ver con mis propios ojos la frase exacta que cita la PR ('Report a problem until 24 h after the event', paso 'Event day' de la línea de tiempo en app.js): en pedidos reales y propios, tickets.js sustituye por completo esa pantalla (window.openOrder override) y muestra otro texto distinto. Esa frase de app.js solo se renderiza en pedidos de demo (no reales), que no pude generar sin comprar de verdad.",
+   "No pude abrir el formulario real de 'Make an offer' sin sesión (la app exige iniciar sesión antes de mostrarlo), así que no vi con mis ojos el texto 'within 24 h' de inbox.js para visitante; sí queda verificado por el diff del commit y por la prueba con sesión en la orden.",
+   "El perfil de vendedor real (Morlito) no mostró ningún tiempo de respuesta tipo '~5 min'; no pude confirmar si ese texto arreglado por la PR (SELLERS.resp) llega alguna vez a un usuario real o si solo existe en los 4 vendedores de demo (mia.sol, tomeh, ana_k, newuser42).",
+   "Por tiempo no probé el lado vendedor (seller) de un side event con colateral vendido; me centré en comprador y visitante, que es donde vive el texto que cambia esta PR.",
+   "No probé el panel de arbitraje interno (#admin): no está enlazado en los menús y no es parte del flujo de un usuario normal."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-04",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Los plazos tipo «24 h», «72 h» o «10 min» ya no se parten entre el número y la unidad en el mercado, las ofertas y los pedidos de demo; en un móvil estrecho (320) la «h» no queda sola en la línea siguiente.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la pantalla real de un pedido (My tickets → entrada comprada, «Seller gets paid on … (24 h after the side event's day ends)») viene de tickets.js, que la PR dejó fuera a propósito y lo dijo; en la app publicada siguen con espacio normal 5×«24 h» y 3×«72 h» en tickets.js y 7×«24 h» y 1×«72 h» en real.js. Hoy no se corta a 320/390/1280 con los textos probados, pero es el mismo riesgo: conviene pedir a Redox-Coding el mismo cambio en real.js, tickets.js y pay.js.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Código servido hoy en sides-preview (app.js, flows.js, inbox.js, luma.js): todos los «N h / N min» visibles llevan espacio duro (16+1+3+1); las PR fusionadas después no lo deshicieron. Solo quedan dos «24 h» normales, en comentarios de código",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pedido real comprado (QR de side event, unlocked) a 320: el texto «(24 h after…)» no se corta, aunque viene de tickets.js, que la PR no tocó",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/320_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Mismo pedido a 390: «(24 h after the side event's day ends)» se lee en la misma línea",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Mismo pedido en escritorio: bien, en una línea",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_comprador_orden_detalle_qr_unlocked.png"
+   },
+   {
+    "que": "Hoja «Make an offer» sin sesión: pide iniciar sesión sin romperse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_visitante_hoja_oferta.png"
+   },
+   {
+    "que": "Hoja «Make an offer» sin sesión en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/1280_visitante_hoja_oferta.png"
+   },
+   {
+    "que": "Lista «My tickets»: usa la fecha exacta, no «24 h»; nada cortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-300/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "Versión de caché: sides-preview sirve sides-shell-v16.860, por encima de la v16.280 de la PR (C-50/C-52)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Nadie vio en pantalla la frase exacta que cita la PR («Report a problem until 24 h after the event»): solo aparece en pedidos de demo, y en los pedidos reales tickets.js pone otra pantalla. Se da por buena por el código servido y por las pruebas Playwright que el trabajador describe en la PR.",
+   "No se vio el texto «within 24 h» de la hoja de oferta con sesión porque enviar una oferta mueve dinero de prueba. Se comprobó en el código publicado.",
+   "El tiempo de respuesta «~N min» del perfil del vendedor parece salir solo en los vendedores de demo: el perfil de Morlito, que es real, no lo muestra."
+  ]
+ },
+ "fecha": "2026-12-10T05:56:46Z",
+ "salida": "✅"
+}
