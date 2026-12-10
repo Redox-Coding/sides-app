@@ -74,6 +74,7 @@ function cleanUrl(v) {
 // GET  /api/social?feedback=1&ids=<uuid,…>  -> status of feedback sent from this device (visitors: ids kept on the device)
 async function post(req, res) {
   if (!on()) return send(res, 404, { ok: false, error: "not_found" });
+  if (req.method === "GET" && A.q(req, "team")) return team(req, res);
   if (req.method === "GET" && (A.q(req, "mine") || A.q(req, "ids"))) return mine(req, res);
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "method_not_allowed" });
   // anti-spam: per IP 6 / 10 min (conference Wi-Fi: SIDES_RL_IP_FACTOR scales it), per account 20 / hour, whole app 300 / day
@@ -122,17 +123,31 @@ async function mine(req, res) {
   return send(res, 200, { ok: true, feedback: rows.slice(0, 50).map(pub) });
 }
 
-// ---- admin (called from api/admin.js after its admin check) ----
-async function adminList(req) {
-  if (!on()) throw A.err("not_found", 404);
-  const st = A.q(req, "status") === "all" ? "" : "&status=eq.new";
-  const rows = await A.sb("feedback?select=id,created_at,profile_id,user_name,visitor,body,screen,url,device,image_path,marked,status,notified_at,point,kind,priority,meta,extra_images,audio_path,state_text" + st + "&order=created_at.desc&limit=200");
-  return (rows || []).map(r => { const o = Object.assign({}, r, { has_image: !!r.image_path, extra: Array.isArray(r.extra_images) ? r.extra_images.length : 0, has_audio: !!r.audio_path }); delete o.image_path; delete o.extra_images; delete o.audio_path; return o; });
+// ---- the Feedback section for the team (web/fbstatus.js, #feedback) · 10-dic (Redox 22:13) ----
+// GET /api/feedback?team=1          -> every feedback (newest first) with its tracked status + the last "nothing got lost" check
+// GET /api/feedback?team=1&img=<id>&n=0..3 -> one screenshot (data URL)
+// Who: anyone signed in on the TEST app (SIDES_FEEDBACK=1; the main app answers 404). Its accounts are the team (Redox, Vacas,
+// Mano and the test accounts); the simulated sellers can't sign in. Status, owner, PRs, CEO verdicts, history, one-line summary
+// and thumbnail come from feedback.track, written every 5 min by the server job tools/estado_feedback.py (no AI); the alerts
+// from feedback_audit (tools/auditar_feedback.py, every 10 min). Never sent: IP hash, device, profile ids, errors, audio.
+const TEAM = "id,created_at,user_name,visitor,body,screen,url,point,kind,priority,image_path,extra_images,audio_path,state_text,track";
+const sameOrigin = (u, req) => { try { const x = new URL(u); return /^(sides-preview\.vercel\.app|localhost|127\.0\.0\.1)(:\d+)?$/.test(x.host) || x.host === String(req.headers && req.headers.host || "") ? x.pathname + x.search + x.hash : ""; } catch (_) { return ""; } };
+async function team(req, res) {
+  await A.guard(req, "feedback_team", 120, 600);
+  let u = null; try { u = await A.optionalUser(req); } catch (_) { u = null; }
+  if (!u) return send(res, 401, { ok: false, error: "sign_in_required" });
+  if (A.q(req, "img")) return send(res, 200, { ok: true, image: await imageOf(A.q(req, "img"), A.q(req, "n")) });
+  const rows = await A.sb("feedback?select=" + TEAM + "&order=created_at.desc&limit=300") || [];
+  let audit = null; try { audit = ((await A.sb("feedback_audit?id=eq.1&select=at,alerts,info")) || [])[0] || null; } catch (_) { audit = null; }
+  const out = rows.map(r => ({ id: r.id, created_at: r.created_at, who: r.visitor ? "Visitor" : (r.user_name || "User"), body: String(r.body || "").slice(0, 2000),
+    screen: r.screen || "", path: sameOrigin(r.url, req), point: r.point || null, kind: r.kind || null, priority: r.priority || null,
+    shots: (r.image_path ? 1 : 0) + (Array.isArray(r.extra_images) ? r.extra_images.length : 0), voice: !!r.audio_path,
+    state: r.state_text || null, track: r.track && typeof r.track === "object" ? r.track : {} }));
+  return send(res, 200, { ok: true, feedback: out, audit });
 }
-async function adminImage(req) {
-  if (!on()) throw A.err("not_found", 404);
-  const id = A.q(req, "id"); if (!A.UUID.test(id)) throw A.err("bad_id", 400);
-  const n = Math.max(0, Math.min(MAX_EXTRA, parseInt(A.q(req, "n") || "0", 10) || 0)); // 10-dic: 0 = first screenshot, 1..3 = the others
+async function imageOf(id, nq) {
+  if (!A.UUID.test(String(id || ""))) throw A.err("bad_id", 400);
+  const n = Math.max(0, Math.min(MAX_EXTRA, parseInt(nq || "0", 10) || 0)); // 0 = first screenshot, 1..3 = the others
   const f = (await A.sb("feedback?id=eq." + id + "&select=image_path,extra_images"))[0];
   const path = f && (n ? (f.extra_images || [])[n - 1] : f.image_path);
   if (!path) throw A.err("not_found", 404);
@@ -142,6 +157,18 @@ async function adminImage(req) {
   if (!/^image\/(png|jpeg)$/.test(mime)) throw A.err("not_found", 404);
   return "data:" + mime + ";base64," + Buffer.from(await r.arrayBuffer()).toString("base64");
 }
+
+// ---- admin (called from api/admin.js after its admin check) ----
+async function adminList(req) {
+  if (!on()) throw A.err("not_found", 404);
+  const st = A.q(req, "status") === "all" ? "" : "&status=eq.new";
+  const rows = await A.sb("feedback?select=id,created_at,profile_id,user_name,visitor,body,screen,url,device,image_path,marked,status,notified_at,point,kind,priority,meta,extra_images,audio_path,state_text" + st + "&order=created_at.desc&limit=200");
+  return (rows || []).map(r => { const o = Object.assign({}, r, { has_image: !!r.image_path, extra: Array.isArray(r.extra_images) ? r.extra_images.length : 0, has_audio: !!r.audio_path }); delete o.image_path; delete o.extra_images; delete o.audio_path; return o; });
+}
+async function adminImage(req) {
+  if (!on()) throw A.err("not_found", 404);
+  return imageOf(A.q(req, "id"), A.q(req, "n"));
+}
 async function adminStatus(b) {
   if (!on()) throw A.err("not_found", 404);
   if (!A.UUID.test(String(b.id || ""))) throw A.err("bad_id", 400);
@@ -149,4 +176,4 @@ async function adminStatus(b) {
   const r = await A.sb("feedback?id=eq." + b.id, { method: "PATCH", body: { status: b.status }, headers: { prefer: "return=representation" } });
   if (!r || !r.length) throw A.err("not_found", 404);
 }
-module.exports = { post, mine, adminList, adminImage, adminStatus, parseImage, parseAudio, cleanMeta, cleanDevice, cleanUrl, on };
+module.exports = { post, mine, team, imageOf, adminList, adminImage, adminStatus, parseImage, parseAudio, cleanMeta, cleanDevice, cleanUrl, on };

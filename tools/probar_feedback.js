@@ -235,6 +235,31 @@ T("web: the bubble icon is gold (Redox 7-dic)", async () => {
   const cr = (L("#f2c14e") + 0.05) / (L("#1b1b1f") + 0.05); if (cr < 7) throw new Error("gold contrast " + cr.toFixed(2));
 });
 
+T("10-dic Feedback section: team list needs a session, never leaks ip/device/profile, carries track + audit", async () => {
+  DB.feedback_audit = [{ id: 1, at: "2026-12-10T22:00:00Z", alerts: [{ kind: "stalled", ids: ["abcd1234"], es: "x", en: "⚠️ 1 stalled >24 h" }], info: { total: 1 } }];
+  const row = DB.feedback[0]; row.track = { stage: "applied", owner: "Direction", prs: [{ n: 389, state: "merged" }], history: [{ at: "x", stage: "received", text: "y" }] };
+  CUR_USER = null;
+  const r0 = res(); await F.post(Object.assign(req("GET"), { query: { feedback: "1", team: "1" } }), r0);
+  if (r0.statusCode !== 401) throw new Error("visitor must get 401, got " + r0.statusCode);
+  CUR_USER = { profile: { id: "u9", display_name: "Vacas" } };
+  const r = res(); await F.post(Object.assign(req("GET"), { query: { feedback: "1", team: "1" } }), r);
+  const j = JSON.parse(r.body);
+  if (r.statusCode !== 200 || !j.ok || j.feedback.length !== DB.feedback.length) throw new Error("team list: " + r.statusCode + " " + r.body.slice(0, 200));
+  const s = JSON.stringify(j);
+  if (/ip_hash|"device"|profile_id|"meta"|image_path|audio_path/.test(s)) throw new Error("team list leaks private fields");
+  const f = j.feedback.find(x => x.id === row.id);
+  if (!f.track || f.track.stage !== "applied" || f.track.prs[0].n !== 389) throw new Error("track missing");
+  if (!j.audit || j.audit.alerts[0].kind !== "stalled") throw new Error("audit missing");
+  const withImg = DB.feedback.find(x => x.image_path);
+  const r2 = res(); await F.post(Object.assign(req("GET"), { query: { feedback: "1", team: "1", img: withImg.id, n: "0" } }), r2);
+  if (r2.statusCode !== 200 || !/^data:image\/(jpeg|png);base64,/.test(JSON.parse(r2.body).image)) throw new Error("team image: " + r2.statusCode);
+  const r3 = res(); let code = 0; try { await F.post(Object.assign(req("GET"), { query: { feedback: "1", team: "1", img: "nope" } }), r3); } catch (e) { code = e.code; }
+  if (code !== 400 && r3.statusCode !== 400) throw new Error("bad id must be 400");
+  process.env.SIDES_FEEDBACK = ""; const r4 = res(); await F.post(Object.assign(req("GET"), { query: { feedback: "1", team: "1" } }), r4); process.env.SIDES_FEEDBACK = "1";
+  if (r4.statusCode !== 404) throw new Error("main app (no SIDES_FEEDBACK) must answer 404, got " + r4.statusCode);
+  CUR_USER = null;
+});
+
 (async () => {
   let ok = 0, fail = 0;
   for (const [name, fn] of cases) {
