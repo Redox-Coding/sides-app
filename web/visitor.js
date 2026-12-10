@@ -41,7 +41,8 @@ function apply() {
   // link, it waits until the visitor first opens the market, unless they picked an event themselves in between.
   if (FIRST && PUB.length) {
     FIRST = false;
-    if (busy()) { if (onMarket()) toBusy(); else PEND = S.ev; }
+    // 11-dic: not when they came through a shared event link (?e=, app.js): that event is what they asked to see, even with nothing for sale
+    if (busy() && window.SIDES_EV_LINK !== S.ev) { if (onMarket()) toBusy(); else PEND = S.ev; }
   }
   const db = document.querySelector(".logo .demo-b"); if (db && PUB.length) db.textContent = NET.test ? "Test" : "Beta";
 }
