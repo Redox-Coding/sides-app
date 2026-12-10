@@ -52,17 +52,16 @@ async function load() {
     if (!r.ok || !j.ok) return;
     PUB = (j.listings || []).filter(x => x.seller && ev(x.event_id) && (x.kind !== "qr" || side(x.event_id, x.side_id)));
     if (!ON()) return;
-    apply(); if (!$("m").classList.contains("on")) route();
+    apply(); save(); // kept on the phone for an offline start (see below); before, only a tap saved them
+    if (!$("m").classList.contains("on")) route();
     dispatchEvent(new Event("sides:listings")); // app.js: a shared link (?l=) to a gone listing is told at once
   } catch (_) {} finally { BUSY = false; }
 }
-// stale public rows saved by an older visit are dropped at once (they come back fresh from the server)
-if (ON() && S.listings.some(l => l.pub)) { S.listings = S.listings.filter(l => !l.pub); try { route(); } catch (_) {} }
 
 // ---------- real listings: no sample numbers ----------
 // The demo's "Price history · 14 days" is a made-up line, "Typical price" and "Recent sales" mix in the sample sales, and offers
 // don't exist on real listings: next to a real listing a visitor took them as facts. Signed in, real.js already drops them; do the same here.
-const REAL = () => ON() && PUB && PUB.length;
+const REAL = () => ON() && (PUB ? PUB.length > 0 : S.listings.some(l => l.pub)); // offline start: the saved real rows count
 const _renderMarket = window.renderMarket;
 window.renderMarket = function () {
   if (PEND && onMarket()) { if (S.ev === PEND && ON()) toBusy(); PEND = null; }
@@ -70,6 +69,11 @@ window.renderMarket = function () {
   document.body.classList.toggle("vreal", !!REAL());
   _renderMarket();
 };
+// stale public rows saved by an older visit are dropped at once (after the renderMarket wrap, so the offline render gets the vreal class) (they come back fresh from the server)
+// 10-dic: not when the app opens offline (venue wifi, metro): there was nothing to replace them, so the visitor got the SAMPLE
+// listings under "You're offline · showing what's saved on this phone" (9 events at 0 for sale). Offline they stay, and the
+// "online" event below swaps them for fresh ones (apply() drops every pub row).
+if (ON() && S.listings.some(l => l.pub)) { if (navigator.onLine) S.listings = S.listings.filter(l => !l.pub); try { route(); } catch (_) {} }
 const _openListing = window.openListing;
 window.openListing = function (id) {
   _openListing(id);
