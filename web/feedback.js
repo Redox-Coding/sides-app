@@ -511,7 +511,9 @@ function appVersion() {
 const CTXV = { sw: "" };
 try { if (window.caches) caches.keys().then(k => { CTXV.sw = (k.find(x => /^sides-shell-/.test(x)) || "").replace("sides-shell-", "shell "); }).catch(() => {}); } catch (_) {}
 // ---------- voice note (if the browser can record) ----------
-const CANREC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+// the page's Permissions-Policy (vercel.json) may forbid the microphone: then the button is not shown at all (it could never work)
+const MICOK = (() => { try { const p = document.permissionsPolicy || document.featurePolicy; return !p || !p.allowsFeature || p.allowsFeature("microphone"); } catch (_) { return true; } })();
+const CANREC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && MICOK;
 async function recToggle() {
   const b = document.getElementById("fbRec"); if (!b || !ST) return;
   if (ST.rec) { try { ST.rec.stop(); } catch (_) {} return; }
@@ -635,7 +637,8 @@ async function send() {
   btn.disabled = true; btn.textContent = "Sending…"; er.textContent = "";
   let image = null, images = [], audio = null;
   if (ST.voice) { audio = await blobUrl(ST.voice.blob); if (audio && audio.length > 6e5) { audio = null; say("The voice note was too long · sent without it"); } }
-  if (inc) { const full = exportCanvas(); const all = jpegs([full].concat(ST.shots.filter((s, i) => i !== ST.i).map(s => exportCanvas(s))), 2.2e6 - (audio ? audio.length : 0)); if (all) { image = all[0]; images = all.slice(1); } else { image = full.toDataURL("image/jpeg", 0.5); images = []; } }
+  // screenshots in the order they were taken (the first one is the main picture)
+  if (inc) { const full = exportCanvas(ST.shots[0]); const all = jpegs([full].concat(ST.shots.slice(1).map(s => exportCanvas(s))), 2.2e6 - (audio ? audio.length : 0)); if (all) { image = all[0]; images = all.slice(1); } else { image = full.toDataURL("image/jpeg", 0.5); images = []; } }
   const meta = { version: ST.ctx.version || appVersion(), account: ST.ctx.who, errors: ERRLOG.slice(-5), element: ST.element || undefined, voice_s: ST.voice ? ST.voice.secs : undefined, shots: inc ? 1 + images.length : 0 };
   try {
     const j = await api("/api/feedback", { method: "POST", body: { action: "feedback", text: tx, image, images, marked, kind: ST.kind || undefined, priority: ST.prio || undefined, audio: audio || undefined, meta,
