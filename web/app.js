@@ -775,9 +775,13 @@ $("sEvent").onchange=()=>{fillSides();sellGuard()};$("sPrice").oninput=netCalc;
 // Runs after every input listener on the field (incl. the currency picker in pay.js), so the check always has the last word.
 // 10-dic: money fields are type=text inputmode=decimal — type=number dropped the comma of a European keypad ("12,5" → 125, listed at 10×) or emptied the field.
 // Runs before the field handlers (window, capture): a decimal comma becomes a point; with both, the last one is the decimal ("1.234,50" / "1,234.50" → 1234.50); spaces go.
-window.addEventListener("input",e=>{const t=e.target;if(!t||t.tagName!=="INPUT"||t.inputMode!=="decimal"||!/[,\s]/.test(t.value))return;const v=t.value,c=v.lastIndexOf(","),d=v.lastIndexOf(".");
- const k=d>c?(ch,i)=>ch===","||/\s/.test(ch):(ch,i)=>ch==="."||/\s/.test(ch)||(ch===","&&i!==c);if(d<0&&(v.match(/,/g)||[]).length>1)return;
+// A comma followed by exactly 3 digits groups thousands ("1,200" on a US keypad → 1200, not $1.20): typed key by key the comma turns into a point first and data-cm keeps where, so its 3rd digit drops it again.
+window.addEventListener("input",e=>{const t=e.target;if(!t||t.tagName!=="INPUT"||t.inputMode!=="decimal")return;const v=t.value,c=v.lastIndexOf(","),d=v.lastIndexOf("."),fl=t.dataset.cm?+t.dataset.cm:-1;
+ if(!/[,\s]/.test(v)&&!(fl>=0&&d===fl&&/^\d*\.\d{3}$/.test(v))){if(fl>=0&&d!==fl)delete t.dataset.cm;return}
+ let dot=-1,cm=false;if(c<0)dot=fl>=0&&d===fl&&/^[\d\s]*\.\d{3}$/.test(v)?-1:-2;else if(d>c)dot=d;else if(d>=0)dot=c;else if(!/^\d{3}$/.test(v.slice(c+1))){dot=c;cm=true}
+ const k=(ch,i)=>/\s/.test(ch)||(dot===-2?false:(ch===","||ch===".")&&i!==dot); // dot -2: only spaces go
  const pos=t.selectionStart==null?v.length:t.selectionStart;let out="",at=0;for(let i=0;i<v.length;i++){if(i===pos)at=out.length;if(!k(v[i],i))out+=v[i]===","?".":v[i]}if(pos>=v.length)at=out.length;
+ if(cm)t.dataset.cm=out.indexOf(".");else if(dot!==-2)delete t.dataset.cm;
  if(out!==v){t.value=out;try{t.setSelectionRange(at,at)}catch(_){}}},true);
 document.addEventListener("input",e=>{if(e.target.id==="sPrice")priceCheck();if(e.target.id==="repTxt"||e.target.id==="offIn"||e.target.id==="lgMail"||e.target.id==="lgCode")e.target.removeAttribute("aria-invalid")});document.addEventListener("change",e=>{if(e.target.id!=="alW")return;const a=alMatch(e.target.value),b=document.querySelector("[data-algo]");if(a){$("alP").value=a.p;AN={mail:!!a.mail,tg:!!a.tg};document.querySelectorAll("[data-an]").forEach(x=>x.classList.toggle("on",!!AN[x.dataset.an]));$("alTgW").hidden=!AN.tg;if(a.tgh)$("alTg").value=a.tgh}if(b)b.textContent=a?"Update alert":"Set alert"});document.addEventListener("change",e=>{if(e.target.id==="sCur")priceCheck()});
 $("qrBox").onclick=e=>{if(e.target.id!=="qrFile"&&!qrData)$("qrFile").click()};
