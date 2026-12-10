@@ -1,0 +1,432 @@
+{
+ "pr": 328,
+ "titulo": "Money fields: a decimal comma ('12,5') no longer lists the ticket at 125 — text+inputmode=decimal, comma → point; app.js v186, SW v16.660",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T01:47:02Z",
+ "commit": "7a7601a4435459e353f1a323e0c4f5bfb0948983",
+ "ficheros": [
+  "web/app.js",
+  "web/collateral.js",
+  "web/inbox.js",
+  "web/index.html",
+  "web/lprice.js",
+  "web/market.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-01"
+ ],
+ "linea": "Al escribir un precio con coma («12,5», «0,5» o «1.234,50») en Vender, Alerta de precio y Filtros, ahora sale 12.5, 0.5 o 1234.50. Ya no se publica a 10 veces el precio. Mirar que los campos de oferta, colateral y cambiar precio se comportan igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no hay prueba directa con coma en la oferta (offIn y ofrAmt), en el colateral «Other» ni en cambiar precio. Usan el mismo listener global y en la app publicada (app.js v248, SW v17.420) ya son type=text inputmode=decimal, sin ningún type=number en campos de dinero. Además, «1,234.50» al estilo de EE. UU., tecleado tecla a tecla, acaba en «Enter a number»: da error, pero nunca un precio malo.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c342a33a1bdb/hechos.json",
+  "jefe": [
+   {
+    "que": "Filtro de precio (fsMin): '12,5'->12.5, '1.234,50'->1234.50, '0,5'->0.5",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_visitante_filtro_fsMin.png"
+   },
+   {
+    "que": "Filtro de precio (fsMin): mismos tres valores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_visitante_filtro_fsMin.png"
+   },
+   {
+    "que": "Make offer sin sesión: pide login antes de llegar a offIn (esperado, needLogin)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_visitante_oferta_bloqueada_login.png"
+   },
+   {
+    "que": "Make offer sin sesión: pide login antes de llegar a offIn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_visitante_oferta_bloqueada_login.png"
+   },
+   {
+    "que": "Sesión comprador activa tras realLogin() + storage_state (S.user.real=true)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "Sesión comprador activa tras realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "Vender: precio (sPrice) '12,5'->12.5, '1.234,50'->1234.50, '0,5'->0.5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_vender_sPrice.png"
+   },
+   {
+    "que": "Vender: precio (sPrice) mismos tres valores",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_vender_sPrice.png"
+   },
+   {
+    "que": "Alerta de precio (alP) '12,5'->12.5, '1.234,50'->1234.50, '0,5'->0.5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_alerta_alP.png"
+   },
+   {
+    "que": "Alerta de precio (alP) mismos tres valores",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_alerta_alP.png"
+   },
+   {
+    "que": "sCollAmt (colateral 'Other' en vender): no se pudo activar el botón con el precio usado en la prueba",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "sCollAmt (colateral 'Other' en vender)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "lpIn (cambiar precio de anuncio propio): la cuenta de prueba no tenía anuncio propio activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "lpIn (cambiar precio de anuncio propio)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "ofrAmt (oferta desde Chats): el botón Make offer tardó más de 4s en responder (timeout), no se pudo abrir la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_chats.png"
+   },
+   {
+    "que": "ofrAmt (oferta desde Chats)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_chats.png"
+   },
+   {
+    "que": "Sin errores JS nuevos en consola al cargar mercado, vender y hoja de filtros (con y sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Versiones de caché subidas en la misma PR: app.js v182->186, market.js v3->4, collateral.js v6->7, inbox.js v12->13, lprice.js v3->4, sides-shell v16.640->v16.660 (diff del commit 7a7601a4)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar sCollAmt (campo 'Other' de colateral) con coma: con el precio usado en la prueba el botón 'Other' no quedó disponible (posible mínimo de 5 USDC de colateral no alcanzado); habría que repetir con un precio de venta más alto.",
+   "No pude probar lpIn (cambiar precio) porque la cuenta de prueba (storage_state estado_comprador.json) no tenía ningún anuncio propio activo en 'My tickets'.",
+   "No pude probar ofrAmt (oferta desde la campana/Chats) porque no había ningún hilo de chat con oferta pendiente abierto, y el botón 'Make offer' no respondió en el tiempo dado.",
+   "Para offIn con sesión y clic real en 'Send offer' no llegué a probarlo: la tarjeta con colateral no estaba en el tab de evento por defecto (usé una tarjeta sin colateral) y el botón data-offer no apareció tras volver a abrir el mercado logueado (posible oferta ya existente en esa tarjeta para esta cuenta); no se pulsó 'Send offer' en ningún caso porque mueve dinero de prueba.",
+   "No abrí deliberadamente botones que mueven dinero (Send offer, Publish, Save price, Set alert, Lock and send offer): llegué hasta el último botón y paré, tal como pide la prueba.",
+   "No hay prueba con clic real de la coma en offIn, ofrAmt, sCollAmt ni lpIn: la cuenta de prueba no tenía un anuncio propio, un hilo con oferta ni el colateral disponible. Se acepta porque es el mismo mecanismo global y el código publicado lo confirma.",
+   "No se pulsó nada que mueva dinero (Send offer, Publish, Set alert)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_visitante_filtro_fsMin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_visitante_filtro_fsMin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_vender_sPrice.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_vender_sPrice.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_chats.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_chats.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-328/390_visitante_filtro_fsMin.jpg",
+   "direccion/pruebas/PR-328/1280_visitante_filtro_fsMin.jpg",
+   "direccion/pruebas/PR-328/390_comprador_vender_sPrice.jpg",
+   "direccion/pruebas/PR-328/1280_comprador_vender_sPrice.jpg",
+   "direccion/pruebas/PR-328/390_comprador_pantalla_orders.jpg",
+   "direccion/pruebas/PR-328/1280_comprador_pantalla_orders.jpg",
+   "direccion/pruebas/PR-328/390_comprador_chats.jpg",
+   "direccion/pruebas/PR-328/1280_comprador_chats.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "Escribir '12,5', '0,5' o '1.234,50' en Precio (vender), Alerta de precio y Filtro de precio ya no rompe el importe: se convierte bien a 12.5, 0.5 y 1234.50 en móvil y escritorio, y las versiones de app.js/market.js/collateral.js/inbox.js/lprice.js/SW subieron juntas en la misma PR.",
+  "motivos": [],
+  "ojo": "💡 No pude escribir una coma dentro de offIn (oferta), sCollAmt (colateral 'Other'), lpIn (cambiar precio) ni ofrAmt (oferta desde chats) porque en esta cuenta de prueba no había anuncio propio activo, ni colateral activable a precio bajo, ni hilo de chat con oferta pendiente, y la primera tarjeta con 'Make offer' disponible no mostró el botón con sesión. Los 3 campos que sí probé (sPrice, alP, fsMin) comparten el mismo listener global 'input[inputmode=decimal]' de app.js con los 4 que no probé directamente, así que el mecanismo es el mismo, pero no es prueba directa de esos 4 campos.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Filtro de precio (fsMin): '12,5'->12.5, '1.234,50'->1234.50, '0,5'->0.5",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_visitante_filtro_fsMin.png"
+   },
+   {
+    "que": "Filtro de precio (fsMin): mismos tres valores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_visitante_filtro_fsMin.png"
+   },
+   {
+    "que": "Make offer sin sesión: pide login antes de llegar a offIn (esperado, needLogin)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_visitante_oferta_bloqueada_login.png"
+   },
+   {
+    "que": "Make offer sin sesión: pide login antes de llegar a offIn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_visitante_oferta_bloqueada_login.png"
+   },
+   {
+    "que": "Sesión comprador activa tras realLogin() + storage_state (S.user.real=true)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "Sesión comprador activa tras realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "Vender: precio (sPrice) '12,5'->12.5, '1.234,50'->1234.50, '0,5'->0.5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_vender_sPrice.png"
+   },
+   {
+    "que": "Vender: precio (sPrice) mismos tres valores",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_vender_sPrice.png"
+   },
+   {
+    "que": "Alerta de precio (alP) '12,5'->12.5, '1.234,50'->1234.50, '0,5'->0.5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_alerta_alP.png"
+   },
+   {
+    "que": "Alerta de precio (alP) mismos tres valores",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_alerta_alP.png"
+   },
+   {
+    "que": "sCollAmt (colateral 'Other' en vender): no se pudo activar el botón con el precio usado en la prueba",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "sCollAmt (colateral 'Other' en vender)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "lpIn (cambiar precio de anuncio propio): la cuenta de prueba no tenía anuncio propio activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "lpIn (cambiar precio de anuncio propio)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "ofrAmt (oferta desde Chats): el botón Make offer tardó más de 4s en responder (timeout), no se pudo abrir la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_chats.png"
+   },
+   {
+    "que": "ofrAmt (oferta desde Chats)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_chats.png"
+   },
+   {
+    "que": "Sin errores JS nuevos en consola al cargar mercado, vender y hoja de filtros (con y sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Versiones de caché subidas en la misma PR: app.js v182->186, market.js v3->4, collateral.js v6->7, inbox.js v12->13, lprice.js v3->4, sides-shell v16.640->v16.660 (diff del commit 7a7601a4)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar sCollAmt (campo 'Other' de colateral) con coma: con el precio usado en la prueba el botón 'Other' no quedó disponible (posible mínimo de 5 USDC de colateral no alcanzado); habría que repetir con un precio de venta más alto.",
+   "No pude probar lpIn (cambiar precio) porque la cuenta de prueba (storage_state estado_comprador.json) no tenía ningún anuncio propio activo en 'My tickets'.",
+   "No pude probar ofrAmt (oferta desde la campana/Chats) porque no había ningún hilo de chat con oferta pendiente abierto, y el botón 'Make offer' no respondió en el tiempo dado.",
+   "Para offIn con sesión y clic real en 'Send offer' no llegué a probarlo: la tarjeta con colateral no estaba en el tab de evento por defecto (usé una tarjeta sin colateral) y el botón data-offer no apareció tras volver a abrir el mercado logueado (posible oferta ya existente en esa tarjeta para esta cuenta); no se pulsó 'Send offer' en ningún caso porque mueve dinero de prueba.",
+   "No abrí deliberadamente botones que mueven dinero (Send offer, Publish, Save price, Set alert, Lock and send offer): llegué hasta el último botón y paré, tal como pide la prueba."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "Al escribir un precio con coma («12,5», «0,5» o «1.234,50») en Vender, Alerta de precio y Filtros, ahora sale 12.5, 0.5 o 1234.50. Ya no se publica a 10 veces el precio. Mirar que los campos de oferta, colateral y cambiar precio se comportan igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no hay prueba directa con coma en la oferta (offIn y ofrAmt), en el colateral «Other» ni en cambiar precio. Usan el mismo listener global y en la app publicada (app.js v248, SW v17.420) ya son type=text inputmode=decimal, sin ningún type=number en campos de dinero. Además, «1,234.50» al estilo de EE. UU., tecleado tecla a tecla, acaba en «Enter a number»: da error, pero nunca un precio malo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Filtro de precio fsMin '0,5'→0.5, chip «From $0.5» (vistas las capturas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_visitante_filtro_fsMin.png"
+   },
+   {
+    "que": "Filtro de precio fsMin '0,5'→0.5, pestaña «Filters 1»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_visitante_filtro_fsMin.png"
+   },
+   {
+    "que": "Vender: sPrice '0,5'→0.5 con aviso «The price must be at least 1» (precio correcto, no 05/5)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_vender_sPrice.png"
+   },
+   {
+    "que": "Vender: sPrice '0,5'→0.5 con el mismo aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_vender_sPrice.png"
+   },
+   {
+    "que": "Alerta de precio alP '0,5'→0.5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_comprador_alerta_alP.png"
+   },
+   {
+    "que": "Alerta de precio alP '0,5'→0.5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/1280_comprador_alerta_alP.png"
+   },
+   {
+    "que": "Make offer sin sesión pide login antes del campo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-328/jefe/390_visitante_oferta_bloqueada_login.png"
+   },
+   {
+    "que": "App publicada hoy: el listener de coma sigue en app.js v248, offIn/alP/sPrice son type=text inputmode=decimal y no queda ningún type=number en web/ (curl + grep). Las PR posteriores no lo rompieron",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Versiones subidas en la PR: app.js v186, market/collateral/inbox/lprice ?v=, SW v16.660 (git show --stat)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay prueba con clic real de la coma en offIn, ofrAmt, sCollAmt ni lpIn: la cuenta de prueba no tenía un anuncio propio, un hilo con oferta ni el colateral disponible. Se acepta porque es el mismo mecanismo global y el código publicado lo confirma.",
+   "No se pulsó nada que mueva dinero (Send offer, Publish, Set alert)."
+  ]
+ },
+ "fecha": "2026-12-10T14:38:19Z",
+ "salida": "✅"
+}
