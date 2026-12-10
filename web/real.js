@@ -102,7 +102,7 @@ R.leave = (m, wipe) => {
 // ---------- server -> local state ----------
 function mapL(r, k) {
   const l = { id: r.id, real: 1, ev: r.event_id, kind: r.kind, price: +r.price_usdc, seller: k, ts: Date.parse(r.created_at) || Date.now(), note: r.note || "" };
-  if (r.kind === "qr") l.side = r.side_id; else { l.tier = r.tier; l.custody = r.custody || "send"; l.cmail = r.custody_email || null; l.creason = r.custody_reason || null; l.flow = r.custody_flow || null; l.plat = r.custody_platform || null; l.retmail = r.return_email || null; } // 5-dic: flows.js
+  if (r.kind === "qr") l.side = r.side_id; else { l.tier = esc(r.tier); l.custody = r.custody || "send"; l.cmail = r.custody_email || null; l.creason = r.custody_reason || null; l.flow = r.custody_flow || null; l.plat = r.custody_platform || null; l.retmail = r.return_email || null; } // 5-dic: flows.js · 10-dic: tier escaped like the seller name (it goes into innerHTML in cards, sheet, tickets)
   if (r.currency && +r.price_fiat > 0) { l.cur = r.currency; l.fiat = +r.price_fiat; } // v12: priced in a local currency
   if (r.status === "sold") l.sold = true;
   if (r.status === "removed") { l.sold = true; l.gone = true; } // 4-dic: cancelled while Dentro held the ticket -> "Returned to you" (custody.js)
