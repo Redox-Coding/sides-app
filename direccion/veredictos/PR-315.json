@@ -1,0 +1,273 @@
+{
+ "pr": 315,
+ "titulo": "My tickets: each card says what you paid, from whom and when (QA M11, buyer side)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T21:19:42Z",
+ "commit": "1c73af86143fc417e0a53fab4c25be4ad1c08ec2",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En My tickets cada entrada comprada dice ahora cuánto pagaste, a quién y cuándo («Paid $4.10 · from Morlito · Dec 8, 10:05 PM»), así que las entradas iguales ya se distinguen; se ve en todas las tarjetas, activas y pasadas, en móvil y escritorio.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: algunos importes salen con 3-5 decimales («Paid $1.72075», «$2.27425», «$3.125», «$1.075») mientras que Chats › Your orders muestra la misma compra redondeada («$1.72»); para el usuario es raro ver fracciones de céntimo y la misma compra con dos cifras distintas. Además no hubo en la cuenta de prueba tarjetas en estado «Payment not finished» ni «Problem reported» (el código les añade la línea igual).",
+ "criterio_nuevo": "💡 Los importes que ve el usuario en tarjetas y listas se muestran a céntimos ($1.72) y la misma compra muestra la misma cifra en todos los sitios (My tickets, Chats, campana); el importe exacto solo en el detalle de pago.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0fed8399ff88/hechos.json",
+  "jefe": [
+   {
+    "que": "390 comprador: pestaña My tickets abre con tap real y muestra 33 tarjetas, todas con línea Paid/from/fecha",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "390 comprador: abre hoja QR desde una tarjeta (tap real, sin pulsar nada que mueva dinero)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_hoja_qr.png"
+   },
+   {
+    "que": "390 visitante: sin sesión, My tickets pide 'Sign in to see your tickets' (correcto, no hay compras que mostrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: pestaña My tickets con 32 tarjetas, todas con línea Paid/from/fecha (estados Ready to use, Completed y Refunded)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: inspección directa del DOM confirma que las 32 tarjetas (con y sin colateral, entrada y QR, activas y pasadas) tienen la línea Paid con formato correcto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: abre hoja QR desde una tarjeta (ratón real, sin pulsar nada que mueva dinero)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_hoja_qr.png"
+   },
+   {
+    "que": "1280 comprador: pestaña Sales (ventas) sigue funcionando sin romperse tras el cambio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_tickets_sales.png"
+   },
+   {
+    "que": "1280 visitante: sin sesión, pantalla My tickets abre sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_visitante_pantalla_tickets.png"
+   }
+  ],
+  "limites": [
+   "No se vieron tarjetas en estado 'pending' (pago no terminado) ni 'issue/dispute' (problema reportado) en la cuenta de prueba, así que la línea Paid no se verificó visualmente en esos dos estados concretos (sí en el código, que la aplica igual a todos los estados).",
+   "No se probó colateral en estado Refunded/Completed con línea de colateral a la vez que la línea Paid (solo se vio colateral en tarjetas activas en la pasada base); no afecta a lo que cambia esta PR.",
+   "No se pulsó Buy, Make offer, aceptar/rechazar oferta ni retirar: se llegó hasta el último botón (QR, pestañas) y se paró, como exige la regla de no mover dinero.",
+   "No había compras en estado «Payment not finished» ni «Problem reported» en la cuenta de prueba: la línea no se vio en esos estados (el código la aplica a todos).",
+   "No se pulsó nada que mueva dinero; no se comprobó que «Paid» coincida céntimo a céntimo con el total cobrado en el checkout de cada compra.",
+   "Sin feedback enlazado: se juzgó contra la descripción de la PR (QA M11)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_pantalla_tickets.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_hoja_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_visitante_pantalla_tickets.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_hoja_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0fed8399ff88/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0fed8399ff88/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-315/390_comprador_pantalla_tickets.jpg",
+   "direccion/pruebas/PR-315/390_comprador_hoja_qr.jpg",
+   "direccion/pruebas/PR-315/390_visitante_pantalla_tickets.jpg",
+   "direccion/pruebas/PR-315/1280_comprador_hoja_qr.jpg",
+   "direccion/pruebas/PR-315/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-315/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03"
+  ],
+  "linea": "En My tickets, cada tarjeta ahora dice 'Paid $X · from NOMBRE · fecha hora': comprobado en las 32-33 tarjetas reales de la cuenta de prueba, en los tres estados (Ready to use, Completed, Refunded), en móvil 390 y escritorio 1280.",
+  "motivos": [],
+  "ojo": "Sin ejemplos de estado 'pending' ni 'issue/dispute' en la cuenta de prueba, así que esos dos estados concretos no se vieron con la línea renderizada (aunque el código la añade igual para todos los estados); no bloquea la aprobación.",
+  "pruebas": [
+   {
+    "que": "390 comprador: pestaña My tickets abre con tap real y muestra 33 tarjetas, todas con línea Paid/from/fecha",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "390 comprador: abre hoja QR desde una tarjeta (tap real, sin pulsar nada que mueva dinero)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_hoja_qr.png"
+   },
+   {
+    "que": "390 visitante: sin sesión, My tickets pide 'Sign in to see your tickets' (correcto, no hay compras que mostrar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: pestaña My tickets con 32 tarjetas, todas con línea Paid/from/fecha (estados Ready to use, Completed y Refunded)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: inspección directa del DOM confirma que las 32 tarjetas (con y sin colateral, entrada y QR, activas y pasadas) tienen la línea Paid con formato correcto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: abre hoja QR desde una tarjeta (ratón real, sin pulsar nada que mueva dinero)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_hoja_qr.png"
+   },
+   {
+    "que": "1280 comprador: pestaña Sales (ventas) sigue funcionando sin romperse tras el cambio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_tickets_sales.png"
+   },
+   {
+    "que": "1280 visitante: sin sesión, pantalla My tickets abre sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_visitante_pantalla_tickets.png"
+   }
+  ],
+  "limites": [
+   "No se vieron tarjetas en estado 'pending' (pago no terminado) ni 'issue/dispute' (problema reportado) en la cuenta de prueba, así que la línea Paid no se verificó visualmente en esos dos estados concretos (sí en el código, que la aplica igual a todos los estados).",
+   "No se probó colateral en estado Refunded/Completed con línea de colateral a la vez que la línea Paid (solo se vio colateral en tarjetas activas en la pasada base); no afecta a lo que cambia esta PR.",
+   "No se pulsó Buy, Make offer, aceptar/rechazar oferta ni retirar: se llegó hasta el último botón (QR, pestañas) y se paró, como exige la regla de no mover dinero."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En My tickets cada entrada comprada dice ahora cuánto pagaste, a quién y cuándo («Paid $4.10 · from Morlito · Dec 8, 10:05 PM»), así que las entradas iguales ya se distinguen; se ve en todas las tarjetas, activas y pasadas, en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: algunos importes salen con 3-5 decimales («Paid $1.72075», «$2.27425», «$3.125», «$1.075») mientras que Chats › Your orders muestra la misma compra redondeada («$1.72»); para el usuario es raro ver fracciones de céntimo y la misma compra con dos cifras distintas. Además no hubo en la cuenta de prueba tarjetas en estado «Payment not finished» ni «Problem reported» (el código les añade la línea igual).",
+  "criterio_nuevo": "💡 Los importes que ve el usuario en tarjetas y listas se muestran a céntimos ($1.72) y la misma compra muestra la misma cifra en todos los sitios (My tickets, Chats, campana); el importe exacto solo en el detalle de pago.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 comprador: My tickets con tap real, cada tarjeta activa lleva «Paid · from · fecha», sin desbordes; la línea Paid ocupa 2 renglones sin cortarse",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "390 comprador: tarjetas pasadas (Completed, Refunded) también llevan la línea Paid",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "390 comprador: botón QR de una tarjeta abre la hoja del QR, nada más",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_comprador_hoja_qr.png"
+   },
+   {
+    "que": "390 visitante: My tickets pide iniciar sesión, sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/390_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: activas y pasadas con línea Paid en una sola línea; convive con la línea de colateral (con y sin colateral) sin montarse",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_pantalla_tickets.png"
+   },
+   {
+    "que": "1280 comprador: hoja QR abre sobre la lista",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_comprador_hoja_qr.png"
+   },
+   {
+    "que": "1280 visitante: My tickets sin sesión abre sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-315/jefe/1280_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve tickets.js v20 con la línea Paid (las PR posteriores no la quitaron), SW v17.120; pasada base sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0fed8399ff88/hechos.json"
+   }
+  ],
+  "limites": [
+   "No había compras en estado «Payment not finished» ni «Problem reported» en la cuenta de prueba: la línea no se vio en esos estados (el código la aplica a todos).",
+   "No se pulsó nada que mueva dinero; no se comprobó que «Paid» coincida céntimo a céntimo con el total cobrado en el checkout de cada compra.",
+   "Sin feedback enlazado: se juzgó contra la descripción de la PR (QA M11)."
+  ]
+ },
+ "fecha": "2026-12-10T10:54:19Z",
+ "salida": "✅"
+}
