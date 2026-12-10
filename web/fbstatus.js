@@ -25,6 +25,8 @@ const KIND = { bug: "🐞 Bug", idea: "💡 Idea", text: "✏️ Text" };
 let D = null, FIL = "all", WHO = "all", ONLY = null, BUSY = false, ERR = "", OPEN = new Set(), LOADED_AT = 0;
 const css = document.createElement("style");
 css.textContent = ".tabbar.fb6{grid-template-columns:repeat(6,minmax(0,1fr))}"
+  // 11-dic (Vacas): at 320 px each of the 6 tabs is 53 px and "Feedback" (11 px) filled it edge to edge, touching the screen edge
+  + "@media(max-width:359px){.tabbar.fb6 a{font-size:10px;letter-spacing:0}}"
   + "#fsBody{padding-bottom:24px}#fsBody .fsc{border:1px solid var(--bd,#2a2a33);border-radius:16px;padding:12px;margin-top:10px;background:var(--bg2,#18181d)}"
   + "#fsBody .fsrow{display:flex;gap:12px;align-items:flex-start}#fsBody .fsth{flex:none;width:64px;height:86px;border-radius:10px;border:1px solid var(--bd2,#333);overflow:hidden;background:#0e0e12;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mut,#999);font-size:11px;text-align:center}"
   + "#fsBody .fsth img{width:100%;height:100%;object-fit:cover;object-position:top}#fsBody .fsmain{min-width:0;flex:1}"
