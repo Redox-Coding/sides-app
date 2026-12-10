@@ -17,9 +17,16 @@ const MIN_QR_PX = 90;          // decoded QR narrower than this (in the uploaded
 const MIN_IMG_PX = 400;        // no QR found in an image this small -> most likely a reduced screenshot: say "too small"
 const MAX_PIXELS = 12e6;       // decoding cap (memory/time on a serverless function)
 
+// 10-dic (security audit): read the declared size from the header and refuse it BEFORE decoding. A ~140 KB PNG can declare
+// 12000x12000 and inflate to ~576 MB of RGBA (decompression bomb: 24 s and +870 MB in tools/probar_imagen_bomba.js).
+function pngSize(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 24 || buf.readUInt32BE(12) !== 0x49484452) return null; // "IHDR" right after the signature
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+}
 function pixels(img) {
+  if (img.mime === "image/png") { const z = pngSize(img.buf); if (!z || !z.w || !z.h || z.w * z.h > MAX_PIXELS) return null; }
   if (img.mime === "image/png") { const p = PNG.sync.read(img.buf); return { w: p.width, h: p.height, data: new Uint8ClampedArray(p.data.buffer, p.data.byteOffset, p.data.length) }; }
-  if (img.mime === "image/jpeg") { const j = jpeg.decode(img.buf, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 40, maxMemoryUsageInMB: 384 }); return { w: j.width, h: j.height, data: new Uint8ClampedArray(j.data.buffer, j.data.byteOffset, j.data.length) }; }
+  if (img.mime === "image/jpeg") { const j = jpeg.decode(img.buf, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: MAX_PIXELS / 1e6, maxMemoryUsageInMB: 384 }); return { w: j.width, h: j.height, data: new Uint8ClampedArray(j.data.buffer, j.data.byteOffset, j.data.length) }; }
   return null; // webp: the web app always converts to PNG/JPEG before upload
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
