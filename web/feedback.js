@@ -344,13 +344,14 @@ function openDialog(shot, ctx) {
   if (!FBH) fbPush();
   root.innerHTML = '<div class="fbdlg" role="dialog" aria-modal="true" aria-labelledby="fbT"><h2 id="fbT" tabindex="-1">Send feedback</h2>'
     + '<div class="fbsub">It goes straight to the Dentro team, with a picture of this screen.</div>'
+    // the comment first: below the screenshot + zoom tools it opened under the fold on an iPhone 13 (y 643 of 664) and in landscape
+    + '<label for="fbTx" class="fblbl">What should change?</label><textarea id="fbTx" maxlength="2000" placeholder="What should change?"></textarea>'
     + (shot ? '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Draw on it to point at something. Pinch or use + and − to zoom."></canvas></div>'
       + '<div class="fbzoom" role="toolbar" aria-label="Zoom"><button type="button" id="fbZout" aria-label="Zoom out">−</button><span id="fbZoomV" aria-live="polite">100%</span><button type="button" id="fbZin" aria-label="Zoom in">+</button>'
       + '<button type="button" id="fbZfit" title="See the whole screenshot">Fit</button><button type="button" id="fbHand" aria-pressed="false" title="Move the zoomed picture (two fingers also move it)">✋ Move</button>'
       + '<button type="button" id="fbUndo" disabled>Undo</button><button type="button" id="fbBig">Bigger</button></div>'
       + '<div class="fbtools"><span>Draw to point at something · pinch or +/− to zoom · two fingers or ✋ to move</span><label><input type="checkbox" id="fbInc" checked> Include screenshot</label></div>'
       : '<div class="fberr">Couldn\'t take the screenshot on this device. You can still send your comment.</div>')
-    + '<label for="fbTx" class="fblbl">What should change?</label><textarea id="fbTx" maxlength="2000" placeholder="What should change?"></textarea>'
     + '<div class="fbmeta">Sent with: this screen (' + esc(ctx.screen) + '), ' + (ctx.who === "visitor" ? "you as a visitor" : "your name") + ', your device and the time.</div>'
     + '<div id="fbErr" class="fberr" role="alert"></div>'
     + '<div class="fbacts"><button type="button" id="fbCancel">Cancel</button><button type="button" class="fbsend" id="fbSend">Send</button></div></div>';
