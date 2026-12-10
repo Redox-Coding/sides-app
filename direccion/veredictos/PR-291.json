@@ -1,0 +1,754 @@
+{
+ "pr": 291,
+ "titulo": "Balance: real on-chain balance in the top bar after every action and reload, plus money locked in offers",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T15:31:46Z",
+ "commit": "fee2eb0cc65e6334ee5c4b2cef9a66cf367b742a",
+ "ficheros": [
+  "api/_offers.js",
+  "web/inbox.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-34",
+  "C-05"
+ ],
+ "linea": "El saldo de arriba debería ser el real tras cada operación y enseñar lo bloqueado en ofertas, pero nadie lo ha visto funcionar con sesión en la app publicada y faltan pruebas de compra, aceptar, rechazar y caducar.",
+ "motivos": [
+  "C-01: todo lo que cambia la PR (pastilla con saldo real, línea con candado de lo bloqueado, «+ $X locked in your offers» en la hoja de cuenta, «Get 100 test USDC to pay $X») solo se ve con sesión, y no hay ninguna prueba con sesión en sides-preview. El «Post-deploy check follows» de la descripción no aparece. Qué cambiar: con la cuenta de pruebas en sides-preview (devnet), deja capturas en 390 táctil y en 1280 de la pastilla antes y después de ofertar, recargar y retirar desde la campana, de la hoja de cuenta con la línea de bloqueado y del pay-box con «Get 100 test USDC to pay $X».",
+  "C-34 y checklist de 💸 Pagos («si falta una salida del flujo, devolver»): la prueba del trabajador (18/18 en local) solo cubre ofertar → retirar. Faltan las otras salidas donde cambia el dinero: comprar (R.balSoon tras pagar), que el vendedor acepte (desaparece lo bloqueado y el saldo no vuelve), que rechace, que pasen 24 h y que el anuncio se venda o se retire (vuelve el dinero). Qué cambiar: deja por cada salida la cifra de la pastilla y de lo bloqueado antes y después, con dinero de prueba en devnet."
+ ],
+ "ojo": "🎬 Ojo: a 320 px (simulado por el jefe) la pastilla de saldo se corta por la derecha («$187.3…»), también sin lo bloqueado, así que el fallo venía de antes y no es de esta PR. La línea de bloqueado es solo candado + cifra a 10 px: el texto «locked in your offers» solo lo leen los lectores de pantalla. Si /api/wallet falla, la pastilla se queda con el número viejo sin avisar (el catch no hace nada). En 390 y 1280 el diseño simulado cabe bien.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-291",
+  "base": "/home/node/.dentro-direccion/pruebas/base-8771c11bc6ff/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado sin sesión: barra superior, sin saldo ni línea de bloqueado inventados · acctBtn='Sign in' scripts=['real.js?v=65', 'inbox.js?v=13']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta qr_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral_buy.png"
+   },
+   {
+    "que": "pestaña Orders sin sesión: pide entrar, sin saldo/«locked» falsos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_orders.png"
+   },
+   {
+    "que": "mercado sin sesión: barra superior, sin saldo ni línea de bloqueado inventados · acctBtn='Sign in' scripts=['real.js?v=65', 'inbox.js?v=13']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta qr_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_colateral_buy.png"
+   },
+   {
+    "que": "pestaña Orders sin sesión: pide entrar, sin saldo/«locked» falsos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_orders.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y sin bloqueado: cabe y se toca (Account, | L | $187.35 | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_SIMULADO_barra_sin-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y $16.45 bloqueados: cabe y se toca (Account, | L | $187.35 | $16.45 | locked in your offers | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_SIMULADO_barra_con-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO, viewport 320 en mi navegador, sin sesión real] barra con saldo $187.35 y sin bloqueado: cabe y se toca (Account, | L | $187.35 | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/320_SIMULADO_barra_sin-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO, viewport 320 en mi navegador, sin sesión real] barra con saldo $187.35 y $16.45 bloqueados: cabe y se toca (Account, | L | $187.35 | $16.45 | locked in your offers | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/320_SIMULADO_barra_con-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y sin bloqueado: cabe y se toca (Account, | L | $187.35 | test USDC; 111x44px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_SIMULADO_barra_sin-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y $16.45 bloqueados: cabe y se toca (Account, | L | $187.35 | $16.45 | locked in your offers | test USDC; 111x44px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_SIMULADO_barra_con-bloqueado.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base también fue solo visitante. No pude ver la pastilla real, la línea de bloqueado real, la hoja de cuenta, la campana con «Your offers» ni el pay-box con «Get 100 test USDC to pay $X» (C-01: lo que solo se ve con sesión no está dado por bueno).",
+   "Las capturas *_SIMULADO_barra_* inyectan S.user/DentroOffers en mi propia página para ver el diseño (cabe, 44 px de alto en 390 y 1280, sin desborde); no prueban que el saldo se refresque.",
+   "No pulsé nada que mueva dinero. Ofertar, retirar (confirmación nativa confirm() de withdrawOffer), pagar y el faucet se juzgan con el log del trabajador («18/18 local: offer → pill baja, línea de bloqueado, recarga, hoja de cuenta, retirar desde la campana → pill vuelve») y con el diff; el «post-deploy check» que promete la PR no consta.",
+   "Aceptar, rechazar, caducar 24 h, anuncio vendido/retirado y compra: sin prueba del trabajador sobre la pastilla en esas salidas; el código las cubre por el cambio de MY en inbox.js (pull → R.bal(true)) y R.balSoon tras pagar, pero no lo vi funcionar.",
+   "Playwright python no arrancaba con su node empaquetado (falta libatomic.so.1): usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con el venv de /home/node/.hookthrone-direccion; chromium con --no-proxy-server --disable-dev-shm-usage, sin variables de proxy.",
+   "Tipos con «de otro / a la venta» (ejemplo): no hay en el publicado tarjetas propias, vendidas ni con oferta propia sin sesión, así que esos estados quedan sin ver.",
+   "Lo publicado hoy ya incluye PR posteriores (#322-#329: real v65, inbox v13, SW v16.680); comprobé que lockedSum, paintLocked, R.bal, R.balSoon y window.DentroOffers siguen en origin/main y que el sitio sirve real.js?v=65 / inbox.js?v=13; ninguna de esas PR rompe ni arregla lo de #291 que yo pueda ver sin sesión.",
+   "Ni el jefe ni la pasada base tenían sesión (/home/node/.dentro-sesion/ vacío): no se ha visto con sesión real la pastilla, la línea de bloqueado, la hoja de cuenta, la campana ni el pay-box.",
+   "No se pulsó nada que mueva dinero (ni de prueba). Ofertar y retirar se juzgan por el diff y por el 18/18 local del trabajador.",
+   "Lo publicado ya incluye las PR #322-#329. Según el diff y origin/main no rompen ni arreglan lo de #291 en nada que se vea sin sesión."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral_buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_SIMULADO_barra_con-bloqueado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_SIMULADO_barra_con-bloqueado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-291/jefe/320_SIMULADO_barra_con-bloqueado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-291/jefe/320_SIMULADO_barra_sin-bloqueado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral_buy.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-291/390_visitante_hoja_qr_colateral_buy.jpg",
+   "direccion/pruebas/PR-291/390_SIMULADO_barra_con-bloqueado.jpg",
+   "direccion/pruebas/PR-291/1280_SIMULADO_barra_con-bloqueado.jpg",
+   "direccion/pruebas/PR-291/320_SIMULADO_barra_con-bloqueado.jpg",
+   "direccion/pruebas/PR-291/320_SIMULADO_barra_sin-bloqueado.jpg",
+   "direccion/pruebas/PR-291/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-291/1280_visitante_hoja_entrada_colateral_buy.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-34",
+   "C-33",
+   "C-30",
+   "C-50",
+   "C-01"
+  ],
+  "linea": "El saldo de arriba se vuelve a leer de la wallet tras cada acción y al recargar, y bajo él se ve el dinero bloqueado en tus ofertas (con los 0,05 $ incluidos); el botón de test USDC ya no dice «Pay».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el núcleo de la PR (pastilla con saldo real, línea de bloqueado, retirar desde la campana, «Get 100 test USDC to pay $X») solo existe con sesión y no pude entrar (no hay estado_comprador.json en /home/node/.dentro-sesion/), así que lo he juzgado por el diff publicado, por la prueba local del trabajador (18/18, ofertar → retirar) y por una simulación en mi navegador (no es prueba con sesión). Sin sesión: nada roto en las 4 tarjetas y hojas (390 y 1280), Make offer y Buy piden entrar, sin errores de consola. Dudas menores: la línea del bloqueado es solo candado + cifra a 10 px (el texto «locked in your offers» es solo para lectores de pantalla); la PR no deja prueba de aceptar/rechazar/caducar ni de la compra con la pastilla (dice «post-deploy check follows») aunque comparten el mismo mecanismo (pull cambia → R.bal); si /api/wallet falla la pastilla se queda con el número viejo sin avisar (el catch es silencioso).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado sin sesión: barra superior, sin saldo ni línea de bloqueado inventados · acctBtn='Sign in' scripts=['real.js?v=65', 'inbox.js?v=13']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_entrada_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta qr_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_tarjeta_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral_buy.png"
+   },
+   {
+    "que": "pestaña Orders sin sesión: pide entrar, sin saldo/«locked» falsos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_orders.png"
+   },
+   {
+    "que": "mercado sin sesión: barra superior, sin saldo ni línea de bloqueado inventados · acctBtn='Sign in' scripts=['real.js?v=65', 'inbox.js?v=13']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_colateral_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_entrada_sin-colateral_buy.png"
+   },
+   {
+    "que": "tarjeta qr_colateral: sin textos rotos ni cargo de red/«locked» en la tarjeta (C-22)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_tarjeta_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: precio, «At checkout: + 2.5% + $0.05» y Buy / Make offer visibles",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Make offer» sin sesión pide entrar (no abre oferta con dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: «Buy» sin sesión pide entrar; sin pay-box «Get 100 test USDC to pay» ni «Pay $»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_hoja_qr_colateral_buy.png"
+   },
+   {
+    "que": "pestaña Orders sin sesión: pide entrar, sin saldo/«locked» falsos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_visitante_orders.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y sin bloqueado: cabe y se toca (Account, | L | $187.35 | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_SIMULADO_barra_sin-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y $16.45 bloqueados: cabe y se toca (Account, | L | $187.35 | $16.45 | locked in your offers | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_SIMULADO_barra_con-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO, viewport 320 en mi navegador, sin sesión real] barra con saldo $187.35 y sin bloqueado: cabe y se toca (Account, | L | $187.35 | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/320_SIMULADO_barra_sin-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO, viewport 320 en mi navegador, sin sesión real] barra con saldo $187.35 y $16.45 bloqueados: cabe y se toca (Account, | L | $187.35 | $16.45 | locked in your offers | test USDC; 111x44px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/320_SIMULADO_barra_con-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y sin bloqueado: cabe y se toca (Account, | L | $187.35 | test USDC; 111x44px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_SIMULADO_barra_sin-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO en mi navegador, sin sesión real] barra con saldo $187.35 y $16.45 bloqueados: cabe y se toca (Account, | L | $187.35 | $16.45 | locked in your offers | test USDC; 111x44px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_SIMULADO_barra_con-bloqueado.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base también fue solo visitante. No pude ver la pastilla real, la línea de bloqueado real, la hoja de cuenta, la campana con «Your offers» ni el pay-box con «Get 100 test USDC to pay $X» (C-01: lo que solo se ve con sesión no está dado por bueno).",
+   "Las capturas *_SIMULADO_barra_* inyectan S.user/DentroOffers en mi propia página para ver el diseño (cabe, 44 px de alto en 390 y 1280, sin desborde); no prueban que el saldo se refresque.",
+   "No pulsé nada que mueva dinero. Ofertar, retirar (confirmación nativa confirm() de withdrawOffer), pagar y el faucet se juzgan con el log del trabajador («18/18 local: offer → pill baja, línea de bloqueado, recarga, hoja de cuenta, retirar desde la campana → pill vuelve») y con el diff; el «post-deploy check» que promete la PR no consta.",
+   "Aceptar, rechazar, caducar 24 h, anuncio vendido/retirado y compra: sin prueba del trabajador sobre la pastilla en esas salidas; el código las cubre por el cambio de MY en inbox.js (pull → R.bal(true)) y R.balSoon tras pagar, pero no lo vi funcionar.",
+   "Playwright python no arrancaba con su node empaquetado (falta libatomic.so.1): usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con el venv de /home/node/.hookthrone-direccion; chromium con --no-proxy-server --disable-dev-shm-usage, sin variables de proxy.",
+   "Tipos con «de otro / a la venta» (ejemplo): no hay en el publicado tarjetas propias, vendidas ni con oferta propia sin sesión, así que esos estados quedan sin ver.",
+   "Lo publicado hoy ya incluye PR posteriores (#322-#329: real v65, inbox v13, SW v16.680); comprobé que lockedSum, paintLocked, R.bal, R.balSoon y window.DentroOffers siguen en origin/main y que el sitio sirve real.js?v=65 / inbox.js?v=13; ninguna de esas PR rompe ni arregla lo de #291 que yo pueda ver sin sesión."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-34",
+   "C-05"
+  ],
+  "linea": "El saldo de arriba debería ser el real tras cada operación y enseñar lo bloqueado en ofertas, pero nadie lo ha visto funcionar con sesión en la app publicada y faltan pruebas de compra, aceptar, rechazar y caducar.",
+  "motivos": [
+   "C-01: todo lo que cambia la PR (pastilla con saldo real, línea con candado de lo bloqueado, «+ $X locked in your offers» en la hoja de cuenta, «Get 100 test USDC to pay $X») solo se ve con sesión, y no hay ninguna prueba con sesión en sides-preview. El «Post-deploy check follows» de la descripción no aparece. Qué cambiar: con la cuenta de pruebas en sides-preview (devnet), deja capturas en 390 táctil y en 1280 de la pastilla antes y después de ofertar, recargar y retirar desde la campana, de la hoja de cuenta con la línea de bloqueado y del pay-box con «Get 100 test USDC to pay $X».",
+   "C-34 y checklist de 💸 Pagos («si falta una salida del flujo, devolver»): la prueba del trabajador (18/18 en local) solo cubre ofertar → retirar. Faltan las otras salidas donde cambia el dinero: comprar (R.balSoon tras pagar), que el vendedor acepte (desaparece lo bloqueado y el saldo no vuelve), que rechace, que pasen 24 h y que el anuncio se venda o se retire (vuelve el dinero). Qué cambiar: deja por cada salida la cifra de la pastilla y de lo bloqueado antes y después, con dinero de prueba en devnet."
+  ],
+  "ojo": "🎬 Ojo: a 320 px (simulado por el jefe) la pastilla de saldo se corta por la derecha («$187.3…»), también sin lo bloqueado, así que el fallo venía de antes y no es de esta PR. La línea de bloqueado es solo candado + cifra a 10 px: el texto «locked in your offers» solo lo leen los lectores de pantalla. Si /api/wallet falla, la pastilla se queda con el número viejo sin avisar (el catch no hace nada). En 390 y 1280 el diseño simulado cabe bien.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "sides-preview sirve real.js?v=65, inbox.js?v=13 y SW sides-shell-v16.700, y real.js publicado contiene lockedSum/balSoon/«Get 100 test USDC to pay» (C-50, C-52)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja QR con colateral sin sesión: «Buy» pide entrar y no sale ningún pay-box ni cifra inventada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_visitante_hoja_qr_colateral_buy.png"
+   },
+   {
+    "que": "[SIMULADO] barra con $187.35 y $16.45 bloqueados: cabe en 390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/390_SIMULADO_barra_con-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO] barra con saldo y bloqueado: cabe en 1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/1280_SIMULADO_barra_con-bloqueado.png"
+   },
+   {
+    "que": "[SIMULADO 320] pastilla de saldo cortada por la derecha (ya pasaba sin lo bloqueado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-291/jefe/320_SIMULADO_barra_con-bloqueado.png"
+   },
+   {
+    "que": "pasada base: sin errores JS ni fallos en los 4 tipos de tarjeta y hoja (390/1280, sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-8771c11bc6ff/1280_visitante_mercado.png"
+   }
+  ],
+  "limites": [
+   "Ni el jefe ni la pasada base tenían sesión (/home/node/.dentro-sesion/ vacío): no se ha visto con sesión real la pastilla, la línea de bloqueado, la hoja de cuenta, la campana ni el pay-box.",
+   "No se pulsó nada que mueva dinero (ni de prueba). Ofertar y retirar se juzgan por el diff y por el 18/18 local del trabajador.",
+   "Lo publicado ya incluye las PR #322-#329. Según el diff y origin/main no rompen ni arreglan lo de #291 en nada que se vea sin sesión."
+  ]
+ },
+ "fecha": "2026-12-10T02:34:39Z",
+ "salida": "🔁"
+}
