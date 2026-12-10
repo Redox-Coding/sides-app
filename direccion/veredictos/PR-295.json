@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "pagos",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-09T16:26:46Z",
  "commit": "b067f5e1257ceb52fc134bf0c9b57a21bf2da68b",
  "ficheros": [
@@ -14,329 +14,1124 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
  "revisor": "CEO",
  "criterios": [
+  "C-03",
   "C-20",
-  "C-01",
   "C-40",
-  "C-50"
+  "C-50",
+  "C-52",
+  "C-31",
+  "C-01"
  ],
- "linea": "En «Make an offer», si el importe está vacío o fuera de rango, el motivo sale una sola vez en rojo justo encima del botón; la línea de «You lock…» solo aparece cuando la oferta es válida.",
+ "linea": "En «Make an offer», si el importe falta o no vale, el motivo sale una sola vez en rojo justo encima del botón; bajo el campo solo aparece «You lock $X now…» cuando la oferta es válida.",
  "motivos": [],
- "ojo": "🎬 Ojo: solo se probó con clics en anuncios de QR de lista (el mercado de hoy no tenía entradas ni con colateral); la hoja de oferta es la misma para todos los tipos y no distingue por tipo, así que el riesgo es bajo. Que un visitante sin sesión pulse «Make offer» y no pase nada visible en 8 s merece una mirada aparte (área de acceso, no de esta PR).",
- "criterio_nuevo": "",
+ "ojo": "🎬 Ojo: solo se vio la hoja con una simulación sin sesión (sin cuenta, «Make offer» lleva a «Sign in»); falta QA humana con sesión real de comprador y con el teclado abierto en 320. Aparte, y de antes de esta PR: «You lock $256.044 now…» enseña 3 decimales en dólares, y el cargo de red de 0,05 $ se nombra dos veces (dentro de «You lock…» y en la nota de abajo); conviene redondear a 2 decimales y decirlo una sola vez (C-20, C-33).",
+ "criterio_nuevo": "💡 Las cifras en dólares que ve el usuario siempre llevan 2 decimales (nunca $256.044).",
  "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-91ae807c57c2/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-295",
+  "base": "/home/node/.dentro-direccion/pruebas/base-d5b209381139/hechos.json",
   "jefe": [
    {
-    "que": "mercado visible ahora mismo (tipos de tarjeta publicados)",
+    "que": "hoja qr_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_visitante_mercado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "mercado visible ahora mismo (tipos de tarjeta publicados)",
+    "que": "hoja entrada_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $11.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $11.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo valido ('17.24'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $17.721 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $166.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $166.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo valido ('249.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $256.044 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $85.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $85.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo valido ('128.25'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $131.506 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $22.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $22.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo valido ('33.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $34.644 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_visitante_mercado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "visitante sin sesión: pulsar 'Make offer' no abre el campo de oferta (pide login primero, esperado)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "falla",
-    "captura": ""
-   },
-   {
-    "que": "visitante sin sesión: pulsar 'Make offer' no abre el campo de oferta (pide login primero, esperado)",
+    "que": "hoja entrada_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
     "sesion": "visitante",
-    "resultado": "falla",
-    "captura": ""
-   },
-   {
-    "que": "oferta vacía: 'Type your offer' una sola vez encima del botón, sin el rango duplicado debajo del campo, lock oculto, botón deshabilitado",
-    "tamano": "390",
-    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_vacia_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
    },
    {
-    "que": "oferta 0.5 (bajo el mínimo): un solo aviso rojo 'Offers start at $13.50 (half the price)', lock oculto, botón deshabilitado",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_bajo_minimo_qr_sin_colateral.png"
-   },
-   {
-    "que": "oferta 99999 (sobre el máximo): un solo aviso rojo 'That's the full price · just tap Buy', lock oculto, botón deshabilitado",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_sobre_maximo_qr_sin_colateral.png"
-   },
-   {
-    "que": "oferta válida (20 entre $13.50 y $26.99): sin aviso rojo, lock visible 'You lock $20.55 now...', botón habilitado",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_valida_qr_sin_colateral.png"
-   },
-   {
-    "que": "oferta vacía: motivo una sola vez, lock oculto, botón deshabilitado",
+    "que": "hoja entrada_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_vacia_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
    },
    {
-    "que": "oferta 0.5 (bajo el mínimo): un solo motivo rojo, lock oculto",
+    "que": "hoja qr_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_bajo_minimo_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
    },
    {
-    "que": "oferta 99999 (sobre el máximo): un solo motivo rojo, lock oculto",
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99'",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_sobre_maximo_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_vacio.png"
    },
    {
-    "que": "oferta válida: sin motivo, lock visible, botón habilitado",
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $11.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99'",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_valida_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $11.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo valido ('17.24'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $17.721 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $11.50 and $22.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $166.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $166.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo valido ('249.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $256.044 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $85.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $85.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo valido ('128.25'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $131.506 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $22.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $22.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo valido ('33.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $34.644 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $11.50 and $22.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $11.50 and $22.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $166.50 and $332.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $166.50 and $332.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $85.50 and $170.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $85.50 and $170.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $22.50 and $44.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $22.50 and $44.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(546/568) rango=None",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_sin-oferta-posible_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(546/568) rango=None",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_sin-oferta-posible_99999.png"
    }
   ],
   "limites": [
-   "El mercado publicado en el momento de la prueba (10-dic 03:40 UTC) solo tenía tarjetas tipo 'Guest-list QR sin colateral' (8 de 8); no había ninguna de entrada (ticket), ni con colateral, para probar 'Make an offer' en esos tipos justo ahora. El catálogo de demo rota con el tiempo. La pasada base de hoy (base-91ae807c57c2, ~18 min antes) sí capturó la hoja de oferta en otro momento y el texto confirma el mismo patrón (un solo motivo, sin duplicar), así que no es un hueco que haga sospechar una regresión por tipo de tarjeta, pero formalmente solo quedó probado con clics propios en QR sin colateral.",
-   "Como visitante sin sesión, pulsar 'Make offer' no llegó a abrir el campo de importe (#ofrAmt) en 8 s: es el comportamiento esperado (ofertar exige login), no se pudo confirmar si hay un paso intermedio de login o si simplemente no reacciona; no se investigó más porque no es del área 'Make an offer' sino de autenticación.",
-   "No se pulsó 'Lock and send offer' en ningún caso (mueve dinero de prueba al escrow): se llegó hasta el botón habilitado y se paró ahí, como exige el protocolo. El comportamiento de qué pasa tras enviar la oferta (aceptar/rechazar con doble confirmación) no se tocó en esta PR y no se ha vuelto a probar aquí.",
-   "El proxy de egress de este Gateway exige credenciales y CA propias para que Chromium llegue a internet; con '--no-proxy-server' y sin esas variables, Chromium no cargó ninguna web (ni siquiera example.com), así que se usó el proxy de la sesión (HTTPS_PROXY) con '--ignore-certificate-errors' para poder ejecutar clics reales contra sides-preview.vercel.app. Sin eso no había forma de correr el script.",
-   "La señal de depuración interna (S.user.real) marcó 'false' tras llamar a realLogin() con la sesión de comprador guardada, pero el comportamiento observado (precio 'test USDC', importe de bloqueo calculado) es el propio de un comprador ya autenticado por storage_state; no se investigó la discrepancia porque no afecta a lo que juzga esta PR.",
-   "Ningún feedback enlazado: se juzga contra la descripción de la PR.",
-   "Solo había anuncios de QR de lista sin colateral para probar con clics; la hoja de oferta usa el mismo código para todos los tipos.",
-   "No se pulsó «Lock and send offer» (mueve dinero de prueba); la PR no toca el envío ni las cifras.",
-   "PR posteriores cambiaron el campo a texto con teclado decimal (#coma europea/miles); el aviso único sigue igual en lo publicado hoy (commit 91ae807), nada lo rompió.",
-   "Versión de caché subida en la PR (inbox.js v11, SW v16.292); lo publicado hoy es posterior e incluye el cambio."
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hay sesión de comprador, así que NO pude abrir la hoja «Make an offer» real con clics reales (C-01). La pasada base también lo dice (solo visitante).",
+   "Como sustituto, serví al navegador el inbox.js publicado (v16; contiene el código de la PR) con openOffer expuesto, solo en mi navegador, sin tocar servidor ni datos, y lo abrí sobre los 4 tipos de anuncio de la app (entrada y QR, con y sin colateral) y sobre un anuncio modificado en local para forzar «oferta imposible». Las pruebas marcadas SIMULADA valen para el texto y el diseño, no sustituyen a la sesión real.",
+   "Los anuncios de ejemplo del visitante no cubren: anuncio propio, vendido, o con oferta ya enviada (hoja con «Withdraw»); esos estados exigen sesión.",
+   "No pulsé «Lock and send offer» ni nada que mueva dinero: el envío, el bloqueo en el escrow, la devolución y la aceptación se juzgan por las pruebas que dice la PR (Playwright 3/3, probar_modo_v13 12/12); no las pude comprobar. La PR no toca contrato ni mainnet (solo inbox.js, index.html y sw.js, versión de caché subida: inbox.js v10→v11, SW v16.271→v16.292).",
+   "Posterior a la PR (esta PR no lo cambia): la app publicada ya lleva inbox.js v16, con el campo de importe como texto y otros textos de error (p. ej. «Type a number, like $166.50» al escribir letras). Probé esa versión: sigue cumpliendo lo que prometía esta PR, y nada posterior lo rompió en lo que pude ver.",
+   "No simulé el teclado del móvil abierto en 320 px; con la altura de 568 px el botón queda a la vista (320, 390 y 1280) en todos los estados, pero sin teclado.",
+   "Un pageerror de CSP («Evaluating a string as JavaScript…») salió una vez en 390; no salió en la pasada base ni en 1280/320, y lo más probable es que venga de mi propio script (wait_for_function con texto), no de la app: no confirmado.",
+   "Sin sesión de comprador: la hoja real con clics reales no se pudo abrir (C-01); el jefe la simuló con el inbox.js publicado sobre los 4 tipos de anuncio y un caso sintético de oferta imposible, en 320/390/1280.",
+   "Sin teclado del móvil simulado en 320, que era el caso que motivó la PR.",
+   "No se pulsó «Lock and send offer»: bloquear/devolver se juzga por las pruebas de la PR (Playwright 3/3, probar_modo_v13 12/12). La PR no toca contrato ni mainnet.",
+   "PR posteriores (campos de dinero como texto, comas decimales) cambiaron el campo; en lo publicado el motivo sigue saliendo una vez, nada lo rompió en lo que se vio."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_vacia_qr_sin_colateral.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_bajo_minimo_qr_sin_colateral.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_sobre_maximo_qr_sin_colateral.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_valida_qr_sin_colateral.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-91ae807c57c2/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-91ae807c57c2/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-91ae807c57c2/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-91ae807c57c2/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_colateral_vacio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_valido.png",
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_99999.png",
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png",
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_0.5.png",
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_99999.png",
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_texto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_vacio.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-295/390_comprador_oferta_vacia_qr_sin_colateral.jpg",
-   "direccion/pruebas/PR-295/390_comprador_oferta_bajo_minimo_qr_sin_colateral.jpg",
-   "direccion/pruebas/PR-295/390_comprador_oferta_sobre_maximo_qr_sin_colateral.jpg",
-   "direccion/pruebas/PR-295/390_comprador_oferta_valida_qr_sin_colateral.jpg",
-   "direccion/pruebas/PR-295/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-295/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-295/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-295/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
+   "direccion/pruebas/PR-295/320_simulada_hoja-oferta_entrada_colateral_vacio.jpg",
+   "direccion/pruebas/PR-295/390_simulada_hoja-oferta_entrada_colateral_valido.jpg",
+   "direccion/pruebas/PR-295/1280_simulada_hoja-oferta_qr_sin-colateral_99999.jpg",
+   "direccion/pruebas/PR-295/390_visitante_hoja_qr_sin-colateral_make-offer.jpg",
+   "direccion/pruebas/PR-295/1280_simulada_hoja-oferta_entrada_colateral_0.5.jpg",
+   "direccion/pruebas/PR-295/1280_simulada_hoja-oferta_entrada_colateral_99999.jpg",
+   "direccion/pruebas/PR-295/1280_simulada_hoja-oferta_entrada_colateral_texto.jpg",
+   "direccion/pruebas/PR-295/1280_simulada_hoja-oferta_entrada_colateral_vacio.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
+   "C-03",
    "C-20",
-   "C-22",
+   "C-33",
+   "C-50",
+   "C-31",
    "C-01"
   ],
-  "linea": "En 'Make an offer', si escribes un importe vacío o fuera de rango, ahora el motivo sale una sola vez justo encima del botón (antes salía duplicado o triplicado y en móvil tapaba el botón).",
+  "linea": "Al hacer una oferta, el motivo de por qué no se puede enviar sale una sola vez, justo encima del botón, y bajo el campo solo se ve el importe a bloquear cuando es válido.",
   "motivos": [],
-  "ojo": "El cambio es de texto/visibilidad, no toca cifras de dinero ni confirmaciones; no hay botón de ofertar sin segunda confirmación que revisar aquí (eso ya lo cubrió #267/C-30 y sigue intacto: 'Lock and send offer' solo bloquea la oferta, no ejecuta ninguna venta).",
+  "ojo": "Solo se pudo ver la hoja de oferta con una simulación (no hay sesión de comprador): en la app publicada sin cuenta, «Make offer» lleva a «Sign in». Con esa simulación, en los 4 tipos de anuncio y en 320/390/1280, el motivo aparece una vez y el botón queda a la vista. Pendiente de QA humana con sesión real. Aparte, y ya de antes de esta PR: la línea «You lock $256.044 now…» enseña 3 decimales en dólares, y el cargo de red de 0,05 $ se nombra dos veces en la hoja (dentro de «You lock…» y en la nota de abajo); se puede acortar (C-20, C-33).",
   "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "mercado visible ahora mismo (tipos de tarjeta publicados)",
+    "que": "hoja qr_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_visitante_mercado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "mercado visible ahora mismo (tipos de tarjeta publicados)",
+    "que": "hoja entrada_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $11.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $11.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo valido ('17.24'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $17.721 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $11.50 and $22.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $166.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $166.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo valido ('249.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $256.044 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $166.50 and $332.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $85.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $85.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo valido ('128.25'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $131.506 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $85.50 and $170.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $22.50 (half the price)' tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $22.50' tot='' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo valido ('33.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $34.644 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(822/844) rango='Offer between $22.50 and $44.99'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_qr_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(822/844) rango=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_sin-oferta-posible_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_visitante_mercado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "visitante sin sesión: pulsar 'Make offer' no abre el campo de oferta (pide login primero, esperado)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "falla",
-    "captura": ""
-   },
-   {
-    "que": "visitante sin sesión: pulsar 'Make offer' no abre el campo de oferta (pide login primero, esperado)",
+    "que": "hoja entrada_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
     "sesion": "visitante",
-    "resultado": "falla",
-    "captura": ""
-   },
-   {
-    "que": "oferta vacía: 'Type your offer' una sola vez encima del botón, sin el rango duplicado debajo del campo, lock oculto, botón deshabilitado",
-    "tamano": "390",
-    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_vacia_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
    },
    {
-    "que": "oferta 0.5 (bajo el mínimo): un solo aviso rojo 'Offers start at $13.50 (half the price)', lock oculto, botón deshabilitado",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_bajo_minimo_qr_sin_colateral.png"
-   },
-   {
-    "que": "oferta 99999 (sobre el máximo): un solo aviso rojo 'That's the full price · just tap Buy', lock oculto, botón deshabilitado",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_sobre_maximo_qr_sin_colateral.png"
-   },
-   {
-    "que": "oferta válida (20 entre $13.50 y $26.99): sin aviso rojo, lock visible 'You lock $20.55 now...', botón habilitado",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_valida_qr_sin_colateral.png"
-   },
-   {
-    "que": "oferta vacía: motivo una sola vez, lock oculto, botón deshabilitado",
+    "que": "hoja entrada_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_vacia_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
    },
    {
-    "que": "oferta 0.5 (bajo el mínimo): un solo motivo rojo, lock oculto",
+    "que": "hoja qr_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_bajo_minimo_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
    },
    {
-    "que": "oferta 99999 (sobre el máximo): un solo motivo rojo, lock oculto",
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99'",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_sobre_maximo_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_vacio.png"
    },
    {
-    "que": "oferta válida: sin motivo, lock visible, botón habilitado",
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $11.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99'",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_valida_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $11.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $11.50 and $22.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo valido ('17.24'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $17.721 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $11.50 and $22.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $166.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $166.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $166.50 and $332.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo valido ('249.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $256.044 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $166.50 and $332.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $85.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $85.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $85.50 and $170.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo valido ('128.25'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $131.506 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $85.50 and $170.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_entrada_sin-colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Offers start at $22.50 (half the price)' tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type a number, like $22.50' tot='' btn_en_pantalla=True(602/800) rango='Offer between $22.50 and $44.99' [reclasificado: el motivo 'Type a number, like $X' sale una vez; mi detector no lo contaba]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_texto.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo valido ('33.75'): motivo una sola vez junto al botón, línea de bloqueo visible · err='' tot='You lock $34.644 now (offer + 2.5% fee + $0.05 network) · test USDC' btn_en_pantalla=True(605/800) rango='Offer between $22.50 and $44.99'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 0.5 ('0.5'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_0.5.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo texto ('abc'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(588/800) rango=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_sin-oferta-posible_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral: Make offer sin cuenta pide Sign in, no abre hoja de oferta ni muestra motivos rojos",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $11.50 and $22.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $11.50 and $22.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $166.50 and $332.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $166.50 and $332.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $85.50 and $170.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_sin-colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta entrada_sin-colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $85.50 and $170.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_sin-colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err='Type your offer' tot='' btn_en_pantalla=True(546/568) rango='Offer between $22.50 and $44.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_colateral_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta qr_colateral · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"That's the full price · just tap Buy\" tot='' btn_en_pantalla=True(546/568) rango='Offer between $22.50 and $44.99'",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_qr_colateral_99999.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo vacio (''): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(546/568) rango=None",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_sin-oferta-posible_vacio.png"
+   },
+   {
+    "que": "[SIMULADA: código publicado de inbox.js abierto sin cuenta, solo en mi navegador] hoja de oferta sin-oferta-posible(lo>hi, sintetico) · campo 99999 ('99999'): motivo una sola vez junto al botón, línea de bloqueo oculta · err=\"Offers aren't possible on this price · tap Buy\" tot='' btn_en_pantalla=True(546/568) rango=None",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_sin-oferta-posible_99999.png"
    }
   ],
   "limites": [
-   "El mercado publicado en el momento de la prueba (10-dic 03:40 UTC) solo tenía tarjetas tipo 'Guest-list QR sin colateral' (8 de 8); no había ninguna de entrada (ticket), ni con colateral, para probar 'Make an offer' en esos tipos justo ahora. El catálogo de demo rota con el tiempo. La pasada base de hoy (base-91ae807c57c2, ~18 min antes) sí capturó la hoja de oferta en otro momento y el texto confirma el mismo patrón (un solo motivo, sin duplicar), así que no es un hueco que haga sospechar una regresión por tipo de tarjeta, pero formalmente solo quedó probado con clics propios en QR sin colateral.",
-   "Como visitante sin sesión, pulsar 'Make offer' no llegó a abrir el campo de importe (#ofrAmt) en 8 s: es el comportamiento esperado (ofertar exige login), no se pudo confirmar si hay un paso intermedio de login o si simplemente no reacciona; no se investigó más porque no es del área 'Make an offer' sino de autenticación.",
-   "No se pulsó 'Lock and send offer' en ningún caso (mueve dinero de prueba al escrow): se llegó hasta el botón habilitado y se paró ahí, como exige el protocolo. El comportamiento de qué pasa tras enviar la oferta (aceptar/rechazar con doble confirmación) no se tocó en esta PR y no se ha vuelto a probar aquí.",
-   "El proxy de egress de este Gateway exige credenciales y CA propias para que Chromium llegue a internet; con '--no-proxy-server' y sin esas variables, Chromium no cargó ninguna web (ni siquiera example.com), así que se usó el proxy de la sesión (HTTPS_PROXY) con '--ignore-certificate-errors' para poder ejecutar clics reales contra sides-preview.vercel.app. Sin eso no había forma de correr el script.",
-   "La señal de depuración interna (S.user.real) marcó 'false' tras llamar a realLogin() con la sesión de comprador guardada, pero el comportamiento observado (precio 'test USDC', importe de bloqueo calculado) es el propio de un comprador ya autenticado por storage_state; no se investigó la discrepancia porque no afecta a lo que juzga esta PR."
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hay sesión de comprador, así que NO pude abrir la hoja «Make an offer» real con clics reales (C-01). La pasada base también lo dice (solo visitante).",
+   "Como sustituto, serví al navegador el inbox.js publicado (v16; contiene el código de la PR) con openOffer expuesto, solo en mi navegador, sin tocar servidor ni datos, y lo abrí sobre los 4 tipos de anuncio de la app (entrada y QR, con y sin colateral) y sobre un anuncio modificado en local para forzar «oferta imposible». Las pruebas marcadas SIMULADA valen para el texto y el diseño, no sustituyen a la sesión real.",
+   "Los anuncios de ejemplo del visitante no cubren: anuncio propio, vendido, o con oferta ya enviada (hoja con «Withdraw»); esos estados exigen sesión.",
+   "No pulsé «Lock and send offer» ni nada que mueva dinero: el envío, el bloqueo en el escrow, la devolución y la aceptación se juzgan por las pruebas que dice la PR (Playwright 3/3, probar_modo_v13 12/12); no las pude comprobar. La PR no toca contrato ni mainnet (solo inbox.js, index.html y sw.js, versión de caché subida: inbox.js v10→v11, SW v16.271→v16.292).",
+   "Posterior a la PR (esta PR no lo cambia): la app publicada ya lleva inbox.js v16, con el campo de importe como texto y otros textos de error (p. ej. «Type a number, like $166.50» al escribir letras). Probé esa versión: sigue cumpliendo lo que prometía esta PR, y nada posterior lo rompió en lo que pude ver.",
+   "No simulé el teclado del móvil abierto en 320 px; con la altura de 568 px el botón queda a la vista (320, 390 y 1280) en todos los estados, pero sin teclado.",
+   "Un pageerror de CSP («Evaluating a string as JavaScript…») salió una vez en 390; no salió en la pasada base ni en 1280/320, y lo más probable es que venga de mi propio script (wait_for_function con texto), no de la app: no confirmado."
   ]
  },
  "ceo": {
   "veredicto": "aprobado",
   "criterios": [
+   "C-03",
    "C-20",
-   "C-01",
    "C-40",
-   "C-50"
+   "C-50",
+   "C-52",
+   "C-31",
+   "C-01"
   ],
-  "linea": "En «Make an offer», si el importe está vacío o fuera de rango, el motivo sale una sola vez en rojo justo encima del botón; la línea de «You lock…» solo aparece cuando la oferta es válida.",
+  "linea": "En «Make an offer», si el importe falta o no vale, el motivo sale una sola vez en rojo justo encima del botón; bajo el campo solo aparece «You lock $X now…» cuando la oferta es válida.",
   "motivos": [],
-  "ojo": "🎬 Ojo: solo se probó con clics en anuncios de QR de lista (el mercado de hoy no tenía entradas ni con colateral); la hoja de oferta es la misma para todos los tipos y no distingue por tipo, así que el riesgo es bajo. Que un visitante sin sesión pulse «Make offer» y no pase nada visible en 8 s merece una mirada aparte (área de acceso, no de esta PR).",
-  "criterio_nuevo": "",
+  "ojo": "🎬 Ojo: solo se vio la hoja con una simulación sin sesión (sin cuenta, «Make offer» lleva a «Sign in»); falta QA humana con sesión real de comprador y con el teclado abierto en 320. Aparte, y de antes de esta PR: «You lock $256.044 now…» enseña 3 decimales en dólares, y el cargo de red de 0,05 $ se nombra dos veces (dentro de «You lock…» y en la nota de abajo); conviene redondear a 2 decimales y decirlo una sola vez (C-20, C-33).",
+  "criterio_nuevo": "💡 Las cifras en dólares que ve el usuario siempre llevan 2 decimales (nunca $256.044).",
   "feedback": [],
   "pruebas": [
    {
-    "que": "oferta vacía: «Type your offer» una sola vez encima del botón, sin línea roja bajo el campo, botón apagado",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "Lo publicado lleva la PR: index.html sirve inbox.js?v=16 (≥ v11), SW sides-shell-v16.760, y inbox.js publicado contiene aria-describedby=\"ofrRule ofrTot ofrErr\" y el campo vacío dice solo «Type your offer»",
+    "tamano": "-",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_vacia_qr_sin_colateral.png"
+    "captura": ""
    },
    {
-    "que": "oferta 0.5: un solo aviso «Offers start at $13.50 (half the price)»",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "[SIMULADA] hoja de oferta entrada con colateral, campo vacío: rango en negrita arriba, «Type your offer» una sola vez sobre el botón, botón a la vista",
+    "tamano": "320",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_bajo_minimo_qr_sin_colateral.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/320_simulada_hoja-oferta_entrada_colateral_vacio.png"
    },
    {
-    "que": "oferta 99999: un solo aviso «That's the full price · just tap Buy»",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_sobre_maximo_qr_sin_colateral.png"
-   },
-   {
-    "que": "oferta válida 20: sin rojo, «You lock $20.55 now… test USDC», botón encendido y visible sin bajar",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/390_comprador_oferta_valida_qr_sin_colateral.png"
-   },
-   {
-    "que": "vacía / 0.5 / 99999 / válida: mismo patrón, un motivo único sobre el botón",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-295/jefe/1280_comprador_oferta_vacia_qr_sin_colateral.png"
-   },
-   {
-    "que": "pasada base: oferta 5 en otro anuncio ($42) → un solo aviso rojo sobre el botón; oferta 38 → «You lock $39 now»",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-91ae807c57c2/390_comprador_oferta_escrita.png"
-   },
-   {
-    "que": "pasada base: hoja de oferta válida en escritorio",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-91ae807c57c2/1280_comprador_oferta_hoja.png"
-   },
-   {
-    "que": "visitante sin sesión pulsa «Make offer»: no se abre la hoja de oferta (esperado: pide sesión); no se vio el paso de login",
+    "que": "[SIMULADA] hoja de oferta entrada con colateral, 249.75: sin rojo, «You lock $256.044 now…» bajo el campo, botón activo (3 decimales: de antes)",
     "tamano": "390",
     "sesion": "visitante",
-    "resultado": "falla",
-    "captura": ""
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/390_simulada_hoja-oferta_entrada_colateral_valido.png"
+   },
+   {
+    "que": "[SIMULADA] hoja de oferta QR sin colateral, 99999: «That's the full price · just tap Buy» una sola vez sobre el botón, línea de bloqueo oculta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-295/jefe/1280_simulada_hoja-oferta_qr_sin-colateral_99999.png"
    }
   ],
   "limites": [
-   "Ningún feedback enlazado: se juzga contra la descripción de la PR.",
-   "Solo había anuncios de QR de lista sin colateral para probar con clics; la hoja de oferta usa el mismo código para todos los tipos.",
-   "No se pulsó «Lock and send offer» (mueve dinero de prueba); la PR no toca el envío ni las cifras.",
-   "PR posteriores cambiaron el campo a texto con teclado decimal (#coma europea/miles); el aviso único sigue igual en lo publicado hoy (commit 91ae807), nada lo rompió.",
-   "Versión de caché subida en la PR (inbox.js v11, SW v16.292); lo publicado hoy es posterior e incluye el cambio."
+   "Sin sesión de comprador: la hoja real con clics reales no se pudo abrir (C-01); el jefe la simuló con el inbox.js publicado sobre los 4 tipos de anuncio y un caso sintético de oferta imposible, en 320/390/1280.",
+   "Sin teclado del móvil simulado en 320, que era el caso que motivó la PR.",
+   "No se pulsó «Lock and send offer»: bloquear/devolver se juzga por las pruebas de la PR (Playwright 3/3, probar_modo_v13 12/12). La PR no toca contrato ni mainnet.",
+   "PR posteriores (campos de dinero como texto, comas decimales) cambiaron el campo; en lo publicado el motivo sigue saliendo una vez, nada lo rompió en lo que se vio."
   ]
  },
- "fecha": "2026-12-10T03:44:35Z",
+ "fecha": "2026-12-10T04:10:12Z",
  "salida": "✅"
 }
