@@ -84,6 +84,7 @@ Juzgar si un cambio «se entiende», «se ve bien» o «es lo que pidió Mano» 
 |---|---|
 | Quién es y cómo juzga y aprende el CEO | [CEO.md](CEO.md) |
 | Criterio vivo C-n | [CRITERIO.md](CRITERIO.md) |
+| 🧪 Guía de pruebas dentro de la app (cómo añadir un punto por función nueva, C-54) | [GUIA-DE-PRUEBAS.md](GUIA-DE-PRUEBAS.md) |
 | Fichas de los jefes | [jefes/](jefes/) |
 | Lanzador (los dos lados) | [scripts/revision_direccion.py](scripts/revision_direccion.py) |
 | Pasada base de clics sin IA | [scripts/capturar_app.py](scripts/capturar_app.py) |

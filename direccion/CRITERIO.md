@@ -44,11 +44,12 @@ Cada C-n termina con {✅ a · 🔧 f} y, si los hay, los últimos ejemplos acep
 - **C-42 El logo es el original.** Logo = proyectos/sides/marca/logo-original-redox-2026-12-09.jpg (ticket negro inclinado sobre degradado azul-violeta), no una versión básica. (feedback Morlito 9-dic, CEREBRO 9-dic) {✅ 0 · 🔧 0}
 - **C-43 Movimiento con respeto.** Las barras se mueven (arrastre, inercia, pista de que hay más) y respetan «reducir movimiento». (feedback 18e18e11, PR #266) {✅ 0 · 🔧 0}
 
-## Técnico visible (C-50…C-53)
+## Técnico visible (C-50…C-54)
 - **C-50 Versiones de caché subidas.** Si cambia un fichero de web/, sube su ?v= y la versión del service worker (sides-shell-vX); si no, el usuario con la app instalada no ve el cambio. (HECHOS 4-dic; PR #270) {✅ 0 · 🔧 0}
 - **C-51 Sin errores en la consola** al abrir mercado, hojas, mapa, vender, entradas y campana, con y sin sesión. (pasada base) {✅ 0 · 🔧 0}
 - **C-52 Publicado de verdad.** El revisor comprueba que lo que sirve sides-preview es el commit con la PR (index.html y sw.js); si el despliegue falló, no se revisa ni se da por hecho. (desplegador 4-dic) {✅ 0 · 🔧 0}
 - **C-53 Una PR, un propósito.** Cambios pequeños y que se puedan probar; lo que otro agente fusiona en paralelo no se pisa (rebase y volver a subir versiones). (AGENTS.md; HECHOS 5-dic) {✅ 0 · 🔧 0}
+- **C-54 Toda función nueva entra en la guía de pruebas.** Cada PR que añade o cambia algo que se puede probar en la app añade o actualiza su punto en la 🧪 Test guide (web/guide.js: qué probar, qué debe pasar, con qué cuenta y un botón Go que lleva EXACTAMENTE a esa pantalla u hoja) y pone en la PR su enlace https://sides-preview.vercel.app/?t=<punto>. Cómo: direccion/GUIA-DE-PRUEBAS.md. Sin punto en la guía no hay ✅. (Redox 10-dic) {✅ 0 · 🔧 0}
 
 ## Mapa y descubrimiento (C-60…C-61)
 - **C-60 El mapa enseña todo por defecto.** Todos los side events del evento principal; después se filtra por día o «Show all» / el mes. (feedback 95b2a6f5 Morlito 9-dic, VAKtest 8-dic) {✅ 0 · 🔧 0}

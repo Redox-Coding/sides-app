@@ -56,6 +56,7 @@ async function post(req, res) {
   const row = { id, profile_id: u ? u.profile.id : null, user_name: u ? (u.profile.display_name || "Dentro user") : "visitor", visitor: !u,
     body: text, screen: (A.text(b.screen, 0, 120) || "").slice(0, 120), url: cleanUrl(b.url), device: cleanDevice(b.device), marked,
     ip_hash: crypto.createHash("sha256").update("dentro-fb:" + A.ip(req)).digest("hex").slice(0, 16),
+    point: (A.text(b.point, 0, 40) || "").replace(/[^a-z0-9-]/g, "") || null, // 10-dic: the Test guide point it was sent from (web/guide.js)
     client_at: (t => Number.isFinite(t) && Math.abs(t - now.getTime()) < 7 * 864e5 ? new Date(t).toISOString() : null)(Date.parse(b.client_at)) };
   if (!img.none) {
     const path = "feedback/" + now.toISOString().slice(0, 7) + "/" + id + "." + img.ext;

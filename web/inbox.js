@@ -65,7 +65,7 @@ function liveSheet(prev) {
   if (msg) { const n = document.createElement("div"); n.className = "lock"; n.id = "ofrLive"; n.setAttribute("role", "status"); n.style.cssText = "margin-top:10px;display:block;white-space:normal"; n.innerHTML = "<i class=i-info></i> " + esc(msg); const h = $("mBody").querySelector("h2") || $("mBody").firstChild; h && h.parentNode ? h.parentNode.insertBefore(n, h.nextSibling) : $("mBody").appendChild(n); }
 }
 function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; MY = []; UNREAD = 0; paintBell(); }
-window.DentroOffers = { locked: () => MY.reduce((a, o) => a + (+(o.locked || o.amount) || 0), 0) }; // 9-dic M1: shown under the balance
+window.DentroOffers = { locked: () => MY.reduce((a, o) => a + (+(o.locked || o.amount) || 0), 0), mine: () => MY.slice() }; // 9-dic M1: shown under the balance
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && on()) pull(); });
 setInterval(() => { if (on() && !TIMER) start(); else if (!on() && (TIMER || MY.length || ITEMS.length)) stop(); }, 2000); // signed out: forget the last account's offers too
 // 9-dic (Redox, feedback 03ff076d): one direct line per notification (title + age); tap it to see the details and the link.

@@ -952,5 +952,5 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("onbRoot").inn
 // a pending demo offer whose answer timer died with a reload would wait for the seller forever: answer it now
 if(!S.real)S.listings.forEach(l=>{if(l.offer&&l.offer.by===ME&&l.offer.st==="pending")setTimeout(()=>answerOffer(l.id,l.offer),1500)});
 // a shared link (a listing ?l=, a profile #u/…, an event ?e=) is what the newcomer came to see: the 3-step welcome covered that sheet or profile. Skip it this time, it shows on a later plain visit
-const DEEP=new URLSearchParams(location.search).has("l")||/^#u\//.test(location.hash)||EVLINK;
+const DEEP=new URLSearchParams(location.search).has("l")||(new URLSearchParams(location.search).has("t")&&!!(window.SIDES_NET||{}).guide)||/^#u\//.test(location.hash)||EVLINK;
 if(!localStorage.getItem("sides_onb")){if(!DEEP)showOnb()}else setTimeout(maybeInstall,4000);
