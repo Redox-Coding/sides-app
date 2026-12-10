@@ -489,7 +489,11 @@ function syncNav() {
 function boot() {
   mountButton(); syncNav();
   addEventListener("resize", syncNav, { passive: true }); addEventListener("scroll", syncNav, { passive: true });
-  new MutationObserver(syncNav).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+  // 10-dic (#41): only what can move the bar's bottom edge. Watching every class change in the page meant a rAF + forced layout
+  // on each UI change (sheet, tab, card); the bar's own size changes come from ResizeObserver, page-level states from body/html classes
+  const cls = { attributes: true, attributeFilter: ["class"] }, nt = document.querySelector("nav.top");
+  new MutationObserver(syncNav).observe(document.body, cls); new MutationObserver(syncNav).observe(document.documentElement, cls);
+  if (nt && window.ResizeObserver) new ResizeObserver(syncNav).observe(nt); else new MutationObserver(syncNav).observe(document.body, Object.assign({ subtree: true }, cls));
   const mo = new MutationObserver(() => { mountButton(); addAdminTab(); });
   mo.observe(document.body, { childList: true, subtree: true });
   addAdminTab();
