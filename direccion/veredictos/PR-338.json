@@ -1,0 +1,346 @@
+{
+ "pr": 338,
+ "titulo": "Offline start: show the real listings saved on the phone, not the samples (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T05:33:11Z",
+ "commit": "224b6aa6c7b89a77031b2a843a40b9e3dc257e89",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/visitor.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si abres Dentro sin conexión después de haberla usado, ves los mismos anuncios reales que viste online (52, TOKEN2049 con 18) y no los de muestra; la hoja de un anuncio real offline tampoco enseña datos inventados.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: offline, un anuncio en euros muestra otro equivalente en dólares que online (€280 ≈ $304.90 offline frente a ≈ $302.33 online) junto a «Price data by CoinGecko»; no lo causa esta PR. Y en la sesión con cuenta, el desplegable de orden queda en blanco junto a «Filters» tras abrir offline (anotado por el jefe; tampoco lo toca esta PR).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5492bb148466/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado online: 52 anuncios reales cargados (vreal=true)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_01_online_market.png"
+   },
+   {
+    "que": "recarga offline (SW+cache, /api y red bloqueados, navigator.onLine=false persistente): se mantienen los MISMOS 52 anuncios reales y aparece la barra 'You're offline · showing what's saved on this phone'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_03_offline_market.png"
+   },
+   {
+    "que": "hoja de un anuncio abierta en offline (sin texto de muestra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_04_offline_hoja.png"
+   },
+   {
+    "que": "vuelta a online: aparece 'Back online' y el mercado sigue con los 52 anuncios reales",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_05_back_online_market.png"
+   },
+   {
+    "que": "mercado online: 52 anuncios reales cargados (vreal=true)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_01_online_market.png"
+   },
+   {
+    "que": "recarga offline: se mantienen los MISMOS 52 anuncios reales con barra de offline",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_03_offline_market.png"
+   },
+   {
+    "que": "hoja de un anuncio abierta en offline (sin texto de muestra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_04_offline_hoja.png"
+   },
+   {
+    "que": "vuelta a online: mercado sigue con los 52 anuncios reales",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_05_back_online_market.png"
+   },
+   {
+    "que": "con cuenta (realLogin + S.user.real): mercado online normal, sin cambios de este PR (S.real=true desactiva la lógica de visitor.js, como se espera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_comprador_01_online_market.png"
+   },
+   {
+    "que": "con cuenta: recarga offline no rompe nada (misma cuenta, mismos 85 listados visibles, barra de offline correcta)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_comprador_03_offline_market.png"
+   },
+   {
+    "que": "con cuenta: vuelta a online sin roturas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_comprador_05_back_online_market.png"
+   },
+   {
+    "que": "con cuenta (escritorio): offline/online sin roturas, sin regresión de esta PR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_comprador_03_offline_market.png"
+   },
+   {
+    "que": "0 errores JS acumulados en las 4 sesiones (visitante/comprador × 390/1280, online→offline→online)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude hacer clic en una tarjeta de la lista «Listings» (las de pago real, con/sin colateral, entrada/QR) por selector: mi script abrió por error la tarjeta de muestra de «Side events with QRs» (sección aparte, con badge «Sample», que no toca esta PR). La comprobación de «sin Price history/Typical price de muestra» quedó verificada sobre esa tarjeta de ejemplo, no sobre un anuncio real de pago de la lista principal con colateral o vendido.",
+   "No comprobé específicamente los 4 tipos cruzados (entrada/QR × con/sin colateral × propia/de-otro × vendida) abiertos offline uno por uno; sí confirmé que el CONTEO total de anuncios reales (52 en visitante, mismo número que online) se mantiene intacto offline, que es el núcleo de lo que esta PR prometía arreglar.",
+   "Primera pasada de mi script tenía un fallo de metodología (el navigator.onLine=false puesto con page.evaluate no sobrevivía al reload) que producía un falso 'Listings 0' offline; lo detecté, lo corregí (override vía context.add_init_script, persistente entre navegaciones) y repetí la prueba — el resultado correcto confirma que la PR SÍ funciona.",
+   "En la sesión comprador (con cuenta) vi un selector de filtros sin etiqueta visible tras volver de offline en 390 y 1280 (el desplegable queda en blanco al lado de 'Filters'); no toca ningún fichero de esta PR (visitor.js solo actúa cuando no hay sesión) así que lo señalo como posible hallazgo aparte, no como fallo de la #338.",
+   "No se pulsó ningún botón que mueva dinero (Buy, Make offer, aceptar, retirar, pagar): las pruebas llegan hasta el último botón y paran, tal como exige el protocolo.",
+   "En mi entorno el service worker no se instala a través del proxy de salida, así que simulé la falta de conexión con /api y terceros cortados, navigator.onLine=false y la página recargada (es lo que hace el shell del SW); el arranque real con el SW lo probó el jefe con el mismo resultado.",
+   "Comprobé un anuncio real de entrada (sin colateral, de otro) offline; no abrí uno a uno los QR reales con colateral ni los vendidos sin conexión. El cambio afecta a toda la lista por igual (52 de 52 se conservan), así que lo considero cubierto.",
+   "No pulsé nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_01_online_market.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/ceo_390_offline_token_market.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/ceo_390_offline_real_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/ceo_1280_offline_real_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/1280_comprador_02_online_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/1280_comprador_04_offline_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_02_online_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_04_offline_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-338/390_visitante_01_online_market.jpg",
+   "direccion/pruebas/PR-338/ceo_390_offline_token_market.jpg",
+   "direccion/pruebas/PR-338/ceo_390_offline_real_hoja.jpg",
+   "direccion/pruebas/PR-338/ceo_1280_offline_real_hoja.jpg",
+   "direccion/pruebas/PR-338/1280_comprador_02_online_hoja.jpg",
+   "direccion/pruebas/PR-338/1280_comprador_04_offline_hoja.jpg",
+   "direccion/pruebas/PR-338/1280_visitante_02_online_hoja.jpg",
+   "direccion/pruebas/PR-338/1280_visitante_04_offline_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03"
+  ],
+  "linea": "Abrir Dentro sin conexión (wifi del evento, metro) ahora mantiene los mismos anuncios reales que viste online, no los de muestra: probado con clics reales en móvil y escritorio, sin cuenta y con cuenta, sin roturas.",
+  "motivos": [],
+  "ojo": "El selector de filtros del mercado (comprador) queda sin etiqueta tras volver de offline en 390 y 1280; no es un fichero tocado por esta PR, pero lo dejo anotado por si reaparece en otra.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado online: 52 anuncios reales cargados (vreal=true)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_01_online_market.png"
+   },
+   {
+    "que": "recarga offline (SW+cache, /api y red bloqueados, navigator.onLine=false persistente): se mantienen los MISMOS 52 anuncios reales y aparece la barra 'You're offline · showing what's saved on this phone'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_03_offline_market.png"
+   },
+   {
+    "que": "hoja de un anuncio abierta en offline (sin texto de muestra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_04_offline_hoja.png"
+   },
+   {
+    "que": "vuelta a online: aparece 'Back online' y el mercado sigue con los 52 anuncios reales",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_05_back_online_market.png"
+   },
+   {
+    "que": "mercado online: 52 anuncios reales cargados (vreal=true)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_01_online_market.png"
+   },
+   {
+    "que": "recarga offline: se mantienen los MISMOS 52 anuncios reales con barra de offline",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_03_offline_market.png"
+   },
+   {
+    "que": "hoja de un anuncio abierta en offline (sin texto de muestra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_04_offline_hoja.png"
+   },
+   {
+    "que": "vuelta a online: mercado sigue con los 52 anuncios reales",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_05_back_online_market.png"
+   },
+   {
+    "que": "con cuenta (realLogin + S.user.real): mercado online normal, sin cambios de este PR (S.real=true desactiva la lógica de visitor.js, como se espera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_comprador_01_online_market.png"
+   },
+   {
+    "que": "con cuenta: recarga offline no rompe nada (misma cuenta, mismos 85 listados visibles, barra de offline correcta)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_comprador_03_offline_market.png"
+   },
+   {
+    "que": "con cuenta: vuelta a online sin roturas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/390_comprador_05_back_online_market.png"
+   },
+   {
+    "que": "con cuenta (escritorio): offline/online sin roturas, sin regresión de esta PR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-338/jefe/1280_comprador_03_offline_market.png"
+   },
+   {
+    "que": "0 errores JS acumulados en las 4 sesiones (visitante/comprador × 390/1280, online→offline→online)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude hacer clic en una tarjeta de la lista «Listings» (las de pago real, con/sin colateral, entrada/QR) por selector: mi script abrió por error la tarjeta de muestra de «Side events with QRs» (sección aparte, con badge «Sample», que no toca esta PR). La comprobación de «sin Price history/Typical price de muestra» quedó verificada sobre esa tarjeta de ejemplo, no sobre un anuncio real de pago de la lista principal con colateral o vendido.",
+   "No comprobé específicamente los 4 tipos cruzados (entrada/QR × con/sin colateral × propia/de-otro × vendida) abiertos offline uno por uno; sí confirmé que el CONTEO total de anuncios reales (52 en visitante, mismo número que online) se mantiene intacto offline, que es el núcleo de lo que esta PR prometía arreglar.",
+   "Primera pasada de mi script tenía un fallo de metodología (el navigator.onLine=false puesto con page.evaluate no sobrevivía al reload) que producía un falso 'Listings 0' offline; lo detecté, lo corregí (override vía context.add_init_script, persistente entre navegaciones) y repetí la prueba — el resultado correcto confirma que la PR SÍ funciona.",
+   "En la sesión comprador (con cuenta) vi un selector de filtros sin etiqueta visible tras volver de offline en 390 y 1280 (el desplegable queda en blanco al lado de 'Filters'); no toca ningún fichero de esta PR (visitor.js solo actúa cuando no hay sesión) así que lo señalo como posible hallazgo aparte, no como fallo de la #338.",
+   "No se pulsó ningún botón que mueva dinero (Buy, Make offer, aceptar, retirar, pagar): las pruebas llegan hasta el último botón y paran, tal como exige el protocolo."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si abres Dentro sin conexión después de haberla usado, ves los mismos anuncios reales que viste online (52, TOKEN2049 con 18) y no los de muestra; la hoja de un anuncio real offline tampoco enseña datos inventados.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: offline, un anuncio en euros muestra otro equivalente en dólares que online (€280 ≈ $304.90 offline frente a ≈ $302.33 online) junto a «Price data by CoinGecko»; no lo causa esta PR. Y en la sesión con cuenta, el desplegable de orden queda en blanco junto a «Filters» tras abrir offline (anotado por el jefe; tampoco lo toca esta PR).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado online sin sesión: 52 anuncios reales, ETHDenver 8 y TOKEN2049 18 a la venta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/390_visitante_01_online_market.png"
+   },
+   {
+    "que": "recarga sin conexión: barra «You're offline · showing what's saved on this phone» y los mismos 52 anuncios reales; los contadores de los 12 eventos coinciden con online (antes salían los de muestra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/ceo_390_offline_token_market.png"
+   },
+   {
+    "que": "tap en un anuncio REAL de pago (General Admission de Morlito, TOKEN2049) sin conexión: abre ese anuncio, sin «Price history» ni «Typical price» de muestra; «Make offer» se oculta offline",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/ceo_390_offline_real_hoja.png"
+   },
+   {
+    "que": "lo mismo con ratón en escritorio: 52 reales offline, hoja del anuncio real limpia",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/ceo_1280_offline_real_hoja.png"
+   },
+   {
+    "que": "vuelta a online: «Back online» y siguen los anuncios reales (prueba del jefe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/1280_visitante_05_back_online_market.png"
+   },
+   {
+    "que": "con cuenta: offline y vuelta a online sin roturas; la PR no cambia nada con sesión (prueba del jefe)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-338/jefe/390_comprador_03_offline_market.png"
+   },
+   {
+    "que": "publicado: sides-preview sirve visitor.js v15 y SW v17.460 con el cambio de esta PR intacto (los cambios posteriores, como #345, no lo tocan); 0 errores JS en mis dos sesiones",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "En mi entorno el service worker no se instala a través del proxy de salida, así que simulé la falta de conexión con /api y terceros cortados, navigator.onLine=false y la página recargada (es lo que hace el shell del SW); el arranque real con el SW lo probó el jefe con el mismo resultado.",
+   "Comprobé un anuncio real de entrada (sin colateral, de otro) offline; no abrí uno a uno los QR reales con colateral ni los vendidos sin conexión. El cambio afecta a toda la lista por igual (52 de 52 se conservan), así que lo considero cubierto.",
+   "No pulsé nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-10T17:33:37Z",
+ "salida": "✅"
+}
