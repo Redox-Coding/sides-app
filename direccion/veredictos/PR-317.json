@@ -1,0 +1,297 @@
+{
+ "pr": 317,
+ "titulo": "Change price: the new price stays on screen even if a sync brings slightly old data",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T21:21:35Z",
+ "commit": "71b1949da5deadf32a30d6e7c78895e50a7df2c3",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-01"
+ ],
+ "linea": "Cuando cambias el precio de tu anuncio, el nuevo se mantiene en el mercado aunque la siguiente actualización traiga el precio viejo. Qué mirar: cambiar el precio de un anuncio propio y esperar un par de minutos en el mercado.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie ha visto el cambio de precio real en la app publicada. La cuenta de pruebas no tiene anuncios a la venta («No sales yet» en 390 y 1280), así que lo de los 2 minutos se ha comprobado leyendo el código publicado, que es idéntico al de la PR. No hay feedback que lo contradiga y es un arreglo pequeño, por eso lo apruebo. Fuera de esta PR: con sesión, el desplegable de orden del mercado sale vacío, sin «Best deals» (capturas del jefe en 390 y 1280; sin sesión sí lo pone). Conviene revisarlo en la PR posterior de filtros, que tocó esos desplegables.",
+ "criterio_nuevo": "💡 Para probar las acciones de vendedor (Change price, Remove my listing, aceptar ofertas) hace falta una cuenta de pruebas que siempre tenga un anuncio propio de prueba a la venta. Si no, el C-01 no se puede cumplir con clics.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3db3a1a265eb/hechos.json",
+  "jefe": [
+   {
+    "que": "lprice.js publicado contiene exactamente la lógica de la PR (objeto OV, ventana de 120000 ms, apply() enganchado a RealUI.sync)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Mercado carga sin errores de consola (390, sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Sesión de comprador activa tras cargar con storage_state (390)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_comprador_login.png"
+   },
+   {
+    "que": "My tickets > Sales abre; la cuenta de prueba no tiene anuncios propios para probar el formulario Change price",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_comprador_sales_lista.png"
+   },
+   {
+    "que": "RealUI.sync() sigue funcionando sin excepción con el hook de lprice.js encadenado (390, comprador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Sesión de comprador activa tras cargar con storage_state (1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_comprador_login.png"
+   },
+   {
+    "que": "My tickets > Sales abre; misma cuenta de prueba sin anuncios propios (1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_comprador_sales_lista.png"
+   },
+   {
+    "que": "Dos RealUI.sync() consecutivos sin excepción (1280, comprador)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pantallas no tocadas por la PR (mapa, vender, guía) siguen abriendo sin errores (1280, visitante)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_visitante_regresion_mapa.png"
+   },
+   {
+    "que": "El commit fusionado sube ?v= de app.js (157→158) y lprice.js (2→3) y la versión del SW (v16.303→v16.304) en la misma PR (C-50)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo abrir el formulario 'Change price' ni escribir un precio nuevo porque la cuenta autorizada de pruebas (comprador) no tiene ningún anuncio propio a la venta en este momento (Sales: 'No sales yet'); no se puede crear un anuncio propio para esto sin tocar datos de la app.",
+   "No se verificó el comportamiento completo prometido (precio nuevo persiste 2 minutos tras un sync real) con un cambio de precio real propio: eso exige pulsar 'Save price' (PATCH que muta datos), prohibido en esta revisión. Se verificó por lectura del código publicado, idéntico al commit fusionado.",
+   "Las versiones que subió ESTA PR (app.js v158, lprice.js v3, sw v16.304) ya no son las que sirve hoy la app (app.js v234, lprice.js v4, sw v17.100): lo esperado, porque PRs posteriores tocaron esos mismos ficheros; se comprobó que el contenido de lprice.js sigue siendo literalmente el de esta PR pese a esas subidas.",
+   "No se probó el flujo con pago/oferta real en curso (listing 'reserved') que también afecta el guardado de precio, por no mover dinero.",
+   "No se ha cambiado un precio real: la cuenta de pruebas no tiene anuncios propios y «Save price» modifica datos, algo que esta revisión no puede hacer.",
+   "Que el precio dure 2 minutos se ha comprobado leyendo el código publicado, no con clics.",
+   "No se ha probado un anuncio reservado (alguien pagando) ni un anuncio en moneda local (€) para no mover dinero.",
+   "La pasada base marca 3 pruebas de tarjeta interrumpidas con sesión (entrada sin colateral en 390 y 1280, QR sin colateral en 1280). No parecen causadas por esta PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3db3a1a265eb/390_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_comprador_sales_lista.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_comprador_sales_lista.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3db3a1a265eb/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3db3a1a265eb/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-317/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-317/390_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-317/390_comprador_sales_lista.jpg",
+   "direccion/pruebas/PR-317/1280_comprador_sales_lista.jpg",
+   "direccion/pruebas/PR-317/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-317/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-01"
+  ],
+  "linea": "El precio nuevo se queda aunque el siguiente sync traiga el dato viejo: el código sigue vivo tal cual en la app publicada, subió versiones en el mismo commit y no rompió nada alrededor.",
+  "motivos": [],
+  "ojo": "No pude pulsar 'Change price' hasta el final porque la cuenta de prueba autorizada no tiene ningún anuncio propio a la venta (Sales: 'No sales yet'); el comportamiento de los 2 minutos lo confirmo leyendo el código publicado, no con un cambio de precio real propio.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "lprice.js publicado contiene exactamente la lógica de la PR (objeto OV, ventana de 120000 ms, apply() enganchado a RealUI.sync)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Mercado carga sin errores de consola (390, sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Sesión de comprador activa tras cargar con storage_state (390)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_comprador_login.png"
+   },
+   {
+    "que": "My tickets > Sales abre; la cuenta de prueba no tiene anuncios propios para probar el formulario Change price",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_comprador_sales_lista.png"
+   },
+   {
+    "que": "RealUI.sync() sigue funcionando sin excepción con el hook de lprice.js encadenado (390, comprador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Sesión de comprador activa tras cargar con storage_state (1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_comprador_login.png"
+   },
+   {
+    "que": "My tickets > Sales abre; misma cuenta de prueba sin anuncios propios (1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_comprador_sales_lista.png"
+   },
+   {
+    "que": "Dos RealUI.sync() consecutivos sin excepción (1280, comprador)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pantallas no tocadas por la PR (mapa, vender, guía) siguen abriendo sin errores (1280, visitante)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_visitante_regresion_mapa.png"
+   },
+   {
+    "que": "El commit fusionado sube ?v= de app.js (157→158) y lprice.js (2→3) y la versión del SW (v16.303→v16.304) en la misma PR (C-50)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo abrir el formulario 'Change price' ni escribir un precio nuevo porque la cuenta autorizada de pruebas (comprador) no tiene ningún anuncio propio a la venta en este momento (Sales: 'No sales yet'); no se puede crear un anuncio propio para esto sin tocar datos de la app.",
+   "No se verificó el comportamiento completo prometido (precio nuevo persiste 2 minutos tras un sync real) con un cambio de precio real propio: eso exige pulsar 'Save price' (PATCH que muta datos), prohibido en esta revisión. Se verificó por lectura del código publicado, idéntico al commit fusionado.",
+   "Las versiones que subió ESTA PR (app.js v158, lprice.js v3, sw v16.304) ya no son las que sirve hoy la app (app.js v234, lprice.js v4, sw v17.100): lo esperado, porque PRs posteriores tocaron esos mismos ficheros; se comprobó que el contenido de lprice.js sigue siendo literalmente el de esta PR pese a esas subidas.",
+   "No se probó el flujo con pago/oferta real en curso (listing 'reserved') que también afecta el guardado de precio, por no mover dinero."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-01"
+  ],
+  "linea": "Cuando cambias el precio de tu anuncio, el nuevo se mantiene en el mercado aunque la siguiente actualización traiga el precio viejo. Qué mirar: cambiar el precio de un anuncio propio y esperar un par de minutos en el mercado.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie ha visto el cambio de precio real en la app publicada. La cuenta de pruebas no tiene anuncios a la venta («No sales yet» en 390 y 1280), así que lo de los 2 minutos se ha comprobado leyendo el código publicado, que es idéntico al de la PR. No hay feedback que lo contradiga y es un arreglo pequeño, por eso lo apruebo. Fuera de esta PR: con sesión, el desplegable de orden del mercado sale vacío, sin «Best deals» (capturas del jefe en 390 y 1280; sin sesión sí lo pone). Conviene revisarlo en la PR posterior de filtros, que tocó esos desplegables.",
+  "criterio_nuevo": "💡 Para probar las acciones de vendedor (Change price, Remove my listing, aceptar ofertas) hace falta una cuenta de pruebas que siempre tenga un anuncio propio de prueba a la venta. Si no, el C-01 no se puede cumplir con clics.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "La app publicada sirve lprice.js con la lógica de esta PR: guarda el precio nuevo 2 minutos y lo vuelve a poner tras cada actualización. Las PR posteriores solo subieron versiones (lprice v4, SW v17.100), no cambiaron esta lógica",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "El commit subió en la misma PR las versiones de app.js (157→158), lprice.js (2→3) y del SW (v16.303→v16.304) (C-50)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "El mercado carga sin errores en 390 sin sesión; la pasada base no registra errores JS en ninguna pantalla (C-51)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Con sesión, las tarjetas y las hojas muestran bien el precio tras las actualizaciones (QR con colateral $45; hoja Pro Pass $333)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3db3a1a265eb/390_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png"
+   },
+   {
+    "que": "My tickets > Sales: la cuenta de pruebas no tiene anuncios propios y no se puede abrir «Change price»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/390_comprador_sales_lista.png"
+   },
+   {
+    "que": "Lo mismo en escritorio: «No sales yet»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_comprador_sales_lista.png"
+   },
+   {
+    "que": "Las pantallas que no tocaba la PR (mapa, vender y guía) siguen abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-317/jefe/1280_visitante_regresion_mapa.png"
+   }
+  ],
+  "limites": [
+   "No se ha cambiado un precio real: la cuenta de pruebas no tiene anuncios propios y «Save price» modifica datos, algo que esta revisión no puede hacer.",
+   "Que el precio dure 2 minutos se ha comprobado leyendo el código publicado, no con clics.",
+   "No se ha probado un anuncio reservado (alguien pagando) ni un anuncio en moneda local (€) para no mover dinero.",
+   "La pasada base marca 3 pruebas de tarjeta interrumpidas con sesión (entrada sin colateral en 390 y 1280, QR sin colateral en 1280). No parecen causadas por esta PR."
+  ]
+ },
+ "fecha": "2026-12-10T10:34:53Z",
+ "salida": "✅"
+}
