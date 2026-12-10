@@ -79,6 +79,7 @@ const save=()=>{try{localStorage.setItem(SKEY(S.real),JSON.stringify(S,(k,v)=>S.
 const $=id=>document.getElementById(id);
 const ev=id=>EVENTS.find(e=>e.id===id);
 // a shared event link (?e=<id>, the hero's Share button) opens the Market on that event with its filters reset; the param then leaves the address bar (an unknown id is just dropped)
+const EVLINK=new URLSearchParams(location.search).has("e"); // read before the param is dropped below: the welcome skips it like ?l= and #u/
 ;(()=>{const q=new URLSearchParams(location.search),id=q.get("e");if(id===null)return;const e=ev(id);if(e&&S.ev!==id){S.ev=id;S.focus=null;S.kind=e.sideOnly?"qr":"all";if(S.f){S.f.tier="all";S.f.day="all"}save()}q.delete("e");try{history.replaceState(history.state,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}catch(_){}})();
 const side=(e,s)=>ev(e).sides.find(x=>x.id===s);
 const usd=n=>"$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:(Math.round(n*100)%100)?2:0,maximumFractionDigits:2});
@@ -946,6 +947,6 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("onbRoot").inn
  else if(e.key==="Enter"&&!e.isComposing&&t&&t.id==="mQ"){e.preventDefault();clearTimeout(t._t);S.f.q=t.value;save();renderMarket();t.blur()}}); // search key: apply now and drop the keyboard so the results show
 // a pending demo offer whose answer timer died with a reload would wait for the seller forever: answer it now
 if(!S.real)S.listings.forEach(l=>{if(l.offer&&l.offer.by===ME&&l.offer.st==="pending")setTimeout(()=>answerOffer(l.id,l.offer),1500)});
-// a shared link (a listing ?l=, a profile #u/…) is what the newcomer came to see: the 3-step welcome covered that sheet or profile. Skip it this time, it shows on a later plain visit
-const DEEP=new URLSearchParams(location.search).has("l")||/^#u\//.test(location.hash);
+// a shared link (a listing ?l=, a profile #u/…, an event ?e=) is what the newcomer came to see: the 3-step welcome covered that sheet or profile. Skip it this time, it shows on a later plain visit
+const DEEP=new URLSearchParams(location.search).has("l")||/^#u\//.test(location.hash)||EVLINK;
 if(!localStorage.getItem("sides_onb")){if(!DEEP)showOnb()}else setTimeout(maybeInstall,4000);
