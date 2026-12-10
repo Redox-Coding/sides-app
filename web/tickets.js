@@ -98,7 +98,7 @@ function money(o, l) {
   if (o.state === "unlocked") return ['', '<i class=i-lock></i><span class="tkm"><b>Your money is safe with Dentro</b>' + (rel ? "Seller gets paid on " + fdtz(rel, l) + " (" + afterWhat(l) + ")" : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</span>'];
   if (o.state === "dispute" || o.state === "issue") return ['dis', '<i class=i-pause></i><span class="tkm"><b>Payment frozen · Dentro is checking</b>Nobody can move the money until Dentro decides' + (o.revDue ? ' (by ' + fdt(o.revDue) + ')' : ' (within 7 days)') + '.</span>'];
   if (o.state === "released") return ['rel', '<i class=i-ok></i><span class="tkm"><b>Completed</b>' + (o.res && o.res.to === "split" ? "Dentro split the payment: " + o.res.pct + "% to the seller, the rest back to you." : "The seller was paid.") + '</span>'];
-  if (o.state === "refunded") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Refunded</b>' + usdx(o.price + o.feeB) + ' went back to your Dentro balance.</span>'];
+  if (o.state === "refunded") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Refunded</b>' + (typeof usdxH === "function" ? usdxH(o.price + o.feeB) : usdx(o.price + o.feeB)) + ' went back to your Dentro balance.</span>'];
   return ['', '<i class=i-clock></i><span>Payment not finished</span>'];
 }
 const CHIP = { unlocked: "Ready to use", issue: "⚠️ Problem reported", dispute: "⚠️ Problem reported", released: "Completed", refunded: "Refunded", pending: "Payment not finished" };
