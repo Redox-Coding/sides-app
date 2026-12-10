@@ -64,7 +64,7 @@ async function refresh(force) {
     if (j.ok === false || j.error) { ST.st = j.error === "luma_link_needed" ? "need" : j.error === "event_tickets_not_open" ? "closed" : "off"; ST.err = j.error; ST.reason = j.reason || null; }
     else if (!j.luma && j.profile) { ST.st = "profile"; ST.flow = "upload"; }
     else { ST.st = "ok"; ST.info = j.luma; ST.flow = j.flow; }
-  } catch (er) { if (ST.key !== k) return; const m = er.message; ST.st = m === "luma_link_needed" ? "need" : m === "event_not_on_luma" ? "off" : "error"; ST.err = m; }
+  } catch (er) { if (ST.key !== k) return; const m = er.message; ST.st = m === "luma_link_needed" ? "need" : m === "event_not_on_luma" ? "off" : m === "event_tickets_not_open" ? "closed" : "error"; ST.err = m; if (m === "event_tickets_not_open") { ST.reason = (er.j && er.j.reason) || null; ST.prof = (er.j && er.j.profile) || null; } } // 10-dic: call() throws on ok:false, so «Not open yet» (ETHDenver, resale closed #390) landed here as «Couldn't check Luma»
   apply(); paint();
 }
 async function check() {
