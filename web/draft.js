@@ -19,7 +19,7 @@ function collect() {
     coll: !!($("sCollOn") && $("sCollOn").checked), amt: v("sCollAmt") };
 }
 function save() {
-  if (busy || !onSell()) return;
+  if (busy || !onSell() || !restored) return; // not before this visit's restore(): Sell's own redraw fires change events with an empty form, which wiped the draft
   const d = collect();
   if (!d.price && !d.note && !d.coll) { try { localStorage.removeItem(KEY); } catch (_) {} return; }
   try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) {}
