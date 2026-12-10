@@ -40,7 +40,7 @@ function restore() {
     later(d, 0);
   }, 60);
   const c = $("sGo") && $("sGo").closest(".card");
-  if (c && !$("sDraftNote")) c.insertAdjacentHTML("afterbegin", '<div id="sDraftNote" class="small mut" role="status" style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin:-4px 0 10px"><span><i class=i-ok></i> Draft restored from your last visit</span><button type="button" class="btn sec" data-draftclr="1" style="min-height:36px;padding:0 12px">Clear</button></div>');
+  if (c && !$("sDraftNote")) c.insertAdjacentHTML("afterbegin", '<div id="sDraftNote" class="small mut" role="status" style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin:-4px 0 10px"><span><i class=i-ok></i> Draft restored from your last visit</span><button type="button" class="btn sec" data-draftclr="1" style="min-height:44px;padding:0 14px">Clear</button></div>');
 }
 // note + collateral appear only with the user loaded: retry for a while
 function later(d, n) {
