@@ -116,6 +116,9 @@ const NEWSELLER='<span class="vb"><i class=i-shield></i> New seller · protected
 const trustH=k=>{const s=SELLERS[k]||(S.users&&S.users[k]);if(!s)return '';const r=rep(k),tot=r.u+r.d,n=s.sales||0;if(!n&&!tot)return NEWSELLER;return n+(n===1?' sale':' sales')+' · '+(tot?Math.round(r.u/tot*100)+'% positive ('+tot+')':'no ratings yet')+(s.since&&s.since!=='—'?' · member since '+s.since:'')+(s.resp?' · replies '+s.resp:'')+(trusted(k)?' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted</span>':'')};
 function median(a){if(!a.length)return 0;a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
 function grp(l){const g=gk(l);const live=S.listings.filter(x=>x.ev===l.ev&&vis(x)&&gk(x)===g);const hist=(SALES[l.ev]||[]).filter(x=>(x[0]==="t"?"t|":"q|")+x[1]===g).map(x=>x[2]);return {live,med:median(live.map(x=>x.price).concat(hist))}}
+// "Top sellers": rank by the lower bound of the share of thumbs up (Wilson, 95%), so thumbs down count and a long clean record beats a short one (6/0 > 1/0 > 1/1; 12/0 > 20/15); same score → more sales, then cheapest
+function topS(k){const r=rep(k),n=r.u+r.d;if(!n)return 0;const z=1.96,p=r.u/n;return (p+z*z/(2*n)-z*Math.sqrt((p*(1-p)+z*z/(4*n))/n))/(1+z*z/n)}
+const salesN=k=>{const s=SELLERS[k]||(S.users&&S.users[k]);return (s&&s.sales)||0};
 function dealR(l){const g=grp(l);return (g.med?ep(l)/g.med:1)-(trusted(l.seller)?.03:0)}
 // "Happening soonest" key: a side-event QR sorts by its own date and hour (ISO day, so Apr 19 comes before Apr 21 and Mar 9 before Mar 21); a main ticket by the first day of the event, so a pre-party on Apr 19 is listed before General Admission for Apr 21
 function when(l){const e=ev(l.ev)||{};if(l.kind!=="qr")return (e.start||"9999")+" 00:00";const sd=side(l.ev,l.side);return sd&&sd.day?sd.day+" "+(hourOf(sd)||""):"9999 "+((sd&&sd.time)||"")}
@@ -268,7 +271,7 @@ function renderMarket(){
  if($("fBtn")){$("fBtn").innerHTML='<i class=i-sliders></i><span>Filters</span>'+(nF?'<b class="fcnt">'+nF+'</b>':'');$("fBtn").classList.toggle("on",!!nF);$("fBtn").setAttribute("aria-label","Filters"+(nF?", "+nF+" on":""))}
  const qw=fold(F.q).split(/\s+/).filter(Boolean);
  let ls=all.filter(l=>(S.kind==="all"||l.kind===S.kind)&&(!S.focus||l.side===S.focus)&&(F.tier==="all"||S.kind==="qr"||(l.kind==="transfer"&&l.tier===F.tier))&&(F.day==="all"||S.kind==="transfer"||onDay(l,F.day))&&inPr(l)&&(!F.trusted||trusted(l.seller))&&(!F.saved||S.fav[l.id])&&(!F.coll||!!(l.coll&&l.coll.usdc>0))&&(!qw.length||(h=>qw.every(w=>h.includes(w)))(fold(title(l)+" "+rep(l.seller).n+" "+(l.kind==="qr"?side(l.ev,l.side).host+" "+side(l.ev,l.side).place:l.tier)+" "+e.name+" "+e.city+" "+(e.venue||"")))));
- const SO={deal:(a,b)=>dealR(a)-dealR(b)||ep(a)-ep(b),asc:(a,b)=>ep(a)-ep(b),desc:(a,b)=>ep(b)-ep(a),new:(a,b)=>lago(a)-lago(b),soon:(a,b)=>when(a).localeCompare(when(b))||ep(a)-ep(b),trust:(a,b)=>rep(b.seller).u-rep(a.seller).u,coll:(a,b)=>((b.coll&&+b.coll.usdc)||0)-((a.coll&&+a.coll.usdc)||0)||ep(a)-ep(b)};
+ const SO={deal:(a,b)=>dealR(a)-dealR(b)||ep(a)-ep(b),asc:(a,b)=>ep(a)-ep(b),desc:(a,b)=>ep(b)-ep(a),new:(a,b)=>lago(a)-lago(b),soon:(a,b)=>when(a).localeCompare(when(b))||ep(a)-ep(b),trust:(a,b)=>topS(b.seller)-topS(a.seller)||salesN(b.seller)-salesN(a.seller)||ep(a)-ep(b),coll:(a,b)=>((b.coll&&+b.coll.usdc)||0)-((a.coll&&+a.coll.usdc)||0)||ep(a)-ep(b)};
  ls.sort(SO[F.sort]||SO.deal);
  window.MK={n:ls.length,tiers,days,nOf,prK,nF};
  // 9-dic (feedback 7c814ae0) Listings | Activity (sales, accepted offers and new listings, market.js) like OpenSea's Activity tab
