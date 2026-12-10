@@ -231,11 +231,22 @@ def pr_info(n):
 
 
 def prs_fusionadas():
-    s, ps = api('GET', '/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50')
-    if s != 200:
-        log('no leo PRs', s); return []
+    # 10-dic (auditoría de la sección Feedback): antes leía solo las 50 últimas cerradas; con ~60 PR fusionadas en un día las
+    # más viejas sin veredicto se salían de la ventana y no se revisaban nunca. Ahora pagina hasta pasar INICIO (máx. 5 páginas).
     ini = iso_ts(INICIO)
-    out = [p for p in ps if p.get('merged_at') and iso_ts(p['merged_at']) >= ini]
+    out, vistos = [], set()
+    for pag in range(1, 6):
+        s, ps = api('GET', f'/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100&page={pag}')
+        if s != 200:
+            log('no leo PRs', s, 'página', pag)
+            if pag == 1:
+                return []
+            break
+        for p in ps:
+            if p.get('merged_at') and iso_ts(p['merged_at']) >= ini and p['number'] not in vistos:
+                vistos.add(p['number']); out.append(p)
+        if len(ps) < 100 or all(iso_ts(p.get('updated_at')) < ini for p in ps[-10:]):
+            break
     return sorted(out, key=lambda p: p['number'])
 
 
@@ -355,7 +366,9 @@ def _marcar(v):
         pr = f"PR #{v['pr']}"
         if f'🎬 revisado ({pr})' in viejo or f'🔁 CEO ({pr})' in viejo or f'🙋 CEO ({pr})' in viejo:
             continue
-        if v['veredicto'] == 'aprobado' and f.get('aplicado') is not False:
+        # 10-dic: se juzga POR FEEDBACK. Si el CEO vio ESTE feedback aplicado, una PR devuelta por otro no lo devuelve
+        # (caso #280: logo b76ab9a2 aplicado, la PR volvió solo por 232b9268). Igual que tools/estado_feedback.py.
+        if v['veredicto'] != 'decidir' and (f.get('aplicado') is True or (v['veredicto'] == 'aprobado' and f.get('aplicado') is not False)):
             nuevo = viejo + f' · 🎬 revisado ({pr})'
         elif v['veredicto'] == 'decidir':
             nuevo = viejo + f' · 🙋 CEO ({pr}): ' + corto(v.get('linea') or motivo, 200)
@@ -527,7 +540,21 @@ def describir(p, area, fbs, base):
                       'juzga si ESTA PR cumplió lo que prometía y di si algo lo arregló o rompió después): '
                       + ' | '.join(corto(x, 160) for x in despues[:8]))
     lineas.append(f"Pasada base sin IA en la app publicada (clics reales, 390 táctil y 1280, con/sin sesión): {base}/hechos.json y capturas en {base}/")
+    alertas = alertas_feedback()
+    if alertas:
+        lineas.append('Alertas de la sección Feedback (C-70; https://sides-preview.vercel.app/#feedback): ' + ' | '.join(alertas))
     return '\n'.join(lineas)
+
+
+def alertas_feedback():
+    """10-dic (C-70): alertas vivas de la auditoría del feedback (tools/auditar_feedback.py en el servidor de R, ALERTAS.md junto a FEEDBACK.md)."""
+    if not FEEDBACK_MD:
+        return []
+    ruta = os.path.join(os.path.dirname(FEEDBACK_MD), 'ALERTAS.md')
+    if not os.path.exists(ruta):
+        return []
+    t = open(ruta, encoding='utf-8').read().split('## Qué se comprueba')[0]
+    return [corto(x[2:], 240) for x in t.splitlines() if x.startswith('- ⚠️')][:6]
 
 
 def msg_jefe(p, area, fbs, base, dir_jefe, salida):

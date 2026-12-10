@@ -46,6 +46,7 @@ Copia adaptada de la dirección de Hookthrone (repo Vacas-Coded/onchain-happens,
    - 🔁 **devuelto** → la entrada vuelve a «pendiente · 🔁 CEO (PR #…): motivo (era: …)» citando los C-n, y el trabajador lo recibe en su cola. Redox y Vacas no lo ven.
    - 🙋 **a decidir** → falta criterio o dos chocan: «· 🙋 CEO (PR #…): pregunta»; el trabajador se lo pregunta a Redox/Vacas en una línea.
    - ➖ **no aplica** → la PR no cambia la app (solo docs): sin IA.
+5b. **Sección Feedback** (https://sides-preview.vercel.app/#feedback, cualquiera con sesión en la app de pruebas): todo el feedback con su captura, quién y cuándo, su estado (📥 ⏳ 🔧 🧪 ✅ 🔁 ❓ 🚫), responsable, PR, veredicto del CEO e historial. Los estados se calculan solos cada 5 min (tools/estado_feedback.py, servidor de R, sin IA) y una auditoría cada 10 min (tools/auditar_feedback.py) comprueba que nada se pierde; sus alertas salen arriba de la sección y en proyectos/sides/feedback/ALERTAS.md, y el script las pasa al CEO (C-70).
 6. **Redox / Vacas** siguen probando flujos generales y diseño. Si corrigen algo que el CEO aprobó, es un 🔧 tras 🎬 y alimenta el aprendizaje (abajo).
 
 ## Revisión cruzada, relevo, candado y cuota

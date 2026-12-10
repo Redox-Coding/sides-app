@@ -19,6 +19,7 @@ C-01…C-05, C-10…C-14, C-20…C-23, C-30 (la confirmación que ve el usuario)
 - [ ] Textos: mínimo indispensable, una cosa por línea, inglés, «Dentro» (C-20…C-23).
 - [ ] Nada se queda en «Sending…» ni en blanco (C-12).
 - [ ] Errores JS de la pasada base: ninguno nuevo.
+- [ ] Sección Feedback (#feedback, con sesión): cada feedback de la PR sale con su captura, su estado y su responsable, y su PR enlazada; si arriba hay ⚠️, apúntalo en `limites` (C-70).
 
 ## Cómo pruebas
 - La pasada base (hechos.json + PNG) ya trae cada tipo de tarjeta publicado con su hoja, la hoja de oferta, campana y pantallas, en 390 táctil y 1280, sin y con sesión. Léela primero: los «vigiladas» y «desborde» te dicen dónde mirar.
