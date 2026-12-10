@@ -1,26 +1,3 @@
 {
- "items": [
-  {
-   "pr": 306,
-   "titulo": "Escrow sweep: orders stuck in the retired devnet program are closed as expired (fixes 2195c4d1 'complaint open')",
-   "salida": "🔁",
-   "veredicto": "devuelto",
-   "fecha": "2026-12-10T07:25:09Z",
-   "criterios": [
-    "C-01",
-    "C-34",
-    "C-20",
-    "C-31"
-   ],
-   "linea": "Los pedidos de prueba atascados en el escrow antiguo se cierran, pero desaparecen de la app sin avisar y el mensaje que explica por qué no lo ve nadie.",
-   "motivos": [
-    "El mensaje de sistema «This test order used an old version of the escrow… nothing can move on it» (api/_escrow_sweep.js retireRow) es inalcanzable: GET /api/orders (api/orders.js:226) solo lista paid/issue/dispute/released/refunded/pending y además hace `continue` con 'expired' (l.229), y api/chat.js:25 tampoco incluye 'expired'. El pedido se esfuma de Tickets, Sales y Chats (390 y 1280, comprador y vendedor) y nadie lee por qué ni dónde queda su test USDC (C-34). Cambiar una de dos: (a) dejar que /api/orders y /api/chat devuelvan los 'expired' con resolution.reason='retired_program' y mostrarlos en «Completed» con una etiqueta corta («Closed · old test escrow»; hoy web/app.js RESL[r.to] con to:'none' daría undefined), o (b) quitar el mensaje de chat que nadie ve y decir en la PR que el pedido simplemente desaparece.",
-    "La ruta real de escritura no está probada: el «dry run» de la PR devuelve 'dry' antes de llamar a retireRow, así que el PATCH a 'expired', el insert en chat_messages y la idempotencia (segunda pasada = 0 cambios) nunca se ejecutaron contra la BD de pruebas. Pegar en la PR (o en un comentario) la salida de una pasada real sobre los 9 pedidos, incluido 2195c4d1, y de una segunda pasada vacía, y comprobar en sides-preview con sesión de Lucia QA que 2195c4d1 ya no dice «complaint open» (C-01).",
-    "retireRow no toca el colateral ni la custodia: onSettled (api/_collateral.js) no se llama y el pedido/anuncio con colateral queda en 'locked' para siempre, y el ticket que Dentro guardaba no vuelve al vendedor. Decir en la PR qué pasa con esos pedidos con colateral (o marcar el colateral como 'stuck_retired_program')."
-   ],
-   "feedback": [],
-   "veredicto_json": "direccion-estado:direccion/veredictos/PR-306.json",
-   "revisado_por": "V"
-  }
- ]
+ "items": []
 }
