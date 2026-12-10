@@ -1,0 +1,475 @@
+{
+ "pr": 347,
+ "titulo": "Share an event: Share button on the event hero + ?e=<id> link opens the Market on it",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T08:32:38Z",
+ "commit": "49bc3f7ef340d04b1c62cbcec808698bdd882a0a",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-40",
+  "C-50"
+ ],
+ "linea": "Ya se puede compartir un evento: el botón redondo de la cabecera copia (o comparte) un enlace que abre el Market justo en ese evento, con la URL limpia; un enlace con id que no existe no rompe nada.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) la captura del jefe «390_visitante_hero_share_boton» muestra la bienvenida, no el botón; sí se ve el botón en 390 sin sesión en la captura del clic y en 390/1280 con sesión, así que la prueba queda cubierta. (2) La PR cita «?e=devcon8#map», pero el id real es devcon9; con devcon9 el Mapa abre en Devcon IX y conserva #map. (3) La 🧪 Test guide no tiene un punto «Share an event» (sí «Share a listing»); C-54 nació después de fusionar esta PR, así que no la devuelvo, pero conviene añadirlo. (4) Alertas abiertas de #feedback, ajenas a esta PR: el cálculo de estados (tools/estado_feedback.py) lleva más de 20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-41724c73cf2b/hechos.json",
+  "jefe": [
+   {
+    "que": "botón Share visible en #evHero (icono 44×44, arriba a la derecha, sin tapar el título)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_share_boton.png"
+   },
+   {
+    "que": "clic en Share: abre la hoja 'Copy this link' con el enlace ?e=ethdenver27 del evento activo, no abre otro anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_share_clic.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia el parámetro de la URL",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon8 (id citado en la propia descripción de la PR) no existe: se ignora sin romper nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_devcon8_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x: id desconocido se ignora y ?ref=x se conserva",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal de página con el botón Share en la cabecera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_normal.png"
+   },
+   {
+    "que": "botón Share visible en #evHero",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_share_boton.png"
+   },
+   {
+    "que": "clic en Share: hoja 'Copy this link' con el enlace correcto, sesión de comprador intacta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_share_clic.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia la URL",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon9#map (id real de Devcon) mantiene el hash #map y cambia al evento correcto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_devcon9_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x: id desconocido ignorado, ?ref=x conservado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal con sesión de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_normal.png"
+   },
+   {
+    "que": "botón Share visible en #evHero",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_hero_share_boton.png"
+   },
+   {
+    "que": "clic en Share (ratón): hoja de copiar enlace correcta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_hero_share_clic.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia la URL",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon9#map mantiene #map y cambia al evento Devcon IX (mapa de Lisboa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_e_devcon9_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x ignorado, ?ref=x conservado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_hero_normal.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia la URL (visitante, ratón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon9#map mantiene #map y cambia al evento Devcon IX",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_e_devcon9_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x ignorado, ?ref=x conservado (visitante)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal en escritorio sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_hero_normal.png"
+   }
+  ],
+  "limites": [
+   "El botón Share en 1280 sin sesión no se pudo ver en mi segundo script porque puse el localStorage de onboarding después de cargar la página (fallo de mi script, no de la app): la pantalla de bienvenida lo tapó. La misma lógica de clic sí quedó probada con sesión (1280) y sin sesión en móvil (390), así que no es una duda sobre la función en sí.",
+   "El login de comprador (realLogin) tardó más de 15 s en marcar S.user.real como listo en mis dos corridas con sesión; igualmente las capturas muestran el saldo ($401.55) y el nombre de la cuenta, o sea que sí entró. Es un aviso de lentitud del login de prueba, no de esta PR.",
+   "No comprobé con teclado (Tab + Enter) el botón Share ni medí el viewport bajo (compact hero query, <780 px de alto) donde el botón encoge a 36×36: no tuve forma rápida de simular esa altura exacta con las sesiones que corrí.",
+   "No until capturé explícitamente la consola de errores JS en esta ronda de pruebas (sí en la pasada base); no vi nada roto en las capturas, pero no es una comprobación formal de '0 errores'.",
+   "No hay feedback enlazado a esta PR para contrastar contra la sección #feedback; las alertas vigentes de esa sección (cálculo de estados parado +20 min, PR #257 sin veredicto) siguen abiertas pero no las causó ni las toca el cambio de esta PR.",
+   "No se probó con teclado ni con pantalla baja (botón de 36×36 en la cabecera compacta).",
+   "La hoja nativa de compartir no se puede ver en un navegador headless; solo se vio la alternativa «Copy this link» (el aviso «Couldn't copy automatically» es por el headless).",
+   "No hubo una comprobación formal de errores de consola en esta ronda; en las capturas no se ve nada roto.",
+   "No hay feedback enlazado: se juzgó contra la descripción de la PR. Las PR fusionadas después (#405–#417) no tocan esta función y la app publicada la mantiene."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_share_clic.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_share_boton.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_token27_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_devcon9_map.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-41724c73cf2b/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-41724c73cf2b/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-41724c73cf2b/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-41724c73cf2b/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-347/390_visitante_hero_share_clic.jpg",
+   "direccion/pruebas/PR-347/390_comprador_hero_share_boton.jpg",
+   "direccion/pruebas/PR-347/390_visitante_e_token27_mercado.jpg",
+   "direccion/pruebas/PR-347/390_comprador_e_devcon9_map.jpg",
+   "direccion/pruebas/PR-347/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-347/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-347/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-347/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-40"
+  ],
+  "linea": "El botón Compartir de la cabecera del evento y el enlace ?e=<id> funcionan tal como promete la PR: abren el Market en ese evento, limpian la URL, mantienen el hash y respetan un id desconocido, en móvil y escritorio, con y sin sesión.",
+  "motivos": [],
+  "ojo": "La propia PR dice haber probado '?e=devcon8#map' pero en la app publicada ese id no existe (el evento real es 'devcon9' / Devcon IX); con el id correcto el enlace funciona perfecto, así que es un desajuste en la descripción de la prueba del trabajador, no un fallo de la función. Además, sigue sin resolver la alerta de #feedback: el cálculo de estados lleva +20 min parado (tools/estado_feedback.py) y hay una PR antigua sin veredicto (#257, c8adbe5c) — ninguna de las dos la causó ni la toca esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "botón Share visible en #evHero (icono 44×44, arriba a la derecha, sin tapar el título)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_share_boton.png"
+   },
+   {
+    "que": "clic en Share: abre la hoja 'Copy this link' con el enlace ?e=ethdenver27 del evento activo, no abre otro anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_share_clic.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia el parámetro de la URL",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon8 (id citado en la propia descripción de la PR) no existe: se ignora sin romper nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_devcon8_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x: id desconocido se ignora y ?ref=x se conserva",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal de página con el botón Share en la cabecera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_normal.png"
+   },
+   {
+    "que": "botón Share visible en #evHero",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_share_boton.png"
+   },
+   {
+    "que": "clic en Share: hoja 'Copy this link' con el enlace correcto, sesión de comprador intacta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_share_clic.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia la URL",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon9#map (id real de Devcon) mantiene el hash #map y cambia al evento correcto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_devcon9_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x: id desconocido ignorado, ?ref=x conservado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal con sesión de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_normal.png"
+   },
+   {
+    "que": "botón Share visible en #evHero",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_hero_share_boton.png"
+   },
+   {
+    "que": "clic en Share (ratón): hoja de copiar enlace correcta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_hero_share_clic.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia la URL",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon9#map mantiene #map y cambia al evento Devcon IX (mapa de Lisboa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_e_devcon9_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x ignorado, ?ref=x conservado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_hero_normal.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai y limpia la URL (visitante, ratón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon9#map mantiene #map y cambia al evento Devcon IX",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_e_devcon9_map.png"
+   },
+   {
+    "que": "?e=nope&ref=x ignorado, ?ref=x conservado (visitante)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_e_nope_ref.png"
+   },
+   {
+    "que": "sin desborde horizontal en escritorio sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_hero_normal.png"
+   }
+  ],
+  "limites": [
+   "El botón Share en 1280 sin sesión no se pudo ver en mi segundo script porque puse el localStorage de onboarding después de cargar la página (fallo de mi script, no de la app): la pantalla de bienvenida lo tapó. La misma lógica de clic sí quedó probada con sesión (1280) y sin sesión en móvil (390), así que no es una duda sobre la función en sí.",
+   "El login de comprador (realLogin) tardó más de 15 s en marcar S.user.real como listo en mis dos corridas con sesión; igualmente las capturas muestran el saldo ($401.55) y el nombre de la cuenta, o sea que sí entró. Es un aviso de lentitud del login de prueba, no de esta PR.",
+   "No comprobé con teclado (Tab + Enter) el botón Share ni medí el viewport bajo (compact hero query, <780 px de alto) donde el botón encoge a 36×36: no tuve forma rápida de simular esa altura exacta con las sesiones que corrí.",
+   "No until capturé explícitamente la consola de errores JS en esta ronda de pruebas (sí en la pasada base); no vi nada roto en las capturas, pero no es una comprobación formal de '0 errores'.",
+   "No hay feedback enlazado a esta PR para contrastar contra la sección #feedback; las alertas vigentes de esa sección (cálculo de estados parado +20 min, PR #257 sin veredicto) siguen abiertas pero no las causó ni las toca el cambio de esta PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "Ya se puede compartir un evento: el botón redondo de la cabecera copia (o comparte) un enlace que abre el Market justo en ese evento, con la URL limpia; un enlace con id que no existe no rompe nada.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) la captura del jefe «390_visitante_hero_share_boton» muestra la bienvenida, no el botón; sí se ve el botón en 390 sin sesión en la captura del clic y en 390/1280 con sesión, así que la prueba queda cubierta. (2) La PR cita «?e=devcon8#map», pero el id real es devcon9; con devcon9 el Mapa abre en Devcon IX y conserva #map. (3) La 🧪 Test guide no tiene un punto «Share an event» (sí «Share a listing»); C-54 nació después de fusionar esta PR, así que no la devuelvo, pero conviene añadirlo. (4) Alertas abiertas de #feedback, ajenas a esta PR: el cálculo de estados (tools/estado_feedback.py) lleva más de 20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "clic en Share en la cabecera de ETHDenver: hoja «Copy this link» con …/?e=ethdenver27, botón visible arriba a la derecha sin tapar el título",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_hero_share_clic.png"
+   },
+   {
+    "que": "botón Share en la cabecera con sesión, sin tapar el título ni la línea de categoría",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_hero_share_boton.png"
+   },
+   {
+    "que": "?e=token27 abre el Market en TOKEN2049 Dubai, pestaña del evento activa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_visitante_e_token27_mercado.png"
+   },
+   {
+    "que": "?e=devcon9#map abre el Mapa de Devcon IX (Lisboa) y conserva #map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/390_comprador_e_devcon9_map.png"
+   },
+   {
+    "que": "clic con ratón en Share: hoja de copiar enlace centrada y correcta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_comprador_hero_share_clic.png"
+   },
+   {
+    "que": "?e=token27 sin sesión abre TOKEN2049 Dubai",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-347/jefe/1280_visitante_e_token27_mercado.png"
+   },
+   {
+    "que": "versión publicada: app.js?v=257 y SW sides-shell-v17.570 (posteriores a v233/v17.020 de la PR)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se probó con teclado ni con pantalla baja (botón de 36×36 en la cabecera compacta).",
+   "La hoja nativa de compartir no se puede ver en un navegador headless; solo se vio la alternativa «Copy this link» (el aviso «Couldn't copy automatically» es por el headless).",
+   "No hubo una comprobación formal de errores de consola en esta ronda; en las capturas no se ve nada roto.",
+   "No hay feedback enlazado: se juzgó contra la descripción de la PR. Las PR fusionadas después (#405–#417) no tocan esta función y la app publicada la mantiene."
+  ]
+ },
+ "fecha": "2026-12-10T23:37:40Z",
+ "salida": "✅"
+}
