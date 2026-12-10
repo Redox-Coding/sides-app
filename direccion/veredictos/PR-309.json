@@ -1,0 +1,209 @@
+{
+ "pr": 309,
+ "titulo": "Listings: change the price of my listing without removing it (QA M15)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T21:04:56Z",
+ "commit": "14bfb8658fc511b871f2d4e51f2234b91d61984a",
+ "ficheros": [
+  "api/listings.js",
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-12"
+ ],
+ "linea": "Ahora el vendedor tiene «Change price» en la hoja de su anuncio y puede cambiar el precio sin quitarlo. Nadie lo ha visto funcionar en la app publicada, y con solo esta PR el precio viejo podía volver al poco de guardar (lo arreglaron #310 y #317).",
+ "motivos": [
+  "C-01/C-05: no hay ni una captura de la hoja de MI anuncio con «Change price», ni del campo con el precio actual, ni del toast «Price changed to …», ni de un error explicado en su sitio. Faltan en 390 táctil y en 1280. La descripción dice «UI checked with real taps» pero no trae pruebas. La pasada base y el jefe solo ven anuncios de otros (comprador y visitante). Qué hacer: añade a la PR capturas de una cuenta vendedora con anuncio activo, en 390 y 1280: el botón encima de «Remove my listing», el campo abierto, el guardado con el precio nuevo en la tarjeta y en la hoja, y un error (por ejemplo, por debajo de 1). Haz lo mismo con un anuncio en EUR y otro en USDC. Añade también una captura de un anuncio de otro, con y sin sesión, donde el botón no sale.",
+  "C-12: con #309 tal cual se fusionó, al guardar el precio la tarjeta o la hoja podían volver a enseñar el precio viejo durante unos segundos o minutos. Lo corrigieron después #310 (4 min más tarde) y #317. Es decir, lo que prometía («Save → price changes, market refreshes») no se cumplía al fusionarse. No hay que tocar nada: queda arreglado. Pero la prueba con clics de este mismo flujo lo habría detectado antes de fusionar."
+ ],
+ "ojo": "🎬 Ojo: el campo era type=number y en un teclado europeo «12,5» se convertía en 125; lo arregló #328 (campos de dinero con coma). Otra cosa: el error «You already have an offer of $X or more» sale siempre en $, también en anuncios en EUR, donde el vendedor ve su precio en €. Conviene que use la moneda del anuncio.",
+ "criterio_nuevo": "💡 Una función de vendedor (mi anuncio, mis ventas) se prueba con una cuenta de pruebas vendedora que tenga anuncios activos de cada tipo. La pasada base debería incluir esa sesión, además de visitante y comprador.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-309",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b8e3ce605ce3/hechos.json",
+  "jefe": [
+   {
+    "que": "Cargar sides-preview.vercel.app con Chromium headless (Playwright), con y sin --no-proxy-server, con y sin --proxy-server explícito, ignorando certificados, con --no-sandbox/--single-process/--disable-ipv6",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "Timeout de navegación (15-45 s) en TODOS los intentos, incluso contra https://example.com. El mismo bloqueo ocurre en escritorio 1280."
+   },
+   {
+    "que": "Repetir la misma carga con Chromium, sesión comprador (storage_state estado_comprador.json) antes de intentar realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "page.goto nunca llega a completarse; no hay forma de llamar a realLogin() ni de esperar S.user.real."
+   },
+   {
+    "que": "Repetir en 1280 con sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "Mismo timeout que en 390."
+   },
+   {
+    "que": "Diagnóstico de red: comparar curl directo, Playwright APIRequestContext (sin navegador) y navegador Firefox de Playwright contra el mismo dominio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "curl → 200 OK en 0.05s; Playwright request.new_context().get() → 200 OK en 1.4s; Firefox de Playwright → NS_ERROR_PROXY_CONNECTION_REFUSED instantáneo; Chromium → cuelga hasta el timeout. Conclusión: el proceso del navegador (Chromium o Firefox) no tiene salida a internet en esta sesión, aunque el proceso Node/curl sí la tiene. Es un bloqueo de infraestructura (sandbox de red), no del código de la PR."
+   }
+  ],
+  "limites": [
+   "No pude ejecutar mi propio script de Playwright con clics reales contra https://sides-preview.vercel.app/ en ningún tamaño ni sesión: el navegador headless (Chromium, y también Firefox como alternativa) no consigue salir a internet desde esta sesión del jefe, mientras que curl y el cliente HTTP propio de Playwright (sin navegador) sí funcionan al instante. Probé: sin proxy, con --proxy-server explícito, con credenciales de proxy nativas de Playwright, ignorando certificados, con --no-sandbox, --single-process, --disable-ipv6, y contra dominios de control (example.com) — todo se cuelga igual. Es un bloqueo de red a nivel de entorno/sandbox, no algo que pueda arreglar yo desde esta tarea.",
+   "Por tanto no pude verificar con mis propios clics: el botón 'Change price' en mi propio anuncio, el formulario inline con el precio precargado, su ausencia en anuncios de otros (con y sin sesión), ni la ausencia de errores de consola durante la prueba. Tampoco pude comprobar si la cuenta de prueba 'comprador' tiene algún anuncio propio activo con el que probar el flujo (lo habría necesitado para cubrir los 4 tipos: entrada/QR, con/sin colateral).",
+   "La pasada base (hechos.json) tampoco cubre este caso: es una sesión de comprador, no de vendedor con anuncios propios activos, así que no muestra en ningún punto la hoja de 'mi propio anuncio' ni el botón 'Change price'.",
+   "No probé el flujo de dinero (aceptar una oferta igual o mayor al nuevo precio, ni el PATCH real cambiando el precio): por regla, eso se juzga con las pruebas que el trabajador aportó en la descripción de la PR (7/7 casos contra la base de pruebas con el handler real), no con mis clics.",
+   "No pude ver ni la hoja de MI anuncio ni el flujo de cambiar precio: el navegador headless de esta sesión no sale a internet (aunque curl sí). Además, ni la pasada base ni la cuenta de comprador tienen anuncios propios activos.",
+   "El PATCH real (cambiar el precio, rechazos por reserva o por oferta mayor o igual) mueve el estado de un anuncio. Se juzga con los 7/7 casos que declara el trabajador contra la base de pruebas, sin logs adjuntos.",
+   "No he podido mirar los errores de consola en la hoja propia (C-51). Que las correcciones del precio viejo (#310, #317) y de la coma decimal (#328) se vean en la app sale del historial de main y del lprice.js publicado, no de clics."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-309/jefe/390_visitante_hoja_qr_sin_colateral_sin_change_price.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b8e3ce605ce3/390_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-309/jefe/1280_visitante_hoja_qr_sin_colateral_sin_change_price.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b8e3ce605ce3/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b8e3ce605ce3/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b8e3ce605ce3/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b8e3ce605ce3/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-309/390_visitante_hoja_qr_sin_colateral_sin_change_price.jpg",
+   "direccion/pruebas/PR-309/390_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-309/1280_visitante_hoja_qr_sin_colateral_sin_change_price.jpg",
+   "direccion/pruebas/PR-309/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-309/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-309/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-309/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "decidir",
+  "criterios": [
+   "C-01"
+  ],
+  "linea": "El código de la PR #309 (cambiar precio sin quitar el anuncio) coincide con lo prometido, pero no pude comprobarlo yo mismo con clics reales porque el navegador headless (Chromium y Firefox) no logra salir a internet desde esta sesión.",
+  "motivos": [],
+  "ojo": "Revisión de código (diff de api/listings.js, web/lprice.js, web/index.html, web/sw.js): el botón 'Change price' se añade justo encima de 'Remove my listing' solo cuando S.real && S.user && el anuncio es mío y está activo (no vendido); el PATCH valida mismo rango 1..10.000, tope por pedido, misma moneda del anuncio, rechaza si hay reserva activa (pagando) o si ya hay una oferta pendiente igual o mayor al nuevo precio. Las versiones subieron correctamente: app.js v150→151, sw.js v16.296→v16.297, y lprice.js?v=1 se añadió al shell cacheado del SW (cumple C-50). Esto da cierta confianza en el código, pero no sustituye la prueba con clics que exige C-01.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Cargar sides-preview.vercel.app con Chromium headless (Playwright), con y sin --no-proxy-server, con y sin --proxy-server explícito, ignorando certificados, con --no-sandbox/--single-process/--disable-ipv6",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "Timeout de navegación (15-45 s) en TODOS los intentos, incluso contra https://example.com. El mismo bloqueo ocurre en escritorio 1280."
+   },
+   {
+    "que": "Repetir la misma carga con Chromium, sesión comprador (storage_state estado_comprador.json) antes de intentar realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "page.goto nunca llega a completarse; no hay forma de llamar a realLogin() ni de esperar S.user.real."
+   },
+   {
+    "que": "Repetir en 1280 con sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "Mismo timeout que en 390."
+   },
+   {
+    "que": "Diagnóstico de red: comparar curl directo, Playwright APIRequestContext (sin navegador) y navegador Firefox de Playwright contra el mismo dominio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "curl → 200 OK en 0.05s; Playwright request.new_context().get() → 200 OK en 1.4s; Firefox de Playwright → NS_ERROR_PROXY_CONNECTION_REFUSED instantáneo; Chromium → cuelga hasta el timeout. Conclusión: el proceso del navegador (Chromium o Firefox) no tiene salida a internet en esta sesión, aunque el proceso Node/curl sí la tiene. Es un bloqueo de infraestructura (sandbox de red), no del código de la PR."
+   }
+  ],
+  "limites": [
+   "No pude ejecutar mi propio script de Playwright con clics reales contra https://sides-preview.vercel.app/ en ningún tamaño ni sesión: el navegador headless (Chromium, y también Firefox como alternativa) no consigue salir a internet desde esta sesión del jefe, mientras que curl y el cliente HTTP propio de Playwright (sin navegador) sí funcionan al instante. Probé: sin proxy, con --proxy-server explícito, con credenciales de proxy nativas de Playwright, ignorando certificados, con --no-sandbox, --single-process, --disable-ipv6, y contra dominios de control (example.com) — todo se cuelga igual. Es un bloqueo de red a nivel de entorno/sandbox, no algo que pueda arreglar yo desde esta tarea.",
+   "Por tanto no pude verificar con mis propios clics: el botón 'Change price' en mi propio anuncio, el formulario inline con el precio precargado, su ausencia en anuncios de otros (con y sin sesión), ni la ausencia de errores de consola durante la prueba. Tampoco pude comprobar si la cuenta de prueba 'comprador' tiene algún anuncio propio activo con el que probar el flujo (lo habría necesitado para cubrir los 4 tipos: entrada/QR, con/sin colateral).",
+   "La pasada base (hechos.json) tampoco cubre este caso: es una sesión de comprador, no de vendedor con anuncios propios activos, así que no muestra en ningún punto la hoja de 'mi propio anuncio' ni el botón 'Change price'.",
+   "No probé el flujo de dinero (aceptar una oferta igual o mayor al nuevo precio, ni el PATCH real cambiando el precio): por regla, eso se juzga con las pruebas que el trabajador aportó en la descripción de la PR (7/7 casos contra la base de pruebas con el handler real), no con mis clics."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-12"
+  ],
+  "linea": "Ahora el vendedor tiene «Change price» en la hoja de su anuncio y puede cambiar el precio sin quitarlo. Nadie lo ha visto funcionar en la app publicada, y con solo esta PR el precio viejo podía volver al poco de guardar (lo arreglaron #310 y #317).",
+  "motivos": [
+   "C-01/C-05: no hay ni una captura de la hoja de MI anuncio con «Change price», ni del campo con el precio actual, ni del toast «Price changed to …», ni de un error explicado en su sitio. Faltan en 390 táctil y en 1280. La descripción dice «UI checked with real taps» pero no trae pruebas. La pasada base y el jefe solo ven anuncios de otros (comprador y visitante). Qué hacer: añade a la PR capturas de una cuenta vendedora con anuncio activo, en 390 y 1280: el botón encima de «Remove my listing», el campo abierto, el guardado con el precio nuevo en la tarjeta y en la hoja, y un error (por ejemplo, por debajo de 1). Haz lo mismo con un anuncio en EUR y otro en USDC. Añade también una captura de un anuncio de otro, con y sin sesión, donde el botón no sale.",
+   "C-12: con #309 tal cual se fusionó, al guardar el precio la tarjeta o la hoja podían volver a enseñar el precio viejo durante unos segundos o minutos. Lo corrigieron después #310 (4 min más tarde) y #317. Es decir, lo que prometía («Save → price changes, market refreshes») no se cumplía al fusionarse. No hay que tocar nada: queda arreglado. Pero la prueba con clics de este mismo flujo lo habría detectado antes de fusionar."
+  ],
+  "ojo": "🎬 Ojo: el campo era type=number y en un teclado europeo «12,5» se convertía en 125; lo arregló #328 (campos de dinero con coma). Otra cosa: el error «You already have an offer of $X or more» sale siempre en $, también en anuncios en EUR, donde el vendedor ve su precio en €. Conviene que use la moneda del anuncio.",
+  "criterio_nuevo": "💡 Una función de vendedor (mi anuncio, mis ventas) se prueba con una cuenta de pruebas vendedora que tenga anuncios activos de cada tipo. La pasada base debería incluir esa sesión, además de visitante y comprador.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Ver si lo publicado incluye la PR (curl a index.html, sw.js y lprice.js)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "sides-preview sirve lprice.js?v=4 (idéntico a main) y SW sides-shell-v17.000: incluye #309 más #310, #317 y #328. #309 subió app.js?v y sw.js y metió lprice.js en el shell (C-50 ok)."
+   },
+   {
+    "que": "Abrir sides-preview con sesión de comprador en Chromium 390 táctil para buscar un anuncio propio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "",
+    "nota": "Page.goto agota el tiempo (25 s): el mismo bloqueo de red del navegador que tuvo el jefe."
+   },
+   {
+    "que": "Revisar las capturas del jefe y de la pasada base (hoja QR sin colateral de otro, mercado, Tickets)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-309/jefe/390_visitante_hoja_qr_sin_colateral_sin_change_price.png",
+    "nota": "En el anuncio de otro no sale «Change price» (correcto). En la pasada base no aparece ninguna hoja de anuncio propio."
+   },
+   {
+    "que": "Hoja de anuncio de otro con sesión de comprador (pasada base)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b8e3ce605ce3/390_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png",
+    "nota": "Solo Buy, Make offer, favorito y compartir; nada que cambie el precio."
+   }
+  ],
+  "limites": [
+   "No pude ver ni la hoja de MI anuncio ni el flujo de cambiar precio: el navegador headless de esta sesión no sale a internet (aunque curl sí). Además, ni la pasada base ni la cuenta de comprador tienen anuncios propios activos.",
+   "El PATCH real (cambiar el precio, rechazos por reserva o por oferta mayor o igual) mueve el estado de un anuncio. Se juzga con los 7/7 casos que declara el trabajador contra la base de pruebas, sin logs adjuntos.",
+   "No he podido mirar los errores de consola en la hoja propia (C-51). Que las correcciones del precio viejo (#310, #317) y de la coma decimal (#328) se vean en la app sale del historial de main y del lprice.js publicado, no de clics."
+  ]
+ },
+ "fecha": "2026-12-10T08:15:47Z",
+ "salida": "🔁"
+}
