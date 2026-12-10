@@ -163,13 +163,17 @@ T("Luma-only OFF (main app): TOKEN2049 GA still publishes with any QR file; luma
   return a.status === 201 && !row(a.j.listing.id).luma_evt && i.j.luma_only === false; });
 
 // ---------------- Luma only ON
-T("ON · TOKEN2049 GA (not on Luma, Redox 16:37) -> its ticket profile: QR upload taken, waits for Admin (format not known yet), card says who issues it", async () => {
+// 10-dic (#390): main-ticket resale is closed (resale_open false) for TOKEN2049 / Devcon until their tickets are issued.
+// The upload / verify machinery below is tested as if resale had opened; the real closed state has its own test.
+const withResale = (ids, fn) => async () => { const PRD = require("../api/_profiles").DATA.events, was = ids.map(id => PRD[id].resale_open);
+  ids.forEach(id => { PRD[id].resale_open = true; }); try { return await fn(); } finally { ids.forEach((id, k) => { if (was[k] === undefined) delete PRD[id].resale_open; else PRD[id].resale_open = was[k]; }); } };
+T("ON · TOKEN2049 GA (not on Luma, Redox 16:37) -> its ticket profile: QR upload taken, waits for Admin (format not known yet), card says who issues it", withResale(["token27"], async () => {
   on(); const i = await call("listings.js", "GET", { luma_info: "1", event: "token27", kind: "transfer" });
   const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("T2049-REF-000222")) });
   const r = a.j.listing && row(a.j.listing.id);
   return i.j.ok && i.j.luma === null && i.j.flow === "upload" && i.j.profile && i.j.profile.platform === "own" && a.status === 201 && r.custody === "review" && r.custody_reason === "format_unverified"
-    && a.j.listing.luma && a.j.listing.luma.evt === null && /TOKEN2049/.test(a.j.listing.luma.platform) && a.j.review === true && !r.luma_evt; });
-T("ON · TOKEN2049: a Luma QR / an Eventbrite QR -> 422 qr_other_platform; a Wallet pass (not issued) -> ticket_file_type_event; PDF -> review pdf_unchecked; same QR twice -> 409", async () => {
+    && a.j.listing.luma && a.j.listing.luma.evt === null && /TOKEN2049/.test(a.j.listing.luma.platform) && a.j.review === true && !r.luma_evt; }));
+T("ON · TOKEN2049: a Luma QR / an Eventbrite QR -> 422 qr_other_platform; a Wallet pass (not issued) -> ticket_file_type_event; PDF -> review pdf_unchecked; same QR twice -> 409", withResale(["token27"], async () => {
   on(); const n = DB.listings.length;
   const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng(checkin(BP, "g-AB1Ht3ZZUob9HRm"))) });
   const b = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("https://www.eventbrite.com/checkin/123456")) });
@@ -180,13 +184,18 @@ T("ON · TOKEN2049: a Luma QR / an Eventbrite QR -> 422 qr_other_platform; a Wal
   const f = await pub({ event_id: "token27", kind: "transfer", tier: "VIP", price: 70 });
   return a.status === 422 && a.j.error === "qr_other_platform" && a.j.platform === "Luma" && b.j.error === "qr_other_platform" && b.j.platform === "Eventbrite"
     && c.j.error === "ticket_file_type_event" && okN && d.status === 201 && row(d.j.listing.id).custody_reason === "pdf_unchecked" && e.status === 409 && e.j.error === "ticket_duplicate"
-    && f.status === 409 && f.j.error === "ticket_upload_needed" && f.j.profile && f.j.profile.event === "token27"; });
-T("ON · Devcon IX (pretix profile, verify pattern): a pretix-like secret goes live at once; other text -> review; ETHDenver main ticket -> event_tickets_not_open", async () => {
+    && f.status === 409 && f.j.error === "ticket_upload_needed" && f.j.profile && f.j.profile.event === "token27"; }));
+T("ON · Devcon IX (pretix profile, verify pattern): a pretix-like secret goes live at once; other text -> review; ETHDenver main ticket -> event_tickets_not_open", withResale(["devcon9"], async () => {
   on(); const ok = await pub({ event_id: "devcon9", kind: "transfer", tier: "General Admission", price: 400, flow: "upload", ticket_file: dataUrl("image/png", qrPng("abcdefghjkmnpqrstuvwxyz2345678a")) });
   const odd = await pub({ event_id: "devcon9", kind: "transfer", tier: "General Admission", price: 400, flow: "upload", ticket_file: dataUrl("image/png", qrPng("Hello there 42")) });
   const ed = await call("listings.js", "GET", { luma_info: "1", event: "ethdenver27", kind: "transfer" });
   return ok.status === 201 && row(ok.j.listing.id).custody === "held" && odd.status === 201 && row(odd.j.listing.id).custody === "review" && row(odd.j.listing.id).custody_reason === "format_unexpected"
-    && ed.j.error === "event_tickets_not_open" && /registration/.test(ed.j.reason || ""); });
+    && ed.j.error === "event_tickets_not_open" && /registration/.test(ed.j.reason || ""); }));
+T("ON · real data (#390): TOKEN2049 and Devcon main-ticket resale closed -> 409 event_tickets_not_open with the reason; nothing stored", async () => {
+  on(); const n = DB.listings.length;
+  const a = await pub({ event_id: "token27", kind: "transfer", tier: "General Admission", price: 50, flow: "upload", ticket_file: dataUrl("image/png", qrPng("T2049-REF-777777")) });
+  const b = await pub({ event_id: "devcon9", kind: "transfer", tier: "General Admission", price: 400, flow: "upload", ticket_file: dataUrl("image/png", qrPng("abcdefghjkmnpqrstuvwxyz2345678b")) });
+  return a.status === 409 && a.j.error === "event_tickets_not_open" && /TOKEN2049/.test(a.j.reason || "") && b.status === 409 && b.j.error === "event_tickets_not_open" && DB.listings.length === n; });
 T("ON · DAS NYC (Luma, transfer on) and HK Web3 Festival (Luma, transfer off) come from the catalogue with their profile", async () => {
   on(); L._cache.clear(); LUMA_DOWN = true;
   const a = await call("listings.js", "GET", { luma_info: "1", event: "dasnyc27", kind: "transfer" }), b = await call("listings.js", "GET", { luma_info: "1", event: "hkweb3fest27", kind: "transfer" });
