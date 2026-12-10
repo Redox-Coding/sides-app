@@ -72,6 +72,7 @@ const SKEY=r=>r?"sides_real":"sides";
 // demo: drop orders whose listing is gone (a sold listing could be removed, which broke Orders › Sales for good)
 function loadS(real){let x=null;try{x=JSON.parse(localStorage.getItem(SKEY(real))||"null")}catch(_){}const s=x&&x.v===VER&&!!x.real===!!real?x:freshS(real);if(!s.real)s.orders=s.orders.filter(o=>s.listings.some(l=>l.id===o.listing));return s}
 let S=loadS(localStorage.getItem("sides_mode")==="real");
+if(S.f)S.f.q=""; // typed search is for this visit only: coming back (or a reload) must not open the market on a stale query showing "No matches" (sort and filters stay saved)
 // QR images are never cached on the device in real mode (k==="qr")
 const save=()=>{try{localStorage.setItem(SKEY(S.real),JSON.stringify(S,(k,v)=>S.real&&(k==="qr"||k==="qrImg")?undefined:v))}catch(_){}};
 const $=id=>document.getElementById(id);
