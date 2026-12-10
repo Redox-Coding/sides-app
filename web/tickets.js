@@ -35,6 +35,7 @@ const relOf = (o, l) => o.rel || (l && evEnd(l) ? evEnd(l) + 24 * H : 0);
 const fdtz = (t, l) => { const e = l && typeof ev === "function" ? ev(l.ev) : null, tz = e && e.tz, o = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
   try { if (tz) return new Date(t).toLocaleString("en-US", Object.assign({ timeZone: tz }, o)) + " (" + (e.city || tz.split("/").pop().replace(/_/g, " ")) + " time)"; } catch (_) {}
   return new Date(t).toLocaleString("en-US", Object.assign({ timeZoneName: "short" }, o)); };
+R.fdtz = fdtz; // 10-dic: real.js uses it for the seller's "You get … automatically on" line
 const afterWhat = l => l && l.kind === "qr" ? "24 h after the side event's day ends" : "24 h after the event";
 const canReport = (o, l) => o.state === "unlocked" && Date.now() < relOf(o, l) - 60e3;
 const DET = {}; // GET /api/orders?id= extras (opens, claims, lost) by order id
