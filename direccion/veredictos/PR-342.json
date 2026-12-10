@@ -1,0 +1,301 @@
+{
+ "pr": 342,
+ "titulo": "Top sellers sort: share of thumbs up with volume, not thumbs up alone (20 up/15 down was above a Trusted 12/0)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T06:47:40Z",
+ "commit": "79edb49ac1f1aff3cb2a1b2628c68a3f04d8ea34",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "«Top sellers» ya no ordena solo por número de 👍: cuenta también los 👎 y cuántos votos hay, y a igualdad sale primero quien más vende y luego lo más barato (en la app hoy: Sofía 4/0, Morlito 3/0, Tom, Priya, Kenji 2/1, Hannah 1/0 y al final el anuncio sin valoraciones).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la línea del jefe dice que Kenji 2/1 queda por debajo de Hannah 1/0, pero en las capturas queda justo encima; es correcto según la fórmula (2/1 y 1/0 empatan casi exacto, 0,208 vs 0,207), y lo que prometía la PR (1/0 por encima de 1/1, 12/0 por encima de 20/15) se cumple. Solo se vio con QR de side event de ETHDenver, sin entradas con colateral ni vendidas. La PR es anterior a C-54 (guía de pruebas) y no trae punto en la Test guide. Alerta abierta en #feedback, ajena a esta PR: #257 (c8adbe5c) fusionada sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7a8b7a5ab518/hechos.json",
+  "jefe": [
+   {
+    "que": "seleccionar \"Top sellers\" en el selector #mSort y comparar el orden de tarjetas antes/después (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "comprobar que el orden de vendedores tras \"Top sellers\" sigue el score Wilson (cuota de 👍 con volumen) y no solo el conteo de 👍: Sofía 4/0 > Morlito 3/0 > Tom 2/0 > Priya 2/0 > Kenji 2/1 > Hannah 1/0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo chequeo de orden Wilson en escritorio sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo chequeo de orden Wilson con sesión cargada (storage_state comprador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_comprador_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo chequeo de orden Wilson con sesión en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_mercado_top_sellers.png"
+   },
+   {
+    "que": "tap en la tarjeta #0 de la lista ordenada (Sofía M., $37) abre LA HOJA DE ESE anuncio, no otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_visitante_hoja_0.png"
+   },
+   {
+    "que": "tap en otra tarjeta de la lista ordenada (Tom B., $48) abre su propia hoja, con botones Buy/Make offer visibles y sin moverlos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_hoja_3.png"
+   },
+   {
+    "que": "tap en tarjeta propia (sin colateral, Lucia QA, 0 ratings) con sesión: queda la última en \"Top sellers\" (0 por falta de ratings), coherente con \"No ratings = 0\" de la PR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_comprador_hoja_4.png"
+   },
+   {
+    "que": "consola sin errores JS nuevos durante toda la prueba (4 contextos, selección de sort y apertura de 6 tarjetas cada uno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude confirmar S.user.real=true tras cargar storage_state y llamar realLogin(): la espera por CSP (bloquea eval en wait_for_function) y el timeout de mi script no lo vieron activarse; la interfaz sí mostraba una identidad de usuario (avatar y saldo) en las capturas con sesión, pero no verifiqué al 100% que fuera el comprador real del fichero de estado y no la identidad local de pruebas (Lucia QA).",
+   "El evento por defecto cargado (ETHDenver 2027) es side-event-only: todas mis tarjetas de prueba fueron QR de side event sin colateral, de otros vendedores. No alcancé a probar \"Top sellers\" con tarjetas de entrada (tier) con/sin colateral ni con un anuncio vendido, porque el catálogo en vivo de ese evento no las tenía hoy; el cambio es un único comparador de orden que no depende del tipo de tarjeta, así que el riesgo de que falle solo en esos tipos es bajo, pero no es cero.",
+   "Mi primer intento de detectar \"sheet cerrada con Escape\" usando un selector genérico h2 falló porque esa página siempre tiene un h2 estático (\"Side events with QRs\"); lo verifiqué visualmente con capturas en su lugar (las hojas sí abren el anuncio correcto), pero no automaticé bien esa comprobación concreta de cierre con Escape para esta PR.",
+   "No se probó nada que mueva dinero (Buy, Make offer, aceptar, pagar): se llegó hasta el último botón y se paró, según lo pedido.",
+   "Solo hay QR de side event en ETHDenver hoy: no se vio «Top sellers» con entradas con colateral ni con anuncios vendidos; el cambio es un único orden y no depende del tipo de tarjeta.",
+   "No hay ningún caso real tan extremo como el de la PR (20/15 frente a 12/0); se juzgó con la fórmula publicada y con el orden real de hoy.",
+   "No se pudo confirmar al 100 % que la sesión fuera la del comprador real y no la identidad local de pruebas (límite del jefe).",
+   "No se tocó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_visitante_mercado_top_sellers.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_visitante_mercado_top_sellers.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_comprador_mercado_top_sellers.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_mercado_top_sellers.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_hoja_0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_hoja_1.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_hoja_2.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_hoja_3.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-342/390_visitante_mercado_top_sellers.jpg",
+   "direccion/pruebas/PR-342/1280_visitante_mercado_top_sellers.jpg",
+   "direccion/pruebas/PR-342/390_comprador_mercado_top_sellers.jpg",
+   "direccion/pruebas/PR-342/1280_comprador_mercado_top_sellers.jpg",
+   "direccion/pruebas/PR-342/1280_comprador_hoja_0.jpg",
+   "direccion/pruebas/PR-342/1280_comprador_hoja_1.jpg",
+   "direccion/pruebas/PR-342/1280_comprador_hoja_2.jpg",
+   "direccion/pruebas/PR-342/1280_comprador_hoja_3.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-50"
+  ],
+  "linea": "El orden \"Top sellers\" del mercado ya no premia solo el número de 👍: con datos reales de la app publicada, un vendedor con 2👍/1👎 (Kenji W.) queda por debajo de uno con 1👍/0👎 (Hannah N.), tal y como prometía la PR.",
+  "motivos": [],
+  "ojo": "Solo pude probar el sort con tarjetas QR de side event (ETHDenver 2027, el evento por defecto es side-only): no vi en vivo un caso con tickets principales con colateral bajo \"Top sellers\". Con los ratings reales de hoy no hay ningún vendedor en el estilo límite del ejemplo de la PR (20/15 vs 12/0), pero sí hay un caso real que separa cuota-con-volumen de conteo bruto (Kenji 2/1 vs Hannah 1/0), que es la prueba que importa.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "seleccionar \"Top sellers\" en el selector #mSort y comparar el orden de tarjetas antes/después (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "comprobar que el orden de vendedores tras \"Top sellers\" sigue el score Wilson (cuota de 👍 con volumen) y no solo el conteo de 👍: Sofía 4/0 > Morlito 3/0 > Tom 2/0 > Priya 2/0 > Kenji 2/1 > Hannah 1/0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo chequeo de orden Wilson en escritorio sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo chequeo de orden Wilson con sesión cargada (storage_state comprador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_comprador_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo chequeo de orden Wilson con sesión en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_mercado_top_sellers.png"
+   },
+   {
+    "que": "tap en la tarjeta #0 de la lista ordenada (Sofía M., $37) abre LA HOJA DE ESE anuncio, no otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_visitante_hoja_0.png"
+   },
+   {
+    "que": "tap en otra tarjeta de la lista ordenada (Tom B., $48) abre su propia hoja, con botones Buy/Make offer visibles y sin moverlos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_hoja_3.png"
+   },
+   {
+    "que": "tap en tarjeta propia (sin colateral, Lucia QA, 0 ratings) con sesión: queda la última en \"Top sellers\" (0 por falta de ratings), coherente con \"No ratings = 0\" de la PR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_comprador_hoja_4.png"
+   },
+   {
+    "que": "consola sin errores JS nuevos durante toda la prueba (4 contextos, selección de sort y apertura de 6 tarjetas cada uno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude confirmar S.user.real=true tras cargar storage_state y llamar realLogin(): la espera por CSP (bloquea eval en wait_for_function) y el timeout de mi script no lo vieron activarse; la interfaz sí mostraba una identidad de usuario (avatar y saldo) en las capturas con sesión, pero no verifiqué al 100% que fuera el comprador real del fichero de estado y no la identidad local de pruebas (Lucia QA).",
+   "El evento por defecto cargado (ETHDenver 2027) es side-event-only: todas mis tarjetas de prueba fueron QR de side event sin colateral, de otros vendedores. No alcancé a probar \"Top sellers\" con tarjetas de entrada (tier) con/sin colateral ni con un anuncio vendido, porque el catálogo en vivo de ese evento no las tenía hoy; el cambio es un único comparador de orden que no depende del tipo de tarjeta, así que el riesgo de que falle solo en esos tipos es bajo, pero no es cero.",
+   "Mi primer intento de detectar \"sheet cerrada con Escape\" usando un selector genérico h2 falló porque esa página siempre tiene un h2 estático (\"Side events with QRs\"); lo verifiqué visualmente con capturas en su lugar (las hojas sí abren el anuncio correcto), pero no automaticé bien esa comprobación concreta de cierre con Escape para esta PR.",
+   "No se probó nada que mueva dinero (Buy, Make offer, aceptar, pagar): se llegó hasta el último botón y se paró, según lo pedido."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "«Top sellers» ya no ordena solo por número de 👍: cuenta también los 👎 y cuántos votos hay, y a igualdad sale primero quien más vende y luego lo más barato (en la app hoy: Sofía 4/0, Morlito 3/0, Tom, Priya, Kenji 2/1, Hannah 1/0 y al final el anuncio sin valoraciones).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la línea del jefe dice que Kenji 2/1 queda por debajo de Hannah 1/0, pero en las capturas queda justo encima; es correcto según la fórmula (2/1 y 1/0 empatan casi exacto, 0,208 vs 0,207), y lo que prometía la PR (1/0 por encima de 1/1, 12/0 por encima de 20/15) se cumple. Solo se vio con QR de side event de ETHDenver, sin entradas con colateral ni vendidas. La PR es anterior a C-54 (guía de pruebas) y no trae punto en la Test guide. Alerta abierta en #feedback, ajena a esta PR: #257 (c8adbe5c) fusionada sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "ver orden con «Top sellers» sin sesión: 4/0 > 3/0 > 2/0 (Tom 4 ventas antes que Priya 2; el mismo vendedor, primero lo más barato) > 2/1 > 1/0 > sin valoraciones",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo orden en escritorio sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_visitante_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo orden con sesión; el anuncio propio (0 valoraciones) sale el último con «Your listing»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_comprador_mercado_top_sellers.png"
+   },
+   {
+    "que": "mismo orden con sesión en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_mercado_top_sellers.png"
+   },
+   {
+    "que": "tocar la tarjeta de Sofía M. ($37) en la lista ordenada abre su hoja; Buy y Make offer juntos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_visitante_hoja_0.png"
+   },
+   {
+    "que": "tocar la tarjeta de Tom B. ($48) abre su hoja, no otra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/1280_comprador_hoja_3.png"
+   },
+   {
+    "que": "hoja de Priya N. desde la lista ordenada en móvil, se abre la suya",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-342/jefe/390_comprador_hoja_4.png"
+   },
+   {
+    "que": "lo publicado (app.js?v=257, SW v17.519) sigue teniendo el orden de la PR; la PR subió ?v=220 y SW v16.920; pasada base sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Solo hay QR de side event en ETHDenver hoy: no se vio «Top sellers» con entradas con colateral ni con anuncios vendidos; el cambio es un único orden y no depende del tipo de tarjeta.",
+   "No hay ningún caso real tan extremo como el de la PR (20/15 frente a 12/0); se juzgó con la fórmula publicada y con el orden real de hoy.",
+   "No se pudo confirmar al 100 % que la sesión fuera la del comprador real y no la identidad local de pruebas (límite del jefe).",
+   "No se tocó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-10T22:53:27Z",
+ "salida": "✅"
+}
