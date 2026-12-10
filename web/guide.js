@@ -299,7 +299,8 @@ ensureSection(); show();
 (async () => {
   const q = new URLSearchParams(location.search), id = q.get("t"); if (id === null) return;
   q.delete("t"); try { history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); } catch (_) {}
-  if (!pt(id)) { location.hash = "#guide"; return; }
+  // points added by other files (SidesGuide.add, e.g. fbstatus.js loads after this one) exist a moment later
+  if (!(await until(() => pt(id), 4000))) { location.hash = "#guide"; return; }
   const hasTok = (() => { try { return !!localStorage.getItem("privy:token"); } catch (_) { return false; } })();
   await until(() => L().some(l => l.real), 15000);
   if (hasTok) await until(() => signed() && S.user.wallet, 10000);
