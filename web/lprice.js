@@ -21,7 +21,7 @@ function form(id) {
   const l = L(id), box = document.querySelector('[data-lpe="' + id + '"]'); if (!l || !box) return;
   const now = l.cur ? l.fiat : l.price;
   box.innerHTML = '<div class="card" style="margin-top:12px;padding:12px"><label for="lpIn">New price' + (l.cur ? " (" + esc(l.cur) + ")" : "") + '</label>'
-    + '<input id="lpIn" type="number" inputmode="decimal" min="1" step="0.01" value="' + esc(now) + '" aria-describedby="lpMsg">'
+    + '<input id="lpIn" type="text" inputmode="decimal" min="1" step="0.01" value="' + esc(now) + '" aria-describedby="lpMsg">'
     + '<div id="lpMsg" class="small mut" role="status" style="margin-top:6px">Now ' + esc(money(l, now)) + '. Buyers see the new price at once; your ticket or QR stays as it is.</div>'
     + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn sec" style="flex:1" data-lpcancel="' + esc(id) + '">Cancel</button><button type="button" class="btn" style="flex:1" data-lpsave="' + esc(id) + '">Save price</button></div></div>';
   const i = $("lpIn"); if (i) { i.focus(); i.select(); }
