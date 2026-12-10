@@ -1,0 +1,814 @@
+{
+ "pr": 298,
+ "titulo": "Deadlines in the event's local time instead of UTC; one currency in price lines",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T16:13:06Z",
+ "commit": "3be073e5a461b58d50a6cbc68221ee610edfca6a",
+ "ficheros": [
+  "web/index.html",
+  "web/pay.js",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-22",
+  "C-23",
+  "C-34",
+  "C-50"
+ ],
+ "linea": "Los plazos («you can report a problem until…», «Seller gets paid on…») salen en la hora de la ciudad del evento («Sat, Mar 27, 1:00 AM (Denver time)») en vez de UTC, y los precios en euros llevan «≈ $94.64» en vez de «≈ … USDC»; los precios en $ ya no llevan «≈».",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) la hoja de vender sigue «Buyers pay in USDC: today €126 ≈ 137.08 USDC» (pay.js publicado v28, línea del cálculo de venta): es la explicación de en qué paga el comprador, la dejo pasar como la del colateral (C-34), pero si Redox quiere «una moneda por pantalla» también ahí, pasarla a «≈ $137.08». (2) La etiqueta de accesibilidad de la tarjeta en € sigue «€87 (about 94.64 USDC)» mientras se ve «≈ $94.64». (3) Las horas límite caen en «1:00 AM (Denver time)» / «12:00 AM (New York time)» porque el fin de los eventos principales no es el fin del día local: se lee como el día siguiente; es dato del evento, no de esta PR. (4) La página de pedido del vendedor no la cubría esta PR; la arregló después #336 (sin probar con sesión).",
+ "criterio_nuevo": "💡 Al cambiar el formato de un precio o de una hora, buscar todas sus apariciones (tarjeta, hoja, checkout, vender, pedido del vendedor, aria-label) y cambiarlas en la misma PR.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-298",
+  "base": "/home/node/.dentro-direccion/pruebas/base-565d5a159644/hechos.json",
+  "jefe": [
+   {
+    "que": "tarjeta qr_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta qr_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_qr_colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_qr_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "fdtz publicado (hora de pago/plazo) para los 12 eventos: acaba en «(Ciudad time)», sin UTC (función publicada de tickets.js evaluada en la página; ej. Denver «Sat, Mar 27, 1:00 AM (Denver time)», Dubai «(Dubai time)», sin zona «GMT+7» del dispositivo)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/script_resultado.json"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta qr_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_qr_colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_qr_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_qr_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "fdtz publicado (hora de pago/plazo) para los 12 eventos: acaba en «(Ciudad time)», sin UTC (función publicada de tickets.js evaluada en la página; ej. Denver «Sat, Mar 27, 1:00 AM (Denver time)», Dubai «(Dubai time)», sin zona «GMT+7» del dispositivo)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/script_resultado.json"
+   },
+   {
+    "que": "Mis tickets con pedidos simulados solo en mi navegador (tarjetas reales del código publicado, entrada y QR de ETHDenver y TOKEN2049): «you can report a problem until … (Denver/Dubai time)», sin UTC",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_simulada_mis-tickets_pedidos-simulados.png"
+   },
+   {
+    "que": "Mis tickets con pedidos simulados solo en mi navegador (tarjetas reales del código publicado, entrada y QR de ETHDenver y TOKEN2049): «you can report a problem until … (Denver/Dubai time)», sin UTC",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_simulada_mis-tickets_pedidos-simulados.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). Solo pude probar como visitante; la hoja de oferta, el checkout real (fila «Price» con «≈ $») y el pago están tras «Sign in» (al tocar Buy sale «Sign in or create an account») y no los vi (C-01).",
+   "«Mis tickets» lo probé con pedidos inventados SOLO en el estado local de mi navegador (S.real/S.orders simulados, /api abortado, sin red): comprueba la línea «you can report a problem until …» de las tarjetas con el código publicado, pero no es una sesión real. El detalle del pedido («Seller gets paid on …», «Seller paid on») no se abrió con mis datos falsos (error propio de la simulación); lo cubro solo porque usa la misma función fdtz, que sí evalué para los 12 eventos.",
+   "Pestaña «Sales» del vendedor (chip «Sold · you get paid on …») y página de pedido del vendedor (#336) no probadas: requieren pedido real de vendedor.",
+   "Anuncios propios, vendidos y con oferta bloqueada no existen en datos de visitante (0 vendidos, 0 propios); no pude probar «€ + oferta» ni tarjetas vendidas. No hay anuncio en euros de QR con colateral en los datos publicados.",
+   "Lo que mueve dinero (comprar, ofertar, aceptar, retirar) no se pulsó y esta PR no lo cambia; no hay logs de dinero de prueba en la PR porque no toca flujos de dinero, solo textos de precio y horas.",
+   "Los textos «Test app only (sides-preview / devnet)» y que no se toca mainnet/main/release: confirmado por el diff (solo web/index.html, pay.js, sw.js, tickets.js; versiones ?v= y SW subidas). Publicado hoy: pay.js v28, tickets.js v18, SW v16.780 (posteriores a #298, incluyen sus cambios).",
+   "El script y los resultados completos: /home/node/.dentro-direccion/scripts-jefe/pr298.py, pr298_orders.py y script_resultado*.json en la carpeta de capturas. Pasada base: 0 errores JS, solo visitante, tipos «ejemplo» en USD (no incluía anuncios en euros).",
+   "Sin sesión de pruebas: el checkout real (fila Price), la hoja de vender con precio en €, la pestaña Sales y el detalle de pedido («Seller gets paid on…») no se vieron en la app; Mis tickets se vio solo con pedidos simulados por el jefe (C-01, duda menor).",
+   "La pasada base solo trae anuncios de ejemplo en $; los anuncios en € se vieron en las capturas del jefe.",
+   "Esta PR no toca flujos de dinero, mainnet ni main; no se pulsó nada que mueva dinero.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR (QA humana 9-dic M14 y P2)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_colateral_EUR.png",
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_sin-colateral_EUR.png",
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_colateral_USD.png",
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_simulada_mis-tickets_pedidos-simulados.png",
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_colateral_EUR.png",
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_colateral_USD.png",
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_sin-colateral_EUR.png",
+   "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_sin-colateral_USD.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-298/390_visitante_tarjeta_entrada_colateral_EUR.jpg",
+   "direccion/pruebas/PR-298/390_visitante_hoja_entrada_sin-colateral_EUR.jpg",
+   "direccion/pruebas/PR-298/390_visitante_hoja_qr_colateral_USD.jpg",
+   "direccion/pruebas/PR-298/390_simulada_mis-tickets_pedidos-simulados.jpg",
+   "direccion/pruebas/PR-298/1280_visitante_hoja_entrada_colateral_EUR.jpg",
+   "direccion/pruebas/PR-298/1280_visitante_hoja_entrada_colateral_USD.jpg",
+   "direccion/pruebas/PR-298/1280_visitante_hoja_entrada_sin-colateral_EUR.jpg",
+   "direccion/pruebas/PR-298/1280_visitante_hoja_entrada_sin-colateral_USD.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-22",
+   "C-23",
+   "C-34",
+   "C-50"
+  ],
+  "linea": "Las horas límite de «report a problem» y de pago al vendedor salen en la hora del evento («… (Denver time)», «(Dubai time)»), y los precios en euros llevan «≈ $» en vez de «≈ … USDC»; en USD no sale «≈».",
+  "motivos": [],
+  "ojo": "🎬 Ojo (pagos): (1) la hoja de vender sigue diciendo «Buyers pay in USDC: today €126 ≈ 137.08 USDC» (pay.js sellCalc, no sale sin sesión, no lo pude ver) → rompe «una moneda por pantalla» solo ahí; (2) la etiqueta de accesibilidad de las tarjetas en euros sigue «€87 (about 94.64 USDC)» mientras lo visible dice «≈ $94.64»; (3) las horas salen como «Sat, Apr 3, 12:00 AM (New York time)», «Sat, Mar 27, 1:00 AM (Denver time)» o «4:00 AM (Dubai time)» porque el `end` de los eventos principales no es el fin del día local: «12:00 AM» se lee como el inicio del día siguiente, no como «hasta la noche del viernes». Datos, no código de la PR.",
+  "criterio_nuevo": "💡 Una moneda por pantalla incluye las etiquetas de accesibilidad y la hoja de vender: al cambiar el formato de un precio, buscar todas sus apariciones (tarjeta, hoja, checkout, vender, aria-label).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tarjeta qr_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta qr_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_qr_colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_qr_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_compra-paso1_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "fdtz publicado (hora de pago/plazo) para los 12 eventos: acaba en «(Ciudad time)», sin UTC (función publicada de tickets.js evaluada en la página; ej. Denver «Sat, Mar 27, 1:00 AM (Denver time)», Dubai «(Dubai time)», sin zona «GMT+7» del dispositivo)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/script_resultado.json"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_qr_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_sin-colateral_USD.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 entrada_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "tarjeta qr_colateral_USD: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_qr_colateral_USD.png"
+   },
+   {
+    "que": "hoja qr_colateral_USD: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_qr_colateral_USD.png"
+   },
+   {
+    "que": "compra paso 1 qr_colateral_USD (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_qr_colateral_USD.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_tarjeta_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_EUR: precio y aproximación en una sola moneda ($), sin UTC, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_hoja_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "compra paso 1 qr_sin-colateral_EUR (sin pulsar pagar): visitante toca Buy: llega a «Sign in or create an account» (el checkout con fila Price no se ve sin sesión); no se pulsa nada más",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_visitante_compra-paso1_qr_sin-colateral_EUR.png"
+   },
+   {
+    "que": "fdtz publicado (hora de pago/plazo) para los 12 eventos: acaba en «(Ciudad time)», sin UTC (función publicada de tickets.js evaluada en la página; ej. Denver «Sat, Mar 27, 1:00 AM (Denver time)», Dubai «(Dubai time)», sin zona «GMT+7» del dispositivo)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/script_resultado.json"
+   },
+   {
+    "que": "Mis tickets con pedidos simulados solo en mi navegador (tarjetas reales del código publicado, entrada y QR de ETHDenver y TOKEN2049): «you can report a problem until … (Denver/Dubai time)», sin UTC",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_simulada_mis-tickets_pedidos-simulados.png"
+   },
+   {
+    "que": "Mis tickets con pedidos simulados solo en mi navegador (tarjetas reales del código publicado, entrada y QR de ETHDenver y TOKEN2049): «you can report a problem until … (Denver/Dubai time)», sin UTC",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/1280_simulada_mis-tickets_pedidos-simulados.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). Solo pude probar como visitante; la hoja de oferta, el checkout real (fila «Price» con «≈ $») y el pago están tras «Sign in» (al tocar Buy sale «Sign in or create an account») y no los vi (C-01).",
+   "«Mis tickets» lo probé con pedidos inventados SOLO en el estado local de mi navegador (S.real/S.orders simulados, /api abortado, sin red): comprueba la línea «you can report a problem until …» de las tarjetas con el código publicado, pero no es una sesión real. El detalle del pedido («Seller gets paid on …», «Seller paid on») no se abrió con mis datos falsos (error propio de la simulación); lo cubro solo porque usa la misma función fdtz, que sí evalué para los 12 eventos.",
+   "Pestaña «Sales» del vendedor (chip «Sold · you get paid on …») y página de pedido del vendedor (#336) no probadas: requieren pedido real de vendedor.",
+   "Anuncios propios, vendidos y con oferta bloqueada no existen en datos de visitante (0 vendidos, 0 propios); no pude probar «€ + oferta» ni tarjetas vendidas. No hay anuncio en euros de QR con colateral en los datos publicados.",
+   "Lo que mueve dinero (comprar, ofertar, aceptar, retirar) no se pulsó y esta PR no lo cambia; no hay logs de dinero de prueba en la PR porque no toca flujos de dinero, solo textos de precio y horas.",
+   "Los textos «Test app only (sides-preview / devnet)» y que no se toca mainnet/main/release: confirmado por el diff (solo web/index.html, pay.js, sw.js, tickets.js; versiones ?v= y SW subidas). Publicado hoy: pay.js v28, tickets.js v18, SW v16.780 (posteriores a #298, incluyen sus cambios).",
+   "El script y los resultados completos: /home/node/.dentro-direccion/scripts-jefe/pr298.py, pr298_orders.py y script_resultado*.json en la carpeta de capturas. Pasada base: 0 errores JS, solo visitante, tipos «ejemplo» en USD (no incluía anuncios en euros)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-22",
+   "C-23",
+   "C-34",
+   "C-50"
+  ],
+  "linea": "Los plazos («you can report a problem until…», «Seller gets paid on…») salen en la hora de la ciudad del evento («Sat, Mar 27, 1:00 AM (Denver time)») en vez de UTC, y los precios en euros llevan «≈ $94.64» en vez de «≈ … USDC»; los precios en $ ya no llevan «≈».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) la hoja de vender sigue «Buyers pay in USDC: today €126 ≈ 137.08 USDC» (pay.js publicado v28, línea del cálculo de venta): es la explicación de en qué paga el comprador, la dejo pasar como la del colateral (C-34), pero si Redox quiere «una moneda por pantalla» también ahí, pasarla a «≈ $137.08». (2) La etiqueta de accesibilidad de la tarjeta en € sigue «€87 (about 94.64 USDC)» mientras se ve «≈ $94.64». (3) Las horas límite caen en «1:00 AM (Denver time)» / «12:00 AM (New York time)» porque el fin de los eventos principales no es el fin del día local: se lee como el día siguiente; es dato del evento, no de esta PR. (4) La página de pedido del vendedor no la cubría esta PR; la arregló después #336 (sin probar con sesión).",
+  "criterio_nuevo": "💡 Al cambiar el formato de un precio o de una hora, buscar todas sus apariciones (tarjeta, hoja, checkout, vender, pedido del vendedor, aria-label) y cambiarlas en la misma PR.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tarjeta entrada con colateral en €: «€87 ≈ $94.64», sin USDC en el precio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_tarjeta_entrada_colateral_EUR.png"
+   },
+   {
+    "que": "hoja entrada sin colateral en €: «€67 ≈ $72.89», sin UTC ni desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_entrada_sin-colateral_EUR.png"
+   },
+   {
+    "que": "hoja QR con colateral en $: «$45» sin «≈»; el colateral sigue «15 test USDC» (C-34)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_visitante_hoja_qr_colateral_USD.png"
+   },
+   {
+    "que": "Mis tickets (pedidos simulados en el navegador del jefe): «report a problem until Sat, Mar 27, 1:00 AM (Denver time)», sin UTC",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/390_simulada_mis-tickets_pedidos-simulados.png"
+   },
+   {
+    "que": "pasada base: tarjeta QR en $ sin línea «≈»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-565d5a159644/390_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "diff de #298 + pay.js publicado v28: tarjeta, hoja y checkout usan «≈ $»; queda «≈ … USDC» solo en la ayuda de vender y en el aria-label",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-298/jefe/script_resultado.json"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: el checkout real (fila Price), la hoja de vender con precio en €, la pestaña Sales y el detalle de pedido («Seller gets paid on…») no se vieron en la app; Mis tickets se vio solo con pedidos simulados por el jefe (C-01, duda menor).",
+   "La pasada base solo trae anuncios de ejemplo en $; los anuncios en € se vieron en las capturas del jefe.",
+   "Esta PR no toca flujos de dinero, mainnet ni main; no se pulsó nada que mueva dinero.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR (QA humana 9-dic M14 y P2)."
+  ]
+ },
+ "fecha": "2026-12-10T04:39:48Z",
+ "salida": "✅"
+}
