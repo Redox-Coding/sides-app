@@ -526,7 +526,10 @@ function mapDaysH(e,items){const cnt={};items.forEach(i=>cnt[i.d]=(cnt[i.d]||0)+
  const f=mapMonth+"-01",l=isoAdd(isoAdd(f,32).slice(0,7)+"-01",-1),wk=[0,1,2,3,4,5,6].map(i=>isoAdd(mapWeek,i));
  h+='<div class="mdwk"><button type="button" class="mwa" data-mwk="-1" aria-label="Previous week"'+(mapWeek<=f?' disabled':'')+'><i class=i-left></i></button><b>'+isoSh(wk[0]<f?f:wk[0])+' – '+isoSh(wk[6]>l?l:wk[6])+'</b><button type="button" class="mwa" data-mwk="1" aria-label="Next week"'+(wk[6]>=l?' disabled':'')+'><i class=i-right></i></button><button type="button" class="mall'+(mapDay?'':' on')+'" data-day="all" aria-pressed="'+!mapDay+'">Whole month <span>'+items.length+'</span></button></div>';
  h+='<div class="mdgrid" role="group" aria-label="Days of the week">'+wk.map(d=>d<f||d>l?'<span class="mday out" aria-hidden="true"></span>':card(d,d===mapDay,!cnt[d])).join("")+'</div>';return h}
-function renderMap(){
+// 10-dic (#41): Leaflet (147 KB raw) only loads when the Map tab is first opened, not on every page load
+let LEAF=null;function loadLeaflet(){if(window.L||LEAF)return;LEAF=1;const js=()=>{const s=document.createElement("script");s.src="leaflet.js";s.onload=()=>{if((location.hash.slice(1).split("/")[0]||"market")==="map")renderMap()};s.onerror=()=>{LEAF=null;const x=$("mapLoad");if(x)x.innerHTML="<span>Map couldn't load · check your connection</span>"};document.body.appendChild(s)};
+ const c=document.createElement("link");c.rel="stylesheet";c.href="leaflet.css";c.onload=c.onerror=js;document.head.insertBefore(c,document.head.querySelector("style"))} // before our <style>: our .leaflet-* overrides keep winning
+function renderMap(){if(!window.L)loadLeaflet();
  const e=ev(S.ev);if(mapSeenEv!==S.ev){mapSeenEv=S.ev;mapScope="ev";mapDay=null}
  if(mapScope==="mo"&&!mapMonth)mapMonth=evMonth(e);
  const items=mapItems(e);if(mapDay&&!items.some(i=>i.d===mapDay))mapDay=null;
