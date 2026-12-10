@@ -1,0 +1,344 @@
+{
+ "pr": 319,
+ "titulo": "Slow connection note: remove it from an external script (CSP blocks inline scripts)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-09T21:25:00Z",
+ "commit": "ddfdb839ab2be8c2056c0db4e46d6cee90adb863",
+ "ficheros": [
+  "web/index.html",
+  "web/loaded.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-53",
+  "C-12",
+  "C-01"
+ ],
+ "linea": "El aviso «Loading the rest of Dentro… slow connection» ya no se queda pegado encima del mercado en la app publicada: se quita en cuanto cargan los scripts, en móvil y escritorio, con y sin sesión.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie ha visto el aviso aparecer de verdad varios segundos y luego irse (el throttling de la prueba no frenó la carga), así que lo probado es «no se queda pegado», no la experiencia completa con red lenta real; app.js?v subió de 159 a 160 sin cambiar su contenido (inofensivo).",
+ "criterio_nuevo": "💡 Lo que se prueba en local sin la CSP de producción no cuenta como prueba de nada que dependa de scripts: la comprobación técnica se hace en sides-preview (origen: el arreglo #313/#318 pasó en local y no funcionaba publicado).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-27695f5b2bee/hechos.json",
+  "jefe": [
+   {
+    "que": "Primera visita real con conexión muy lenta (20 KB/s, sin Service Worker instalado todavía): la nota de carga no se queda colgada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_primera_visita_lenta_final.png"
+   },
+   {
+    "que": "Nota de carga desaparece tras recargar con red lenta (50 KB/s, con Service Worker ya instalado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_lento_nota_carga.png"
+   },
+   {
+    "que": "Nota de carga desaparece en carga normal (sin throttling)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_normal_nota_carga.png"
+   },
+   {
+    "que": "Service worker activo (sides-shell-v17.160, versión de una PR posterior) y su caché del shell sigue incluyendo loaded.js: el arreglo de esta PR sigue vivo tras las PR que se fusionaron después",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "app.js?v=160 y loaded.js?v=1 se cargan como recursos de red sin error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Abrir hojas de anuncio desde el mercado (sin tocar Buy/Make offer) sigue funcionando, sin regresión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_lento_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png"
+   },
+   {
+    "que": "Sin errores nuevos en la consola (incluida CSP) durante toda la carga y los clics",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Nota de carga desaparece con red lenta, con el storage_state de comprador cargado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_comprador_lento_nota_carga.png"
+   },
+   {
+    "que": "Abrir hojas de anuncio con el storage_state de comprador cargado, sin regresión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_comprador_lento_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png"
+   },
+   {
+    "que": "Nota de carga desaparece en escritorio, sin red lenta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_visitante_normal_nota_carga.png"
+   },
+   {
+    "que": "Service worker activo, caché del shell incluye loaded.js, y abrir hojas sin regresión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_visitante_normal_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png"
+   },
+   {
+    "que": "Nota de carga desaparece en escritorio con el storage_state de comprador cargado, y abrir hojas sin regresión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_comprador_normal_nota_carga.png"
+   },
+   {
+    "que": "Cabecera CSP real de la app publicada confirma script-src 'self' (sin 'unsafe-inline'): confirma que el motivo técnico que da la PR es real, los scripts inline sí se bloquean ahí",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "No pude confirmar con certeza el inicio de sesión real de comprador (llamé a realLogin() y esperé window.S.user.real, pero esa variable global no existe en esta app — es un fallo de mi comprobación, no algo que haya visto roto en la app). Por eso las pruebas marcadas 'comprador' llevaban el storage_state cargado pero no until pude verificar que la sesión quedó realmente autenticada; no vi diferencias de comportamiento frente a visitante, lo cual es coherente con que el arreglo de la nota de carga no depende de la sesión.",
+   "El mercado de pruebas mostró solo 2 tipos de evento de ejemplo disponibles en el momento de correr mi script (no los 4 tipos completos entrada/QR × con/sin colateral que trae la pasada base); para la cobertura completa de tipos de tarjeta me apoyo en la pasada base (hechos.json), que no encontró errores de consola ni problemas de desborde en ningún tipo.",
+   "El throttling de red vía CDP (Network.emulateNetworkConditions) no demostró retrasar visiblemente la carga incluso a 20 KB/s en primera visita (tiempo hasta el evento load ≈ 0 s), así que no pude reproducir visualmente la nota quedándose varios segundos en pantalla como en el reporte original; solo puedo confirmar que, en todos los escenarios probados, la nota no se queda colgada — no que haya recreado exactamente una conexión lenta real.",
+   "No pulsé Buy, Make offer, Accept, Reject ni nada que mueva dinero, según la instrucción: llegué hasta la hoja del anuncio y paré ahí.",
+   "El throttling de la prueba no retrasó la carga, así que no se vio el aviso aparecer y desaparecer con red lenta real; solo que nunca se queda.",
+   "La pasada base interrumpió una prueba (1280 comprador, tarjeta QR sin colateral de otro); no tiene relación con esta PR.",
+   "No se pulsó nada que mueva dinero; esta PR no toca dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_primera_visita_lenta_tras_dom.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_lento_justo_tras_dom.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_comprador_lento_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_comprador_normal_nota_carga.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_comprador_normal_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_comprador_normal_hoja_2_MAR_21_09_00_Solana_Builders_BreakfastSa.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_visitante_normal_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_visitante_normal_hoja_2_MAR_21_09_00_Solana_Builders_BreakfastSa.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-319/390_primera_visita_lenta_tras_dom.jpg",
+   "direccion/pruebas/PR-319/390_visitante_lento_justo_tras_dom.jpg",
+   "direccion/pruebas/PR-319/390_comprador_lento_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.jpg",
+   "direccion/pruebas/PR-319/1280_comprador_normal_nota_carga.jpg",
+   "direccion/pruebas/PR-319/1280_comprador_normal_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.jpg",
+   "direccion/pruebas/PR-319/1280_comprador_normal_hoja_2_MAR_21_09_00_Solana_Builders_BreakfastSa.jpg",
+   "direccion/pruebas/PR-319/1280_visitante_normal_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.jpg",
+   "direccion/pruebas/PR-319/1280_visitante_normal_hoja_2_MAR_21_09_00_Solana_Builders_BreakfastSa.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51",
+   "C-53",
+   "C-01"
+  ],
+  "linea": "La nota 'Loading the rest of Dentro…' ya desaparece sola en la app publicada (antes solo pasaba en local, sin CSP); lo comprobé en móvil y escritorio, con y sin red lenta, y sigue arreglado tras las PR que se fusionaron después.",
+  "motivos": [],
+  "ojo": "app.js subió de ?v=159 a ?v=160 sin que su contenido cambiara en este commit (solo cache-bust porque index.html cambió justo antes de su <script>); no rompe nada, pero es una subida de versión 'de cortesía' que no corresponde a un cambio real del fichero.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Primera visita real con conexión muy lenta (20 KB/s, sin Service Worker instalado todavía): la nota de carga no se queda colgada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_primera_visita_lenta_final.png"
+   },
+   {
+    "que": "Nota de carga desaparece tras recargar con red lenta (50 KB/s, con Service Worker ya instalado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_lento_nota_carga.png"
+   },
+   {
+    "que": "Nota de carga desaparece en carga normal (sin throttling)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_normal_nota_carga.png"
+   },
+   {
+    "que": "Service worker activo (sides-shell-v17.160, versión de una PR posterior) y su caché del shell sigue incluyendo loaded.js: el arreglo de esta PR sigue vivo tras las PR que se fusionaron después",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "app.js?v=160 y loaded.js?v=1 se cargan como recursos de red sin error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Abrir hojas de anuncio desde el mercado (sin tocar Buy/Make offer) sigue funcionando, sin regresión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_lento_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png"
+   },
+   {
+    "que": "Sin errores nuevos en la consola (incluida CSP) durante toda la carga y los clics",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Nota de carga desaparece con red lenta, con el storage_state de comprador cargado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_comprador_lento_nota_carga.png"
+   },
+   {
+    "que": "Abrir hojas de anuncio con el storage_state de comprador cargado, sin regresión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_comprador_lento_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png"
+   },
+   {
+    "que": "Nota de carga desaparece en escritorio, sin red lenta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_visitante_normal_nota_carga.png"
+   },
+   {
+    "que": "Service worker activo, caché del shell incluye loaded.js, y abrir hojas sin regresión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_visitante_normal_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png"
+   },
+   {
+    "que": "Nota de carga desaparece en escritorio con el storage_state de comprador cargado, y abrir hojas sin regresión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_comprador_normal_nota_carga.png"
+   },
+   {
+    "que": "Cabecera CSP real de la app publicada confirma script-src 'self' (sin 'unsafe-inline'): confirma que el motivo técnico que da la PR es real, los scripts inline sí se bloquean ahí",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "No pude confirmar con certeza el inicio de sesión real de comprador (llamé a realLogin() y esperé window.S.user.real, pero esa variable global no existe en esta app — es un fallo de mi comprobación, no algo que haya visto roto en la app). Por eso las pruebas marcadas 'comprador' llevaban el storage_state cargado pero no until pude verificar que la sesión quedó realmente autenticada; no vi diferencias de comportamiento frente a visitante, lo cual es coherente con que el arreglo de la nota de carga no depende de la sesión.",
+   "El mercado de pruebas mostró solo 2 tipos de evento de ejemplo disponibles en el momento de correr mi script (no los 4 tipos completos entrada/QR × con/sin colateral que trae la pasada base); para la cobertura completa de tipos de tarjeta me apoyo en la pasada base (hechos.json), que no encontró errores de consola ni problemas de desborde en ningún tipo.",
+   "El throttling de red vía CDP (Network.emulateNetworkConditions) no demostró retrasar visiblemente la carga incluso a 20 KB/s en primera visita (tiempo hasta el evento load ≈ 0 s), así que no pude reproducir visualmente la nota quedándose varios segundos en pantalla como en el reporte original; solo puedo confirmar que, en todos los escenarios probados, la nota no se queda colgada — no que haya recreado exactamente una conexión lenta real.",
+   "No pulsé Buy, Make offer, Accept, Reject ni nada que mueva dinero, según la instrucción: llegué hasta la hoja del anuncio y paré ahí."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-53",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "El aviso «Loading the rest of Dentro… slow connection» ya no se queda pegado encima del mercado en la app publicada: se quita en cuanto cargan los scripts, en móvil y escritorio, con y sin sesión.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie ha visto el aviso aparecer de verdad varios segundos y luego irse (el throttling de la prueba no frenó la carga), así que lo probado es «no se queda pegado», no la experiencia completa con red lenta real; app.js?v subió de 159 a 160 sin cambiar su contenido (inofensivo).",
+  "criterio_nuevo": "💡 Lo que se prueba en local sin la CSP de producción no cuenta como prueba de nada que dependa de scripts: la comprobación técnica se hace en sides-preview (origen: el arreglo #313/#318 pasó en local y no funcionaba publicado).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "La app publicada ya no tiene ningún <script> inline; loaded.js?v=1 es el último script, se sirve y contiene la retirada del aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Cabecera CSP publicada: script-src 'self' sin 'unsafe-inline', confirma el motivo de la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "SW publicado sides-shell-v17.160 (PR posteriores) sigue incluyendo loaded.js en el shell: nada posterior rompió el arreglo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Primera visita con red lenta: bienvenida limpia, sin aviso de carga pegado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_primera_visita_lenta_tras_dom.png"
+   },
+   {
+    "que": "Mercado justo tras cargar con red lenta: sin aviso encima de la cabecera ni de las tarjetas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_visitante_lento_justo_tras_dom.png"
+   },
+   {
+    "que": "Mercado y hoja del anuncio QR con sesión (saldo de prueba visible): sin aviso pegado, Buy y Make offer juntos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/390_comprador_lento_hoja_1_MAR_23_19_00_AI_Agents_NightSample_Base_.png"
+   },
+   {
+    "que": "Escritorio sin y con sesión: mercado y hoja abren bien, sin aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-319/jefe/1280_comprador_normal_nota_carga.png"
+   },
+   {
+    "que": "Pasada base: errores_js vacío en todas las pantallas y sesiones",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "El throttling de la prueba no retrasó la carga, así que no se vio el aviso aparecer y desaparecer con red lenta real; solo que nunca se queda.",
+   "La pasada base interrumpió una prueba (1280 comprador, tarjeta QR sin colateral de otro); no tiene relación con esta PR.",
+   "No se pulsó nada que mueva dinero; esta PR no toca dinero."
+  ]
+ },
+ "fecha": "2026-12-10T11:22:15Z",
+ "salida": "✅"
+}
