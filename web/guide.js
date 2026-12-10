@@ -200,7 +200,12 @@ async function step(s, p) {
   if (s.acct) { if (typeof openAccount === "function") openAccount(); await sleep(400); return true; }
   if (s.fb) { if (window.DentroFeedback) DentroFeedback.open({ point: p.id, title: p.t }); return true; }
   if (s.fbmine) { if (window.DentroFeedback && DentroFeedback.mine) DentroFeedback.mine(); return true; }
-  if (s.click) { const el = await until(() => find(s.click), s.soft ? 2500 : 8000); if (!el) return !!s.soft; try { el.scrollIntoView({ block: "center" }); } catch (_) {} el.click(); await sleep(450); return true; }
+  if (s.click) {
+    const el = await until(() => find(s.click), s.soft ? 2500 : 8000); if (!el) return !!s.soft; try { el.scrollIntoView({ block: "center" }); } catch (_) {} el.click();
+    // a sync right after opening can repaint the sheet and undo the tap (e.g. Change price closed again): tap the new one once more
+    await sleep(1500); if (!el.isConnected) { const again = find(s.click); if (again) { try { again.scrollIntoView({ block: "center" }); } catch (_) {} again.click(); await sleep(450); } }
+    return true;
+  }
   if (s.hl) { hl(await until(() => find(s.hl), 5000)); return true; }
   return true;
 }
