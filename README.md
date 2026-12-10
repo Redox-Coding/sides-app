@@ -6,11 +6,13 @@ with the buyer's money held in a Solana escrow until they confirm they got in.
 > **Name:** the app was renamed from *Sides* to **Dentro** on 4 Dec 2026. Only the visible name changed: the repo (`sides-app`), Vercel projects/domains (`sides-preview`, `sides-main`), env vars (`SIDES_*`), database tables, browser storage keys and program ids keep the old name on purpose.
 
 **Long Tail hackathon (CoinGecko × Superteam) · Consumer Apps track.**
-Live beta: https://sides-preview.vercel.app (sign in with "Sign in · real account (beta)").
+Test app: https://sides-preview.vercel.app (browse without an account; to buy or sell, tap "Sign in or create an account": email code or a Solana wallet).
 
-> Status, honestly: the **swap** in "Pay with any token" runs on **Solana mainnet** with the buyer's own wallet (small amounts, beta cap $50).
-> The **escrow** that receives the payment is still on **Solana devnet** (test USDC, no real money) because the escrow program has not been audited yet.
-> The app labels both steps clearly ("Real · Solana mainnet" / "Test · devnet").
+> Status, honestly: same code, two Vercel projects ([docs/test-vs-real.md](docs/test-vs-real.md)).
+> **Test app** (`sides-preview`): Solana **devnet**, free test USDC ("Get 100 test USDC"), no real money. "Pay with any token" reads your
+> wallet and shows the real CoinGecko valuation and Jupiter quote, but it is a **preview**: it never builds or sends a swap.
+> **Main app** (`sides-main`): Solana **mainnet**; the swap to USDC is ready (beta cap $50), and payments say **"Coming soon"** until the
+> escrow program is audited.
 
 ## What was built from 1 Dec 2026
 
@@ -77,6 +79,8 @@ npm ci && (cd privy-login && npm ci && npm run build)
 node tools/dev_server.js            # http://127.0.0.1:18795
 node tools/probar_api_v12.js        # API tests for this feature (real CoinGecko, Jupiter, mainnet simulation; nothing signed)
 python3 tools/probar_real_v12.py    # mobile browser E2E (Playwright), screenshots in referencia/
+node tools/escanear_secretos.js     # secret scanner (no keys in the repo)
+python3 tools/probar_modo_v13.py    # test app vs main app checks (no secrets needed)
 ```
 
 ## Screenshots
