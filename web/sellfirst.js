@@ -61,7 +61,7 @@ function paint() {
   // once a ticket is on its way the type and the email are fixed (they belong to that Dentro address)
   show($("sTierWrap"), !l); show($("sFlowWrap"), !l);
   PRICE.forEach(id => show($(id), held)); show(document.querySelector('label[for="sPrice"]'), held);
-  let t3 = $("sTf3"); if (held && !t3) { const lb = document.querySelector('label[for="sPrice"]'); if (lb) lb.insertAdjacentHTML("beforebegin", '<div id="sTf3">3 · Price and publish</div>'); } else if (!held && t3) t3.remove();
+  const t3 = $("sTf3"); if (t3) t3.remove(); // step 3 is already named in the panel (one heading, not two)
   if (held && $("sGo")) $("sGo").textContent = "Publish";
 }
 window.DentroSellFirst = { paint, on, cur, stepsH, drafts };
