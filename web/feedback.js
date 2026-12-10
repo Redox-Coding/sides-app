@@ -367,7 +367,16 @@ function openDialog(shot, ctx) {
   }
   root.addEventListener("click", e => { if (e.target === root) close(); });
   // Escape on document: on touch the dialog may not hold focus (keys go to body), #253
-  ST.esc = e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); } };
+  // Tab stays inside the dialog (like the other sheets); it used to walk out to the page behind
+  ST.esc = e => {
+    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); return; }
+    if (e.key !== "Tab") return;
+    const d = root.querySelector(".fbdlg"); e.stopPropagation();
+    const f = [...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
+    if (!f.length) { e.preventDefault(); return; }
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  };
   document.addEventListener("keydown", ST.esc, true);
   root.addEventListener("keydown", e => {
     if (!ST || !ST.cv || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) return;
