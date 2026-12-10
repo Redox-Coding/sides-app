@@ -1,0 +1,269 @@
+{
+ "pr": 345,
+ "titulo": "Escape the ticket type (tier) from the API before rendering it (defense in depth) — Part of #5",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T07:46:56Z",
+ "commit": "b8e3ce605ce30baa361e70297829a264b2bbe218",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js",
+  "web/visitor.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "El tipo de entrada (General Pass, Pro Pass…) se sigue viendo igual en tarjetas, hojas y Mis tickets, y ahora un texto raro que llegara del servidor se vería como texto, no como código.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el caso con HTML envenenado solo lo probó el trabajador (en local con la CSP de Vercel); en la app publicada se verificó que el escape está servido (app.js v257, real.js v88, visitor.js v16) y que los tiers reales se ven limpios, sin «&amp;» de más. Si algún día un tier lleva «&» y se pinta en un sitio de texto plano (no HTML) saldría «&amp;»; hoy ningún tier real lo tiene. Las PR posteriores (#402–#415) no quitaron el escape. Alerta C-70 abierta ajena a esta PR: #257 (c8adbe5c) fusionada sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea5b5bcdafdf/hechos.json",
+  "jefe": [
+   {
+    "que": "Código: el escape de tier está en las 3 funciones que el trabajador dijo tocar (mapL en real.js, mapPub en visitor.js, pullMine en app.js) y sigue en origin/main y en el JS servido en producción tras las PRs posteriores (#407, #415, #414, #406, #411, #405, #402)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "git show b8e3ce605ce30baa361e70297829a264b2bbe218 -- web/real.js web/visitor.js web/app.js"
+   },
+   {
+    "que": "Mercado ETHConf 2027: tarjeta de entrada Main con colateral (General Pass, de otro vendedor) sin sesión, mostrando el tier limpio, sin HTML ni entidades escapadas de más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_mercado_ethconf.png"
+   },
+   {
+    "que": "Tap real en la tarjeta: se abre la hoja de ESA entrada (h2 'General Pass'), tier en texto plano, botones Buy/Make offer intactos, sin pulsar ninguno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_hoja_entrada_tier.png"
+   },
+   {
+    "que": "Click real en escritorio sobre la misma tarjeta: se abre la hoja con el tier 'General Pass' igual de limpio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/1280_visitante_hoja_entrada_tier.png"
+   },
+   {
+    "que": "Hoja de un anuncio QR de side event (no usa tier, sirve de control): se abre normal, nada roto por el cambio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "Login real con storage_state + realLogin(): sesión carga (perfil 'Lucia QA', wallet y saldo visibles), filtro de mercado 'Tickets' muestra la misma tarjeta con colateral y tier limpio, tap abre la hoja igual que sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_comprador_hoja_ticket_propio.png"
+   },
+   {
+    "que": "Escritorio con sesión: mercado y filtro 'Tickets' cargan bien, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "Errores JS de consola/página acumulados durante todo el recorrido (mercado, hojas, login, filtros) en los 4 cruces tamaño×sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin capturas, 0 errores registrados por el script)"
+   }
+  ],
+  "limites": [
+   "No se intentó envenenar /api/listings con un payload HTML/JS real como hizo el trabajador: no hay forma de interceptar la API de producción desde esta revisión sin modificar datos ni tocar la app; la prueba se apoya en el código (grep del escape desplegado) más en que el render de tiers reales sigue idéntico visualmente.",
+   "No se encontró un ticket PROPIO (Main, con tier) de la cuenta de prueba en 'Mis tickets' para este evento; se verificó el mismo campo tier en una tarjeta de otro vendedor con sesión iniciada, que usa la misma función de mapeo (mapL/mapPub), pero no es exactamente el caso 'propio'.",
+   "No se tocó ningún botón que mueva dinero (Buy, Make offer, Accept, etc.): se llegó hasta la hoja final y se paró, según la regla.",
+   "No se envenenó la API de producción (no se tocan datos); la prueba del payload es la del trabajador en local con la misma CSP.",
+   "No había una entrada PROPIA a la venta con tier en la cuenta de prueba; el camino pullMine se verificó por código.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_hoja_entrada_tier.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/1280_visitante_hoja_entrada_tier.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_comprador_hoja_ticket_propio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea5b5bcdafdf/390_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_escape_cierra_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-345/390_visitante_hoja_entrada_tier.jpg",
+   "direccion/pruebas/PR-345/1280_visitante_hoja_entrada_tier.jpg",
+   "direccion/pruebas/PR-345/390_comprador_hoja_ticket_propio.jpg",
+   "direccion/pruebas/PR-345/390_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-345/390_visitante_escape_cierra_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05"
+  ],
+  "linea": "El tipo de entrada (tier) que llega de la API ahora se escapa antes de pintarlo, igual que el nombre del vendedor y la nota; comprobado en la app publicada que sigue viéndose exactamente igual.",
+  "motivos": [],
+  "ojo": "No se probó la pestaña «Mis tickets» con un ticket propio con tier (Main) real de esta cuenta de prueba porque no tenía ninguno a la venta en el evento usado; se vio en su lugar el mismo tier en una tarjeta de otro vendedor, con sesión iniciada.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Código: el escape de tier está en las 3 funciones que el trabajador dijo tocar (mapL en real.js, mapPub en visitor.js, pullMine en app.js) y sigue en origin/main y en el JS servido en producción tras las PRs posteriores (#407, #415, #414, #406, #411, #405, #402)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "git show b8e3ce605ce30baa361e70297829a264b2bbe218 -- web/real.js web/visitor.js web/app.js"
+   },
+   {
+    "que": "Mercado ETHConf 2027: tarjeta de entrada Main con colateral (General Pass, de otro vendedor) sin sesión, mostrando el tier limpio, sin HTML ni entidades escapadas de más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_mercado_ethconf.png"
+   },
+   {
+    "que": "Tap real en la tarjeta: se abre la hoja de ESA entrada (h2 'General Pass'), tier en texto plano, botones Buy/Make offer intactos, sin pulsar ninguno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_hoja_entrada_tier.png"
+   },
+   {
+    "que": "Click real en escritorio sobre la misma tarjeta: se abre la hoja con el tier 'General Pass' igual de limpio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/1280_visitante_hoja_entrada_tier.png"
+   },
+   {
+    "que": "Hoja de un anuncio QR de side event (no usa tier, sirve de control): se abre normal, nada roto por el cambio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "Login real con storage_state + realLogin(): sesión carga (perfil 'Lucia QA', wallet y saldo visibles), filtro de mercado 'Tickets' muestra la misma tarjeta con colateral y tier limpio, tap abre la hoja igual que sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_comprador_hoja_ticket_propio.png"
+   },
+   {
+    "que": "Escritorio con sesión: mercado y filtro 'Tickets' cargan bien, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "Errores JS de consola/página acumulados durante todo el recorrido (mercado, hojas, login, filtros) en los 4 cruces tamaño×sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin capturas, 0 errores registrados por el script)"
+   }
+  ],
+  "limites": [
+   "No se intentó envenenar /api/listings con un payload HTML/JS real como hizo el trabajador: no hay forma de interceptar la API de producción desde esta revisión sin modificar datos ni tocar la app; la prueba se apoya en el código (grep del escape desplegado) más en que el render de tiers reales sigue idéntico visualmente.",
+   "No se encontró un ticket PROPIO (Main, con tier) de la cuenta de prueba en 'Mis tickets' para este evento; se verificó el mismo campo tier en una tarjeta de otro vendedor con sesión iniciada, que usa la misma función de mapeo (mapL/mapPub), pero no es exactamente el caso 'propio'.",
+   "No se tocó ningún botón que mueva dinero (Buy, Make offer, Accept, etc.): se llegó hasta la hoja final y se paró, según la regla."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "El tipo de entrada (General Pass, Pro Pass…) se sigue viendo igual en tarjetas, hojas y Mis tickets, y ahora un texto raro que llegara del servidor se vería como texto, no como código.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el caso con HTML envenenado solo lo probó el trabajador (en local con la CSP de Vercel); en la app publicada se verificó que el escape está servido (app.js v257, real.js v88, visitor.js v16) y que los tiers reales se ven limpios, sin «&amp;» de más. Si algún día un tier lleva «&» y se pinta en un sitio de texto plano (no HTML) saldría «&amp;»; hoy ningún tier real lo tiene. Las PR posteriores (#402–#415) no quitaron el escape. Alerta C-70 abierta ajena a esta PR: #257 (c8adbe5c) fusionada sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Escape de tier presente en las 3 entradas de datos (mapL, mapPub, pullMine) en origin/main y en los JS servidos por sides-preview",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "git show b8e3ce605ce30baa361e70297829a264b2bbe218; curl sides-preview/{app,real,visitor}.js"
+   },
+   {
+    "que": "Hoja de entrada con colateral (General Pass, ETHConf) sin sesión: título limpio, Buy/Make offer intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_hoja_entrada_tier.png"
+   },
+   {
+    "que": "Misma hoja en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/1280_visitante_hoja_entrada_tier.png"
+   },
+   {
+    "que": "Misma hoja con sesión (Lucia QA)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_comprador_hoja_ticket_propio.png"
+   },
+   {
+    "que": "Pasada base: tarjeta y hoja de entrada sin colateral (General Admission, TOKEN2049) con tier limpio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea5b5bcdafdf/390_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+   },
+   {
+    "que": "Pasada base: Mis tickets muestra «General Admission» limpio en una entrada comprada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea5b5bcdafdf/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "Hoja QR de side event (control, no usa tier) sin cambios",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-345/jefe/390_visitante_hoja_qr.png"
+   }
+  ],
+  "limites": [
+   "No se envenenó la API de producción (no se tocan datos); la prueba del payload es la del trabajador en local con la misma CSP.",
+   "No había una entrada PROPIA a la venta con tier en la cuenta de prueba; el camino pullMine se verificó por código.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-10T23:20:57Z",
+ "salida": "✅"
+}
