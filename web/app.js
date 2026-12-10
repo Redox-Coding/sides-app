@@ -825,8 +825,11 @@ function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;
  copyLink(url,"Link copied")}
 ;(()=>{const id=new URLSearchParams(location.search).get("l");if(!id)return;let n=0;
  const clear=()=>{try{history.replaceState(null,"",location.pathname+location.hash)}catch(_){}};
+ // the sheet's own history entry keeps ?l= (the entry under it is clean): a reload, or the phone reloading the tab, reopens the listing and the address bar can be shared again; closing the sheet (Back) lands on the clean URL. Leaving to another screen drops it
+ const keep=()=>{if(!(history.state&&history.state.sheet))return;try{history.replaceState(history.state,"",listingUrl(id)+location.hash)}catch(_){}
+  const drop=()=>{if(new URLSearchParams(location.search).get("l")===id&&!$("m").classList.contains("on"))try{history.replaceState(history.state,"",location.pathname+location.hash)}catch(_){}};addEventListener("hashchange",drop);addEventListener("popstate",()=>setTimeout(drop,0))};
  const t=setInterval(()=>{const l=S.listings.find(x=>x.id===id);
-  if(l&&!l.sold){clearInterval(t);clear();if(S.ev!==l.ev){S.ev=l.ev;save();if((location.hash||"#market")==="#market")renderMarket()}openListing(id);return}
+  if(l&&!l.sold){clearInterval(t);clear();if(S.ev!==l.ev){S.ev=l.ev;save();if((location.hash||"#market")==="#market")renderMarket()}openListing(id);keep();return}
   if(++n>=16||(l&&l.sold)||(DONE&&!l)){clearInterval(t);clear();toast("This listing isn't available anymore")}},500);
  // real.js / visitor.js fire "sides:listings" once the server list is in: a gone listing is told at once, not after 8 s (local demo: no server, 1 s)
  let DONE=false;if(!window.SIDES_PRIVY_APP_ID)n=14;addEventListener("sides:listings",()=>{DONE=true},{once:true})})();
