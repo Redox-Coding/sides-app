@@ -1,3 +1,24 @@
 {
- "items": []
+ "items": [
+  {
+   "pr": 318,
+   "titulo": "Slow connection note: hide it when the last script has run",
+   "salida": "🔁",
+   "veredicto": "devuelto",
+   "fecha": "2026-12-10T11:22:35Z",
+   "criterios": [
+    "C-01",
+    "C-51"
+   ],
+   "linea": "El aviso «Loading the rest of Dentro… slow connection» no se quitaba antes del load con esta PR, porque el script en línea que añadía lo bloquea la política de seguridad de la web; hoy sí se quita, gracias a una PR posterior.",
+   "motivos": [
+    "web/index.html (PR #318): el arreglo es un <script> en línea al final del body, pero la CSP publicada es script-src 'self' (sin 'unsafe-inline' ni hash). El navegador lo bloquea («Executing inline script violates the following Content Security Policy directive 'script-src 'self'…'») y #bootLd sigue en pantalla mientras 'load' no llega. Reproducido en 390 táctil y 1280 sirviendo el index.html EXACTO del commit 6cce922 con esa CSP y los iconos retenidos (load pendiente): la nota sigue ahí a los 6 s y la consola da el error CSP. Capturas: 390_visitante_SIMULACION_html_de_la_PR_csp.png y 1280_visitante_SIMULACION_html_de_la_PR_csp.png.",
+    "El mismo bloqueo afectaba al script en línea que ya existía (addEventListener('load', …)): la nota nunca tenía una vía que funcionase en la app publicada. La PR no lo detectó porque no se probó en sides-preview con clics reales (C-01); un fallo así lo habría mostrado la consola (C-51). La corrección real es #319 (ddfdb83: loaded.js externo, 'self'), que dejó la nota funcionando.",
+    "Qué cambiar si vuelve a pasar: probar en la app PUBLICADA (con su cabecera CSP) y con la red lenta o una imagen retenida, no solo en local; no usar scripts en línea en web/ (la CSP los bloquea), usar un fichero .js externo con ?v= y añadirlo a SHELL del SW."
+   ],
+   "feedback": [],
+   "veredicto_json": "direccion-estado:direccion/veredictos/PR-318.json",
+   "revisado_por": "V"
+  }
+ ]
 }
