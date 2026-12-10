@@ -46,6 +46,7 @@ async function make(profile, id, amount, ticketEmailIn) {
   if (!l || l.status !== "active" || !l.seller || l.seller.blocked_at) throw A.err("listing_unavailable", 409);
   if (l.seller_id === profile.id) throw A.err("own_listing", 409);
   if (l.kind === "transfer" && l.custody !== "held") throw A.err("listing_unavailable", 409);
+  if (l.kind === "transfer" && ((await one("listings?id=eq." + id + "&select=draft").catch(() => null)) || {}).draft) throw A.err("listing_unavailable", 409); // 10-dic draft (ticket first)
   if (l.kind === "qr" && !l.qr_path) throw A.err("listing_unavailable", 409);
   const price = +l.price_usdc;
   if (a >= price) throw A.err("offer_at_price", 409);
