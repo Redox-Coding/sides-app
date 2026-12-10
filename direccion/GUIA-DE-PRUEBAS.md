@@ -41,6 +41,10 @@ Lucia QA, pedido para «Report a problem», disputa de Admin), regenerados por `
    y 1280, con y sin sesión si aplica) y pon el enlace en la PR.
 5. Si el punto depende de un dato fijo nuevo, añádelo a `tools/datos_prueba_direccion.py` y a `direccion/DATOS-DE-PRUEBA.md`.
 
+## Estado del feedback desde el móvil
+
+`https://sides-preview.vercel.app/#feedback-status` (solo la cuenta admin; también «📋 Feedback status» en la hoja de cuenta y en Admin › Feedback): cada feedback con su(s) captura(s), su estado (⏳ pendiente / ✅ aplicado (PR #…) / 🙋 duda / 🔁 rehaciendo; es la línea **Estado** de FEEDBACK.md que el cron copia a la BD de pruebas) y «Try it ▸» al punto de la guía o a la pantalla donde se envió. Cada persona ve lo suyo en el bocadillo › «My feedback and its status».
+
 ## Feedback ligado a un punto
 
 «⚠️ Report a problem here» (en la guía o en la pastilla) abre el bocadillo de feedback con el punto ya puesto. El feedback
