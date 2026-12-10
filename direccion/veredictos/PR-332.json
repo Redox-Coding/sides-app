@@ -1,0 +1,213 @@
+{
+ "pr": 332,
+ "titulo": "Phone held sideways: the top bar scrolls away instead of staying pinned (more room for tickets)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "visual",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T03:07:08Z",
+ "commit": "91ae807c57c2f0dad19c01ab619c43c5a380e72b",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🎨 Visual y marca",
+ "criterios": [
+  "C-02",
+  "C-01"
+ ],
+ "linea": "El cambio principal (la cabecera deja de quedarse fija en móvil horizontal y el tabbar sigue fijo abajo, dando más sitio a los tickets) funciona y se ve en la app publicada; pero el detalle que la propia PR dice haber hecho en escritorio ancho y bajo -el panel 'How selling works' pegándose a 12px en vez de 84px- no ocurre de verdad: sigue en 84px.",
+ "motivos": [
+  "En Sell, a 1280×400 (escritorio ancho pero bajo, exactamente el escenario que la descripción de la PR dice arreglar: 'the desktop how selling works side card sticks at 12px instead of 84px'), el panel lateral .sellhow mide top:84px en vez de los 12px prometidos. Causa: otra regla CSS con la misma especificidad (@media(min-width:900px){...}.sellhow{...top:84px...}) aparece DESPUÉS en el mismo fichero index.html y gana la cascada, pisando la línea que añade esta PR. Arreglo de una línea: mover la regla `@media(max-height:480px) and (orientation:landscape){nav.top{position:relative}.sellhow{top:12px}}` a después del bloque @media(min-width:900px) que define .sellhow, o subirle la especificidad (por ejemplo `.sellwrap .sellhow{top:12px}`)."
+ ],
+ "ojo": "El efecto principal de la PR (más sitio para los tickets al girar el móvil) es sólido y se ve clarísimo en las capturas de antes/después a 667×375 y 900×420; el fallo es solo en el detalle secundario de escritorio corto, no afecta a nada que se tape o corte.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5492bb148466/hechos.json",
+  "jefe": [
+   {
+    "que": "Control 390×844 portrait, visitante: la cabecera sigue sticky/visible tras scroll de 800px (no debe regresionar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/390_visitante_portrait_mercado_tras_scroll.png"
+   },
+   {
+    "que": "Control 1280×800 escritorio normal, visitante: la cabecera sigue pegada tras scroll (altura>480, no aplica la regla de esta PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/1280_visitante_desktop_mercado_tras_scroll.png"
+   },
+   {
+    "que": "667×375 (móvil tipo iPhone SE girado) visitante: tras bajar 800px la cabecera deja de ser sticky (pasa a relative) y queda fuera de pantalla; la barra de pestañas de abajo sigue fija",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/667x375_visitante_mercado_tras_scroll.png"
+   },
+   {
+    "que": "844×390 (móvil tipo iPhone 13 girado) visitante: abrir con clic real la hoja de una tarjeta QR (AI Agents Night), se abre bien, Buy/Make offer visibles y nada tapado por la cabecera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/844x390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "844×390 con sesión (comprador): pantalla My tickets (entradas propias) se ve completa en horizontal",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/844x390_comprador_mistickets_vista.png"
+   },
+   {
+    "que": "900×420 con sesión (comprador, escritorio ancho pero bajo - el trade-off que la PR declara): al bajar, la cabecera con las pestañas deja de ser sticky y se va; al volver a subir el scroll, reaparece normal",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/900x420_comprador_trade_off_scroll_arriba.png"
+   },
+   {
+    "que": "1280×400 (escritorio ancho y bajo), visitante, pantalla Sell: el panel lateral 'How selling works' DEBERÍA pegarse a top:12px según la propia PR; se mide top:84px, igual que antes de la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/1280x400_visitante_sell_sellhow_top_BUG.png"
+   },
+   {
+    "que": "Comprobar publicado (C-52): sw.js servido en sides-preview trae una versión de shell posterior a la v16.740 de esta PR (incluye las PR fusionadas después)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprobar publicado (C-52): index.html servido en sides-preview contiene literalmente la regla CSS de esta PR (@media(max-height:480px) and (orientation:landscape){nav.top{position:relative}...})",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No conseguí abrir de forma fiable, con mi propio script, la hoja de una tarjeta de tipo 'entrada' (no QR) CON colateral en los anchos de móvil girado (667×375 y 844×390): el buscador+tap de mi script falló varias veces (se abrió el panel de cuenta en vez del buscador). Lo cubro de forma indirecta con la hoja QR, que sí se probó con éxito, y con la pasada base, que ya prueba esas hojas en modo retrato a 390 y 1280.",
+   "No medí errores de consola específicamente en modo horizontal con mi script; me fío de lo que reportó el trabajador (0 errores JS, sin violaciones CSP) probado localmente.",
+   "No se probaron tarjetas 'propia a la venta' ni 'vendida' en horizontal por falta de datos de ese tipo en la cuenta de prueba disponible; el comportamiento de scroll de la cabecera es el mismo para cualquier contenido de la lista, así que el riesgo de que falle solo ahí es bajo.",
+   "No pulsé Buy, Make offer, aceptar ni nada que mueva dinero, de prueba o real: llegué hasta el último botón y paré, como exige el protocolo."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/390_visitante_portrait_mercado_tras_scroll.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/1280_visitante_desktop_mercado_tras_scroll.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/667x375_visitante_mercado_tras_scroll.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/844x390_visitante_hoja_qr_sin_colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/1280x400_visitante_sell_sellhow_top_BUG.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/667x375_comprador_hoja_entrada_colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/844x390_visitante_hoja_tarjeta_sin_colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-332/390_visitante_portrait_mercado_tras_scroll.jpg",
+   "direccion/pruebas/PR-332/1280_visitante_desktop_mercado_tras_scroll.jpg",
+   "direccion/pruebas/PR-332/667x375_visitante_mercado_tras_scroll.jpg",
+   "direccion/pruebas/PR-332/844x390_visitante_hoja_qr_sin_colateral.jpg",
+   "direccion/pruebas/PR-332/1280x400_visitante_sell_sellhow_top_BUG.jpg",
+   "direccion/pruebas/PR-332/667x375_comprador_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-332/844x390_visitante_hoja_tarjeta_sin_colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-01"
+  ],
+  "linea": "El cambio principal (la cabecera deja de quedarse fija en móvil horizontal y el tabbar sigue fijo abajo, dando más sitio a los tickets) funciona y se ve en la app publicada; pero el detalle que la propia PR dice haber hecho en escritorio ancho y bajo -el panel 'How selling works' pegándose a 12px en vez de 84px- no ocurre de verdad: sigue en 84px.",
+  "motivos": [
+   "En Sell, a 1280×400 (escritorio ancho pero bajo, exactamente el escenario que la descripción de la PR dice arreglar: 'the desktop how selling works side card sticks at 12px instead of 84px'), el panel lateral .sellhow mide top:84px en vez de los 12px prometidos. Causa: otra regla CSS con la misma especificidad (@media(min-width:900px){...}.sellhow{...top:84px...}) aparece DESPUÉS en el mismo fichero index.html y gana la cascada, pisando la línea que añade esta PR. Arreglo de una línea: mover la regla `@media(max-height:480px) and (orientation:landscape){nav.top{position:relative}.sellhow{top:12px}}` a después del bloque @media(min-width:900px) que define .sellhow, o subirle la especificidad (por ejemplo `.sellwrap .sellhow{top:12px}`)."
+  ],
+  "ojo": "El efecto principal de la PR (más sitio para los tickets al girar el móvil) es sólido y se ve clarísimo en las capturas de antes/después a 667×375 y 900×420; el fallo es solo en el detalle secundario de escritorio corto, no afecta a nada que se tape o corte.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Control 390×844 portrait, visitante: la cabecera sigue sticky/visible tras scroll de 800px (no debe regresionar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/390_visitante_portrait_mercado_tras_scroll.png"
+   },
+   {
+    "que": "Control 1280×800 escritorio normal, visitante: la cabecera sigue pegada tras scroll (altura>480, no aplica la regla de esta PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/1280_visitante_desktop_mercado_tras_scroll.png"
+   },
+   {
+    "que": "667×375 (móvil tipo iPhone SE girado) visitante: tras bajar 800px la cabecera deja de ser sticky (pasa a relative) y queda fuera de pantalla; la barra de pestañas de abajo sigue fija",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/667x375_visitante_mercado_tras_scroll.png"
+   },
+   {
+    "que": "844×390 (móvil tipo iPhone 13 girado) visitante: abrir con clic real la hoja de una tarjeta QR (AI Agents Night), se abre bien, Buy/Make offer visibles y nada tapado por la cabecera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/844x390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "844×390 con sesión (comprador): pantalla My tickets (entradas propias) se ve completa en horizontal",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/844x390_comprador_mistickets_vista.png"
+   },
+   {
+    "que": "900×420 con sesión (comprador, escritorio ancho pero bajo - el trade-off que la PR declara): al bajar, la cabecera con las pestañas deja de ser sticky y se va; al volver a subir el scroll, reaparece normal",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/900x420_comprador_trade_off_scroll_arriba.png"
+   },
+   {
+    "que": "1280×400 (escritorio ancho y bajo), visitante, pantalla Sell: el panel lateral 'How selling works' DEBERÍA pegarse a top:12px según la propia PR; se mide top:84px, igual que antes de la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-332/jefe/1280x400_visitante_sell_sellhow_top_BUG.png"
+   },
+   {
+    "que": "Comprobar publicado (C-52): sw.js servido en sides-preview trae una versión de shell posterior a la v16.740 de esta PR (incluye las PR fusionadas después)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprobar publicado (C-52): index.html servido en sides-preview contiene literalmente la regla CSS de esta PR (@media(max-height:480px) and (orientation:landscape){nav.top{position:relative}...})",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No conseguí abrir de forma fiable, con mi propio script, la hoja de una tarjeta de tipo 'entrada' (no QR) CON colateral en los anchos de móvil girado (667×375 y 844×390): el buscador+tap de mi script falló varias veces (se abrió el panel de cuenta en vez del buscador). Lo cubro de forma indirecta con la hoja QR, que sí se probó con éxito, y con la pasada base, que ya prueba esas hojas en modo retrato a 390 y 1280.",
+   "No medí errores de consola específicamente en modo horizontal con mi script; me fío de lo que reportó el trabajador (0 errores JS, sin violaciones CSP) probado localmente.",
+   "No se probaron tarjetas 'propia a la venta' ni 'vendida' en horizontal por falta de datos de ese tipo en la cuenta de prueba disponible; el comportamiento de scroll de la cabecera es el mismo para cualquier contenido de la lista, así que el riesgo de que falle solo ahí es bajo.",
+   "No pulsé Buy, Make offer, aceptar ni nada que mueva dinero, de prueba o real: llegué hasta el último botón y paré, como exige el protocolo."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-10T16:32:18Z",
+ "salida": "🔁"
+}
