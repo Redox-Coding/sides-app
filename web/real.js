@@ -476,7 +476,7 @@ window.renderChats = function (id) {
     h += '<div class="lock ' + (["issue", "dispute"].includes(o.state) ? "dis" : "rel") + '" style="margin-bottom:10px">' + ({ issue: "<i class=i-pause></i> Payment frozen on-chain while you sort it out", dispute: "<i class=i-shield></i> Dentro is in the chat · escrow frozen", released: "<i class=i-ok></i> Seller paid", refunded: "<i class=i-undo></i> Refunded to buyer" }[o.state] || "<i class=i-lock></i> Money in the escrow") + "</div>" + dispH(o); }
   else h += "<b>" + roomName(room) + '</b><div class="small mut">Public to everyone on Dentro · be kind, no spam</div></div></div>';
   h += '<div class="thread" id="rthread" aria-live="polite" tabindex="0" aria-label="Messages"><div class="msg sys"><i class="i-spin"></i> Loading…</div></div>';
-  h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" placeholder="Message" maxlength="1000" aria-label="Message"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
+  h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" placeholder="Message" maxlength="1000" aria-label="Message" enterkeyhint="send"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
   if (o && ["issue", "dispute"].includes(o.state)) {
     h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">';
     if (o.buyer === ME) h += '<button class="btn sec" data-relask="' + esc(o.id) + '"><i class=i-ok></i> I got in · pay the seller</button>';
