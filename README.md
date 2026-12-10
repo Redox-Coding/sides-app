@@ -26,10 +26,26 @@ Everything below is new for the hackathon (the marketplace, escrow program, logi
 3. **Swap to USDC on mainnet** (issue #2, in progress). One tap builds a Jupiter swap for the buyer's own wallet (Privy embedded wallet or
    Phantom/Solflare/Backpack), **simulates it on mainnet first**, then asks the wallet to approve. The server only forwards the exact
    transaction it built (HMAC ticket + message hash + ed25519 signature check). Then the buyer locks the payment in the escrow (devnet, beta).
-4. **CoinGecko attribution** wherever prices are shown (issue #6): market, listing, sell form, checkout.
+4. **CoinGecko attribution** wherever prices are shown (issue #6): market, listing, sell form, checkout and wallet view, with the
+   wording the listing asks for: "Data by CoinGecko API" (#407).
 5. **Wallet view** (issue #4). The account sheet shows the tokens in your Solana wallet (mainnet), each valued with CoinGecko in
    USD, EUR, AED or GBP, the total, and in plain words which ones can pay ("You can pay with USDC, SOL"). Read-only, nothing is signed.
 6. **Read-only wallet preview**: anyone can paste a Solana address at checkout and see which of its tokens could pay, without signing in a wallet.
+
+Around the CoinGecko feature, the rest of the app was rebuilt in the same two weeks (~375 commits on `main` since 1 Dec; PR numbers in brackets):
+
+- **Offers like OpenSea**: the offer's money is locked in the escrow, accepting it is the sale, otherwise it's refunded; Withdraw and a bell with notifications (#267).
+- **Seller collateral**: optional bond locked by the seller, "🛡️ Collateral" badge, filter and sort, visible also signed out (#211, #217).
+- **Ticket custody, Luma only**: two flows (transfer the ticket to Dentro on Luma, or upload the Luma QR / Wallet pass), per-event ticket profiles,
+  Luma link optional to publish, and a QR reviewer that blocks duplicates and QRs of other events (#66, #202, #204, #257).
+- **Escrow program**: automatic release after the event, disputes frozen on-chain, full refund if a dispute isn't decided in 30 days, payouts
+  only to the parties' USDC accounts, daily executor cron (#56, #58, #231). Test app on devnet and main app on mainnet ("Coming soon") (#101).
+- **My tickets**: QR full screen and saved on the phone so it opens offline at the door, the escrow steps as a plain-language timeline,
+  report a problem (#45, #65).
+- **Market**: OpenSea-style filters and an Activity tab with real sales (#284), a map of side events by day (#275), shareable listing,
+  profile and event links with link previews (#46, #347), seller trust signals (#42 → #50).
+- **Quality**: mobile passes on iPhone, Android and 320 px; accessibility (keyboard, screen readers, high contrast; #51, #214, #224);
+  CI with secret scanner, syntax checks and a full-order E2E on devnet (#245); an in-app feedback tool with screenshots and voice notes (#396).
 
 ## How CoinGecko API is used
 
