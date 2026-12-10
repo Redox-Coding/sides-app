@@ -1,0 +1,248 @@
+{
+ "pr": 330,
+ "titulo": "Money fields: '1.200' (European thousands) no longer lists at $1.20 — hint 'Did you mean 1,200?'",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T02:22:07Z",
+ "commit": "22ba414bc6d1c6346d30c19e4fd7e8ac679a3e6c",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-03"
+ ],
+ "linea": "El precio al vender ya avisa bien con '1.200', pero la hoja real de 'Make offer' (con sesión, oferta sobre una entrada de otra persona) sigue leyendo '1.200' como $1,20 sin avisar.",
+ "motivos": [
+  "C-02/C-03 · Oferta real (logueado, listado de otra persona, 390 y 1280): escribir '1.200' en 'Your offer ($)' no muestra 'Did you mean 1,200?'. El campo #ofrAmt de inbox.js usa su propia validación (rangeErr) y nunca llama a decErr()/amtErr() de app.js. Resultado: el usuario ve 'Offers start at $166.50 (half the price)', un mensaje que no explica el error real (sigue leyendo 1,2 en vez de 1.200) y en listados más baratos (precio bajo donde $1.20 cae dentro del rango mínimo) se podría llegar a enviar una oferta real de $1.20 pensando que son 1.200. Arreglo: llamar a decErr(raw) dentro de upd() y sendOffer() en inbox.js, igual que en sPrice/offIn de app.js.",
+  "La hoja de oferta 'de ejemplo' (app.js, #offIn/data-offer) ya casi no se usa estando logueado: hoy todos los listados de otros vendedores son 'reales' (l.real), así que el único camino de oferta que ve un comprador con sesión es el de inbox.js, justo el que no tiene el aviso."
+ ],
+ "ojo": "El precio de venta (sPrice) sí queda protegido en los dos modos (real y ejemplo) porque el aviso vive en un listener de documento compartido que también deshabilita el botón Publish; el problema es solo la oferta.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5492bb148466/hechos.json",
+  "jefe": [
+   {
+    "que": "Vender · precio '1.200' avisa 'Did you mean 1,200? Type it without the point: 1200'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_visitante_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1.200' avisa igual con sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_comprador_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1.200' avisa en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_visitante_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1.200' avisa en escritorio con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_comprador_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1200' (sin punto) no da un aviso falso de miles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Vender · precio '1200' (sin punto) no da un aviso falso con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Vender · con '1.200' escrito, el botón Publish queda deshabilitado (no se publica) en los dos modos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "detalle": "el botón #sGo se queda disabled porque priceCheck() corre en un listener compartido, independiente de modo real/ejemplo"
+   },
+   {
+    "que": "Make offer sin sesión (entrada, con y sin colateral) · pide iniciar sesión, no expone el campo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_visitante_oferta_entrada_colateral_login.png"
+   },
+   {
+    "que": "Make offer sin sesión (QR, con y sin colateral) · pide iniciar sesión, no expone el campo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_visitante_oferta_qr_colateral_login.png"
+   },
+   {
+    "que": "Make offer sin sesión en escritorio (todos los tipos) · pide iniciar sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_visitante_oferta_entrada_colateral_login.png"
+   },
+   {
+    "que": "Make offer real (logueado, listado de otra persona, entrada con colateral) · '1.200' NO avisa de miles, se lee como $1,20 y solo dice 'Offers start at $166.50'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_comprador_oferta_real_ofrAmt_1200_miles.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar 'Make offer' en modo ejemplo (app.js #offIn) estando logueado porque hoy, en la app publicada, todos los listados de otros vendedores son 'reales' (l.real): no quedó ningún listado de ejemplo de otra persona para abrir esa variante con sesión.",
+   "No se probó el aviso de precio en 'Price alert' (#alP, misma función amtErr) por tiempo; por código comparte amtErr/decErr con la oferta de ejemplo, así que debería beneficiarse igual que el offIn de app.js, pero no se confirmó con clic real.",
+   "No se pulsó 'Lock and send offer' con un valor que sí quedara dentro del rango mínimo (p. ej. un listado barato donde $1.20 cae dentro de 'half the price'): no se verificó si eso de verdad crearía una oferta real de $1.20; se infiere del código (rangeErr no usa decErr) pero no se forzó ese caso límite para no arriesgar mover dinero de prueba de forma irreversible.",
+   "No se revisó la consola del navegador en busca de errores JS nuevos durante estas pruebas (más allá de que ninguna pantalla se rompió visualmente)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_visitante_venta_precio_miles.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_comprador_venta_precio_miles.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_visitante_venta_precio_miles.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_comprador_venta_precio_miles.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_comprador_oferta_real_ofrAmt_1200_miles.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5492bb148466/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5492bb148466/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5492bb148466/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-330/390_visitante_venta_precio_miles.jpg",
+   "direccion/pruebas/PR-330/390_comprador_venta_precio_miles.jpg",
+   "direccion/pruebas/PR-330/1280_visitante_venta_precio_miles.jpg",
+   "direccion/pruebas/PR-330/1280_comprador_venta_precio_miles.jpg",
+   "direccion/pruebas/PR-330/390_comprador_oferta_real_ofrAmt_1200_miles.jpg",
+   "direccion/pruebas/PR-330/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-330/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-330/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-03"
+  ],
+  "linea": "El precio al vender ya avisa bien con '1.200', pero la hoja real de 'Make offer' (con sesión, oferta sobre una entrada de otra persona) sigue leyendo '1.200' como $1,20 sin avisar.",
+  "motivos": [
+   "C-02/C-03 · Oferta real (logueado, listado de otra persona, 390 y 1280): escribir '1.200' en 'Your offer ($)' no muestra 'Did you mean 1,200?'. El campo #ofrAmt de inbox.js usa su propia validación (rangeErr) y nunca llama a decErr()/amtErr() de app.js. Resultado: el usuario ve 'Offers start at $166.50 (half the price)', un mensaje que no explica el error real (sigue leyendo 1,2 en vez de 1.200) y en listados más baratos (precio bajo donde $1.20 cae dentro del rango mínimo) se podría llegar a enviar una oferta real de $1.20 pensando que son 1.200. Arreglo: llamar a decErr(raw) dentro de upd() y sendOffer() en inbox.js, igual que en sPrice/offIn de app.js.",
+   "La hoja de oferta 'de ejemplo' (app.js, #offIn/data-offer) ya casi no se usa estando logueado: hoy todos los listados de otros vendedores son 'reales' (l.real), así que el único camino de oferta que ve un comprador con sesión es el de inbox.js, justo el que no tiene el aviso."
+  ],
+  "ojo": "El precio de venta (sPrice) sí queda protegido en los dos modos (real y ejemplo) porque el aviso vive en un listener de documento compartido que también deshabilita el botón Publish; el problema es solo la oferta.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Vender · precio '1.200' avisa 'Did you mean 1,200? Type it without the point: 1200'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_visitante_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1.200' avisa igual con sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_comprador_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1.200' avisa en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_visitante_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1.200' avisa en escritorio con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_comprador_venta_precio_miles.png"
+   },
+   {
+    "que": "Vender · precio '1200' (sin punto) no da un aviso falso de miles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Vender · precio '1200' (sin punto) no da un aviso falso con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Vender · con '1.200' escrito, el botón Publish queda deshabilitado (no se publica) en los dos modos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "detalle": "el botón #sGo se queda disabled porque priceCheck() corre en un listener compartido, independiente de modo real/ejemplo"
+   },
+   {
+    "que": "Make offer sin sesión (entrada, con y sin colateral) · pide iniciar sesión, no expone el campo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_visitante_oferta_entrada_colateral_login.png"
+   },
+   {
+    "que": "Make offer sin sesión (QR, con y sin colateral) · pide iniciar sesión, no expone el campo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_visitante_oferta_qr_colateral_login.png"
+   },
+   {
+    "que": "Make offer sin sesión en escritorio (todos los tipos) · pide iniciar sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/1280_visitante_oferta_entrada_colateral_login.png"
+   },
+   {
+    "que": "Make offer real (logueado, listado de otra persona, entrada con colateral) · '1.200' NO avisa de miles, se lee como $1,20 y solo dice 'Offers start at $166.50'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-330/jefe/390_comprador_oferta_real_ofrAmt_1200_miles.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar 'Make offer' en modo ejemplo (app.js #offIn) estando logueado porque hoy, en la app publicada, todos los listados de otros vendedores son 'reales' (l.real): no quedó ningún listado de ejemplo de otra persona para abrir esa variante con sesión.",
+   "No se probó el aviso de precio en 'Price alert' (#alP, misma función amtErr) por tiempo; por código comparte amtErr/decErr con la oferta de ejemplo, así que debería beneficiarse igual que el offIn de app.js, pero no se confirmó con clic real.",
+   "No se pulsó 'Lock and send offer' con un valor que sí quedara dentro del rango mínimo (p. ej. un listado barato donde $1.20 cae dentro de 'half the price'): no se verificó si eso de verdad crearía una oferta real de $1.20; se infiere del código (rangeErr no usa decErr) pero no se forzó ese caso límite para no arriesgar mover dinero de prueba de forma irreversible.",
+   "No se revisó la consola del navegador en busca de errores JS nuevos durante estas pruebas (más allá de que ninguna pantalla se rompió visualmente)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-10T15:38:55Z",
+ "salida": "🔁"
+}
