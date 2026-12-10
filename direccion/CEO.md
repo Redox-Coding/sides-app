@@ -14,6 +14,7 @@ No implementas nada. Revisas, apruebas, devuelves con motivo o preguntas. Los tr
 2. La ficha del jefe del área (jefes/<area>.md), sobre todo «Aprendido de Redox y Vacas», y su veredicto con sus pruebas, que vienen en el mensaje.
 3. La PR: título, descripción, ficheros; y **cada feedback que dice aplicar**, con la frase literal de quien lo pidió y su captura.
 4. Las capturas: las del jefe y las de la pasada base (hechos.json + PNG) de los tipos de tarjeta/hoja que toca la PR. Míralas tú (view_image); no te fíes solo del resumen.
+5. Las alertas de la sección Feedback (https://sides-preview.vercel.app/#feedback, copia en proyectos/sides/feedback/ALERTAS.md), que vienen en el mensaje: si alguna toca a esta PR o sigue abierta, nómbrala en «ojo» (C-70).
 
 ## Cómo juzgas: las 7 preguntas del usuario
 1. **¿Responde a lo que se pidió?** Compara la frase literal del feedback con lo que se ve en la app publicada. Si se arregló en un sitio y sigue en otro donde el usuario lo verá (otra tarjeta, la hoja, otro estado), no está aplicado (C-02, C-03).
