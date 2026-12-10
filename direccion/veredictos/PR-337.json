@@ -1,0 +1,281 @@
+{
+ "pr": 337,
+ "titulo": "Side-event cards: show the start time (it was cut with … on every card on phones) (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "visual",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T05:12:51Z",
+ "commit": "8e84167b6f90e1fcabeaf5d2ab951198bc586ed9",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-40",
+  "C-21",
+  "C-50",
+  "C-52",
+  "C-01"
+ ],
+ "linea": "En la franja «Side events with QRs» de ETHDenver la hora del evento ya se ve en cada tarjeta (Sample 09:00 · Supe…); si algo se corta es el final del anfitrión, no la hora. Visto en 390 y 1280, con y sin sesión.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en 390 la tarjeta sigue mostrando «Solana Builders…» y «Supe…» cortados; es lo esperado con este ancho, pero solo hay 2 eventos sample con hosts cortos, así que el caso extremo (320 px, host largo) no se ha visto en la app publicada.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4a4d1c870ff8/hechos.json",
+  "jefe": [
+   {
+    "que": "franja 'Side events with QRs' visible en evento ETHDenver 2027 (?e=ethdenver27)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "2ª línea de la tarjeta 'Solana Builders Breakfast': orden 'Sample <hora> · <host>', se corta el host ('Supe…'), la hora 09:00 queda entera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "2ª línea de la tarjeta 'AI Agents Night': 'Sample 19:00 · Base' cabe entera, nada se corta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "franja 'Side events with QRs' visible, mismo contenido y orden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "2ª línea de ambas tarjetas en 1280: misma hora visible, host el que se corta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "franja de side events con sesión cargada (storage_state comprador): mismo contenido público, hora visible igual que sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_comprador_evento_sidestrip.png"
+   },
+   {
+    "que": "franja de side events con sesión cargada, escritorio: mismo contenido público, hora visible igual que sin sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_comprador_evento_sidestrip.png"
+   },
+   {
+    "que": "sin errores de consola/JS al abrir el evento y la franja, en las 4 combinaciones de tamaño/sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "nombre accesible (texto visible, tras PR #361 de accesibilidad) sigue incluyendo la hora antes que el host, no se rompió por el cambio posterior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar el login interactivo real (realLogin() abre el flujo Privy con OAuth/2FA); con storage_state cargado el guest/comprador ve el mismo contenido público de la franja, pero no confirmé con certeza plena un estado 'S.user.real' activo durante la prueba, así que el aviso para sesión comprador se apoya en que la franja es catálogo público, no en datos exclusivos de comprador.",
+   "La franja de ETHDenver 2027 solo tiene 2 eventos sample ahora mismo ('Solana Builders Breakfast' con host 'Superteam' que SÍ se corta, 'AI Agents Night' con host 'Base' que no se corta por ser corto); no hay más variedad de hosts largos para estresar más el límite de los 320px.",
+   "Mi propia comprobación de que pulsar una tarjeta de la franja filtra los listados (atributo data-sfoc/clase 'on') dio 'falla' por un fallo de mi script (el elemento quedó obsoleto tras el re-render), no por un fallo de la app; no es parte de lo que cambia esta PR, así que no afecta al veredicto, pero lo señalo porque no llegué a verificarlo limpio por red inestable en los reintentos.",
+   "Esta franja de 'Side events with QRs' solo existe para eventos sideOnly (QR de side event); no hay variante 'entrada' en este componente, así que 'con y sin colateral' no aplica aquí (el colateral se muestra en la tarjeta de listado de abajo, no en la franja, y esa parte no la tocó esta PR).",
+   "Solo hay 2 side events sample en la franja; no se pudo estresar con hosts largos ni a 320 px en la app publicada (la PR sí lo probó en local).",
+   "La sesión de comprador es storage_state cargado, sin login Privy interactivo; la franja es catálogo público, así que no cambia por sesión.",
+   "Ninguna PR posterior de la lista toca esta franja; las capturas sobre lo publicado hoy confirman que nada lo deshizo."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip_tarjeta_pulsada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_visitante_evento_sidestrip.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_comprador_evento_sidestrip.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_comprador_evento_sidestrip_tarjeta_pulsada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_visitante_evento_sidestrip_tarjeta_pulsada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_comprador_evento_sidestrip_tarjeta_pulsada.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-337/390_visitante_evento_sidestrip.jpg",
+   "direccion/pruebas/PR-337/390_visitante_evento_sidestrip_tarjeta_pulsada.jpg",
+   "direccion/pruebas/PR-337/1280_visitante_evento_sidestrip.jpg",
+   "direccion/pruebas/PR-337/390_comprador_evento_sidestrip.jpg",
+   "direccion/pruebas/PR-337/1280_comprador_evento_sidestrip_tarjeta_pulsada.jpg",
+   "direccion/pruebas/PR-337/1280_visitante_evento_sidestrip_tarjeta_pulsada.jpg",
+   "direccion/pruebas/PR-337/390_comprador_evento_sidestrip_tarjeta_pulsada.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-40",
+   "C-02",
+   "C-50",
+   "C-01"
+  ],
+  "linea": "En la franja 'Side events with QRs' del evento ETHDenver 2027 la hora ya se ve siempre (09:00, 19:00...) y solo se corta la cola del nombre del anfitrión; confirmado en la app publicada en 390 y 1280, visitante y con sesión, y una PR de accesibilidad posterior (#361) no lo deshizo.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: solo hay 2 eventos sample en la franja de ETHDenver ahora mismo (Solana Builders Breakfast, AI Agents Night); con un único host corto ('Base') nunca se corta nada, así que el caso de corte solo se vio con 'Superteam'. No afecta al veredicto pero conviene vigilar si añaden hosts más largos.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "franja 'Side events with QRs' visible en evento ETHDenver 2027 (?e=ethdenver27)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "2ª línea de la tarjeta 'Solana Builders Breakfast': orden 'Sample <hora> · <host>', se corta el host ('Supe…'), la hora 09:00 queda entera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "2ª línea de la tarjeta 'AI Agents Night': 'Sample 19:00 · Base' cabe entera, nada se corta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "franja 'Side events with QRs' visible, mismo contenido y orden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "2ª línea de ambas tarjetas en 1280: misma hora visible, host el que se corta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "franja de side events con sesión cargada (storage_state comprador): mismo contenido público, hora visible igual que sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_comprador_evento_sidestrip.png"
+   },
+   {
+    "que": "franja de side events con sesión cargada, escritorio: mismo contenido público, hora visible igual que sin sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_comprador_evento_sidestrip.png"
+   },
+   {
+    "que": "sin errores de consola/JS al abrir el evento y la franja, en las 4 combinaciones de tamaño/sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "nombre accesible (texto visible, tras PR #361 de accesibilidad) sigue incluyendo la hora antes que el host, no se rompió por el cambio posterior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar el login interactivo real (realLogin() abre el flujo Privy con OAuth/2FA); con storage_state cargado el guest/comprador ve el mismo contenido público de la franja, pero no confirmé con certeza plena un estado 'S.user.real' activo durante la prueba, así que el aviso para sesión comprador se apoya en que la franja es catálogo público, no en datos exclusivos de comprador.",
+   "La franja de ETHDenver 2027 solo tiene 2 eventos sample ahora mismo ('Solana Builders Breakfast' con host 'Superteam' que SÍ se corta, 'AI Agents Night' con host 'Base' que no se corta por ser corto); no hay más variedad de hosts largos para estresar más el límite de los 320px.",
+   "Mi propia comprobación de que pulsar una tarjeta de la franja filtra los listados (atributo data-sfoc/clase 'on') dio 'falla' por un fallo de mi script (el elemento quedó obsoleto tras el re-render), no por un fallo de la app; no es parte de lo que cambia esta PR, así que no afecta al veredicto, pero lo señalo porque no llegué a verificarlo limpio por red inestable en los reintentos.",
+   "Esta franja de 'Side events with QRs' solo existe para eventos sideOnly (QR de side event); no hay variante 'entrada' en este componente, así que 'con y sin colateral' no aplica aquí (el colateral se muestra en la tarjeta de listado de abajo, no en la franja, y esa parte no la tocó esta PR)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-40",
+   "C-21",
+   "C-50",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "En la franja «Side events with QRs» de ETHDenver la hora del evento ya se ve en cada tarjeta (Sample 09:00 · Supe…); si algo se corta es el final del anfitrión, no la hora. Visto en 390 y 1280, con y sin sesión.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en 390 la tarjeta sigue mostrando «Solana Builders…» y «Supe…» cortados; es lo esperado con este ancho, pero solo hay 2 eventos sample con hosts cortos, así que el caso extremo (320 px, host largo) no se ha visto en la app publicada.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "franja de ETHDenver: 2ª línea «Sample 09:00 · Supe…» y «Sample 19:00 · Base», la hora entera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "tocar la tarjeta Solana Builders Breakfast filtra: chip con su nombre y Listings 4; la hora sigue visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_visitante_evento_sidestrip_tarjeta_pulsada.png"
+   },
+   {
+    "que": "misma franja en escritorio: hora visible, solo se corta el anfitrión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_visitante_evento_sidestrip.png"
+   },
+   {
+    "que": "con sesión: misma franja y hora visible",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/390_comprador_evento_sidestrip.png"
+   },
+   {
+    "que": "con sesión en escritorio: igual",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-337/jefe/1280_comprador_evento_sidestrip.png"
+   },
+   {
+    "que": "sides-preview sirve una versión posterior (sw v17.481, app.js v250) que incluye esta PR y las siguientes; caché subida en la PR (v207 / v16.820)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Solo hay 2 side events sample en la franja; no se pudo estresar con hosts largos ni a 320 px en la app publicada (la PR sí lo probó en local).",
+   "La sesión de comprador es storage_state cargado, sin login Privy interactivo; la franja es catálogo público, así que no cambia por sesión.",
+   "Ninguna PR posterior de la lista toca esta franja; las capturas sobre lo publicado hoy confirman que nada lo deshizo."
+  ]
+ },
+ "fecha": "2026-12-10T19:02:25Z",
+ "salida": "✅"
+}
