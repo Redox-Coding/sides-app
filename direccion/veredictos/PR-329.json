@@ -1,0 +1,378 @@
+{
+ "pr": 329,
+ "titulo": "Money fields: '1,200' (US thousands) is 1200 again, not $1.20 — fixes #328 regression",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T02:02:29Z",
+ "commit": "8771c11bc6ffc54015fe3425c69c729419dfb567",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Al vender, escribir «1,200» con teclado de EE. UU. vuelve a ser $1,200 (no $1.20), y «2,000.00» o «1,234.50» ya no acaban en «Enter a number»; «12,5» sigue siendo $12.50.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: dos cosas sin confirmar con el dedo. 1) El campo de oferta (#offIn) con sesión, porque la cuenta de pruebas reabría una ventana de perfil. Usa el mismo manejador que el precio de venta, así que el riesgo es bajo. 2) El cambio asumido: un europeo que escriba «1,200» queriendo decir 1,20 verá $1,200. La vista previa «Listing price $1,200» lo deja claro antes de publicar.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-563b38260e5d/hechos.json",
+  "jefe": [
+   {
+    "que": "Sell price (sin sesión): escribir '1,200' clave a clave -> 1200 ($1,200)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c200.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '2,000.00' clave a clave -> 2000.00 (antes 'Enter a number')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_2c000p00.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1,234.50' clave a clave -> 1234.50",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c234p50.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '12,5' clave a clave -> 12.5 (estilo europeo sin cambios)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_12c5.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1.234,50' clave a clave -> 1234.50 (dos separadores, el último manda)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1p234c50.png"
+   },
+   {
+    "que": "Sell price (sin sesión): pegar '1,234,567' quita todas las comas -> 1234567",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_paste_1234567.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1,200' clave a clave -> 1200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_1c200.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '2,000.00' clave a clave -> 2000.00",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_2c000p00.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '9,999.99' clave a clave -> 9999.99",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_9c999p99.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1.234,50' clave a clave -> 1234.50",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_1p234c50.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '25' clave a clave -> 25 (entero sin tocar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_25.png"
+   },
+   {
+    "que": "Sell price con sesión: insertar coma en medio de '125' (editar con el cursor) da '12.5' con cursor en la posición 3, como describe la PR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_comprador_sell_price_cursor_medio.png"
+   },
+   {
+    "que": "La app publicada hoy (app.js?v=249, ya con otras PR fusionadas después de la #329) sigue sirviendo la lógica de agrupar miles de esta PR: nada posterior la rompió",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar el campo de oferta (#offIn) con sesión en los dos tipos de tarjeta (entrada con colateral de otro, QR sin colateral de otro): tras pulsar la tarjeta, una ventana de perfil/wallet ('Lucia QA') se reabre repetidamente en esta cuenta de pruebas y bloquea los taps, incluso tras cerrarla con su botón real. Es el mismo manejador de #sPrice (ya confirmado con sesión), así que el riesgo de que falle solo en offIn es bajo, pero queda sin confirmar con clics reales.",
+   "No probé el campo de alerta de precio (#alP), que usa el mismo manejador global; por el mismo motivo (manejador compartido ya confirmado en #sPrice y en el caso del cursor con sesión) el riesgo es bajo.",
+   "No hay tipos de tarjeta 'propia' ni 'vendida' disponibles en la pasada base ni los pude generar sin ejecutar una venta/compra real (que no se puede probar aquí); el fix no depende del tipo de tarjeta porque es un manejador de teclado global, no específico de cada anuncio.",
+   "El campo de oferta (#offIn) con sesión no se pudo tocar: la cuenta de pruebas reabre una ventana de perfil que bloquea los taps. Usa el mismo manejador que ya se confirmó en el precio de venta.",
+   "No se probó la alerta de precio (#alP), que usa el mismo manejador.",
+   "No se publicó ningún anuncio porque eso mueve dinero de prueba. Lo que se juzgó fue el valor del campo y la vista previa del precio."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c200.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_2c000p00.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c234p50.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_12c5.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-563b38260e5d/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-563b38260e5d/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-563b38260e5d/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-563b38260e5d/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-329/390_visitante_sell_price_1c200.jpg",
+   "direccion/pruebas/PR-329/390_visitante_sell_price_2c000p00.jpg",
+   "direccion/pruebas/PR-329/390_visitante_sell_price_1c234p50.jpg",
+   "direccion/pruebas/PR-329/390_visitante_sell_price_12c5.jpg",
+   "direccion/pruebas/PR-329/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-329/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-329/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-329/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-40",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Escribir '1,200' con teclado de EE. UU. en el precio de venta vuelve a dar $1.200 (no $1.20) y '2,000.00'/'1,234.50' ya no rompen el campo; probado con taps/clics reales en Sell en 390 y 1280, sin sesión, y confirmado el caso del cursor en medio con sesión.",
+  "motivos": [],
+  "ojo": "No pude confirmar con sesión el campo de oferta (#offIn), que usa el mismo manejador: una ventana de perfil/wallet ('Lucia QA') se reabre cada vez que navego en esta cuenta de prueba y bloquea los taps en las tarjetas. Es un comportamiento de la cuenta de pruebas, no algo que toque esta PR; con sesión sí confirmé el mismo manejador en el precio de venta (caso del cursor en medio), así que no bloqueo por esto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sell price (sin sesión): escribir '1,200' clave a clave -> 1200 ($1,200)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c200.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '2,000.00' clave a clave -> 2000.00 (antes 'Enter a number')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_2c000p00.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1,234.50' clave a clave -> 1234.50",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c234p50.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '12,5' clave a clave -> 12.5 (estilo europeo sin cambios)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_12c5.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1.234,50' clave a clave -> 1234.50 (dos separadores, el último manda)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1p234c50.png"
+   },
+   {
+    "que": "Sell price (sin sesión): pegar '1,234,567' quita todas las comas -> 1234567",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_paste_1234567.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1,200' clave a clave -> 1200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_1c200.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '2,000.00' clave a clave -> 2000.00",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_2c000p00.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '9,999.99' clave a clave -> 9999.99",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_9c999p99.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '1.234,50' clave a clave -> 1234.50",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_1p234c50.png"
+   },
+   {
+    "que": "Sell price (sin sesión): escribir '25' clave a clave -> 25 (entero sin tocar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_25.png"
+   },
+   {
+    "que": "Sell price con sesión: insertar coma en medio de '125' (editar con el cursor) da '12.5' con cursor en la posición 3, como describe la PR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_comprador_sell_price_cursor_medio.png"
+   },
+   {
+    "que": "La app publicada hoy (app.js?v=249, ya con otras PR fusionadas después de la #329) sigue sirviendo la lógica de agrupar miles de esta PR: nada posterior la rompió",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar el campo de oferta (#offIn) con sesión en los dos tipos de tarjeta (entrada con colateral de otro, QR sin colateral de otro): tras pulsar la tarjeta, una ventana de perfil/wallet ('Lucia QA') se reabre repetidamente en esta cuenta de pruebas y bloquea los taps, incluso tras cerrarla con su botón real. Es el mismo manejador de #sPrice (ya confirmado con sesión), así que el riesgo de que falle solo en offIn es bajo, pero queda sin confirmar con clics reales.",
+   "No probé el campo de alerta de precio (#alP), que usa el mismo manejador global; por el mismo motivo (manejador compartido ya confirmado en #sPrice y en el caso del cursor con sesión) el riesgo es bajo.",
+   "No hay tipos de tarjeta 'propia' ni 'vendida' disponibles en la pasada base ni los pude generar sin ejecutar una venta/compra real (que no se puede probar aquí); el fix no depende del tipo de tarjeta porque es un manejador de teclado global, no específico de cada anuncio."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Al vender, escribir «1,200» con teclado de EE. UU. vuelve a ser $1,200 (no $1.20), y «2,000.00» o «1,234.50» ya no acaban en «Enter a number»; «12,5» sigue siendo $12.50.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: dos cosas sin confirmar con el dedo. 1) El campo de oferta (#offIn) con sesión, porque la cuenta de pruebas reabría una ventana de perfil. Usa el mismo manejador que el precio de venta, así que el riesgo es bajo. 2) El cambio asumido: un europeo que escriba «1,200» queriendo decir 1,20 verá $1,200. La vista previa «Listing price $1,200» lo deja claro antes de publicar.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sell sin sesión: '1,200' tecla a tecla → 1200, Listing price $1,200, You receive $1,170",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c200.png"
+   },
+   {
+    "que": "Sell sin sesión: '2,000.00' → 2000.00, $2,000 (antes «Enter a number»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_2c000p00.png"
+   },
+   {
+    "que": "Sell sin sesión: '1,234.50' → $1,234.50",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1c234p50.png"
+   },
+   {
+    "que": "Sell sin sesión: '12,5' → $12.50 (teclado europeo sin cambios)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_12c5.png"
+   },
+   {
+    "que": "Sell sin sesión: '1.234,50' → $1,234.50",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_1p234c50.png"
+   },
+   {
+    "que": "Sell sin sesión: pegar '1,234,567' → 1234567; aviso rojo «Too high» y Publish desactivado (límite de 10.000, correcto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_visitante_sell_price_paste_1234567.png"
+   },
+   {
+    "que": "Sell sin sesión: '1,200' y '2,000.00' en escritorio → 1200 / 2000.00",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_1c200.png"
+   },
+   {
+    "que": "Sell sin sesión: '9,999.99' → 9999.99, lo lee bien (el aviso «Too high» se debe al tipo de cambio, ~$9,997.70 de máximo, no a esta PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_9c999p99.png"
+   },
+   {
+    "que": "Sell sin sesión: '1,234.50' y '25' en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/1280_visitante_sell_price_1c234p50.png"
+   },
+   {
+    "que": "Sell con sesión: coma en medio de '125' → 12.5, $12.50",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-329/jefe/390_comprador_sell_price_cursor_medio.png"
+   },
+   {
+    "que": "La app publicada (app.js v249, SW sides-shell-v17.460) sigue llevando la lógica de miles de esta PR; ninguna PR posterior la rompió; la pasada base no tiene errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El campo de oferta (#offIn) con sesión no se pudo tocar: la cuenta de pruebas reabre una ventana de perfil que bloquea los taps. Usa el mismo manejador que ya se confirmó en el precio de venta.",
+   "No se probó la alerta de precio (#alP), que usa el mismo manejador.",
+   "No se publicó ningún anuncio porque eso mueve dinero de prueba. Lo que se juzgó fue el valor del campo y la vista previa del precio."
+  ]
+ },
+ "fecha": "2026-12-10T15:17:48Z",
+ "salida": "✅"
+}
