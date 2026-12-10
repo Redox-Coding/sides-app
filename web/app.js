@@ -428,11 +428,13 @@ function netCalc(){const p=+$("sPrice").value||0;$("sList").textContent=usd(p);$
 const PRICE_MAX=10000;
 // search: every word must appear, any order; case- and accent-insensitive ("cafe" finds "Café")
 function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+// 10-dic: the 2-decimal check looked at the number, so "1.200" (a European 1,200) passed as 1.2 and listed at $1.20 → read the text: a point and 3+ digits is refused, and a thousands-shaped one says how to type it
+function decErr(v){if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(v))return "Did you mean "+(+v.replace(/\./g,"")).toLocaleString("en-US")+"? Type it without the point: "+v.replace(/\./g,"");return /\.\d{3,}$/.test(v)?"Use at most 2 decimals":""}
 function priceErr(){const i=$("sPrice");if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "";const p=+v;
- if(!Number.isFinite(p))return "Enter a number, like 25";if(p<1)return "The price must be at least 1";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";
+ if(decErr(v))return decErr(v);if(!Number.isFinite(p))return "Enter a number, like 25";if(p<1)return "The price must be at least 1";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";
  const c=$("sCur"),cur=c?c.value:"",u=cur&&window.PayAny?PayAny.toUsdc(p,cur)??(cur==="USD"?p:null):p;if(u!==null&&u>PRICE_MAX)return "Too high: max "+PRICE_MAX.toLocaleString("en-US")+" USDC per listing";return ""}
 // Offer / price-alert amounts: same messages as the sell price (a comma decimal on a phone keypad is badInput → value "")
-function amtErr(i){if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "Enter an amount";const p=+v;if(!Number.isFinite(p)||p<=0)return "Enter an amount above 0";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";return ""}
+function amtErr(i){if(i.validity&&i.validity.badInput)return "Enter a number, like 25";const v=i.value.trim();if(v==="")return "Enter an amount";const p=+v;if(decErr(v))return decErr(v);if(!Number.isFinite(p)||p<=0)return "Enter an amount above 0";if(Math.round(p*100)!==Math.round(p*1e6)/1e4)return "Use at most 2 decimals";return ""}
 // Publish with no price / no QR only flashed a toast: the field wasn't marked, the cursor stayed on Publish and on a long form the problem was off-screen.
 // Now the message sits under the field (role=alert), the field is aria-invalid and gets the cursor. Also used by RealUI.publish.
 function sellBad(w,t){if(w==="qr"){const e=$("sQrErr"),b=$("qrBox");e.textContent=t;e.hidden=false;b.setAttribute("aria-describedby","sQrHint sQrErr");b.scrollIntoView({block:"center"});b.focus({preventScroll:true});return}
