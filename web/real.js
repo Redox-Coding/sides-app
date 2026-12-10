@@ -422,7 +422,7 @@ function msgH(m, isOrder, o) {
   if (m.kind === "sides") return '<div class="msg them"><b class="small" style="color:var(--acc)">Dentro</b><br>' + esc(m.body) + "</div>";
   const who = isOrder ? (m.mine ? "" : (o && o.buyer === ME ? "Seller" : "Buyer")) : (m.mine ? "" : esc(m.author ? m.author.name : "someone"));
   return '<div class="msg ' + (m.mine ? "me" : "them") + '" data-mid="' + m.id + '">' + (who ? '<span class="who">' + who + "</span>" : "") + esc(m.body)
-    + '<div style="text-align:right">' + (m.mine ? '<button class="mact" data-rdel="' + m.id + '" aria-label="Delete message">Delete</button>' : '<button class="mact" data-rrep="message:' + m.id + '" aria-label="Report message">Report</button>') + "</div></div>";
+    + '<div style="text-align:right">' + (m.mine ? '' : '<button class="mact" data-rrep="message:' + m.id + '" aria-label="Report message">Report</button>') + "</div></div>";
 }
 function drawThread() {
   const t = $("rthread"); if (!t || !ROOM) return;
@@ -900,7 +900,8 @@ document.addEventListener("click", async e => {
   if (d.rcancel) { try { await call("/api/orders?action=cancel", { method: "POST", body: { id: d.rcancel }, auth: "need" }); await R.sync(); location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { toast(emsg(er)); } return; }
   if (d.rroom) { closeM(); location.hash = "#chats/" + d.rroom; return; }
   if (d.rsend) return sendMsg(d.rsend);
-  if (d.rdel) { try { await call("/api/chat?id=" + encodeURIComponent(d.rdel), { method: "DELETE", auth: "need" }); MSGS = MSGS.filter(m => String(m.id) !== d.rdel); drawThread(); toast("Message deleted"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.rdel) return; // 10-dic (feedback d77a125f, Redox): chat messages can't be deleted (they are the record of a deal); no Delete button
+  if (false) { try { await call("/api/chat?id=" + encodeURIComponent(d.rdel), { method: "DELETE", auth: "need" }); MSGS = MSGS.filter(m => String(m.id) !== d.rdel); drawThread(); toast("Message deleted"); } catch (er) { toast(emsg(er)); } return; }
   if (d.rrep) return openReport(d.rrep);
   if (d.rrepgo) return sendReport(d.rrepgo);
   if (d.rrml) {

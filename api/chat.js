@@ -3,7 +3,8 @@
 //                            order rooms only for the buyer, the seller and Sides admins. Clients poll every few seconds.
 // GET ?rooms=1            -> your order rooms with the last message (for the Chats tab)
 // POST {room, body}       -> send (auth; not blocked; 1-1000 chars)
-// DELETE ?id=<id>         -> delete your own message (admins: any)
+// DELETE ?id=<id>         -> admins only (moderation of a reported message). 10-dic (feedback d77a125f, Redox): users can't delete
+//                            their messages; the chat is the record of the deal (403 messages_cant_be_deleted)
 const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
@@ -63,8 +64,9 @@ module.exports = async (req, res) => {
     if (req.method === "DELETE") {
       await A.guard(req, "chat_del", 30, 60);
       const u = await A.requireUser(req, { allowBlocked: true });
+      if (!u.admin) return send(res, 403, { ok: false, error: "messages_cant_be_deleted" });
       const id = A.q(req, "id"); if (!/^\d{1,15}$/.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
-      const r = await A.sb("chat_messages?id=eq." + id + (u.admin ? "" : "&author_id=eq." + u.profile.id) + "&deleted_at=is.null&select=id", { method: "PATCH", body: { deleted_at: new Date().toISOString() }, headers: { prefer: "return=representation" } });
+      const r = await A.sb("chat_messages?id=eq." + id + "&deleted_at=is.null&select=id", { method: "PATCH", body: { deleted_at: new Date().toISOString() }, headers: { prefer: "return=representation" } });
       if (!r || !r.length) return send(res, 404, { ok: false, error: "not_found" });
       return send(res, 200, { ok: true, id: +id });
     }
