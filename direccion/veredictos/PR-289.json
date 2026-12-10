@@ -1,0 +1,993 @@
+{
+ "pr": 289,
+ "titulo": "Market: an event with nothing listed hides the filter bar so the empty note shows on a phone",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-09T16:17:56Z",
+ "commit": "06dcad1b1997a1ab8ecf6d04f325946f912754be",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-40",
+  "C-14"
+ ],
+ "linea": "En un evento sin entradas ya no salen filtros ni «0 results» y el texto «No tickets for sale yet» se ve, pero los botones «Price alert» y «Sell a ticket» siguen debajo de la barra de pestañas en el móvil.",
+ "motivos": [
+  "Móvil, evento sin anuncios (BTC Prague), sin sesión: la PR prometía el aviso «con Price alert / Sell a ticket» sin tener que bajar y no se cumple en la app publicada. iPhone 13 con Safari (390x664): «Price alert» empieza en y=602 y la barra de pestañas en 601, «Sell a ticket» en 670-718 → ambos botones quedan tapados. iPhone 13 pantalla completa (390x844): «Price alert» 720-768 se ve, «Sell a ticket» 788-836 queda bajo la barra (781). Pixel 7 (412x780) y Android 360x640: ambos bajo la barra. Solo se llega a ellos bajando. La cifra de la PR (aviso a 539 frente a barra 601) no se reproduce: el bloque completo del aviso acaba hoy en 762-880. Capturas: 390_visitante_vacio_btcprague_iphone13_safari_664.png, ..._iphone13_pwa_844.png, ..._pixel7_780.png, ..._android_360x640.png.",
+  "Qué cambiar: que las dos acciones del aviso vacío se vean sin bajar en 390x664 y 390x844 — p. ej. «Price alert» y «Sell a ticket» en la misma fila (mitad y mitad), y un icono y un texto más compactos solo en el estado vacío del móvil. Después, repetir la prueba en 390x664, 390x844, 412x780 y 360x640 y medir el bottom del último botón frente a la barra.",
+  "Nota de qué ha pasado después: ninguna PR posterior rompió lo conseguido (la barra sigue oculta y vuelve con una búsqueda o un filtro activo); el defecto del aviso es del propio alcance de la PR, no una regresión."
+ ],
+ "ojo": "Con sesión (S.user.real) no se pudo probar nada: no existe /home/node/.dentro-sesion/estado_comprador.json. El «sin salto de layout» de real.js (barra que no aparece al cargar) queda sin verificar. Además la app no recuerda el evento al recargar (vuelve a TOKEN2049 Dubai), así que el estado «recargo sobre un evento vacío» casi no se da para un visitante.",
+ "criterio_nuevo": "💡 Un estado vacío en móvil se mide con el bottom de su ÚLTIMO botón frente a la barra de pestañas, en 390x664 y 390x844, no con el texto del aviso.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-289",
+  "base": "/home/node/.dentro-direccion/pruebas/base-09368b3d1c49/hechos.json",
+  "jefe": [
+   {
+    "que": "evento vacío BTC Prague, iPhone 13 en PWA 390x844: filtros fuera pero el aviso con sus botones sigue bajo la barra de pestañas — noteBottom 880 > tabbar 781; «Sell a ticket» 788-836 queda tapado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» aviso trae botones — ['Price alert', 'Sell a ticket']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» pestaña Activity abre y no rompe — kindTabs=none",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_actividad.png"
+   },
+   {
+    "que": "«BTC Prague 2027» volver a Listings: barra sigue oculta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_volver_listings.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Price alert» abre hoja — Sign in to get alerts |  We tell you when a ticket you want shows up. You need a free account for that. It's free and take",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_price_alert_hoja.png"
+   },
+   {
+    "que": "«BTC Prague 2027» Escape cierra la hoja de Price alert — cerró con Esc",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "«BTC Prague 2027» con búsqueda escrita la barra aparece (para poder limpiar) — kindTabs=flex fBar=flex fActive=flex note='No tickets for sale yet\\nNobody is sellin'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_busqueda.png"
+   },
+   {
+    "que": "«BTC Prague 2027» borrar la búsqueda: la barra vuelve a ocultarse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_busqueda_borrada.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Sell a ticket» lleva a Sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_sell.png"
+   },
+   {
+    "que": "evento con anuncios «ETHDenver 2027» mantiene chips y filtros — n=7 kindTabs=none fBar=flex sw=390/390 [kindTabs oculto a propósito en eventos solo-QR, app.js:247 anterior a la PR; Filters/Sort sí salen]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_ethdenver27.png"
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Dubai» mantiene chips y filtros — n=16 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_token27.png"
+   },
+   {
+    "que": "evento con anuncios «Digital Asset Summit NYC 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «EthCC[10]» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Hong Kong Web3 Festival 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHPrague 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHConf 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Bitcoin 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Solana Breakpoint 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Singapore 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Devcon IX» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_colateral_de-otro_a-la-venta abre su anuncio — h2='Pro Pass'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_transfer_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='VIP'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_transfer_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_qr_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "filtro «Saved» activo + evento vacío: la barra aparece para poder quitarlo — saved=True fBar=flex note='Nothing saved yet\\nTap the heart  on a listing to k'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_filtro_guardado_en_evento_vacio.png"
+   },
+   {
+    "que": "quitar «Saved»: el evento vacío vuelve a ocultar la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_filtro_guardado_quitado.png"
+   },
+   {
+    "que": "evento vacío «BTC Prague 2027»: sin chips/filtros/orden y aviso visible — hidden=True noteBottom=996 tabbarTop=0 note='No tickets for sale yet\\nNobody is sellin' sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» aviso trae botones — ['Price alert', 'Sell a ticket']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» pestaña Activity abre y no rompe — kindTabs=none",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_actividad.png"
+   },
+   {
+    "que": "«BTC Prague 2027» volver a Listings: barra sigue oculta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_volver_listings.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Price alert» abre hoja — Sign in to get alerts |  We tell you when a ticket you want shows up. You need a free account for that. It's free and take",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_price_alert_hoja.png"
+   },
+   {
+    "que": "«BTC Prague 2027» Escape cierra la hoja de Price alert — cerró con Esc",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "«BTC Prague 2027» con búsqueda escrita la barra aparece (para poder limpiar) — kindTabs=flex fBar=flex fActive=flex note='No tickets for sale yet\\nNobody is sellin'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_busqueda.png"
+   },
+   {
+    "que": "«BTC Prague 2027» borrar la búsqueda: la barra vuelve a ocultarse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_busqueda_borrada.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Sell a ticket» lleva a Sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_sell.png"
+   },
+   {
+    "que": "evento con anuncios «ETHDenver 2027» mantiene chips y filtros — n=7 kindTabs=none fBar=flex sw=1280/1280 [kindTabs oculto a propósito en eventos solo-QR, app.js:247 anterior a la PR; Filters/Sort sí salen]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_ethdenver27.png"
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Dubai» mantiene chips y filtros — n=16 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_token27.png"
+   },
+   {
+    "que": "evento con anuncios «Digital Asset Summit NYC 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «EthCC[10]» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Hong Kong Web3 Festival 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHPrague 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHConf 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Bitcoin 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Solana Breakpoint 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Singapore 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Devcon IX» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_colateral_de-otro_a-la-venta abre su anuncio — h2='Pro Pass'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_transfer_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='VIP'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_transfer_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "filtro «Saved» activo + evento vacío: la barra aparece para poder quitarlo — saved=True fBar=flex note='Nothing saved yet\\nTap the heart  on a listing to k'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_filtro_guardado_en_evento_vacio.png"
+   },
+   {
+    "que": "quitar «Saved»: el evento vacío vuelve a ocultar la barra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_filtro_guardado_quitado.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport iphone13_safari_664: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 602, top Sell 670, barra 601; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_vacio_btcprague_iphone13_safari_664.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport iphone13_pwa_844: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 720, top Sell 788, barra 781; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_vacio_btcprague_iphone13_pwa_844.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport pixel7_780: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 602, top Sell 670, barra 717; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/412_visitante_vacio_btcprague_pixel7_780.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport android_360x640: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 602, top Sell 670, barra 577; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/360_visitante_vacio_btcprague_android_360x640.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe, así que no se probó con sesión (realLogin / S.user.real) en ningún tamaño; el wrapper de real.js (quitar .offn mientras carga el primer sync, S.real) no se pudo ejercitar y no se da por bueno (C-01).",
+   "Solo existe un evento sin anuncios hoy (BTC Prague); no se pudo probar otro evento vacío, ni el vacío de un evento solo-QR como ETHDenver.",
+   "Tipos de tarjeta probados (hoja abre su anuncio, Escape cierra, la barra sigue): entrada y QR de side event, con y sin colateral, de otro y a la venta. No hay en los datos públicos tarjetas propias, vendidas ni con oferta, así que no se probaron; la PR no toca tarjetas ni hojas, solo la barra del mercado.",
+   "No se pulsó nada que mueva dinero. «Price alert» sin sesión abre «Sign in to get alerts» y cierra con Escape (probado en 390 y 1280).",
+   "Recarga sobre evento vacío: inconcluso, la app vuelve a TOKEN2049 Dubai tras recargar; no se pudo medir el salto de layout del esqueleto.",
+   "Para lanzar Playwright hubo que usar el módulo de la caché de uv con PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (el node empaquetado falla por libatomic). Scripts en /home/node/.dentro-direccion/pruebas/PR-289/scripts/. Cero errores JS en las dos pasadas (390 y 1280)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_actividad.png",
+   "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_volver_listings.png",
+   "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_vacio_btcprague_iphone13_safari_664.png",
+   "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_vacio_btcprague_iphone13_pwa_844.png",
+   "/home/node/.dentro-direccion/pruebas/PR-289/jefe/412_visitante_vacio_btcprague_pixel7_780.png",
+   "/home/node/.dentro-direccion/pruebas/PR-289/jefe/360_visitante_vacio_btcprague_android_360x640.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-289/390_visitante_mercado_vacio_btcprague27.jpg",
+   "direccion/pruebas/PR-289/390_visitante_mercado_vacio_btcprague27_actividad.jpg",
+   "direccion/pruebas/PR-289/390_visitante_mercado_vacio_btcprague27_volver_listings.jpg",
+   "direccion/pruebas/PR-289/390_visitante_vacio_btcprague_iphone13_safari_664.jpg",
+   "direccion/pruebas/PR-289/390_visitante_vacio_btcprague_iphone13_pwa_844.jpg",
+   "direccion/pruebas/PR-289/412_visitante_vacio_btcprague_pixel7_780.jpg",
+   "direccion/pruebas/PR-289/360_visitante_vacio_btcprague_android_360x640.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-40",
+   "C-14"
+  ],
+  "linea": "En un evento sin entradas ya no salen filtros ni «0 results» y el texto «No tickets for sale yet» se ve, pero los botones «Price alert» y «Sell a ticket» siguen debajo de la barra de pestañas en el móvil.",
+  "motivos": [
+   "Móvil, evento sin anuncios (BTC Prague), sin sesión: la PR prometía el aviso «con Price alert / Sell a ticket» sin tener que bajar y no se cumple en la app publicada. iPhone 13 con Safari (390x664): «Price alert» empieza en y=602 y la barra de pestañas en 601, «Sell a ticket» en 670-718 → ambos botones quedan tapados. iPhone 13 pantalla completa (390x844): «Price alert» 720-768 se ve, «Sell a ticket» 788-836 queda bajo la barra (781). Pixel 7 (412x780) y Android 360x640: ambos bajo la barra. Solo se llega a ellos bajando. La cifra de la PR (aviso a 539 frente a barra 601) no se reproduce: el bloque completo del aviso acaba hoy en 762-880. Capturas: 390_visitante_vacio_btcprague_iphone13_safari_664.png, ..._iphone13_pwa_844.png, ..._pixel7_780.png, ..._android_360x640.png.",
+   "Qué cambiar: que las dos acciones del aviso vacío se vean sin bajar en 390x664 y 390x844 — p. ej. «Price alert» y «Sell a ticket» en la misma fila (mitad y mitad), y un icono y un texto más compactos solo en el estado vacío del móvil. Después, repetir la prueba en 390x664, 390x844, 412x780 y 360x640 y medir el bottom del último botón frente a la barra.",
+   "Nota de qué ha pasado después: ninguna PR posterior rompió lo conseguido (la barra sigue oculta y vuelve con una búsqueda o un filtro activo); el defecto del aviso es del propio alcance de la PR, no una regresión."
+  ],
+  "ojo": "Con sesión (S.user.real) no se pudo probar nada: no existe /home/node/.dentro-sesion/estado_comprador.json. El «sin salto de layout» de real.js (barra que no aparece al cargar) queda sin verificar. Además la app no recuerda el evento al recargar (vuelve a TOKEN2049 Dubai), así que el estado «recargo sobre un evento vacío» casi no se da para un visitante.",
+  "criterio_nuevo": "💡 Un estado vacío en móvil se mide con el bottom de su ÚLTIMO botón frente a la barra de pestañas, en 390x664 y 390x844, no con el texto del aviso.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "evento vacío BTC Prague, iPhone 13 en PWA 390x844: filtros fuera pero el aviso con sus botones sigue bajo la barra de pestañas — noteBottom 880 > tabbar 781; «Sell a ticket» 788-836 queda tapado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» aviso trae botones — ['Price alert', 'Sell a ticket']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» pestaña Activity abre y no rompe — kindTabs=none",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_actividad.png"
+   },
+   {
+    "que": "«BTC Prague 2027» volver a Listings: barra sigue oculta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_volver_listings.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Price alert» abre hoja — Sign in to get alerts |  We tell you when a ticket you want shows up. You need a free account for that. It's free and take",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_price_alert_hoja.png"
+   },
+   {
+    "que": "«BTC Prague 2027» Escape cierra la hoja de Price alert — cerró con Esc",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "«BTC Prague 2027» con búsqueda escrita la barra aparece (para poder limpiar) — kindTabs=flex fBar=flex fActive=flex note='No tickets for sale yet\\nNobody is sellin'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_busqueda.png"
+   },
+   {
+    "que": "«BTC Prague 2027» borrar la búsqueda: la barra vuelve a ocultarse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_busqueda_borrada.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Sell a ticket» lleva a Sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_vacio_btcprague27_sell.png"
+   },
+   {
+    "que": "evento con anuncios «ETHDenver 2027» mantiene chips y filtros — n=7 kindTabs=none fBar=flex sw=390/390 [kindTabs oculto a propósito en eventos solo-QR, app.js:247 anterior a la PR; Filters/Sort sí salen]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_ethdenver27.png"
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Dubai» mantiene chips y filtros — n=16 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_mercado_token27.png"
+   },
+   {
+    "que": "evento con anuncios «Digital Asset Summit NYC 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «EthCC[10]» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Hong Kong Web3 Festival 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHPrague 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHConf 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Bitcoin 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Solana Breakpoint 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Singapore 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Devcon IX» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_colateral_de-otro_a-la-venta abre su anuncio — h2='Pro Pass'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_transfer_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='VIP'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_transfer_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_hoja_qr_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "filtro «Saved» activo + evento vacío: la barra aparece para poder quitarlo — saved=True fBar=flex note='Nothing saved yet\\nTap the heart  on a listing to k'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_filtro_guardado_en_evento_vacio.png"
+   },
+   {
+    "que": "quitar «Saved»: el evento vacío vuelve a ocultar la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_filtro_guardado_quitado.png"
+   },
+   {
+    "que": "evento vacío «BTC Prague 2027»: sin chips/filtros/orden y aviso visible — hidden=True noteBottom=996 tabbarTop=0 note='No tickets for sale yet\\nNobody is sellin' sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» aviso trae botones — ['Price alert', 'Sell a ticket']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27.png"
+   },
+   {
+    "que": "«BTC Prague 2027» pestaña Activity abre y no rompe — kindTabs=none",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_actividad.png"
+   },
+   {
+    "que": "«BTC Prague 2027» volver a Listings: barra sigue oculta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_volver_listings.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Price alert» abre hoja — Sign in to get alerts |  We tell you when a ticket you want shows up. You need a free account for that. It's free and take",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_price_alert_hoja.png"
+   },
+   {
+    "que": "«BTC Prague 2027» Escape cierra la hoja de Price alert — cerró con Esc",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "«BTC Prague 2027» con búsqueda escrita la barra aparece (para poder limpiar) — kindTabs=flex fBar=flex fActive=flex note='No tickets for sale yet\\nNobody is sellin'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_busqueda.png"
+   },
+   {
+    "que": "«BTC Prague 2027» borrar la búsqueda: la barra vuelve a ocultarse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_busqueda_borrada.png"
+   },
+   {
+    "que": "«BTC Prague 2027» «Sell a ticket» lleva a Sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_vacio_btcprague27_sell.png"
+   },
+   {
+    "que": "evento con anuncios «ETHDenver 2027» mantiene chips y filtros — n=7 kindTabs=none fBar=flex sw=1280/1280 [kindTabs oculto a propósito en eventos solo-QR, app.js:247 anterior a la PR; Filters/Sort sí salen]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_ethdenver27.png"
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Dubai» mantiene chips y filtros — n=16 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_mercado_token27.png"
+   },
+   {
+    "que": "evento con anuncios «Digital Asset Summit NYC 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «EthCC[10]» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Hong Kong Web3 Festival 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHPrague 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «ETHConf 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Bitcoin 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Solana Breakpoint 2027» mantiene chips y filtros — n=2 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «TOKEN2049 Singapore 2027» mantiene chips y filtros — n=3 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "evento con anuncios «Devcon IX» mantiene chips y filtros — n=6 kindTabs=flex fBar=flex sw=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_colateral_de-otro_a-la-venta abre su anuncio — h2='Pro Pass'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_transfer_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta transfer_sin-colateral_de-otro_a-la-venta abre su anuncio — h2='VIP'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_transfer_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja transfer_sin-colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja de tarjeta qr_colateral_de-otro_a-la-venta abre su anuncio — h2='Stablecoin Summit Afterparty'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro_a-la-venta: Escape cierra y la barra del mercado sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "filtro «Saved» activo + evento vacío: la barra aparece para poder quitarlo — saved=True fBar=flex note='Nothing saved yet\\nTap the heart  on a listing to k'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_filtro_guardado_en_evento_vacio.png"
+   },
+   {
+    "que": "quitar «Saved»: el evento vacío vuelve a ocultar la barra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/1280_visitante_filtro_guardado_quitado.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport iphone13_safari_664: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 602, top Sell 670, barra 601; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_vacio_btcprague_iphone13_safari_664.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport iphone13_pwa_844: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 720, top Sell 788, barra 781; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/390_visitante_vacio_btcprague_iphone13_pwa_844.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport pixel7_780: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 602, top Sell 670, barra 717; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/412_visitante_vacio_btcprague_pixel7_780.png"
+   },
+   {
+    "que": "evento vacío BTC Prague, viewport android_360x640: botones «Price alert»/«Sell a ticket» por encima de la barra sin bajar — top Price alert 602, top Sell 670, barra 577; tras scroll sí se alcanzan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-289/jefe/360_visitante_vacio_btcprague_android_360x640.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe, así que no se probó con sesión (realLogin / S.user.real) en ningún tamaño; el wrapper de real.js (quitar .offn mientras carga el primer sync, S.real) no se pudo ejercitar y no se da por bueno (C-01).",
+   "Solo existe un evento sin anuncios hoy (BTC Prague); no se pudo probar otro evento vacío, ni el vacío de un evento solo-QR como ETHDenver.",
+   "Tipos de tarjeta probados (hoja abre su anuncio, Escape cierra, la barra sigue): entrada y QR de side event, con y sin colateral, de otro y a la venta. No hay en los datos públicos tarjetas propias, vendidas ni con oferta, así que no se probaron; la PR no toca tarjetas ni hojas, solo la barra del mercado.",
+   "No se pulsó nada que mueva dinero. «Price alert» sin sesión abre «Sign in to get alerts» y cierra con Escape (probado en 390 y 1280).",
+   "Recarga sobre evento vacío: inconcluso, la app vuelve a TOKEN2049 Dubai tras recargar; no se pudo medir el salto de layout del esqueleto.",
+   "Para lanzar Playwright hubo que usar el módulo de la caché de uv con PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (el node empaquetado falla por libatomic). Scripts en /home/node/.dentro-direccion/pruebas/PR-289/scripts/. Cero errores JS en las dos pasadas (390 y 1280)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-10T02:12:05Z",
+ "salida": "🔁"
+}
