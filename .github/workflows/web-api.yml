@@ -26,3 +26,22 @@ jobs:
         run: python3 -m py_compile tools/*.py
       - name: Secret scanner
         run: node tools/escanear_secretos.js
+
+  # 10-dic (Vacas): the offline test suites (in-memory DB mocks, no network, no secrets) on every web/API change.
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Offline tests
+        run: |
+          set -e
+          for t in probar_precios_ofertas probar_luma probar_flujos probar_custodia probar_entrega_custodia probar_colateral probar_feedback probar_fechas_side probar_sin_selector probar_imagen_bomba probar_revisor_qr; do
+            echo "::group::$t"; node "tools/$t.js"; echo "::endgroup::"
+          done
+          node tools/probar_txguard.cjs
