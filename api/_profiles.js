@@ -14,7 +14,8 @@ function view(eid) {
     delivery: p.delivery || [], accept: p.accept || [], code_kind: (p.code || {}).kind || "unknown", code_desc: (p.code || {}).desc || null,
     transfer: p.transfer || null, id_check: p.id_check || null, resale: p.resale || "unknown", named: !!p.named,
     seller_hint: p.seller_hint || null, after_sale: p.after_sale || null, buyer_note: p.buyer_note || null,
-    sources: p.sources || [], unverified: p.unverified || [], checked: DATA.checked };
+    sources: p.sources || [], unverified: p.unverified || [], checked: DATA.checked,
+    resale_open: p.resale_open !== false, resale_closed_reason: p.resale_closed_reason || null };
 }
 const all = () => Object.keys(DATA.events).map(view);
 // hosts of ticketing platforms we know: a QR pointing at one of them that is NOT this event's issuer is another event's ticket

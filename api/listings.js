@@ -98,6 +98,8 @@ async function lumaPlan(b, eid, kind, sid, opt) {
     const pv = PR.view(eid);
     if (!pv) return { status: 409, body: { ok: false, error: "event_not_on_luma" } };
     if (pv.receive === "closed") return { status: 409, body: { ok: false, error: "event_tickets_not_open", reason: pv.closed_reason, profile: pv } };
+    // 10-dic (Redox, feedback d44d6911): resale only once the tickets are issued and their format is known (resale_open in the profile)
+    if (!pv.resale_open) return { status: 409, body: { ok: false, error: "event_tickets_not_open", reason: pv.resale_closed_reason, profile: pv } };
     return { ok: true, luma: null, profile: pv, flow: "upload" };
   }
   let info;
