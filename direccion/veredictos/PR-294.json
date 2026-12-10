@@ -4,7 +4,7 @@
  "autor": "Redox-Coding",
  "dueno": "R",
  "area": "experiencia",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-09T15:49:50Z",
  "commit": "7f157ccc63afb59b04555e5ec5ee86f7ee47426c",
  "ficheros": [
@@ -14,509 +14,532 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
- "veredicto": "aprobado",
+ "veredicto": "decidir",
  "revisor": "CEO",
  "criterios": [
   "C-01",
-  "C-03",
-  "C-10",
   "C-12",
   "C-20",
-  "C-30",
-  "C-34",
-  "C-51"
+  "C-34"
  ],
- "linea": "Al hacer una oferta ya ves el rango permitido antes de escribir y el motivo del error se queda junto al botón; la campana dice qué pasó con cada oferta cerrada y Withdraw ya no se queda colgado.",
- "motivos": [],
- "ojo": "🎬 Ojo: los avisos de la campana muestran importes con 3 decimales («Offer declined · $11.325 back»), que leído por un usuario parece un error; redondear a céntimos. Además, que la hoja y la campana se actualicen solas cuando el otro responde no se pudo ver en vivo sin mover dinero de prueba: queda respaldado por el E2E del trabajador (23/23).",
- "criterio_nuevo": "💡 Los importes visibles en la app se muestran siempre con 2 decimales como máximo ($11.33, no $11.325), también en avisos y notificaciones.",
+ "linea": "Lo que se ve sin cuenta está bien (Make offer pide «Sign in to make an offer» en los 4 tipos, 390 y 1280, sin errores), pero lo que promete la PR (hoja y campana que se actualizan solas, Withdraw que no se queda colgado y el rango antes de escribir) solo se ve con sesión y nadie lo ha visto en la app publicada. ¿Lo dais por bueno con la prueba local 23/23 del trabajador, o alguien con cuenta de prueba hace la comprobación de 2 minutos? Propuesta: aprobar condicionado y repetir la pasada con sesión en cuanto exista estado_comprador.json.",
+ "motivos": [
+  "C-01: no hay prueba con sesión en sides-preview. Falta /home/node/.dentro-sesion/estado_comprador.json, la pasada base y el jefe solo pudieron probar como visitante y la PR promete «Post-deploy check follows» sin dejar captura ni log. Falta ver con clics reales: «Offer between $X and $Y» encima del campo, el error junto al botón, «Your offer ($)», la hoja que se redibuja con «Your $X offer was declined · … is back in your wallet», la campana con ofertas cerradas y Withdraw.",
+  "C-34 (menor, para la próxima vuelta del trabajador): si tu oferta desaparece y la campana no trae el motivo (por ejemplo, la retiraste desde otro móvil o vendieron el anuncio a otro), la hoja dice «Your $X offer was declined» aunque nadie la rechazó. Tiene que decir lo que pasó o algo neutro: «Your $X offer is closed · $Y is back in your wallet».",
+  "C-34/C-20 (menor): cuando Withdraw llega tarde, el aviso dice «That offer was already answered · check your wallet, the money is back if it wasn't accepted». El usuario no sabe si ha vendido o tiene el dinero. Mejor decir el estado real (declined / expired / accepted) después del refresco."
+ ],
+ "ojo": "🎬 Ojo: la hoja Make an offer sigue con un párrafo de tres frases bajo el título (C-20), y ahora el rango ya va encima; se podría dejar en una línea. hot() no acelera el sondeo con la hoja de oferta abierta aunque el comentario diga que sí; no se nota porque liveSheet no redibuja mientras escribes. Las PR posteriores de «Money fields» cambiaron el campo a text+inputmode=decimal y dejaron «Type your offer» sin el rango, porque ya está encima. Es coherente y no he visto que nada posterior rompa lo que prometía esta PR. Publicado: inbox.js?v=13 y SW sides-shell-v16.741, que incluyen el commit (C-50/C-52 ok).",
+ "criterio_nuevo": "💡 Si una PR solo cambia lo que se ve con sesión (campana, ofertas propias, Withdraw), el trabajador deja en la PR una captura o un log de la app publicada con sesión de prueba; sin eso, no se puede pasar del 🙋.",
  "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-01cbc36d76b0/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-294",
+  "base": "/home/node/.dentro-direccion/pruebas/base-91ae807c57c2/hechos.json",
   "jefe": [
    {
-    "que": "390 visitante: abrir hoja de anuncio con Make offer",
+    "que": "mercado sin sesión: no hay campana (la campana es solo con sesión)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_visitante_hoja_anuncio.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_mercado.png"
    },
    {
-    "que": "390 visitante: Make offer sin sesión abre 'Sign in to make an offer' sin romper",
+    "que": "hoja qr_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_visitante_signin_make_offer.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "390 visitante: sin sesión no hay campana, el botón de cuenta dice Sign in",
+    "que": "tocar Make offer en qr_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so ",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_visitante_sin_sesion_acctbtn.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "1280 visitante: abrir hoja de anuncio con Make offer",
+    "que": "Escape cierra lo abierto tras Make offer (qr_sin-colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar Make offer en entrada_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (entrada_sin-colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar Make offer en entrada_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (entrada_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Make offer en qr_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so you ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (qr_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "mercado sin sesión: no hay campana (la campana es solo con sesión)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_visitante_hoja_anuncio.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_mercado.png"
    },
    {
-    "que": "1280 visitante: Make offer sin sesión abre Sign in sin romper",
+    "que": "hoja qr_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_visitante_signin_make_offer.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "1280 visitante: sin sesión no hay campana, botón de cuenta dice Sign in",
+    "que": "tocar Make offer en qr_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so ",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_visitante_sin_sesion_acctbtn.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "390 comprador (QR, sin colateral, de otro): 'Offer between $13.50 and $26.99' visible ANTES de escribir",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_rango_antes_de_escribir.png"
-   },
-   {
-    "que": "390 comprador: etiqueta 'Your offer ($)' y sin 'like on OpenSea' en el texto",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_rango_antes_de_escribir.png"
-   },
-   {
-    "que": "390 comprador: escribir 0.5 -> 'Offers start at $13.50 (half the price)' pegado al botón, no toast",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_05.png"
-   },
-   {
-    "que": "390 comprador: campo vacío -> 'Type your offer · between ...'",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_vacio.png"
-   },
-   {
-    "que": "390 comprador: escribir 99999 -> \"That's the full price · just tap Buy\" al instante",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_99999.png"
-   },
-   {
-    "que": "390 comprador: escribir en la casilla no cierra la hoja ni abre otro anuncio",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_99999.png"
-   },
-   {
-    "que": "390 comprador: Escape cierra la hoja de oferta",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": ""
-   },
-   {
-    "que": "390 comprador: campana abre la lista de notificaciones (incluye oferta propia pendiente con Withdraw)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_campana_abierta.png"
-   },
-   {
-    "que": "390 comprador: avisos de ofertas cerradas dicen qué pasó (declined/accepted) y no repiten 'money is already locked / Accept and it's sold'",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_campana_items_expandidos.png"
-   },
-   {
-    "que": "390 comprador: Withdraw pide confirmación nativa (se canceló a propósito, sin mover dinero)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_withdraw_confirm_cancelado.png"
-   },
-   {
-    "que": "1280 comprador: mismas 8 pruebas de la hoja de oferta (rango, etiqueta, errores 0.5/vacío/99999, no cierra con el teclado, Escape cierra)",
+    "que": "Escape cierra lo abierto tras Make offer (qr_sin-colateral)",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_comprador_oferta_rango_antes_de_escribir.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "1280 comprador: campana + avisos cerrados + Withdraw con confirmación cancelada",
+    "que": "hoja entrada_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_comprador_withdraw_confirm_cancelado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
    },
    {
-    "que": "390 comprador: entrada (kind=transfer, sin colateral, de otro) también muestra 'Offer between $166.50 and $332.99' antes de escribir",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "tocar Make offer en entrada_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_entrada_transfer_oferta_rango.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
    },
    {
-    "que": "390 comprador: tarjeta QR ya vendida no ofrece Make offer y la hoja no rompe (dice 'Sold · no longer for sale')",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "Escape cierra lo abierto tras Make offer (entrada_sin-colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_qr_vendida_hoja.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
    },
    {
-    "que": "Sin errores nuevos en la consola del navegador durante todo el flujo de oferta + campana (sesión comprador, 390)",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "hoja entrada_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral.png"
    },
    {
-    "que": "Versión servida en vivo es posterior a la de esta PR (inbox.js v13 ≥ v10 de la PR; sw v16.740 ≥ v16.212), confirma que lo publicado incluye este cambio",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "tocar Make offer en entrada_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (entrada_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Make offer en qr_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so you ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (qr_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "pantalla orders sin sesión carga sin romper · Test app · free test money · nothing real is charged | Skip to content | · home | Market | Map | Sell | My tickets | Chats | Sign in | My tickets | My tickets | S",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla My tickets sin sesión (390, toque real en la barra inferior): «Sign in to see your tickets» con Sign in y Browse tickets, sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_pantalla_orders.png"
    }
   ],
   "limites": [
-   "No encontré en el catálogo vivo de sides-preview ninguna tarjeta 'de otro, a la venta' CON colateral para repetir ahí la prueba de rango/errores de oferta; sí la hice en QR y entrada sin colateral. Lo pide C-03 pero no hay listing con colateral disponible hoy para ofertar.",
-   "No se puede probar de verdad que la hoja/campana/Withdraw se actualicen 'solas' (polling de 6 s) sin mover dinero real: eso exigiría que otra sesión aceptara/rechazara una oferta mientras observo, lo cual mueve test USDC. Me quedé en comprobar que el código del polling (6 s con hoja/campana abierta) está en el inbox.js servido y que las notificaciones ya cerradas (declined/accepted) se ven correctas al cargar.",
-   "No until until pulsé 'Lock and send offer', 'Accept', 'Decline' ni confirmé el Withdraw: según la regla de la casa, esas pruebas quedan en lo que el trabajador dejó documentado (23/23 E2E simulados) y no las repito yo.",
-   "No until until tengo una cuenta de vendedor para ver la campana desde el lado de quien decide una oferta (Accept/Decline); solo probé el lado comprador.",
-   "No se vio en directo que la hoja/campana se redibujen solas al rechazar/aceptar el otro lado ni el Withdraw completo: exigiría mover dinero de prueba. Se juzga con el E2E del trabajador (23/23) y el código servido.",
-   "La hoja de oferta sobre un anuncio con colateral no se escribió a mano (el jefe no la encontró); la pasada base muestra Make offer en la QR con colateral y la hoja de oferta es la misma para todos los tipos.",
-   "No hay sesión de vendedor: no se vio el lado de quien decide la oferta."
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. No pude probar con clics reales: hoja con oferta propia (liveSheet), mensaje «Your $X offer was declined · … is back in your wallet», campana abierta con sondeo cada 6 s, textos DONE de ofertas cerradas, Withdraw («Giving your money back…» que vuelve), hoja Make an offer con «Offer between $lo and $hi», mensajes de error junto al botón y la etiqueta «Your offer ($)».",
+   "Tipos de tarjeta probados solo como visitante y «de otro, a la venta»: entrada con/sin colateral y QR con/sin colateral. No se publican tarjetas propias, vendidas ni con oferta propia sin sesión.",
+   "Lo que mueve dinero (enviar oferta, retirar, aceptar, rechazar) no se pulsó. Se juzga solo por lo que dice la PR («E2E local 23/23», 390 táctil y 1280, rechazo simulado con los handlers reales), que no pude contrastar.",
+   "La pasada base y mi script: ningún error JS (pageerror/console) en 390 ni 1280. Playwright: el driver empaquetado en pw-lib no arrancaba (falta libatomic.so.1); usé una copia en scripts-jefe/pwcopy con el node del sistema, sin tocar la app.",
+   "Sin sesión de pruebas (no existe estado_comprador.json): ni yo ni el jefe hemos visto con clics reales la hoja con oferta propia, la campana abierta, los textos de ofertas cerradas, Withdraw ni la hoja Make an offer con el rango.",
+   "Lo que mueve dinero (enviar, retirar, aceptar o rechazar una oferta) no se pulsó. Para eso solo está la E2E local del trabajador (23/23), que no he podido contrastar.",
+   "Los dos fallos menores de C-34 salen de leer el código publicado (liveSheet/withdrawOffer), no de verlos en pantalla."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_rango_antes_de_escribir.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_05.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_vacio.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_99999.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_comprador_hoja_anuncio.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_visitante_hoja_anuncio.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_hoja_anuncio.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_qr_vendida_hoja.png"
+   "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral_make-offer.png",
+   "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png",
+   "/home/node/.dentro-direccion/pruebas/base-91ae807c57c2/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png",
+   "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-294/390_comprador_oferta_rango_antes_de_escribir.jpg",
-   "direccion/pruebas/PR-294/390_comprador_oferta_error_05.jpg",
-   "direccion/pruebas/PR-294/390_comprador_oferta_error_vacio.jpg",
-   "direccion/pruebas/PR-294/390_comprador_oferta_error_99999.jpg",
-   "direccion/pruebas/PR-294/1280_comprador_hoja_anuncio.jpg",
-   "direccion/pruebas/PR-294/1280_visitante_hoja_anuncio.jpg",
-   "direccion/pruebas/PR-294/390_comprador_hoja_anuncio.jpg",
-   "direccion/pruebas/PR-294/390_comprador_qr_vendida_hoja.jpg"
+   "direccion/pruebas/PR-294/390_visitante_hoja_qr_colateral_make-offer.jpg",
+   "direccion/pruebas/PR-294/1280_visitante_hoja_entrada_sin-colateral_make-offer.jpg",
+   "direccion/pruebas/PR-294/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-294/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-294/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-294/1280_visitante_hoja_entrada_colateral_make-offer.jpg",
+   "direccion/pruebas/PR-294/1280_visitante_hoja_entrada_sin-colateral.jpg"
   ]
  },
  "jefe": {
-  "veredicto": "aprobado",
+  "veredicto": "decidir",
   "criterios": [
    "C-01",
-   "C-03",
-   "C-10",
+   "C-05",
    "C-12",
    "C-20",
-   "C-30"
+   "C-34"
   ],
-  "linea": "La hoja del anuncio, la campana y Withdraw ahora se actualizan solas cuando el otro lado responde, y antes de escribir una oferta ya se ve el rango permitido con el error pegado al botón.",
-  "motivos": [],
-  "ojo": "La cobertura de colateral quedó algo floja: no encontré en el catálogo vivo de sides-preview ninguna tarjeta con colateral disponible para ofertar hoy (todas las de 'de-otro' probadas eran sin colateral); el resto de tipos (entrada, QR, vendida, propia) sí están cubiertos con clics reales.",
+  "linea": "Visitante: Make offer en los 4 tipos de hoja pide «Sign in to make an offer» sin romper (390 y 1280). Lo que prometía la PR (hoja y campana que se actualizan solas, Withdraw que no se cuelga, rango de la oferta antes de escribir) solo se ve con sesión y no he podido verlo.",
+  "motivos": [
+   "C-01: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), y la pasada base también fue solo visitante. Hoja con oferta propia, campana, rango «Offer between … and …», errores junto al botón y Withdraw: ninguno se ha visto funcionar en la app publicada con clics reales.",
+   "La PR dice «Local E2E 23/23» y «Post-deploy check follows», pero no deja prueba en la app publicada (captura o log). Sin esa prueba no hay ✅ según C-01.",
+   "Lectura del código publicado (inbox.js v13, SW v16.740): liveSheet() usa el mismo texto «declined» cuando la oferta desaparece y no hay aviso en la campana (por ejemplo, retirada desde otro dispositivo) → el usuario vería «declined» sin que lo fuera. Menor, pero C-34 pide que sepa dónde está su dinero.",
+   "C-20 (ojo): la hoja Make an offer sigue con un párrafo de tres frases bajo el título (bloqueo, aceptar, decline/24 h/retirar); se podría quedar en una línea y dejar el detalle en la confirmación."
+  ],
+  "ojo": "Tras la PR, el campo de oferta pasó a text+inputmode=decimal (PR de «Money fields») y «Type your offer · between …» quedó en «Type your offer» porque el rango ya está encima; es coherente con M4/P16. La función hot() que acelera el sondeo a 6 s mira [data-ofrx],[data-ofr] (hoja con tu oferta) y no incluye la hoja de oferta abierta (data-ofrgo); el comentario dice que sí. No daña, porque liveSheet no redibuja mientras escribes. Nada posterior que haya visto rompe lo que prometía; no he podido comprobarlo con sesión. Propuesta: aceptar por la prueba local del trabajador y repetir la pasada con sesión cuando exista estado_comprador.json. La recomendación es no devolver la PR al trabajador por un hueco de infraestructura.",
   "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "390 visitante: abrir hoja de anuncio con Make offer",
+    "que": "mercado sin sesión: no hay campana (la campana es solo con sesión)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_visitante_hoja_anuncio.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_mercado.png"
    },
    {
-    "que": "390 visitante: Make offer sin sesión abre 'Sign in to make an offer' sin romper",
+    "que": "hoja qr_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_visitante_signin_make_offer.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "390 visitante: sin sesión no hay campana, el botón de cuenta dice Sign in",
+    "que": "tocar Make offer en qr_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so ",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_visitante_sin_sesion_acctbtn.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "1280 visitante: abrir hoja de anuncio con Make offer",
+    "que": "Escape cierra lo abierto tras Make offer (qr_sin-colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar Make offer en entrada_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (entrada_sin-colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "hoja entrada_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar Make offer en entrada_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (entrada_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Make offer en qr_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so you ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (qr_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "mercado sin sesión: no hay campana (la campana es solo con sesión)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_visitante_hoja_anuncio.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_mercado.png"
    },
    {
-    "que": "1280 visitante: Make offer sin sesión abre Sign in sin romper",
+    "que": "hoja qr_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_visitante_signin_make_offer.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "1280 visitante: sin sesión no hay campana, botón de cuenta dice Sign in",
+    "que": "tocar Make offer en qr_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so ",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_visitante_sin_sesion_acctbtn.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "390 comprador (QR, sin colateral, de otro): 'Offer between $13.50 and $26.99' visible ANTES de escribir",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_rango_antes_de_escribir.png"
-   },
-   {
-    "que": "390 comprador: etiqueta 'Your offer ($)' y sin 'like on OpenSea' en el texto",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_rango_antes_de_escribir.png"
-   },
-   {
-    "que": "390 comprador: escribir 0.5 -> 'Offers start at $13.50 (half the price)' pegado al botón, no toast",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_05.png"
-   },
-   {
-    "que": "390 comprador: campo vacío -> 'Type your offer · between ...'",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_vacio.png"
-   },
-   {
-    "que": "390 comprador: escribir 99999 -> \"That's the full price · just tap Buy\" al instante",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_99999.png"
-   },
-   {
-    "que": "390 comprador: escribir en la casilla no cierra la hoja ni abre otro anuncio",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_99999.png"
-   },
-   {
-    "que": "390 comprador: Escape cierra la hoja de oferta",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": ""
-   },
-   {
-    "que": "390 comprador: campana abre la lista de notificaciones (incluye oferta propia pendiente con Withdraw)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_campana_abierta.png"
-   },
-   {
-    "que": "390 comprador: avisos de ofertas cerradas dicen qué pasó (declined/accepted) y no repiten 'money is already locked / Accept and it's sold'",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_campana_items_expandidos.png"
-   },
-   {
-    "que": "390 comprador: Withdraw pide confirmación nativa (se canceló a propósito, sin mover dinero)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_withdraw_confirm_cancelado.png"
-   },
-   {
-    "que": "1280 comprador: mismas 8 pruebas de la hoja de oferta (rango, etiqueta, errores 0.5/vacío/99999, no cierra con el teclado, Escape cierra)",
+    "que": "Escape cierra lo abierto tras Make offer (qr_sin-colateral)",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_comprador_oferta_rango_antes_de_escribir.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_sin-colateral_make-offer.png"
    },
    {
-    "que": "1280 comprador: campana + avisos cerrados + Withdraw con confirmación cancelada",
+    "que": "hoja entrada_sin-colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_comprador_withdraw_confirm_cancelado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
    },
    {
-    "que": "390 comprador: entrada (kind=transfer, sin colateral, de otro) también muestra 'Offer between $166.50 and $332.99' antes de escribir",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "tocar Make offer en entrada_sin-colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_entrada_transfer_oferta_rango.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
    },
    {
-    "que": "390 comprador: tarjeta QR ya vendida no ofrece Make offer y la hoja no rompe (dice 'Sold · no longer for sale')",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "Escape cierra lo abierto tras Make offer (entrada_sin-colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_qr_vendida_hoja.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
    },
    {
-    "que": "Sin errores nuevos en la consola del navegador durante todo el flujo de oferta + campana (sesión comprador, 390)",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "hoja entrada_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral.png"
    },
    {
-    "que": "Versión servida en vivo es posterior a la de esta PR (inbox.js v13 ≥ v10 de la PR; sw v16.740 ≥ v16.212), confirma que lo publicado incluye este cambio",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "tocar Make offer en entrada_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (entrada_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_colateral_make-offer.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: Make offer visible, sin 'live' ni Withdraw para un visitante, sin desborde · [\"Buy\", \"Make offer\"]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Make offer en qr_colateral: pide 'Sign in' y no rompe (sin hoja de oferta vacía) · Sign in to make an offer |  Your offer goes to the seller under your name and its money waits in the Dentro escrow until they answer, so you ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "Escape cierra lo abierto tras Make offer (qr_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_qr_colateral_make-offer.png"
+   },
+   {
+    "que": "pantalla orders sin sesión carga sin romper · Test app · free test money · nothing real is charged | Skip to content | · home | Market | Map | Sell | My tickets | Chats | Sign in | My tickets | My tickets | S",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla My tickets sin sesión (390, toque real en la barra inferior): «Sign in to see your tickets» con Sign in y Browse tickets, sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_pantalla_orders.png"
    }
   ],
   "limites": [
-   "No encontré en el catálogo vivo de sides-preview ninguna tarjeta 'de otro, a la venta' CON colateral para repetir ahí la prueba de rango/errores de oferta; sí la hice en QR y entrada sin colateral. Lo pide C-03 pero no hay listing con colateral disponible hoy para ofertar.",
-   "No se puede probar de verdad que la hoja/campana/Withdraw se actualicen 'solas' (polling de 6 s) sin mover dinero real: eso exigiría que otra sesión aceptara/rechazara una oferta mientras observo, lo cual mueve test USDC. Me quedé en comprobar que el código del polling (6 s con hoja/campana abierta) está en el inbox.js servido y que las notificaciones ya cerradas (declined/accepted) se ven correctas al cargar.",
-   "No until until pulsé 'Lock and send offer', 'Accept', 'Decline' ni confirmé el Withdraw: según la regla de la casa, esas pruebas quedan en lo que el trabajador dejó documentado (23/23 E2E simulados) y no las repito yo.",
-   "No until until tengo una cuenta de vendedor para ver la campana desde el lado de quien decide una oferta (Accept/Decline); solo probé el lado comprador."
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. No pude probar con clics reales: hoja con oferta propia (liveSheet), mensaje «Your $X offer was declined · … is back in your wallet», campana abierta con sondeo cada 6 s, textos DONE de ofertas cerradas, Withdraw («Giving your money back…» que vuelve), hoja Make an offer con «Offer between $lo and $hi», mensajes de error junto al botón y la etiqueta «Your offer ($)».",
+   "Tipos de tarjeta probados solo como visitante y «de otro, a la venta»: entrada con/sin colateral y QR con/sin colateral. No se publican tarjetas propias, vendidas ni con oferta propia sin sesión.",
+   "Lo que mueve dinero (enviar oferta, retirar, aceptar, rechazar) no se pulsó. Se juzga solo por lo que dice la PR («E2E local 23/23», 390 táctil y 1280, rechazo simulado con los handlers reales), que no pude contrastar.",
+   "La pasada base y mi script: ningún error JS (pageerror/console) en 390 ni 1280. Playwright: el driver empaquetado en pw-lib no arrancaba (falta libatomic.so.1); usé una copia en scripts-jefe/pwcopy con el node del sistema, sin tocar la app."
   ]
  },
  "ceo": {
-  "veredicto": "aprobado",
+  "veredicto": "decidir",
   "criterios": [
    "C-01",
-   "C-03",
-   "C-10",
    "C-12",
    "C-20",
-   "C-30",
-   "C-34",
-   "C-51"
+   "C-34"
   ],
-  "linea": "Al hacer una oferta ya ves el rango permitido antes de escribir y el motivo del error se queda junto al botón; la campana dice qué pasó con cada oferta cerrada y Withdraw ya no se queda colgado.",
-  "motivos": [],
-  "ojo": "🎬 Ojo: los avisos de la campana muestran importes con 3 decimales («Offer declined · $11.325 back»), que leído por un usuario parece un error; redondear a céntimos. Además, que la hoja y la campana se actualicen solas cuando el otro responde no se pudo ver en vivo sin mover dinero de prueba: queda respaldado por el E2E del trabajador (23/23).",
-  "criterio_nuevo": "💡 Los importes visibles en la app se muestran siempre con 2 decimales como máximo ($11.33, no $11.325), también en avisos y notificaciones.",
+  "linea": "Lo que se ve sin cuenta está bien (Make offer pide «Sign in to make an offer» en los 4 tipos, 390 y 1280, sin errores), pero lo que promete la PR (hoja y campana que se actualizan solas, Withdraw que no se queda colgado y el rango antes de escribir) solo se ve con sesión y nadie lo ha visto en la app publicada. ¿Lo dais por bueno con la prueba local 23/23 del trabajador, o alguien con cuenta de prueba hace la comprobación de 2 minutos? Propuesta: aprobar condicionado y repetir la pasada con sesión en cuanto exista estado_comprador.json.",
+  "motivos": [
+   "C-01: no hay prueba con sesión en sides-preview. Falta /home/node/.dentro-sesion/estado_comprador.json, la pasada base y el jefe solo pudieron probar como visitante y la PR promete «Post-deploy check follows» sin dejar captura ni log. Falta ver con clics reales: «Offer between $X and $Y» encima del campo, el error junto al botón, «Your offer ($)», la hoja que se redibuja con «Your $X offer was declined · … is back in your wallet», la campana con ofertas cerradas y Withdraw.",
+   "C-34 (menor, para la próxima vuelta del trabajador): si tu oferta desaparece y la campana no trae el motivo (por ejemplo, la retiraste desde otro móvil o vendieron el anuncio a otro), la hoja dice «Your $X offer was declined» aunque nadie la rechazó. Tiene que decir lo que pasó o algo neutro: «Your $X offer is closed · $Y is back in your wallet».",
+   "C-34/C-20 (menor): cuando Withdraw llega tarde, el aviso dice «That offer was already answered · check your wallet, the money is back if it wasn't accepted». El usuario no sabe si ha vendido o tiene el dinero. Mejor decir el estado real (declined / expired / accepted) después del refresco."
+  ],
+  "ojo": "🎬 Ojo: la hoja Make an offer sigue con un párrafo de tres frases bajo el título (C-20), y ahora el rango ya va encima; se podría dejar en una línea. hot() no acelera el sondeo con la hoja de oferta abierta aunque el comentario diga que sí; no se nota porque liveSheet no redibuja mientras escribes. Las PR posteriores de «Money fields» cambiaron el campo a text+inputmode=decimal y dejaron «Type your offer» sin el rango, porque ya está encima. Es coherente y no he visto que nada posterior rompa lo que prometía esta PR. Publicado: inbox.js?v=13 y SW sides-shell-v16.741, que incluyen el commit (C-50/C-52 ok).",
+  "criterio_nuevo": "💡 Si una PR solo cambia lo que se ve con sesión (campana, ofertas propias, Withdraw), el trabajador deja en la PR una captura o un log de la app publicada con sesión de prueba; sin eso, no se puede pasar del 🙋.",
   "feedback": [],
   "pruebas": [
    {
-    "que": "390 comprador: hoja de oferta con 'Offer between $13.50 and $26.99' antes de escribir y etiqueta 'Your offer ($)'",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_rango_antes_de_escribir.png"
-   },
-   {
-    "que": "390 comprador: 0.5 → 'Offers start at $13.50 (half the price)' en rojo pegado al botón, botón desactivado",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_05.png"
-   },
-   {
-    "que": "390 comprador: campo vacío → 'Type your offer' (el rango sigue visible encima)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_vacio.png"
-   },
-   {
-    "que": "390 comprador: 99999 → 'That's the full price · just tap Buy' al instante",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_oferta_error_99999.png"
-   },
-   {
-    "que": "390 comprador: entrada de $333 muestra 'Offer between $166.50 and $332.99'",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_entrada_transfer_oferta_rango.png"
-   },
-   {
-    "que": "390 y 1280 comprador (pasada base, otro anuncio $42): rango '$21 and $41.99' y error 'Offers start at $21' junto al botón",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-01cbc36d76b0/390_comprador_oferta_escrita.png"
-   },
-   {
-    "que": "1280 comprador: hoja de oferta con rango, total bloqueado y botón",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_comprador_oferta_rango_antes_de_escribir.png"
-   },
-   {
-    "que": "390 comprador: campana con oferta propia bloqueada + Withdraw y ofertas cerradas que dicen 'Offer declined · … back', sin 'Accept and it's sold'",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_campana_items_expandidos.png"
-   },
-   {
-    "que": "1280 comprador: campana con avisos cerrados legibles y Withdraw",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/1280_comprador_withdraw_confirm_cancelado.png"
-   },
-   {
-    "que": "390 comprador: QR vendida dice 'Sold · no longer for sale' y no ofrece Make offer",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_comprador_qr_vendida_hoja.png"
-   },
-   {
-    "que": "390 comprador (pasada base): hoja de QR con colateral de otro muestra Make offer junto a Buy",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-01cbc36d76b0/390_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png"
-   },
-   {
-    "que": "390 y 1280 visitante: Make offer abre 'Sign in to make an offer' sin romper",
+    "que": "visitante toca Make offer en la hoja QR con colateral: «Sign in to make an offer» con su botón, sin hoja vacía ni desborde",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-294/jefe/390_visitante_signin_make_offer.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/390_visitante_hoja_qr_colateral_make-offer.png"
    },
    {
-    "que": "Pasada base: sin errores JS",
+    "que": "visitante toca Make offer en la hoja de entrada sin colateral: modal «Sign in to make an offer» centrado, sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-294/jefe/1280_visitante_hoja_entrada_sin-colateral_make-offer.png"
+   },
+   {
+    "que": "pasada base: hoja de entrada con colateral, Buy y Make offer juntos, sin desborde ni errores JS",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-91ae807c57c2/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "la app publicada sirve inbox.js?v=13 y sides-shell-v16.741 (posterior a la PR, la incluye)",
+    "tamano": "-",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    }
   ],
   "limites": [
-   "No se vio en directo que la hoja/campana se redibujen solas al rechazar/aceptar el otro lado ni el Withdraw completo: exigiría mover dinero de prueba. Se juzga con el E2E del trabajador (23/23) y el código servido.",
-   "La hoja de oferta sobre un anuncio con colateral no se escribió a mano (el jefe no la encontró); la pasada base muestra Make offer en la QR con colateral y la hoja de oferta es la misma para todos los tipos.",
-   "No hay sesión de vendedor: no se vio el lado de quien decide la oferta."
+   "Sin sesión de pruebas (no existe estado_comprador.json): ni yo ni el jefe hemos visto con clics reales la hoja con oferta propia, la campana abierta, los textos de ofertas cerradas, Withdraw ni la hoja Make an offer con el rango.",
+   "Lo que mueve dinero (enviar, retirar, aceptar o rechazar una oferta) no se pulsó. Para eso solo está la E2E local del trabajador (23/23), que no he podido contrastar.",
+   "Los dos fallos menores de C-34 salen de leer el código publicado (liveSheet/withdrawOffer), no de verlos en pantalla."
   ]
  },
- "fecha": "2026-12-10T03:13:02Z",
- "salida": "✅"
+ "fecha": "2026-12-10T03:30:11Z",
+ "salida": "🙋"
 }
