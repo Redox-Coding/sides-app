@@ -198,7 +198,7 @@ function openOffer(id) {
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Make an offer</h2>' +
     '<div class="small mut" style="white-space:normal">Price now ' + money(l.price) + '. Your offer is locked in the Dentro escrow when you send it. If the seller accepts, the ticket is yours at your price. If they decline, don\'t answer within 24\u00a0h, or you withdraw it, you get it all back.</div>' +
     (lo <= hi ? '<div id="ofrRule" class="small" style="margin-top:10px;font-weight:600">Offer between ' + money(lo) + " and " + money(hi) + "</div>" : "") +
-    '<label for="ofrAmt">Your offer ($)</label><input id="ofrAmt" type="text" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" aria-describedby="ofrRule ofrTot ofrErr">' +
+    '<label for="ofrAmt">Your offer ($)</label><input id="ofrAmt" type="text" inputmode="decimal" min="' + lo + '" max="' + hi + '" step="0.01" value="' + def + '" enterkeyhint="done" aria-describedby="ofrRule ofrTot ofrErr">' +
     '<div id="ofrTot" class="small mut" style="margin-top:6px"></div>' + (+N.network_fee > 0 ? '<div id="ofrNet" class="small mut">The ' + money(+N.network_fee) + " network charge is only taken if the seller accepts.</div>" : "") + '<div id="ofrMail"></div>' +
     '<div id="ofrErr" class="small" role="alert" style="color:#f87171;margin-top:10px;white-space:normal;min-height:0"></div><button class="btn" style="width:100%;margin-top:8px" data-ofrgo="' + esc(id) + '">Lock and send offer</button>');
   // 9-dic (Redox): the $0.05 network charge is locked with the offer and charged ONLY if the seller accepts (back otherwise)
@@ -231,7 +231,7 @@ async function sendOffer(id, btn) {
     await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) {
     btn.disabled = false; btn.textContent = label;
-    if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" autocomplete="email">'; $("ofrEmail").focus(); }
+    if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'; $("ofrEmail").focus(); }
     ofrErr(MSG[e.message] || R.emsg(e));
   }
 }
@@ -269,5 +269,7 @@ document.addEventListener("click", e => {
 }, true);
 // 9-dic (Vacas): pending offers other people made on one of my listings (their money is locked), so removing it can say so
 const pendingOn = id => ITEMS.filter(x => x.kind === "offer" && x.offer && x.offer.status === "pending" && x.offer.listing === id).map(x => x.offer);
+// Offer sheet: the phone keyboard's "Done" closes the keyboard so the total and the Send button show again; it never sends by itself
+document.addEventListener("keydown", e => { const t = e.target; if (e.key === "Enter" && t && (t.id === "ofrAmt" || t.id === "ofrEmail")) { e.preventDefault(); t.blur(); } });
 window.SidesInbox = { pull, open: openInbox, pendingOn };
 })();
