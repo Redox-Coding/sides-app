@@ -1,0 +1,496 @@
+{
+ "pr": 352,
+ "titulo": "Uploads: refuse oversized PNG/JPEG from the header (decompression bomb)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T09:46:43Z",
+ "commit": "bfb5b0d419f901f6130eac4e467ce376ecb6e8ff",
+ "ficheros": [
+  "api/_qr.js",
+  "tools/probar_imagen_bomba.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "Una imagen trucada ya no puede colgar el servidor al subir un QR: se rechaza al leer su tamaño. Para quien vende con capturas normales no cambia nada: Sell y las hojas se ven y funcionan igual en 390 y 1280.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: cambio solo de servidor (api/_qr.js, 8 líneas, un solo propósito). Está publicado: el commit desplegado ba45b92 contiene bfb5b0d (pngSize presente) y sides-preview ya sirve sw.js sides-shell-v17.600, una versión posterior a la v17.586 que vio el jefe, por despliegues más nuevos. Una imagen bomba recibe el mismo aviso «qr_unreadable» que un QR ilegible, no un «image too large». Para un atacante da igual, y una captura real nunca llega ahí porque la web reduce a 2000 px. No se probó con sesión ni subiendo una bomba real a la app publicada. Sin punto en la Test guide (C-54): no hay nada visible que probar, así que lo acepto como endurecimiento.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-352",
+  "base": "/home/node/.dentro-direccion/pruebas/base-ba45b922c502/hechos.json",
+  "jefe": [
+   {
+    "que": "cargar mercado (3.6 s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap tarjeta qr_sin-colateral (ETHDenver 2027) abre su hoja: «Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 »",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_sin-colateral (TOKEN2049 Dubai) abre su hoja: «General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_colateral (TOKEN2049 Dubai) abre su hoja: «VIP TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 🛡️ The seller»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tap tarjeta qr_colateral (TOKEN2049 Dubai) abre su hoja: «Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "abrir pantalla Sell con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: elegir «Side event QR» (hasta el cuadro de subida, sin publicar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_sell_qr.png"
+   },
+   {
+    "que": "abrir pantalla Map con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abrir pantalla tickets con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "abrir pantalla Chats con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "abrir pantalla Market con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "cargar mercado (3.8 s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap tarjeta qr_sin-colateral (ETHDenver 2027) abre su hoja: «Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 »",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_sin-colateral (TOKEN2049 Dubai) abre su hoja: «General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_colateral (TOKEN2049 Dubai) abre su hoja: «VIP TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 🛡️ The seller»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tap tarjeta qr_colateral (TOKEN2049 Dubai) abre su hoja: «Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "abrir pantalla Sell con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: elegir «Side event QR» (hasta el cuadro de subida, sin publicar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_sell_qr.png"
+   },
+   {
+    "que": "abrir pantalla Map con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abrir pantalla tickets con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "abrir pantalla Chats con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "abrir pantalla Market con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "offline: node --expose-gc tools/probar_imagen_bomba.js en copia limpia de api/_qr.js de main (PNG bomba 137 KB/576 MB: 0 ms, +0 MB; JPEG 64 MP rechazado por cabecera; QR normal se decodifica) = 5/5",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "API publicada: POST /api/listings?check=1 sin sesión responde 401 (la comprobación de QR exige cuenta, como dice la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se probó como visitante. Con sesión (comprobar QR, publicar, subida de ticket) no se pudo probar; la pasada base también fue solo visitante.",
+   "No se subió ninguna imagen bomba a la app publicada (exige cuenta y rate limit qrcheck): la evidencia es el test offline probar_imagen_bomba.js, que repetí en una copia limpia de api/_qr.js de main con las dependencias instaladas aparte (5/5, 0 ms, +0 MB). El repo no tiene node_modules, por eso no se ejecutó in situ.",
+   "No se pudo verificar desde fuera que la función serverless desplegada contenga bfb5b0d (la PR es solo de API, no hay hash visible); sí se comprobó que sides-preview sirve sw.js sides-shell-v17.586 y que el 401 sin sesión funciona.",
+   "No se ejecutaron probar_revisor_qr, probar_luma, probar_flujos ni probar_custodia (necesitan entorno/credenciales del servidor); se dan por buenas solo con las cifras de la PR (27/27, 28/28, 24/24, 51/51).",
+   "Playwright: el driver oficial no arranca aquí (falta libatomic); lo ejecuté con el node del sistema (PLAYWRIGHT_NODEJS_PATH). Dos primeras corridas con selectores propios erróneos descartadas; las capturas son de la corrida final. view_image no admite esa ruta: las capturas se miraron con Read.",
+   "Una PR de api/ sin cambio visible no tiene nada que ver en tarjetas u hojas; se recorrieron igualmente los 4 tipos (entrada y QR, con y sin colateral, de otro, a la venta) y las pantallas Sell, Map, Tickets, Chats y Market en 390 táctil y 1280, sin errores JS ni de consola. Las tarjetas propias, vendidas y con oferta no existen sin sesión y no se probaron. Mercado cargó en ~3,7 s en 390.",
+   "Sin sesión de pruebas: la comprobación de QR, la publicación y la subida de ticket no se probaron con cuenta. La evidencia del rechazo es el test offline probar_imagen_bomba.js, que el jefe repitió (5/5, 0 ms, +0 MB).",
+   "No se subió ninguna imagen bomba a la app publicada: hace falta cuenta y no conviene gastar el límite qrcheck.",
+   "view_image no admite la ruta /home/node/.dentro-direccion: miré las capturas con Read.",
+   "probar_revisor_qr, probar_luma, probar_flujos y probar_custodia no se ejecutaron (necesitan el entorno del servidor). Se toman las cifras de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_sell_qr.png",
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_sell_qr.png",
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_qr_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-352/390_visitante_sell_qr.jpg",
+   "direccion/pruebas/PR-352/1280_visitante_sell_qr.jpg",
+   "direccion/pruebas/PR-352/390_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-352/390_visitante_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-352/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-352/1280_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-352/1280_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-352/1280_visitante_hoja_qr_sin-colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Una imagen trucada de 140 KB ya no puede colgar ni disparar la memoria del servidor al subir un QR: se rechaza al leer su cabecera, y la app se ve y funciona igual que antes.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la PR no toca web/ (solo api/_qr.js y un test), así que C-50 no aplica y el SW sigue en sides-shell-v17.586 sin necesidad de subir. No se pudo comprobar desde fuera que la función desplegada lleve el código nuevo ni subir un PNG bomba real (hace falta sesión). La web ya reduce el QR a 2000 px antes de subir, por lo que el nuevo tope de 12 MP en JPEG no afecta a capturas reales. Sin punto en la Test guide (C-54): es un endurecimiento sin cambio visible; se puede aceptar.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "cargar mercado (3.6 s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap tarjeta qr_sin-colateral (ETHDenver 2027) abre su hoja: «Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 »",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_sin-colateral (TOKEN2049 Dubai) abre su hoja: «General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_colateral (TOKEN2049 Dubai) abre su hoja: «VIP TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 🛡️ The seller»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tap tarjeta qr_colateral (TOKEN2049 Dubai) abre su hoja: «Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "abrir pantalla Sell con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: elegir «Side event QR» (hasta el cuadro de subida, sin publicar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_sell_qr.png"
+   },
+   {
+    "que": "abrir pantalla Map con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abrir pantalla tickets con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "abrir pantalla Chats con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "abrir pantalla Market con la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "cargar mercado (3.8 s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap tarjeta qr_sin-colateral (ETHDenver 2027) abre su hoja: «Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 »",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_sin-colateral (TOKEN2049 Dubai) abre su hoja: «General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tap tarjeta entrada_colateral (TOKEN2049 Dubai) abre su hoja: «VIP TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 🛡️ The seller»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tap tarjeta qr_colateral (TOKEN2049 Dubai) abre su hoja: «Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "abrir pantalla Sell con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: elegir «Side event QR» (hasta el cuadro de subida, sin publicar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_sell_qr.png"
+   },
+   {
+    "que": "abrir pantalla Map con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abrir pantalla tickets con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_tickets.png"
+   },
+   {
+    "que": "abrir pantalla Chats con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "abrir pantalla Market con la barra inferior",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "offline: node --expose-gc tools/probar_imagen_bomba.js en copia limpia de api/_qr.js de main (PNG bomba 137 KB/576 MB: 0 ms, +0 MB; JPEG 64 MP rechazado por cabecera; QR normal se decodifica) = 5/5",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "API publicada: POST /api/listings?check=1 sin sesión responde 401 (la comprobación de QR exige cuenta, como dice la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se probó como visitante. Con sesión (comprobar QR, publicar, subida de ticket) no se pudo probar; la pasada base también fue solo visitante.",
+   "No se subió ninguna imagen bomba a la app publicada (exige cuenta y rate limit qrcheck): la evidencia es el test offline probar_imagen_bomba.js, que repetí en una copia limpia de api/_qr.js de main con las dependencias instaladas aparte (5/5, 0 ms, +0 MB). El repo no tiene node_modules, por eso no se ejecutó in situ.",
+   "No se pudo verificar desde fuera que la función serverless desplegada contenga bfb5b0d (la PR es solo de API, no hay hash visible); sí se comprobó que sides-preview sirve sw.js sides-shell-v17.586 y que el 401 sin sesión funciona.",
+   "No se ejecutaron probar_revisor_qr, probar_luma, probar_flujos ni probar_custodia (necesitan entorno/credenciales del servidor); se dan por buenas solo con las cifras de la PR (27/27, 28/28, 24/24, 51/51).",
+   "Playwright: el driver oficial no arranca aquí (falta libatomic); lo ejecuté con el node del sistema (PLAYWRIGHT_NODEJS_PATH). Dos primeras corridas con selectores propios erróneos descartadas; las capturas son de la corrida final. view_image no admite esa ruta: las capturas se miraron con Read.",
+   "Una PR de api/ sin cambio visible no tiene nada que ver en tarjetas u hojas; se recorrieron igualmente los 4 tipos (entrada y QR, con y sin colateral, de otro, a la venta) y las pantallas Sell, Map, Tickets, Chats y Market en 390 táctil y 1280, sin errores JS ni de consola. Las tarjetas propias, vendidas y con oferta no existen sin sesión y no se probaron. Mercado cargó en ~3,7 s en 390."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Una imagen trucada ya no puede colgar el servidor al subir un QR: se rechaza al leer su tamaño. Para quien vende con capturas normales no cambia nada: Sell y las hojas se ven y funcionan igual en 390 y 1280.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: cambio solo de servidor (api/_qr.js, 8 líneas, un solo propósito). Está publicado: el commit desplegado ba45b92 contiene bfb5b0d (pngSize presente) y sides-preview ya sirve sw.js sides-shell-v17.600, una versión posterior a la v17.586 que vio el jefe, por despliegues más nuevos. Una imagen bomba recibe el mismo aviso «qr_unreadable» que un QR ilegible, no un «image too large». Para un atacante da igual, y una captura real nunca llega ahí porque la web reduce a 2000 px. No se probó con sesión ni subiendo una bomba real a la app publicada. Sin punto en la Test guide (C-54): no hay nada visible que probar, así que lo acepto como endurecimiento.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "miro la captura del jefe: Sell → «Side event QR» con evento, side event, tipo y precio, sin cortes ni nada tapado por la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_sell_qr.png"
+   },
+   {
+    "que": "miro la captura del jefe: Sell → «Side event QR» con «How selling works» al lado y «Your QR / Hidden until someone buys» visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/1280_visitante_sell_qr.png"
+   },
+   {
+    "que": "miro la captura del jefe: hoja del QR con colateral (Stablecoin Summit Afterparty) con precio, colateral, vendedor, Buy y Make offer juntos; igual que antes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-352/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "git: bfb5b0d es ancestro del commit desplegado en la pasada base (ba45b92), que contiene pngSize en api/_qr.js",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sides-preview sirve sw.js sides-shell-v17.600 (PR sin cambios en web/, C-50 no aplica)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "diff revisado: la cabecera IHDR se lee antes de PNG.sync.read; si pasa de 12 MP, sale el aviso qr_unreadable y no se decodifica; el tope de JPEG baja de 40 a 12 MP",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: la comprobación de QR, la publicación y la subida de ticket no se probaron con cuenta. La evidencia del rechazo es el test offline probar_imagen_bomba.js, que el jefe repitió (5/5, 0 ms, +0 MB).",
+   "No se subió ninguna imagen bomba a la app publicada: hace falta cuenta y no conviene gastar el límite qrcheck.",
+   "view_image no admite la ruta /home/node/.dentro-direccion: miré las capturas con Read.",
+   "probar_revisor_qr, probar_luma, probar_flujos y probar_custodia no se ejecutaron (necesitan el entorno del servidor). Se toman las cifras de la PR."
+  ]
+ },
+ "fecha": "2026-12-10T23:56:18Z",
+ "salida": "✅"
+}
