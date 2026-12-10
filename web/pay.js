@@ -12,8 +12,8 @@ const esc = R.esc, call = R.call;
 const CUR = { USD: "US dollar", EUR: "Euro", AED: "UAE dirham", GBP: "British pound" };
 const SOL = "So11111111111111111111111111111111111111112";
 const CG_LINK = "https://www.coingecko.com/?utm_source=sides&utm_medium=referral", GT_LINK = "https://www.geckoterminal.com/?utm_source=sides&utm_medium=referral";
-const ATTR = '<div class="cgat">Price data by <a href="' + CG_LINK + '" target="_blank" rel="noopener">CoinGecko</a></div>';
-const ATTR2 = '<div class="cgat">Price data by <a href="' + CG_LINK + '" target="_blank" rel="noopener">CoinGecko</a> · On-chain data by <a href="' + GT_LINK + '" target="_blank" rel="noopener">GeckoTerminal</a> · Swap route by Jupiter</div>';
+const ATTR = '<div class="cgat">Data by <a href="' + CG_LINK + '" target="_blank" rel="noopener">CoinGecko API</a></div>';
+const ATTR2 = '<div class="cgat">Data by <a href="' + CG_LINK + '" target="_blank" rel="noopener">CoinGecko API</a> · On-chain data by <a href="' + GT_LINK + '" target="_blank" rel="noopener">GeckoTerminal</a> · Swap route by Jupiter</div>';
 let RATES = null, RATES_AT = 0, RLOAD = null;
 const P = window.PayAny = {};
 
