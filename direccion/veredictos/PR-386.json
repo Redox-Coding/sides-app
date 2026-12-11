@@ -1,0 +1,977 @@
+{
+ "pr": 386,
+ "titulo": "Map: no «All of <month>» option in any case; the event's side events, filter by day (feedback 57f42ac4)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T19:47:12Z",
+ "commit": "ea74fce0cfa6ddb6a3598f87f3b743f301d2c0ce",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html"
+ ],
+ "feedback_enlazado": [
+  "57f42ac4"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-03",
+  "C-02",
+  "C-54"
+ ],
+ "linea": "El mapa ya no tiene «This event / All of <mes>» en ningún evento (con y sin side events), pero la guía de pruebas sigue mandando a probar «Map › All of <month>», que ya no existe.",
+ "motivos": [
+  "🧪 Test guide (web/guide.js, punto id «map-month», «Map: the whole month», #guide en 390 y 1280, con o sin sesión): sigue diciendo «Map › All of <month>» y «week cards with ‹ › and Whole month». Quien prueba con la guía (Mano, Morlito) busca una opción que Redox mandó quitar «en todos los casos» y su botón Go lleva a #map sin ella. Borrar ese punto de la guía (el punto «map-all» ya cubre «All · N», filtrar por día y volver con All) y subir guide.js?v= (C-03, C-02, C-54).",
+  "Código muerto del mismo cambio (sin efecto visible hoy): quedan las ramas mapScope==='mo' (mapMonth, mapWeek, «Whole month», data-msc) en renderMap/mapDaysH/mapItems y el manejador data-msc en el clic. Si se quita en la misma PR, que no vuelva a asomar «All of <mes>» por un estado raro."
+ ],
+ "ojo": "La PR dice que sube el service worker, pero su diff solo toca app.js (?v=250→251) e index.html; sw.js no cambió (sides-shell-v17.482 → hoy v17.660 por otras PR). Sin efecto: las navegaciones van por red y los ?v= nuevos se piden a la red, así que la app instalada sí lo recibe. Otro detalle: C-60 aún dice «después se filtra por día o «Show all» / el mes»; lo de Redox manda y habría que quitar «el mes». No he visto que ninguna de las PR posteriores (#430, #431, #434-#437, ?e=, feedback) rompiera el mapa: 60/60 comprobaciones del mapa en la app publicada (v=272) pasan y no hay errores JS.",
+ "criterio_nuevo": "💡 C-60: quitar «/ el mes»: el mapa solo enseña los side events del evento elegido y se filtra por día («All» + una tarjeta por día); no hay opción «All of <mes>» (Redox 10-dic, feedback 57f42ac4). Y en C-54: al quitar una opción de la interfaz, se quita también su punto de la 🧪 Test guide.",
+ "feedback": [
+  {
+   "id": "57f42ac4",
+   "aplicado": false,
+   "nota": "Mapa OK: sin interruptor ni «All of <mes>» en 390 y 1280 (visitante), en los 12 eventos (ETHDenver 8 side events y TOKEN2049 Dubai 4 con «All» + un día por tarjeta, filtran bien y suman 8 y 4; los 10 sin side events dicen solo «No side events listed for <evento> yet», sin «tap All of…»). Pero la 🧪 Test guide aún manda a probar «Map › All of <month>» (punto map-month), así que «en todos los casos» no está completo."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-386",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f14e16444c8d/hechos.json",
+  "jefe": [
+   {
+    "que": "mapa al abrir (evento por defecto): sin interruptor ni 'All of'; ETHDenver 2027 · side events · chips ['ALL 8', 'SAT 20', 'SUN 21']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_inicio.png"
+   },
+   {
+    "que": "ETHDenver 2027 (8 side events): sin interruptor, tarjeta «All days» activa con 8, 8 tarjetas listadas (QR tag: 2)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_todos.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-20 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_dia_2027-03-20.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-25 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_dia_2027-03-25.png"
+   },
+   {
+    "que": "ETHDenver 2027: suma de tarjetas de los 6 días = 8 (= 8)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar «All» vuelve a las 8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event con_QR «Solana Builders Breakfast» abre su hoja ('Solana Builders Breakfast\\nSuperteamSample placeholder event, not on Luma yet\\nWhe')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_hoja_con_QR.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event sin_QR «Restaking Coffee» abre su hoja ('Restaking Coffee\\nEigenLayerSample placeholder event, not on Luma yet\\nWhen\\nMar 20')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_hoja_sin_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai (4 side events): sin interruptor, tarjeta «All days» activa con 4, 4 tarjetas listadas (QR tag: 2)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_todos.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-19 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_dia_2027-04-19.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-22 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_dia_2027-04-22.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: suma de tarjetas de los 4 días = 4 (= 4)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar «All» vuelve a las 4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event con_QR «Agents Hack Night» abre su hoja ('Agents Hack Night\\nVirtualsSample placeholder event, not on Luma yet\\nWhen\\nApr 21 ')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_hoja_con_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event sin_QR «RWA Breakfast» abre su hoja ('RWA Breakfast\\nSecuritizeSample placeholder event, not on Luma yet\\nWhen\\nApr 19 · ')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_hoja_sin_QR.png"
+   },
+   {
+    "que": "Digital Asset Summit NYC 2027 (0 side events): sin interruptor, texto «No side events listed for Digital Asset Summit NYC 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_dasnyc27_vacio.png"
+   },
+   {
+    "que": "EthCC[10] (0 side events): sin interruptor, texto «No side events listed for EthCC[10] yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethcc27_vacio.png"
+   },
+   {
+    "que": "Hong Kong Web3 Festival 2027 (0 side events): sin interruptor, texto «No side events listed for Hong Kong Web3 Festival 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_hkweb3fest27_vacio.png"
+   },
+   {
+    "que": "BTC Prague 2027 (0 side events): sin interruptor, texto «No side events listed for BTC Prague 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_btcprague27_vacio.png"
+   },
+   {
+    "que": "ETHPrague 2027 (0 side events): sin interruptor, texto «No side events listed for ETHPrague 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethprague27_vacio.png"
+   },
+   {
+    "que": "ETHConf 2027 (0 side events): sin interruptor, texto «No side events listed for ETHConf 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethconf27_vacio.png"
+   },
+   {
+    "que": "Bitcoin 2027 (0 side events): sin interruptor, texto «No side events listed for Bitcoin 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_bitcoin27_vacio.png"
+   },
+   {
+    "que": "Solana Breakpoint 2027 (0 side events): sin interruptor, texto «No side events listed for Solana Breakpoint 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_breakpoint27_vacio.png"
+   },
+   {
+    "que": "TOKEN2049 Singapore 2027 (0 side events): sin interruptor, texto «No side events listed for TOKEN2049 Singapore 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token2049sg27_vacio.png"
+   },
+   {
+    "que": "Devcon IX (0 side events): sin interruptor, texto «No side events listed for Devcon IX yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_devcon9_vacio.png"
+   },
+   {
+    "que": "ir de Mercado a Mapa: sin interruptor ni 'All of'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_tras_mercado.png"
+   },
+   {
+    "que": "#market: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#sell: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#orders: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#guide: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa al abrir (evento por defecto): sin interruptor ni 'All of'; ETHDenver 2027 · side events · chips ['ALL 8 all days', 'SAT 20 1 event', 'SUN 21 1 event']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_inicio.png"
+   },
+   {
+    "que": "ETHDenver 2027 (8 side events): sin interruptor, tarjeta «All days» activa con 8, 8 tarjetas listadas (QR tag: 2)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_todos.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-20 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_dia_2027-03-20.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-25 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_dia_2027-03-25.png"
+   },
+   {
+    "que": "ETHDenver 2027: suma de tarjetas de los 6 días = 8 (= 8)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar «All» vuelve a las 8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event con_QR «Solana Builders Breakfast» abre su hoja ('Solana Builders Breakfast\\nSuperteamSample placeholder event, not on Luma yet\\nWhe')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_hoja_con_QR.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event sin_QR «Restaking Coffee» abre su hoja ('Restaking Coffee\\nEigenLayerSample placeholder event, not on Luma yet\\nWhen\\nMar 20')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_hoja_sin_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai (4 side events): sin interruptor, tarjeta «All days» activa con 4, 4 tarjetas listadas (QR tag: 2)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_todos.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-19 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_dia_2027-04-19.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-22 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_dia_2027-04-22.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: suma de tarjetas de los 4 días = 4 (= 4)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar «All» vuelve a las 4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event con_QR «Agents Hack Night» abre su hoja ('Agents Hack Night\\nVirtualsSample placeholder event, not on Luma yet\\nWhen\\nApr 21 ')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_hoja_con_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event sin_QR «RWA Breakfast» abre su hoja ('RWA Breakfast\\nSecuritizeSample placeholder event, not on Luma yet\\nWhen\\nApr 19 · ')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_hoja_sin_QR.png"
+   },
+   {
+    "que": "Digital Asset Summit NYC 2027 (0 side events): sin interruptor, texto «No side events listed for Digital Asset Summit NYC 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_dasnyc27_vacio.png"
+   },
+   {
+    "que": "EthCC[10] (0 side events): sin interruptor, texto «No side events listed for EthCC[10] yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethcc27_vacio.png"
+   },
+   {
+    "que": "Hong Kong Web3 Festival 2027 (0 side events): sin interruptor, texto «No side events listed for Hong Kong Web3 Festival 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_hkweb3fest27_vacio.png"
+   },
+   {
+    "que": "BTC Prague 2027 (0 side events): sin interruptor, texto «No side events listed for BTC Prague 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_btcprague27_vacio.png"
+   },
+   {
+    "que": "ETHPrague 2027 (0 side events): sin interruptor, texto «No side events listed for ETHPrague 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethprague27_vacio.png"
+   },
+   {
+    "que": "ETHConf 2027 (0 side events): sin interruptor, texto «No side events listed for ETHConf 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethconf27_vacio.png"
+   },
+   {
+    "que": "Bitcoin 2027 (0 side events): sin interruptor, texto «No side events listed for Bitcoin 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_bitcoin27_vacio.png"
+   },
+   {
+    "que": "Solana Breakpoint 2027 (0 side events): sin interruptor, texto «No side events listed for Solana Breakpoint 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_breakpoint27_vacio.png"
+   },
+   {
+    "que": "TOKEN2049 Singapore 2027 (0 side events): sin interruptor, texto «No side events listed for TOKEN2049 Singapore 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token2049sg27_vacio.png"
+   },
+   {
+    "que": "Devcon IX (0 side events): sin interruptor, texto «No side events listed for Devcon IX yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_devcon9_vacio.png"
+   },
+   {
+    "que": "ir de Mercado a Mapa: sin interruptor ni 'All of'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_tras_mercado.png"
+   },
+   {
+    "que": "#market: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#sell: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#orders: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#guide: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "🧪 Test guide (#guide): el punto «Map: the whole month» sigue pidiendo «Map › All of <month>» y «week cards with ‹ › and Whole month»; su botón Go lleva a #map, donde eso ya no existe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_guia_punto_map-month.png"
+   },
+   {
+    "que": "🧪 Test guide (#guide): el punto «Map: the whole month» sigue pidiendo «Map › All of <month>» y «week cards with ‹ › and Whole month»; su botón Go lleva a #map, donde eso ya no existe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_guia_punto_map-month.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json), así que 390 y 1280 se probaron solo como visitante. El mapa no cambia con sesión en el código (renderMap no mira S.user), pero no lo he visto con sesión; la pasada base también iba solo sin sesión.",
+   "La sección #feedback (C-70, estado y captura de 57f42ac4) solo se ve con sesión: no comprobada.",
+   "Las tarjetas y hojas de entrada y QR del mercado (con y sin colateral, propia, de otro, vendida, con oferta) no las toca esta PR (solo mapa); de las tarjetas del mapa he probado las que existen: side event con etiqueta «QR from $…» y sin ella, abriendo su hoja y cerrándola con Escape. No he pulsado nada que mueva dinero.",
+   "Los datos del mapa son demo (8 side events en ETHDenver, 4 en TOKEN2049 Dubai, 0 en los otros 10): no he podido ver un evento con side events repartidos en varios meses.",
+   "Los POST/PATCH/PUT/DELETE a /api/ se bloquearon en mis scripts por seguridad."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_inicio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_todos.png",
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_dia_2027-03-20.png",
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_dia_2027-03-25.png",
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_guia_punto_map-month.png",
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_guia_punto_map-month.png",
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_hoja_con_QR.png",
+   "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_hoja_sin_QR.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-386/390_visitante_mapa_inicio.jpg",
+   "direccion/pruebas/PR-386/390_visitante_mapa_ethdenver27_todos.jpg",
+   "direccion/pruebas/PR-386/390_visitante_mapa_ethdenver27_dia_2027-03-20.jpg",
+   "direccion/pruebas/PR-386/390_visitante_mapa_ethdenver27_dia_2027-03-25.jpg",
+   "direccion/pruebas/PR-386/390_visitante_guia_punto_map-month.jpg",
+   "direccion/pruebas/PR-386/1280_visitante_guia_punto_map-month.jpg",
+   "direccion/pruebas/PR-386/1280_visitante_mapa_ethdenver27_hoja_con_QR.jpg",
+   "direccion/pruebas/PR-386/1280_visitante_mapa_ethdenver27_hoja_sin_QR.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-03",
+   "C-02",
+   "C-54"
+  ],
+  "linea": "El mapa ya no tiene «This event / All of <mes>» en ningún evento (con y sin side events), pero la guía de pruebas sigue mandando a probar «Map › All of <month>», que ya no existe.",
+  "motivos": [
+   "🧪 Test guide (web/guide.js, punto id «map-month», «Map: the whole month», #guide en 390 y 1280, con o sin sesión): sigue diciendo «Map › All of <month>» y «week cards with ‹ › and Whole month». Quien prueba con la guía (Mano, Morlito) busca una opción que Redox mandó quitar «en todos los casos» y su botón Go lleva a #map sin ella. Borrar ese punto de la guía (el punto «map-all» ya cubre «All · N», filtrar por día y volver con All) y subir guide.js?v= (C-03, C-02, C-54).",
+   "Código muerto del mismo cambio (sin efecto visible hoy): quedan las ramas mapScope==='mo' (mapMonth, mapWeek, «Whole month», data-msc) en renderMap/mapDaysH/mapItems y el manejador data-msc en el clic. Si se quita en la misma PR, que no vuelva a asomar «All of <mes>» por un estado raro."
+  ],
+  "ojo": "La PR dice que sube el service worker, pero su diff solo toca app.js (?v=250→251) e index.html; sw.js no cambió (sides-shell-v17.482 → hoy v17.660 por otras PR). Sin efecto: las navegaciones van por red y los ?v= nuevos se piden a la red, así que la app instalada sí lo recibe. Otro detalle: C-60 aún dice «después se filtra por día o «Show all» / el mes»; lo de Redox manda y habría que quitar «el mes». No he visto que ninguna de las PR posteriores (#430, #431, #434-#437, ?e=, feedback) rompiera el mapa: 60/60 comprobaciones del mapa en la app publicada (v=272) pasan y no hay errores JS.",
+  "criterio_nuevo": "💡 C-60: quitar «/ el mes»: el mapa solo enseña los side events del evento elegido y se filtra por día («All» + una tarjeta por día); no hay opción «All of <mes>» (Redox 10-dic, feedback 57f42ac4). Y en C-54: al quitar una opción de la interfaz, se quita también su punto de la 🧪 Test guide.",
+  "feedback": [
+   {
+    "id": "57f42ac4",
+    "aplicado": false,
+    "nota": "Mapa OK: sin interruptor ni «All of <mes>» en 390 y 1280 (visitante), en los 12 eventos (ETHDenver 8 side events y TOKEN2049 Dubai 4 con «All» + un día por tarjeta, filtran bien y suman 8 y 4; los 10 sin side events dicen solo «No side events listed for <evento> yet», sin «tap All of…»). Pero la 🧪 Test guide aún manda a probar «Map › All of <month>» (punto map-month), así que «en todos los casos» no está completo."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "mapa al abrir (evento por defecto): sin interruptor ni 'All of'; ETHDenver 2027 · side events · chips ['ALL 8', 'SAT 20', 'SUN 21']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_inicio.png"
+   },
+   {
+    "que": "ETHDenver 2027 (8 side events): sin interruptor, tarjeta «All days» activa con 8, 8 tarjetas listadas (QR tag: 2)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_todos.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-20 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_dia_2027-03-20.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-25 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_dia_2027-03-25.png"
+   },
+   {
+    "que": "ETHDenver 2027: suma de tarjetas de los 6 días = 8 (= 8)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar «All» vuelve a las 8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event con_QR «Solana Builders Breakfast» abre su hoja ('Solana Builders Breakfast\\nSuperteamSample placeholder event, not on Luma yet\\nWhe')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_hoja_con_QR.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event sin_QR «Restaking Coffee» abre su hoja ('Restaking Coffee\\nEigenLayerSample placeholder event, not on Luma yet\\nWhen\\nMar 20')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethdenver27_hoja_sin_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai (4 side events): sin interruptor, tarjeta «All days» activa con 4, 4 tarjetas listadas (QR tag: 2)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_todos.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-19 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_dia_2027-04-19.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-22 filtra a ese día (1 tarjetas, [])",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_dia_2027-04-22.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: suma de tarjetas de los 4 días = 4 (= 4)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar «All» vuelve a las 4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event con_QR «Agents Hack Night» abre su hoja ('Agents Hack Night\\nVirtualsSample placeholder event, not on Luma yet\\nWhen\\nApr 21 ')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_hoja_con_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event sin_QR «RWA Breakfast» abre su hoja ('RWA Breakfast\\nSecuritizeSample placeholder event, not on Luma yet\\nWhen\\nApr 19 · ')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token27_hoja_sin_QR.png"
+   },
+   {
+    "que": "Digital Asset Summit NYC 2027 (0 side events): sin interruptor, texto «No side events listed for Digital Asset Summit NYC 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_dasnyc27_vacio.png"
+   },
+   {
+    "que": "EthCC[10] (0 side events): sin interruptor, texto «No side events listed for EthCC[10] yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethcc27_vacio.png"
+   },
+   {
+    "que": "Hong Kong Web3 Festival 2027 (0 side events): sin interruptor, texto «No side events listed for Hong Kong Web3 Festival 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_hkweb3fest27_vacio.png"
+   },
+   {
+    "que": "BTC Prague 2027 (0 side events): sin interruptor, texto «No side events listed for BTC Prague 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_btcprague27_vacio.png"
+   },
+   {
+    "que": "ETHPrague 2027 (0 side events): sin interruptor, texto «No side events listed for ETHPrague 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethprague27_vacio.png"
+   },
+   {
+    "que": "ETHConf 2027 (0 side events): sin interruptor, texto «No side events listed for ETHConf 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_ethconf27_vacio.png"
+   },
+   {
+    "que": "Bitcoin 2027 (0 side events): sin interruptor, texto «No side events listed for Bitcoin 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_bitcoin27_vacio.png"
+   },
+   {
+    "que": "Solana Breakpoint 2027 (0 side events): sin interruptor, texto «No side events listed for Solana Breakpoint 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_breakpoint27_vacio.png"
+   },
+   {
+    "que": "TOKEN2049 Singapore 2027 (0 side events): sin interruptor, texto «No side events listed for TOKEN2049 Singapore 2027 yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_token2049sg27_vacio.png"
+   },
+   {
+    "que": "Devcon IX (0 side events): sin interruptor, texto «No side events listed for Devcon IX yet»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_devcon9_vacio.png"
+   },
+   {
+    "que": "ir de Mercado a Mapa: sin interruptor ni 'All of'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_mapa_tras_mercado.png"
+   },
+   {
+    "que": "#market: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#sell: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#orders: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#guide: sin «All of <mes>»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa al abrir (evento por defecto): sin interruptor ni 'All of'; ETHDenver 2027 · side events · chips ['ALL 8 all days', 'SAT 20 1 event', 'SUN 21 1 event']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_inicio.png"
+   },
+   {
+    "que": "ETHDenver 2027 (8 side events): sin interruptor, tarjeta «All days» activa con 8, 8 tarjetas listadas (QR tag: 2)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_todos.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-20 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_dia_2027-03-20.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar día 2027-03-25 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_dia_2027-03-25.png"
+   },
+   {
+    "que": "ETHDenver 2027: suma de tarjetas de los 6 días = 8 (= 8)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar «All» vuelve a las 8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event con_QR «Solana Builders Breakfast» abre su hoja ('Solana Builders Breakfast\\nSuperteamSample placeholder event, not on Luma yet\\nWhe')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_hoja_con_QR.png"
+   },
+   {
+    "que": "ETHDenver 2027: tocar side event sin_QR «Restaking Coffee» abre su hoja ('Restaking Coffee\\nEigenLayerSample placeholder event, not on Luma yet\\nWhen\\nMar 20')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethdenver27_hoja_sin_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai (4 side events): sin interruptor, tarjeta «All days» activa con 4, 4 tarjetas listadas (QR tag: 2)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_todos.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-19 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_dia_2027-04-19.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar día 2027-04-22 filtra a ese día (1 tarjetas, [])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_dia_2027-04-22.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: suma de tarjetas de los 4 días = 4 (= 4)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar «All» vuelve a las 4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event con_QR «Agents Hack Night» abre su hoja ('Agents Hack Night\\nVirtualsSample placeholder event, not on Luma yet\\nWhen\\nApr 21 ')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_hoja_con_QR.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai: tocar side event sin_QR «RWA Breakfast» abre su hoja ('RWA Breakfast\\nSecuritizeSample placeholder event, not on Luma yet\\nWhen\\nApr 19 · ')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token27_hoja_sin_QR.png"
+   },
+   {
+    "que": "Digital Asset Summit NYC 2027 (0 side events): sin interruptor, texto «No side events listed for Digital Asset Summit NYC 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_dasnyc27_vacio.png"
+   },
+   {
+    "que": "EthCC[10] (0 side events): sin interruptor, texto «No side events listed for EthCC[10] yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethcc27_vacio.png"
+   },
+   {
+    "que": "Hong Kong Web3 Festival 2027 (0 side events): sin interruptor, texto «No side events listed for Hong Kong Web3 Festival 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_hkweb3fest27_vacio.png"
+   },
+   {
+    "que": "BTC Prague 2027 (0 side events): sin interruptor, texto «No side events listed for BTC Prague 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_btcprague27_vacio.png"
+   },
+   {
+    "que": "ETHPrague 2027 (0 side events): sin interruptor, texto «No side events listed for ETHPrague 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethprague27_vacio.png"
+   },
+   {
+    "que": "ETHConf 2027 (0 side events): sin interruptor, texto «No side events listed for ETHConf 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_ethconf27_vacio.png"
+   },
+   {
+    "que": "Bitcoin 2027 (0 side events): sin interruptor, texto «No side events listed for Bitcoin 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_bitcoin27_vacio.png"
+   },
+   {
+    "que": "Solana Breakpoint 2027 (0 side events): sin interruptor, texto «No side events listed for Solana Breakpoint 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_breakpoint27_vacio.png"
+   },
+   {
+    "que": "TOKEN2049 Singapore 2027 (0 side events): sin interruptor, texto «No side events listed for TOKEN2049 Singapore 2027 yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_token2049sg27_vacio.png"
+   },
+   {
+    "que": "Devcon IX (0 side events): sin interruptor, texto «No side events listed for Devcon IX yet»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_devcon9_vacio.png"
+   },
+   {
+    "que": "ir de Mercado a Mapa: sin interruptor ni 'All of'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_mapa_tras_mercado.png"
+   },
+   {
+    "que": "#market: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#sell: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#orders: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "#guide: sin «All of <mes>»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "🧪 Test guide (#guide): el punto «Map: the whole month» sigue pidiendo «Map › All of <month>» y «week cards with ‹ › and Whole month»; su botón Go lleva a #map, donde eso ya no existe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/390_visitante_guia_punto_map-month.png"
+   },
+   {
+    "que": "🧪 Test guide (#guide): el punto «Map: the whole month» sigue pidiendo «Map › All of <month>» y «week cards with ‹ › and Whole month»; su botón Go lleva a #map, donde eso ya no existe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-386/jefe/1280_visitante_guia_punto_map-month.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json), así que 390 y 1280 se probaron solo como visitante. El mapa no cambia con sesión en el código (renderMap no mira S.user), pero no lo he visto con sesión; la pasada base también iba solo sin sesión.",
+   "La sección #feedback (C-70, estado y captura de 57f42ac4) solo se ve con sesión: no comprobada.",
+   "Las tarjetas y hojas de entrada y QR del mercado (con y sin colateral, propia, de otro, vendida, con oferta) no las toca esta PR (solo mapa); de las tarjetas del mapa he probado las que existen: side event con etiqueta «QR from $…» y sin ella, abriendo su hoja y cerrándola con Escape. No he pulsado nada que mueva dinero.",
+   "Los datos del mapa son demo (8 side events en ETHDenver, 4 en TOKEN2049 Dubai, 0 en los otros 10): no he podido ver un evento con side events repartidos en varios meses.",
+   "Los POST/PATCH/PUT/DELETE a /api/ se bloquearon en mis scripts por seguridad."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-11T05:22:04Z",
+ "salida": "🔁"
+}
