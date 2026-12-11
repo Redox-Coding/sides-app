@@ -794,8 +794,10 @@ function openReport(target) {
 async function sendReport(target) {
   const tt = target.slice(0, target.indexOf(":")), tid = target.slice(target.indexOf(":") + 1), reason = ($("rRepTxt").value || "").trim();
   if (reason.length < 3) return toast("Tell us a bit more (3+ characters)");
+  // 11-dic: a double tap sent the same report 2-3 times (duplicates for admins, burns the 10/h limit) → one send at a time
+  const btn = document.querySelector("[data-rrepgo]"); if (btn && btn.disabled) return; if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
   try { await call("/api/social", { method: "POST", body: { action: "report", target_type: tt, target_id: tid, reason }, auth: "need" }); closeM(); toast("<i class=i-ok></i> Thanks · Dentro will review it"); }
-  catch (e) { toast(emsg(e)); }
+  catch (e) { if (btn) { btn.disabled = false; btn.textContent = "Send report"; } toast(emsg(e)); }
 }
 
 // ---------- #admin: real moderation + arbitration (only DIDs in ADMIN_DIDS; the server enforces it) ----------
