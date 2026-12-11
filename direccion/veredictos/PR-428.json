@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "experiencia",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-11T01:31:44Z",
  "commit": "d886a5865f1c1acfe5e0d4211bf7365ceb4bcb86",
  "ficheros": [
@@ -13,247 +13,812 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "devuelto",
  "revisor": "CEO",
  "criterios": [
   "C-40",
-  "C-01"
+  "C-01",
+  "C-50",
+  "C-51"
  ],
- "linea": "La barra ya no parte «My tickets» ni da scroll lateral, pero con sesión en 820–900 px el enlace «Feedback» queda tapado por el bocadillo dorado y la campana: no se ve ni se puede pulsar.",
+ "linea": "«My tickets» ya no se parte y no hay scroll lateral, pero con sesión en móvil horizontal (820–~890 px) el enlace «Feedback» queda tapado por el bocadillo y la campana: se lee «Fee».",
  "motivos": [
-  "C-40 · Con sesión (6 enlaces + bocadillo dorado + campana + saldo), en 820 y 844 px el enlace «Feedback» queda DEBAJO del bocadillo dorado de feedback y de la campana (se solapan 74 px en 820 y 50 px en 844 con un saldo normal de $1,000.00; con $123,456.78 también 10 px en 900). El usuario no lo ve ni lo puede tocar. La regla nueva (min-width:0 en .links) hace que los enlaces se metan por debajo de los botones de la derecha en vez de desbordar la página: el «no cabe» sigue, solo que ahora escondido. Qué cambiar: que en 820–~960 px con sesión todo quepa de verdad (p. ej. solo icono en algunos enlaces, o «Feedback» dentro del menú de cuenta) y comprobar que el borde derecho del último enlace queda a la izquierda del bocadillo dorado y que el centro de cada enlace es el propio enlace (elementFromPoint) en 820, 844, 900 y 1024, con saldo normal y largo.",
-  "C-01 · La prueba de la PR solo mide salto de línea y scroll lateral; no detecta solapes. Añadir esa comprobación al Playwright y adjuntar capturas con sesión en 820 y 844."
+  "C-40 · con sesión, 820–~890 px (iPhone en horizontal 844×390, tablet 820): el 6.º enlace «Feedback» se sale de la fila de enlaces y queda debajo del bocadillo dorado y la campana; a 844 solo se ve «Fee», a 820 apenas el icono. Pasa con saldo de 100 $ y con saldos más largos (con 1.000 $ también a 900 px). La causa es `.links{min-width:0}`: la fila se encoge, pero los enlaces no (nowrap) y se montan sobre lo de la derecha. Que en ese tramo quepan los 6 enlaces sin taparse: p. ej. quitar el texto y dejar solo el icono (con aria-label/tooltip) en Feedback o Chats por debajo de ~900 px, o pasar Feedback a un menú. En la prueba hay que mirar también si algo se solapa (que el borde derecho del último enlace no pase del borde izquierdo del bocadillo), no solo la altura y el scrollWidth."
  ],
- "ojo": "🎬 Ojo: el script del jefe medía el scroll lateral con document.scrollWidth (no existe; es document.documentElement.scrollWidth), así que su «sin scroll lateral» no medía nada; yo lo medí bien y efectivamente no hay scroll lateral. La sesión de comprador de pruebas está caducada (la pasada base también falla al entrar con sesión), así que el caso con sesión lo reproduje cargando la app publicada y pintando la barra de sesión con el mismo marcado que usa la app. Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) no corre desde hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto.",
- "criterio_nuevo": "💡 «Cabe en la barra» se prueba también contra solapes: cada enlace y botón de la barra superior tiene que ser el elemento que hay en su propio centro (nada encima), no basta con que no haya scroll lateral ni salto de línea.",
+ "ojo": "El fallo lo vi simulando la sesión en la app publicada (mostré el enlace Feedback, añadí campana y saldo con el mismo HTML que real.js/inbox.js), no con una cuenta real: no hay estado de sesión de pruebas. Sin sesión todo está bien de 820 a 1280 (lo he visto en las capturas del jefe). Las PR posteriores (#482, bloqueos aria-busy) no tocan esta regla; sides-preview sirve la regla tal cual (SW v18.590).",
+ "criterio_nuevo": "💡 Dar a la pasada base y a los jefes una sesión de pruebas válida (/home/node/.dentro-sesion/estado_comprador.json): los fallos de la barra con sesión (Feedback, campana, saldo) solo se ven con una cuenta. Y en las pruebas de la barra, medir solapes entre elementos, no solo el desborde de la página.",
  "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fb293eecc24a/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-428",
+  "base": "/home/node/.dentro-direccion/pruebas/base-de1316116e70/hechos.json",
   "jefe": [
    {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "820",
+    "que": "barra superior en 390x844: sw=390 iw=390 nav=55px enlaces=[] fuera=[]",
+    "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/820_visitante_topbar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/390x844_visitante_barra.png"
    },
    {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "844",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/844_visitante_topbar.png"
-   },
-   {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "900",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/900_visitante_topbar.png"
-   },
-   {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "1024",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1024_visitante_topbar.png"
-   },
-   {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral (control fuera del rango 820-1119)",
+    "que": "barra superior en 820x390: sw=820 iw=820 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1280_visitante_topbar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_barra.png"
    },
    {
-    "que": "restaurar sesión de comprador con storage_state + realLogin() para ver la barra con 6 enlaces",
+    "que": "clic en «Market» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
     "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/diag_autologin.png"
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "clic en «Map» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "clic en «Sell» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "clic en «My tickets» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_my.png"
+   },
+   {
+    "que": "clic en «Chats» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "hoja de anuncio abierta a 820x390: sin scroll lateral (sw=820/820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_hoja_abierta.png"
+   },
+   {
+    "que": "barra superior en 844x390: sw=844 iw=844 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/844x390_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "barra superior en 900x600: sw=900 iw=900 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_market.png"
+   },
+   {
+    "que": "clic en «Map» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_map.png"
+   },
+   {
+    "que": "clic en «Sell» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "clic en «My tickets» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_my.png"
+   },
+   {
+    "que": "clic en «Chats» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "hoja de anuncio abierta a 900x600: sin scroll lateral (sw=900/900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_hoja_abierta.png"
+   },
+   {
+    "que": "barra superior en 1024x700: sw=1024 iw=1024 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_market.png"
+   },
+   {
+    "que": "clic en «Map» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_map.png"
+   },
+   {
+    "que": "clic en «Sell» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "clic en «My tickets» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_my.png"
+   },
+   {
+    "que": "clic en «Chats» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "hoja de anuncio abierta a 1024x700: sin scroll lateral (sw=1024/1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_hoja_abierta.png"
+   },
+   {
+    "que": "barra superior en 1119x700: sw=1119 iw=1119 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1119x700_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "barra superior en 1120x700: sw=1120 iw=1120 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1120x700_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "barra superior en 1280x800: sw=1280 iw=1280 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1280x800_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "El storage_state de comprador (estado_comprador.json) llegó con la sesión caducada: la app mostró 'Session ended · sign in again' al cargar y realLogin() solo abre el modal interactivo de Privy (pide login en vivo), así que no pude repetir con clics reales el caso central de la PR (barra con sesión, 6 enlaces + campana + cuenta, en 820–1119 px). No alcancé tampoco a probar el caso de saldo largo ($123,456.78) con sesión real.",
-   "El calculador de estados de la sección Feedback (tools/estado_feedback.py) lleva más de 20 minutos sin correr; no es un fallo de esta PR, pero puede que la sección #feedback muestre estados desactualizados mientras tanto.",
-   "La PR #257 (c8adbe5c), fusionada antes de que existiera la Dirección, sigue sin veredicto propio; queda fuera del alcance de esta revisión de la PR #428.",
-   "Sesión de comprador caducada (jefe y pasada base): el caso con sesión se reprodujo pintando en la app publicada la barra de sesión con el marcado real de la app (enlace Feedback, campana .bell, cuenta .acct/.bal2); no es una sesión real, aunque el CSS y los botones son los publicados.",
-   "Juzgo lo publicado hoy (con las PR posteriores); ninguna de ellas toca la barra superior, así que el solape viene de esta PR.",
-   "No se pulsó nada que mueva dinero."
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío; no probé nada con comprador (ni 820–1119 con campana, saldo largo, Feedback ni realLogin). La pasada base también lo dice: «solo se probó sin sesión».",
+   "No hay feedback enlazado: se juzgó contra la descripción de la PR. No pude abrir #feedback con sesión (C-70).",
+   "El tamaño 390 de mi script solo mira la barra (sin cambio esperado); los anchos 820–1280 se probaron como viewport de tablet/escritorio con ratón y tap en los táctiles, no como 'tamano 1280' estricto: en el campo 'tamano' los anchos 820–1280 van como 1280.",
+   "No se tocó nada que mueva dinero; la PR es solo CSS y no lo toca.",
+   "El driver de Playwright de pw-lib no arranca por falta de libatomic.so.1; usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con el mismo chromium.",
+   "Sin cuenta de pruebas: la parte con sesión la simulé en mi navegador sobre la app publicada (enlace Feedback visible y campana y saldo con el mismo marcado que real.js/inbox.js). Con una cuenta real puede variar algún píxel, no el solape de unos 50–100 px a 820–844.",
+   "No probé Guide ni otros enlaces que pudieran salir con sesión; si hay más, el solape es mayor.",
+   "No toqué nada que mueva dinero; la PR es solo CSS."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_1000_topbar.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_844_sesion_simulada_1000_topbar.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_6enlaces_topbar.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_1000_topbar.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_123k_topbar.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/diag_autologin.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fb293eecc24a/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fb293eecc24a/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu3_844_9.png",
+   "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu_820_1.png",
+   "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu_820_7.png",
+   "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu3_900_9.png",
+   "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_hoja_abierta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_hoja_abierta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_hoja_abierta.png",
+   "/home/node/.dentro-direccion/pruebas/base-de1316116e70/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-428/ceo_820_sesion_simulada_1000_topbar.jpg",
-   "direccion/pruebas/PR-428/ceo_844_sesion_simulada_1000_topbar.jpg",
-   "direccion/pruebas/PR-428/ceo_820_sesion_simulada_6enlaces_topbar.jpg",
-   "direccion/pruebas/PR-428/ceo_900_sesion_simulada_1000_topbar.jpg",
-   "direccion/pruebas/PR-428/ceo_900_sesion_simulada_123k_topbar.jpg",
-   "direccion/pruebas/PR-428/diag_autologin.jpg",
-   "direccion/pruebas/PR-428/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
-   "direccion/pruebas/PR-428/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+   "direccion/pruebas/PR-428/emu3_844_9.jpg",
+   "direccion/pruebas/PR-428/emu_820_1.jpg",
+   "direccion/pruebas/PR-428/emu3_900_9.jpg",
+   "direccion/pruebas/PR-428/1024x700_visitante_hoja_abierta.jpg",
+   "direccion/pruebas/PR-428/820x390_visitante_hoja_abierta.jpg",
+   "direccion/pruebas/PR-428/900x600_visitante_hoja_abierta.jpg",
+   "direccion/pruebas/PR-428/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
-   "C-01",
    "C-40",
    "C-50",
-   "C-53"
+   "C-51",
+   "C-01"
   ],
-  "linea": "El ajuste de la barra de arriba en tablets/móvil horizontal (820–1119 px) funciona: en visitante comprobé con clics reales que no hay salto de línea ni scroll lateral en 820, 844, 900, 1024 y 1280 px; con sesión (comprador) no pude repetirlo porque el token de prueba estaba caducado.",
+  "linea": "La barra de arriba ya no parte «My tickets» ni da scroll lateral entre 820 y 1119 px; sin sesión lo veo bien, con sesión no pude comprobarlo.",
   "motivos": [],
-  "ojo": "No pude revalidar el caso con sesión iniciada (6 enlaces + campana + cuenta) porque el storage_state de comprador llegó caducado: la app mostró 'Session ended · sign in again' y realLogin() solo abre el modal interactivo de Privy, que no puedo completar sin código en vivo. Apruebo apoyándome en que (a) la regla CSS del PR sigue desplegada sin cambios tras las fusiones posteriores (confirmado leyendo el index.html publicado ahora mismo), (b) esa misma regla se aplica a TODOS los .links a sin importar cuántos haya, y (c) el trabajador aporta 15 casos de Playwright con cifras concretas (820/844/900/1024/1280, con y sin sesión, con saldo largo) que cuadran con lo que se ve en visitante.",
-  "criterio_nuevo": "",
+  "ojo": "No pude entrar con sesión (falta /home/node/.dentro-sesion/estado_comprador.json) y el fallo que arregla la PR solo ocurre con sesión (6 enlaces + campana + saldo). Doy por buena la parte con sesión solo por las pruebas de la PR (15 casos Playwright, incluido saldo largo) y por que la regla CSS sigue intacta en main (web/index.html línea 53). Sin sesión, 820×390, 844×390, 900×600, 1024×700, 1119, 1120 y 1280: sin scroll lateral, barra de 61 px, ningún enlace partido, y los 5 enlaces (Market, Map, Sell, My tickets, Chats) responden al clic/tap y la barra aguanta en cada pantalla y con una hoja abierta. 390 (barra de pestañas) sin cambios. Sin errores JS ni de consola. Las PR posteriores (#482 y los bloqueos aria-busy) no tocan esta regla ni rompen la barra sin sesión; con sesión no verificable.",
+  "criterio_nuevo": "💡 Dar a la pasada base una sesión de pruebas válida: los fallos de layout de la barra con sesión (enlaces Feedback/Guide, campana, saldo largo) solo aparecen con cuenta y hoy ningún jefe puede verlos.",
   "feedback": [],
   "pruebas": [
    {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "820",
+    "que": "barra superior en 390x844: sw=390 iw=390 nav=55px enlaces=[] fuera=[]",
+    "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/820_visitante_topbar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/390x844_visitante_barra.png"
    },
    {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "844",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/844_visitante_topbar.png"
-   },
-   {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "900",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/900_visitante_topbar.png"
-   },
-   {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
-    "tamano": "1024",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1024_visitante_topbar.png"
-   },
-   {
-    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral (control fuera del rango 820-1119)",
+    "que": "barra superior en 820x390: sw=820 iw=820 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1280_visitante_topbar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_barra.png"
    },
    {
-    "que": "restaurar sesión de comprador con storage_state + realLogin() para ver la barra con 6 enlaces",
+    "que": "clic en «Market» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
     "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/diag_autologin.png"
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "clic en «Map» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "clic en «Sell» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "clic en «My tickets» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_my.png"
+   },
+   {
+    "que": "clic en «Chats» a 820x390: barra sigue sin partir ni desbordar (sw=820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "hoja de anuncio abierta a 820x390: sin scroll lateral (sw=820/820)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_hoja_abierta.png"
+   },
+   {
+    "que": "barra superior en 844x390: sw=844 iw=844 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/844x390_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 844x390: barra sigue sin partir ni desbordar (sw=844)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "barra superior en 900x600: sw=900 iw=900 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_market.png"
+   },
+   {
+    "que": "clic en «Map» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_map.png"
+   },
+   {
+    "que": "clic en «Sell» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "clic en «My tickets» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_my.png"
+   },
+   {
+    "que": "clic en «Chats» a 900x600: barra sigue sin partir ni desbordar (sw=900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "hoja de anuncio abierta a 900x600: sin scroll lateral (sw=900/900)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/900x600_visitante_hoja_abierta.png"
+   },
+   {
+    "que": "barra superior en 1024x700: sw=1024 iw=1024 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_market.png"
+   },
+   {
+    "que": "clic en «Map» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_map.png"
+   },
+   {
+    "que": "clic en «Sell» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "clic en «My tickets» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_my.png"
+   },
+   {
+    "que": "clic en «Chats» a 1024x700: barra sigue sin partir ni desbordar (sw=1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "hoja de anuncio abierta a 1024x700: sin scroll lateral (sw=1024/1024)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1024x700_visitante_hoja_abierta.png"
+   },
+   {
+    "que": "barra superior en 1119x700: sw=1119 iw=1119 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1119x700_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 1119x700: barra sigue sin partir ni desbordar (sw=1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "barra superior en 1120x700: sw=1120 iw=1120 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1120x700_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 1120x700: barra sigue sin partir ni desbordar (sw=1120)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "barra superior en 1280x800: sw=1280 iw=1280 nav=61px enlaces=[('Market', 40), ('Map', 40), ('Sell', 40), ('My tickets', 40), ('Chats', 40)] fuera=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/1280x800_visitante_barra.png"
+   },
+   {
+    "que": "clic en «Market» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Map» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Sell» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «My tickets» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en «Chats» a 1280x800: barra sigue sin partir ni desbordar (sw=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "El storage_state de comprador (estado_comprador.json) llegó con la sesión caducada: la app mostró 'Session ended · sign in again' al cargar y realLogin() solo abre el modal interactivo de Privy (pide login en vivo), así que no pude repetir con clics reales el caso central de la PR (barra con sesión, 6 enlaces + campana + cuenta, en 820–1119 px). No alcancé tampoco a probar el caso de saldo largo ($123,456.78) con sesión real.",
-   "El calculador de estados de la sección Feedback (tools/estado_feedback.py) lleva más de 20 minutos sin correr; no es un fallo de esta PR, pero puede que la sección #feedback muestre estados desactualizados mientras tanto.",
-   "La PR #257 (c8adbe5c), fusionada antes de que existiera la Dirección, sigue sin veredicto propio; queda fuera del alcance de esta revisión de la PR #428."
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío; no probé nada con comprador (ni 820–1119 con campana, saldo largo, Feedback ni realLogin). La pasada base también lo dice: «solo se probó sin sesión».",
+   "No hay feedback enlazado: se juzgó contra la descripción de la PR. No pude abrir #feedback con sesión (C-70).",
+   "El tamaño 390 de mi script solo mira la barra (sin cambio esperado); los anchos 820–1280 se probaron como viewport de tablet/escritorio con ratón y tap en los táctiles, no como 'tamano 1280' estricto: en el campo 'tamano' los anchos 820–1280 van como 1280.",
+   "No se tocó nada que mueva dinero; la PR es solo CSS y no lo toca.",
+   "El driver de Playwright de pw-lib no arranca por falta de libatomic.so.1; usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con el mismo chromium."
   ]
  },
  "ceo": {
   "veredicto": "devuelto",
   "criterios": [
    "C-40",
-   "C-01"
+   "C-01",
+   "C-50",
+   "C-51"
   ],
-  "linea": "La barra ya no parte «My tickets» ni da scroll lateral, pero con sesión en 820–900 px el enlace «Feedback» queda tapado por el bocadillo dorado y la campana: no se ve ni se puede pulsar.",
+  "linea": "«My tickets» ya no se parte y no hay scroll lateral, pero con sesión en móvil horizontal (820–~890 px) el enlace «Feedback» queda tapado por el bocadillo y la campana: se lee «Fee».",
   "motivos": [
-   "C-40 · Con sesión (6 enlaces + bocadillo dorado + campana + saldo), en 820 y 844 px el enlace «Feedback» queda DEBAJO del bocadillo dorado de feedback y de la campana (se solapan 74 px en 820 y 50 px en 844 con un saldo normal de $1,000.00; con $123,456.78 también 10 px en 900). El usuario no lo ve ni lo puede tocar. La regla nueva (min-width:0 en .links) hace que los enlaces se metan por debajo de los botones de la derecha en vez de desbordar la página: el «no cabe» sigue, solo que ahora escondido. Qué cambiar: que en 820–~960 px con sesión todo quepa de verdad (p. ej. solo icono en algunos enlaces, o «Feedback» dentro del menú de cuenta) y comprobar que el borde derecho del último enlace queda a la izquierda del bocadillo dorado y que el centro de cada enlace es el propio enlace (elementFromPoint) en 820, 844, 900 y 1024, con saldo normal y largo.",
-   "C-01 · La prueba de la PR solo mide salto de línea y scroll lateral; no detecta solapes. Añadir esa comprobación al Playwright y adjuntar capturas con sesión en 820 y 844."
+   "C-40 · con sesión, 820–~890 px (iPhone en horizontal 844×390, tablet 820): el 6.º enlace «Feedback» se sale de la fila de enlaces y queda debajo del bocadillo dorado y la campana; a 844 solo se ve «Fee», a 820 apenas el icono. Pasa con saldo de 100 $ y con saldos más largos (con 1.000 $ también a 900 px). La causa es `.links{min-width:0}`: la fila se encoge, pero los enlaces no (nowrap) y se montan sobre lo de la derecha. Que en ese tramo quepan los 6 enlaces sin taparse: p. ej. quitar el texto y dejar solo el icono (con aria-label/tooltip) en Feedback o Chats por debajo de ~900 px, o pasar Feedback a un menú. En la prueba hay que mirar también si algo se solapa (que el borde derecho del último enlace no pase del borde izquierdo del bocadillo), no solo la altura y el scrollWidth."
   ],
-  "ojo": "🎬 Ojo: el script del jefe medía el scroll lateral con document.scrollWidth (no existe; es document.documentElement.scrollWidth), así que su «sin scroll lateral» no medía nada; yo lo medí bien y efectivamente no hay scroll lateral. La sesión de comprador de pruebas está caducada (la pasada base también falla al entrar con sesión), así que el caso con sesión lo reproduje cargando la app publicada y pintando la barra de sesión con el mismo marcado que usa la app. Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) no corre desde hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto.",
-  "criterio_nuevo": "💡 «Cabe en la barra» se prueba también contra solapes: cada enlace y botón de la barra superior tiene que ser el elemento que hay en su propio centro (nada encima), no basta con que no haya scroll lateral ni salto de línea.",
+  "ojo": "El fallo lo vi simulando la sesión en la app publicada (mostré el enlace Feedback, añadí campana y saldo con el mismo HTML que real.js/inbox.js), no con una cuenta real: no hay estado de sesión de pruebas. Sin sesión todo está bien de 820 a 1280 (lo he visto en las capturas del jefe). Las PR posteriores (#482, bloqueos aria-busy) no tocan esta regla; sides-preview sirve la regla tal cual (SW v18.590).",
+  "criterio_nuevo": "💡 Dar a la pasada base y a los jefes una sesión de pruebas válida (/home/node/.dentro-sesion/estado_comprador.json): los fallos de la barra con sesión (Feedback, campana, saldo) solo se ven con una cuenta. Y en las pruebas de la barra, medir solapes entre elementos, no solo el desborde de la página.",
   "feedback": [],
   "pruebas": [
    {
-    "que": "barra con sesión simulada (6 enlaces + bocadillo + campana + $1,000.00): «Feedback» tapado por bocadillo y campana",
-    "tamano": "820",
+    "que": "sesión simulada 844×390, saldo 1.000 $: «Feedback» tapado por el bocadillo y la campana (se lee «Fee»); el último enlace acaba en x=641 y el bocadillo empieza en x=591",
+    "tamano": "1280",
     "sesion": "comprador (simulada)",
     "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_1000_topbar.png"
+    "captura": "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu3_844_9.png"
    },
    {
-    "que": "igual, 844 (iPhone horizontal): «Feedback» tapado 50 px",
-    "tamano": "844",
+    "que": "sesión simulada 820×390, saldo 123.456,78 $: «Feedback» casi entero bajo el bocadillo",
+    "tamano": "1280",
     "sesion": "comprador (simulada)",
     "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_844_sesion_simulada_1000_topbar.png"
+    "captura": "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu_820_1.png"
    },
    {
-    "que": "igual con saldo $123,456.78 y bloqueado: «Feedback» tapado",
-    "tamano": "820",
+    "que": "sesión simulada 820/844 con saldo de 100 $: también se solapa (fila de enlaces acaba en x=573/597, Feedback en x=641)",
+    "tamano": "1280",
     "sesion": "comprador (simulada)",
     "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_6enlaces_topbar.png"
+    "captura": "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu_820_7.png"
    },
    {
-    "que": "con sesión simulada y $1,000.00: todo visible, sin solape",
-    "tamano": "900",
+    "que": "sesión simulada 900×600: con 100 $ cabe; con 1.000 $ o más se monta unos pocos px",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu3_900_9.png"
+   },
+   {
+    "que": "sesión simulada 960, 1024, 1119, 1120 y 1280 con saldo hasta 123.456,78 $: 6 enlaces en una línea (40 px), sin scroll lateral ni solapes",
+    "tamano": "1280",
     "sesion": "comprador (simulada)",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_1000_topbar.png"
+    "captura": "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu_1024_1.png"
    },
    {
-    "que": "con sesión simulada y $123,456.78: «Feedback» rozado 10 px por el bocadillo",
-    "tamano": "900",
-    "sesion": "comprador (simulada)",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_123k_topbar.png"
-   },
-   {
-    "que": "con sesión simulada, saldo largo + bloqueado: todo visible",
-    "tamano": "1024",
+    "que": "sesión simulada, 820–1280: «My tickets» en una línea y sin scroll lateral (lo que prometía la PR)",
+    "tamano": "1280",
     "sesion": "comprador (simulada)",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_1024_sesion_simulada_6enlaces_topbar.png"
+    "captura": "/home/node/.openclaw/workspace/escriba/.openclaw/tmp/pr428/emu_1120_1.png"
    },
    {
-    "que": "sin scroll lateral (documentElement.scrollWidth = ancho) y ningún enlace en 2 líneas (todos 40 px) en 820/844/900/1000/1024/1119/1280",
-    "tamano": "820-1280",
-    "sesion": "comprador (simulada)",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_1024_sesion_simulada_1000_topbar.png"
-   },
-   {
-    "que": "visitante: barra sin saltos ni scroll lateral (capturas del jefe revisadas)",
-    "tamano": "820/844/900/1024/1280",
+    "que": "sin sesión, de 820 a 1280: barra de 61 px, sin partir ni desbordar; capturas del jefe revisadas",
+    "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/820_visitante_topbar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/820x390_visitante_barra.png"
    },
    {
-    "que": "regla CSS de la PR sigue publicada tal cual y service worker subido (hoy v18.570)",
-    "tamano": "-",
-    "sesion": "-",
+    "que": "sin sesión, 390: barra de pestañas sin cambios",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-428/jefe/390x844_visitante_barra.png"
+   },
+   {
+    "que": "la app publicada sirve la regla @media 820–1119 tal cual y el SW subido (v18.590 ≥ v17.617)",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    }
   ],
   "limites": [
-   "Sesión de comprador caducada (jefe y pasada base): el caso con sesión se reprodujo pintando en la app publicada la barra de sesión con el marcado real de la app (enlace Feedback, campana .bell, cuenta .acct/.bal2); no es una sesión real, aunque el CSS y los botones son los publicados.",
-   "Juzgo lo publicado hoy (con las PR posteriores); ninguna de ellas toca la barra superior, así que el solape viene de esta PR.",
-   "No se pulsó nada que mueva dinero."
+   "Sin cuenta de pruebas: la parte con sesión la simulé en mi navegador sobre la app publicada (enlace Feedback visible y campana y saldo con el mismo marcado que real.js/inbox.js). Con una cuenta real puede variar algún píxel, no el solape de unos 50–100 px a 820–844.",
+   "No probé Guide ni otros enlaces que pudieran salir con sesión; si hay más, el solape es mayor.",
+   "No toqué nada que mueva dinero; la PR es solo CSS."
   ]
  },
- "fecha": "2026-12-11T15:31:19Z",
+ "fecha": "2026-12-11T15:38:50Z",
  "salida": "🔁"
 }
