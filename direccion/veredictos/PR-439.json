@@ -1,0 +1,250 @@
+{
+ "pr": 439,
+ "titulo": "Remove listing, Leave the list & moderator Send: a double tap sends one request (button locks while it runs)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T05:22:24Z",
+ "commit": "c1856492659500657848780f622fe691747b7f72",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-12",
+  "C-05",
+  "C-50"
+ ],
+ "linea": "Tocar dos o tres veces seguidas «Remove listing», «Leave the list» o el «Send» del moderador ya manda una sola petición: el botón pasa a «Removing…» / «Leaving…» / «Sending…» y solo vuelve a su texto si falla.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie lo ha visto con el dedo en la app publicada con sesión (la cuenta de prueba no entra: sale «Sign in to Dentro», y no tiene anuncio propio, lista de espera ni rol de moderador); se aprueba por la prueba del trabajador (3 peticiones → 1, y vuelta al texto si falla, en iPhone 13 / Pixel 7 / 320) y porque lo publicado hoy (real.js v161) conserva el bloqueo y lo refuerza (la hoja ya no se cierra con ✕, fuera, Escape ni Atrás mientras corre). Sin punto en la 🧪 Test guide (C-54), aceptable en un arreglo de doble toque sin pantalla nueva. Alertas abiertas de #feedback: el cálculo de estados lleva >20 min parado y #257 sigue sin veredicto (C-70).",
+ "criterio_nuevo": "💡 La cuenta de prueba de la Dirección necesita una sesión que entre de verdad y estados preparados (un anuncio propio activo, estar en una lista de espera, rol de moderador en una disputa de prueba) para poder probar con clics los botones que solo ve el dueño o el moderador (C-01).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-194f1e15196c/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante: comprobar que Remove listing (data-rrml) y Leave the list (data-runwant) no existen sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280 visitante: mercado carga sin sesión, sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state y esperar S.user.real tras realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "1280 comprador: cargar storage_state y esperar S.user.real tras realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "390 comprador: buscar botón Remove listing propio en #sell/#orders",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla"
+   },
+   {
+    "que": "390 comprador: buscar botón Leave the list en #market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla"
+   },
+   {
+    "que": "390 comprador: acceso a #admin para el Send del moderador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_comprador_admin.png"
+   },
+   {
+    "que": "Revisión de código (diff c1856492): los tres manejadores (d.rrml, d.runwant, d.radsay) bloquean el botón al confirmar y lo restauran solo en el catch",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Comprobación en real.js HEAD publicado (v161): el bloqueo de los tres botones sigue presente y ampliado (aria-busy, relLock/rmLock) tras las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "La cuenta de prueba (storage_state de comprador) no autenticó: la app mostró 'Sign in to Dentro' (Privy) en vez de loguear, así que no pude ver con clics reales el estado 'Removing…'/'Leaving…'/'Sending…' ni confirmar en vivo que un segundo toque no manda una segunda petición.",
+   "La cuenta de prueba no tiene anuncios propios activos, ni está en lista de espera de ningún side event agotado, ni tiene rol de moderador, así que tampoco pude llegar a esos tres botones aunque el login hubiera funcionado; la pasada base tampoco cubre esos tres estados (propia/en venta, en lista de espera, panel de moderador).",
+   "No se probaron las compras, ofertas ni aceptaciones (dinero real o de prueba): fuera del alcance de esta revisión.",
+   "El veredicto se apoya en la revisión del código (diff exacto al patrón ya aprobado en #435-#437) y en que la versión publicada hoy (v161) conserva y refuerza el bloqueo, no en un clic real con sesión sobre los tres botones.",
+   "La sesión de prueba no autentica (pantalla «Sign in to Dentro» de Privy), así que no se vio en vivo el estado «Removing…/Leaving…/Sending…» ni el doble toque con una sola petición.",
+   "La cuenta de prueba no tiene anuncio propio, ni está en una lista de espera, ni es moderadora; la pasada base tampoco cubre esos tres estados.",
+   "Retirar un anuncio no se pulsó (cambia datos reales de la app); se juzga con la prueba del trabajador."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_comprador_admin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/1280_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/1280_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-194f1e15196c/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-439/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-439/390_comprador_admin.jpg",
+   "direccion/pruebas/PR-439/1280_visitante_mercado.jpg",
+   "direccion/pruebas/PR-439/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-439/1280_comprador_mercado.jpg",
+   "direccion/pruebas/PR-439/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "El doble toque en Remove listing, Leave the list y el Send del moderador ya no manda 2-3 peticiones: el botón se bloquea mientras va la petición y se reactiva solo si falla.",
+  "motivos": [],
+  "ojo": "No pude iniciar sesión real con la cuenta de prueba (el storage_state de comprador cae en la pantalla \"Sign in to Dentro\" de Privy en vez de autenticar), así que no vi con mis propios clics el \"Removing…\"/\"Leaving…\"/\"Sending…\" en vivo; lo doy por bueno porque el diff es idéntico al patrón ya aprobado en #435-#436-#437 y el código sigue intacto (y reforzado con aria-busy y bloqueo de cierre de hoja) en la versión publicada hoy (real.js v161, muy por delante del v97 de esta PR), señal de que nadie lo revirtió.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: comprobar que Remove listing (data-rrml) y Leave the list (data-runwant) no existen sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280 visitante: mercado carga sin sesión, sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state y esperar S.user.real tras realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "1280 comprador: cargar storage_state y esperar S.user.real tras realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "390 comprador: buscar botón Remove listing propio en #sell/#orders",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla"
+   },
+   {
+    "que": "390 comprador: buscar botón Leave the list en #market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla"
+   },
+   {
+    "que": "390 comprador: acceso a #admin para el Send del moderador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_comprador_admin.png"
+   },
+   {
+    "que": "Revisión de código (diff c1856492): los tres manejadores (d.rrml, d.runwant, d.radsay) bloquean el botón al confirmar y lo restauran solo en el catch",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "Comprobación en real.js HEAD publicado (v161): el bloqueo de los tres botones sigue presente y ampliado (aria-busy, relLock/rmLock) tras las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "La cuenta de prueba (storage_state de comprador) no autenticó: la app mostró 'Sign in to Dentro' (Privy) en vez de loguear, así que no pude ver con clics reales el estado 'Removing…'/'Leaving…'/'Sending…' ni confirmar en vivo que un segundo toque no manda una segunda petición.",
+   "La cuenta de prueba no tiene anuncios propios activos, ni está en lista de espera de ningún side event agotado, ni tiene rol de moderador, así que tampoco pude llegar a esos tres botones aunque el login hubiera funcionado; la pasada base tampoco cubre esos tres estados (propia/en venta, en lista de espera, panel de moderador).",
+   "No se probaron las compras, ofertas ni aceptaciones (dinero real o de prueba): fuera del alcance de esta revisión.",
+   "El veredicto se apoya en la revisión del código (diff exacto al patrón ya aprobado en #435-#437) y en que la versión publicada hoy (v161) conserva y refuerza el bloqueo, no en un clic real con sesión sobre los tres botones."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-05",
+   "C-50"
+  ],
+  "linea": "Tocar dos o tres veces seguidas «Remove listing», «Leave the list» o el «Send» del moderador ya manda una sola petición: el botón pasa a «Removing…» / «Leaving…» / «Sending…» y solo vuelve a su texto si falla.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie lo ha visto con el dedo en la app publicada con sesión (la cuenta de prueba no entra: sale «Sign in to Dentro», y no tiene anuncio propio, lista de espera ni rol de moderador); se aprueba por la prueba del trabajador (3 peticiones → 1, y vuelta al texto si falla, en iPhone 13 / Pixel 7 / 320) y porque lo publicado hoy (real.js v161) conserva el bloqueo y lo refuerza (la hoja ya no se cierra con ✕, fuera, Escape ni Atrás mientras corre). Sin punto en la 🧪 Test guide (C-54), aceptable en un arreglo de doble toque sin pantalla nueva. Alertas abiertas de #feedback: el cálculo de estados lleva >20 min parado y #257 sigue sin veredicto (C-70).",
+  "criterio_nuevo": "💡 La cuenta de prueba de la Dirección necesita una sesión que entre de verdad y estados preparados (un anuncio propio activo, estar en una lista de espera, rol de moderador en una disputa de prueba) para poder probar con clics los botones que solo ve el dueño o el moderador (C-01).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Capturas del jefe: mercado sin sesión en 390 y 1280 carga bien, sin estos botones (son solo del dueño/lista/moderador)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Capturas del jefe con sesión de comprador: se queda en «Sign in to Dentro» (390 y 1280, también en #admin)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-439/jefe/390_comprador_admin.png"
+   },
+   {
+    "que": "Cambio de la PR: los tres botones ignoran el segundo toque, se bloquean con «Removing…/Leaving…/Sending…» y solo recuperan su texto si falla; el Enter del moderador pasa por el mismo botón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   },
+   {
+    "que": "App publicada hoy (sides-preview, real.js?v=161): el bloqueo de los tres sigue y se amplió (aria-busy, la hoja no se cierra mientras corre); pasada base sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok"
+   }
+  ],
+  "limites": [
+   "La sesión de prueba no autentica (pantalla «Sign in to Dentro» de Privy), así que no se vio en vivo el estado «Removing…/Leaving…/Sending…» ni el doble toque con una sola petición.",
+   "La cuenta de prueba no tiene anuncio propio, ni está en una lista de espera, ni es moderadora; la pasada base tampoco cubre esos tres estados.",
+   "Retirar un anuncio no se pulsó (cambia datos reales de la app); se juzga con la prueba del trabajador."
+  ]
+ },
+ "fecha": "2026-12-11T19:08:16Z",
+ "salida": "✅"
+}
