@@ -214,7 +214,8 @@ R.openReturnedFlow = l => {
 // ---------------------------------------------------------------- Admin › Transfers
 const ACT = { claim: "Accept from the seller", deliver: "Send to the buyer", return: "Send back to the seller" };
 async function adminTab(L) {
-  const j = await call("/api/admin?view=transfers", { auth: "need" });
+  const tk = L.dataset.load, j = await call("/api/admin?view=transfers", { auth: "need" });
+  if (L.dataset.load !== tk) return; // 12-dic (Vacas): another tab started loading meanwhile
   const acc = NET.custodyMailbox || "Dentro's account";
   L.innerHTML = '<div class="small mut" style="margin:10px 0">Transfers Dentro must do inside Luma / the event\'s site. ' + (j.automation ? "Automation is <b>on</b>: these are waiting for the worker or failed." : "Automation is <b>off</b>: do them by hand signed in as <b>" + esc(acc) + "</b>, then press Done.") + " Never forward the original email.</div>"
     + (j.tasks.length ? '<div class="lst flq">' + j.tasks.map(t => '<div class="card"><b>' + esc(ACT[t.action] || t.action) + " · " + esc(t.item) + "</b>"

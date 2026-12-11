@@ -729,11 +729,14 @@ function addAdminTab() {
   const t = document.createElement("span"); t.className = "tab"; t.setAttribute("role", "tab"); t.setAttribute("tabindex", "-1"); t.dataset.fbtab = "1"; t.textContent = "Feedback";
   tabs.appendChild(t);
 }
+let FBN = 0;
 async function adminList() {
   const L = document.getElementById("admList"); if (!L) return;
+  // 12-dic (Vacas): mark this load; a later tab, filter or real.js load takes over the list and this one stays quiet
+  const tk = L.dataset.load = "fb" + (++FBN), stale = () => L.dataset.load !== tk;
   L.innerHTML = '<div class="small mut" style="margin:10px 0">Loading feedback…</div>';
   try {
-    const j = await api("/api/admin?view=feedback&status=" + FILTER, { auth: "need" });
+    const j = await api("/api/admin?view=feedback&status=" + FILTER, { auth: "need" }); if (stale()) return;
     const chip = (k, n) => '<button class="btn sec' + (FILTER === k ? " on" : "") + '" data-fbfilter="' + k + '" style="min-height:40px">' + n + "</button>";
     L.innerHTML = '<div class="fbadm"><div class="small mut" style="margin:10px 0">What testers sent with the feedback bubble in the top bar (screenshot, comment, screen, device).</div>'
       + '<div style="display:flex;gap:8px;margin-bottom:10px">' + chip("new", "New") + chip("all", "All") + "</div>"
@@ -748,7 +751,7 @@ async function adminList() {
           + '<div class="acts" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (f.has_image ? '<button class="btn sec" data-fbimg="' + esc(f.id) + '">Show screenshot</button>' : "")
           + (f.status === "done" ? '<button class="btn sec" data-fbst="' + esc(f.id) + ':new">Mark as new</button>' : '<button class="btn sec" data-fbst="' + esc(f.id) + ':done">Done</button>') + "</div></div>";
       }).join("") + "</div>" : '<div class="small mut">' + (FILTER === "new" ? "No new feedback." : "No feedback yet.") + "</div>") + "</div>";
-  } catch (e) { L.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the feedback · ' + esc(e.message) + "</div>"; }
+  } catch (e) { if (stale()) return; L.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the feedback · ' + esc(e.message) + "</div>"; }
 }
 function selectTab(t) {
   const tabs = t.parentElement; tabs.querySelectorAll(".tab").forEach(x => { x.classList.toggle("on", x === t); x.setAttribute("aria-selected", x === t ? "true" : "false"); x.setAttribute("tabindex", x === t ? "0" : "-1"); });
