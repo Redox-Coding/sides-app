@@ -67,22 +67,29 @@ function shrinkImg(file) { // big photos/screenshots: re-encode so the server ca
 async function readFile(f) {
   if (!f) return;
   const img = /^image\/(png|jpeg)$/.test(f.type), ok = img || /pdf|pkpass/.test(f.type) || /\.(pdf|pkpass)$/i.test(f.name);
-  if (!ok) return toast("Use a QR image (PNG/JPG), a PDF or a Wallet pass");
+  if (!ok) return tkBad("That file can't be used · " + tkKinds());
   try {
     let d;
     if (img && f.size > MAXB) d = await shrinkImg(f);
-    else { if (f.size > MAXB) return toast("That file is too big · max 1.5 MB"); d = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Couldn't read the file")); r.readAsDataURL(f); }); }
+    else { if (f.size > MAXB) return tkBad("That file is too big · max 1.5 MB"); d = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Couldn't read the file")); r.readAsDataURL(f); }); }
     if (/\.pkpass$/i.test(f.name) && !/^data:application\/vnd\.apple\.pkpass/.test(d)) d = d.replace(/^data:[^;]*;/, "data:application/vnd.apple.pkpass;");
     FL.file = d; FL.name = f.name; FL.size = Math.round(d.length * .75); paintSell();
-  } catch (er) { toast(emsg(er)); }
+  } catch (er) { tkBad(emsg(er)); }
 }
+// 11-dic (Vacas): Publish with no ticket file, or a file that can't be used (a .txt, too big), only flashed a toast while the cursor stayed
+// on Publish, far below. Now the reason sits under the upload box (role=alert), the box is aria-invalid and gets the focus; a good file
+// rebuilds the block and clears it. Same for a missing or mistyped return email (flow A).
+const fieldErr = (el, id, t) => { let e = $(id); if (!e) { el.insertAdjacentHTML("afterend", ERRH(id)); e = $(id); } e.textContent = t;
+  el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", id); el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); };
+const tkKinds = () => { const a = ($("sTkFile") && $("sTkFile").getAttribute("accept")) || ""; return "use " + [/png|jpeg/.test(a) && "a QR image (PNG/JPG)", /pdf/.test(a) && "a PDF", /pkpass/.test(a) && "a Wallet pass"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " or $1"); };
+function tkBad(t) { const b = $("sTkBox"); if (b && b.offsetParent) fieldErr(b, "sTkErr", t); else toast(esc(t)); }
 window.DentroFlows = {
   // extra fields for POST /api/listings (real.js R.publish); throws a readable error if something is missing
   async sellExtra() {
     if (!S.real || typeof sKind === "undefined" || sKind !== "transfer") return {};
-    if (FL.flow === "upload") { if (!FL.file) throw new Error("Upload your ticket · QR image, PDF or Wallet pass"); return { flow: "upload", ticket_file: FL.file, ticket_name: FL.name }; }
+    if (FL.flow === "upload") { if (!FL.file) { const m = "Upload your ticket · " + tkKinds().replace(/^use /, ""); tkBad(m); throw new Error(m); } return { flow: "upload", ticket_file: FL.file, ticket_name: FL.name }; }
     const em = ($("sRetMail") && $("sRetMail").value || "").trim(), p = ($("sPlat") && $("sPlat").value) || "luma";
-    if (!okMail(em)) throw new Error("Add your email on " + pn(p) + " · Dentro gives the ticket back there if it doesn't sell");
+    if (!okMail(em)) { const i = $("sRetMail"); if (i && i.offsetParent) fieldErr(i, "sRetMailErr", em ? "That email doesn't look right" : "Add your email on " + pn(p)); throw new Error("Add your email on " + pn(p) + " · Dentro gives the ticket back there if it doesn't sell"); }
     FL.ret = em; return { flow: "platform", platform: p, return_email: em };
   },
   setFlow(f) { if ((f === "platform" || f === "upload") && FL.flow !== f) { FL.flow = f; paintSell(); } },
@@ -132,7 +139,7 @@ function mailBad(id, em, empty) {
   if (i) { i.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) i.focus(); }
   return ok;
 }
-document.addEventListener("input", e => { const t = e.target; if (t && (t.id === "flMail" || t.id === "flSet") && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); const x = $(t.id + "Err"); if (x) x.textContent = ""; } });
+document.addEventListener("input", e => { const t = e.target; if (t && (t.id === "flMail" || t.id === "flSet" || t.id === "sRetMail") && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); const x = $(t.id + "Err"); if (x) x.textContent = ""; } });
 document.addEventListener("keydown", e => { const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || (t.id !== "flMail" && t.id !== "flSet")) return; e.preventDefault(); const b = document.querySelector(t.id === "flMail" ? "#mBody [data-flbuy]" : "[data-flset]"); if (b && !b.disabled) b.click(); });
 const _ob = window.openBuy;
 window.openBuy = function (id, step) {
