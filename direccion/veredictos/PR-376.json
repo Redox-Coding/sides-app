@@ -1,0 +1,403 @@
+{
+ "pr": 376,
+ "titulo": "Perf: feedback bar sync watches only the top bar + page classes (#41)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T14:32:59Z",
+ "commit": "563b38260e5d3ad6b5a7f105110f192444301936",
+ "ficheros": [
+  "web/feedback.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-01",
+  "C-40"
+ ],
+ "linea": "Abrir fichas y cambiar de pestaña va más fluido en el móvil; la barra de arriba y el bocadillo de feedback siguen en su sitio con y sin sesión, en móvil y escritorio.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en 390 el jefe no logró abrir la hoja con tap simulado (el mercado se redibuja cada 1,5 s por el precio en vivo, ajeno a esta PR); la hoja en 390 la cubre la pasada base con tap real (entrada y QR, con/sin colateral, propia y de otro) y se ve bien bajo la barra. La descripción dice SW v17.382 y la PR subió v17.420 (sin efecto para el usuario). Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) lleva >20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección (pedir con trackers/dentro_direccion.sh --prs 257); ninguna bloquea esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/hechos.json",
+  "jefe": [
+   {
+    "que": "cargar mercado, 8 tarjetas (--fbnav=82px, coincide con el 82px que promete la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_visitante_mercado_inicial.png"
+   },
+   {
+    "que": "cambiar 4 pestañas (Map, Sell, Tickets, Chats) y volver a Market, barra superior sigue bien colocada (--fbnav=82px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_visitante_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal (--fbnav baja a 55px, coincide con el 55px que promete la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de la tarjeta QR sin colateral de otro (tap simulado con Playwright, 4 intentos)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "cargar mercado con sesión (login confirmado: toast 'Signed in · cybertruki+comprador@proton.me', balance $401.55 visible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_comprador_mercado_inicial.png"
+   },
+   {
+    "que": "cambiar 4 pestañas y volver a Market con sesión, barra superior correcta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_comprador_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal con sesión (--fbnav=55px)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de la tarjeta propia (Your listing) y de otro vendedor (tap simulado, 4 intentos cada una)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja QR sin colateral de otro, scroll dentro, cerrar con la X (--fbnav antes=88px, hoja abierta=61px, coincide con el 88/61 que promete la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "cambiar 4 pestañas y volver a Market, barra superior correcta tras cada cambio (--fbnav=61px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_visitante_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal (--fbnav=61px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de la tarjeta propia (Your listing), scroll dentro, cerrar con la X, con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_hoja_qr_sin-colateral_propia.png"
+   },
+   {
+    "que": "abrir hoja de la tarjeta de otro vendedor, scroll dentro, cerrar con la X, con sesión (--fbnav antes=88px, hoja abierta=61px)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "cambiar 4 pestañas y volver a Market, barra superior y topbar de cuenta correctas, con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal, con sesión (--fbnav=61px)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que sides-preview sirve el código del boot()/syncNav de esta PR (curl a feedback.js, index.html y sw.js publicados)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El mercado en vivo solo tenía tarjetas tipo QR sin colateral en el momento de mi prueba (8 anuncios 'Guest-list QR', ninguna de tipo entrada, con colateral ni vendida); esos otros tipos los cubre la pasada base (misma app, mismo día) con capturas 390/1280 y con/sin sesión, pero no los he vuelto a comprobar yo mismo con esta PR puesta.",
+   "En 390 (móvil táctil) no conseguí que mi script de Playwright abriera la hoja con tap simulado (4 intentos, en visitante y comprador): el mercado se vuelve a redibujar cada 1.5 s por un ciclo de lprice.js (conversión de precio en vivo) ajeno a esta PR, y el tap se pierde en ese redibujado. La pasada base sí registra hojas abiertas con tap real en 390 para varios tipos de tarjeta, así que no lo marco como regresión de esta PR, pero no es una prueba mía directa del tap en 390.",
+   "wait_for_function de Playwright (para confirmar window.S.user.real) choca con la CSP del sitio (script-src sin 'unsafe-eval') y lanza EvalError; confirmé la sesión de comprador por otra vía (toast 'Signed in · cybertruki+comprador@proton.me', saldo y '🧠 Your listing' en la tarjeta propia), no por ese wait_for_function.",
+   "No he pulsado Buy, Make offer ni ningún botón que mueva dinero; llegué hasta la hoja del anuncio y paré, tal como pide la regla.",
+   "La mejora de fluidez (menos recálculos) no se ve en una captura: me fío de las cifras medidas que deja la PR (iPhone 13: 525 → 76 ms) y de que el código publicado es el de la PR.",
+   "La hoja en 390 no la abrió el jefe con su script; la doy por buena con la pasada base de hoy (tap real, todos los tipos).",
+   "No he pulsado nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_visitante_tras_pestanas.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_comprador_tras_pestanas.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/390_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_hoja_qr_sin-colateral_propia.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_comprador_hoja_qr_sin-colateral_de-otro.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-376/390_visitante_tras_pestanas.jpg",
+   "direccion/pruebas/PR-376/390_comprador_tras_pestanas.jpg",
+   "direccion/pruebas/PR-376/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-376/390_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-376/1280_comprador_hoja_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-376/1280_comprador_hoja_qr_sin-colateral_propia.jpg",
+   "direccion/pruebas/PR-376/1280_visitante_hoja_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-376/390_comprador_hoja_qr_sin-colateral_de-otro.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "El cambio hace que abrir fichas y cambiar de pestaña vaya más fluido en el móvil, sin romper la barra superior ni las hojas; está publicado y versionado.",
+  "motivos": [],
+  "ojo": "⚠️ El cálculo de estados de Feedback (tools/estado_feedback.py) lleva parado más de 20 min (alerta C-70, ajena a esta PR pero activa hoy) y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección; ninguna de las dos bloquea esta revisión.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "cargar mercado, 8 tarjetas (--fbnav=82px, coincide con el 82px que promete la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_visitante_mercado_inicial.png"
+   },
+   {
+    "que": "cambiar 4 pestañas (Map, Sell, Tickets, Chats) y volver a Market, barra superior sigue bien colocada (--fbnav=82px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_visitante_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal (--fbnav baja a 55px, coincide con el 55px que promete la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de la tarjeta QR sin colateral de otro (tap simulado con Playwright, 4 intentos)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "cargar mercado con sesión (login confirmado: toast 'Signed in · cybertruki+comprador@proton.me', balance $401.55 visible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_comprador_mercado_inicial.png"
+   },
+   {
+    "que": "cambiar 4 pestañas y volver a Market con sesión, barra superior correcta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_comprador_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal con sesión (--fbnav=55px)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de la tarjeta propia (Your listing) y de otro vendedor (tap simulado, 4 intentos cada una)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja QR sin colateral de otro, scroll dentro, cerrar con la X (--fbnav antes=88px, hoja abierta=61px, coincide con el 88/61 que promete la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "cambiar 4 pestañas y volver a Market, barra superior correcta tras cada cambio (--fbnav=61px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_visitante_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal (--fbnav=61px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de la tarjeta propia (Your listing), scroll dentro, cerrar con la X, con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_hoja_qr_sin-colateral_propia.png"
+   },
+   {
+    "que": "abrir hoja de la tarjeta de otro vendedor, scroll dentro, cerrar con la X, con sesión (--fbnav antes=88px, hoja abierta=61px)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "cambiar 4 pestañas y volver a Market, barra superior y topbar de cuenta correctas, con sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_tras_pestanas.png"
+   },
+   {
+    "que": "scroll de la página principal, con sesión (--fbnav=61px)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que sides-preview sirve el código del boot()/syncNav de esta PR (curl a feedback.js, index.html y sw.js publicados)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El mercado en vivo solo tenía tarjetas tipo QR sin colateral en el momento de mi prueba (8 anuncios 'Guest-list QR', ninguna de tipo entrada, con colateral ni vendida); esos otros tipos los cubre la pasada base (misma app, mismo día) con capturas 390/1280 y con/sin sesión, pero no los he vuelto a comprobar yo mismo con esta PR puesta.",
+   "En 390 (móvil táctil) no conseguí que mi script de Playwright abriera la hoja con tap simulado (4 intentos, en visitante y comprador): el mercado se vuelve a redibujar cada 1.5 s por un ciclo de lprice.js (conversión de precio en vivo) ajeno a esta PR, y el tap se pierde en ese redibujado. La pasada base sí registra hojas abiertas con tap real en 390 para varios tipos de tarjeta, así que no lo marco como regresión de esta PR, pero no es una prueba mía directa del tap en 390.",
+   "wait_for_function de Playwright (para confirmar window.S.user.real) choca con la CSP del sitio (script-src sin 'unsafe-eval') y lanza EvalError; confirmé la sesión de comprador por otra vía (toast 'Signed in · cybertruki+comprador@proton.me', saldo y '🧠 Your listing' en la tarjeta propia), no por ese wait_for_function.",
+   "No he pulsado Buy, Make offer ni ningún botón que mueva dinero; llegué hasta la hoja del anuncio y paré, tal como pide la regla."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-01",
+   "C-40"
+  ],
+  "linea": "Abrir fichas y cambiar de pestaña va más fluido en el móvil; la barra de arriba y el bocadillo de feedback siguen en su sitio con y sin sesión, en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en 390 el jefe no logró abrir la hoja con tap simulado (el mercado se redibuja cada 1,5 s por el precio en vivo, ajeno a esta PR); la hoja en 390 la cubre la pasada base con tap real (entrada y QR, con/sin colateral, propia y de otro) y se ve bien bajo la barra. La descripción dice SW v17.382 y la PR subió v17.420 (sin efecto para el usuario). Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) lleva >20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección (pedir con trackers/dentro_direccion.sh --prs 257); ninguna bloquea esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "código publicado: sides-preview sirve feedback.js (hoy v13, por PR posteriores de la burbuja) con el mismo boot() de esta PR (ResizeObserver sobre la barra + clases de body/html); ninguna PR posterior lo deshizo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado y barra superior tras cambiar pestañas, sin sesión (captura del jefe revisada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_visitante_tras_pestanas.png"
+   },
+   {
+    "que": "mercado con sesión, barra con saldo y pestaña Feedback, nada tapado (captura del jefe revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/390_comprador_tras_pestanas.png"
+   },
+   {
+    "que": "hoja de entrada con colateral de otro abierta con tap real: empieza bajo la barra, nada cortado (pasada base)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de QR propia sin colateral con sesión: barra superior y bocadillo en su sitio (pasada base)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/390_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.png"
+   },
+   {
+    "que": "pantalla Mapa con sesión, otra pantalla que la PR no tocaba, sigue abriendo bien (pasada base)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/390_comprador_pantalla_map.png"
+   },
+   {
+    "que": "hoja QR de otro abierta y cerrada sin sesión (captura del jefe revisada)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hojas QR propia y de otro con sesión (capturas del jefe revisadas)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-376/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "errores JS en la pasada base (todas las pantallas, 390/1280, con/sin sesión): 0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La mejora de fluidez (menos recálculos) no se ve en una captura: me fío de las cifras medidas que deja la PR (iPhone 13: 525 → 76 ms) y de que el código publicado es el de la PR.",
+   "La hoja en 390 no la abrió el jefe con su script; la doy por buena con la pasada base de hoy (tap real, todos los tipos).",
+   "No he pulsado nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-11T03:48:39Z",
+ "salida": "✅"
+}
