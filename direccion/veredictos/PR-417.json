@@ -1,0 +1,235 @@
+{
+ "pr": 417,
+ "titulo": "Tab bar at 320 px: 'Feedback' no longer fills its tab edge to edge",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T23:12:38Z",
+ "commit": "41724c73cf2b8e0cd977f1d9c7e6b579df7e84ef",
+ "ficheros": [
+  "web/fbstatus.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En móviles estrechos (menos de 360 px), la barra de abajo del equipo con 6 pestañas usa letra un punto más pequeña y «Feedback» ya no toca el borde de la pantalla; en 360 px o más, y para visitantes, no cambia nada.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la barra de 6 pestañas solo sale con sesión de equipo y ni el jefe ni yo pudimos verla renderizada en la app publicada (la sesión guardada no entró y mi Playwright no cargó la página); el margen de «Feedback» a 320 px se da por bueno por la medición del trabajador y porque la regla sigue servida en sides-preview (fbstatus.js?v=4, sides-shell-v18.370) tras las PR posteriores, que solo tocan bloqueos de «Sending…/Saving…» y no esta barra. Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) lleva más de 20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto → pedir revisión con trackers/dentro_direccion.sh --prs 257. Sin punto en la 🧪 Test guide (C-54), aceptable por ser un ajuste visual de una vista solo de equipo.",
+ "criterio_nuevo": "💡 Que la Dirección tenga una sesión de equipo de pruebas que funcione en la app publicada, para poder ver con clics reales lo que solo ve el equipo (barra de 6 pestañas, sección Feedback con datos); sin ella, estas PR solo se pueden verificar por el código servido.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1f25669ff811/hechos.json",
+  "jefe": [
+   {
+    "que": "Abrir #feedback sin sesión y comprobar que la barra de 6 pestañas (.tabbar.fb6, la que toca la PR) no es visible para un visitante; solo aparece la barra normal de 5 pestañas (Market/Map/Sell/Tickets/Chats), confirmando que el cambio no afecta a ninguna pantalla de dinero",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Mismo chequeo en el ancho exigido 390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/390_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Mismo chequeo en escritorio 1280: barra de navegación de escritorio normal, sin tabbar de 6 columnas ni textos de dinero afectados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/1280_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Intento de abrir #feedback con la sesión guardada de comprador (storage_state + realLogin()) para ver la barra de 6 pestañas real: la sesión no se restauró, Privy pidió iniciar sesión de nuevo; no se pulsó nada del formulario de login",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_comprador_feedback_tabbar.png"
+   },
+   {
+    "que": "Mismo intento a 390",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/390_comprador_feedback_tabbar.png"
+   },
+   {
+    "que": "Comprobación en el código publicado (curl a sides-preview.vercel.app): fbstatus.js sigue incluyendo la regla @media(max-width:359px){.tabbar.fb6 a{font-size:10px;letter-spacing:0}} tras las PR posteriores, y sw.js/index.html llevan versión más nueva que la de esta PR (no fue revertida)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude entrar con la sesión guardada de comprador (estado_comprador.json): al cargar la página con ese storage_state y llamar realLogin(), se abrió el modal de iniciar sesión de Privy en vez de restaurar la sesión, así que no vi con mis propios clics la barra de 6 pestañas real (.tabbar.fb6) que toca esta PR; esa vista parece ser solo para el equipo logueado, no para un comprador normal.",
+   "Por eso no pude medir con mi script el margen real en px de la etiqueta «Feedback» a 320 px en la pantalla renderizada; mi verificación de que el arreglo sigue vivo se apoya en el diff del commit fusionado y en el CSS servido ahora mismo por sides-preview (curl), no en una captura con sesión del panel real.",
+   "Esta PR no toca ningún criterio de Pagos (C-30…C-35): no hay cifras de dinero, confirmaciones ni escrow involucrados, así que no hay pruebas de flujo de pago que aportar para esta revisión.",
+   "No se vio con clics la barra de 6 pestañas real: solo aparece con sesión de equipo y la sesión guardada de pruebas no entra (pide login de Privy).",
+   "Mi medición propia con Playwright no cargó la app publicada (timeouts al esperar la barra), así que el margen ≥ 2 px de «Feedback» a 320 px se apoya en la prueba del trabajador (nav1211.cjs) y en el CSS servido.",
+   "Por debajo de 360 px las 6 etiquetas pasan a 10 px; no se comprobó a ojo su legibilidad en un móvil real de 320."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_visitante_feedback_tabbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/390_visitante_feedback_tabbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/1280_visitante_feedback_tabbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1f25669ff811/390_visitante_pantalla_market.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_comprador_feedback_tabbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/390_comprador_feedback_tabbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1f25669ff811/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-417/320_visitante_feedback_tabbar.jpg",
+   "direccion/pruebas/PR-417/390_visitante_feedback_tabbar.jpg",
+   "direccion/pruebas/PR-417/1280_visitante_feedback_tabbar.jpg",
+   "direccion/pruebas/PR-417/390_visitante_pantalla_market.jpg",
+   "direccion/pruebas/PR-417/320_comprador_feedback_tabbar.jpg",
+   "direccion/pruebas/PR-417/390_comprador_feedback_tabbar.jpg",
+   "direccion/pruebas/PR-417/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [],
+  "linea": "PR puramente visual (tamaño de letra de la pestaña Feedback en la barra inferior por debajo de 360 px); no toca dinero, escrow, comisiones ni ningún flujo de pago.",
+  "motivos": [],
+  "ojo": "Esta PR queda fuera del alcance de Pagos: solo cambia web/fbstatus.js (una regla CSS de la barra de 6 pestañas del panel de Feedback, solo visible con sesión de equipo), web/index.html (versión del script) y web/sw.js (versión del service worker). Ningún fichero ni pantalla de compra, oferta, escrow o colateral fue tocado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Abrir #feedback sin sesión y comprobar que la barra de 6 pestañas (.tabbar.fb6, la que toca la PR) no es visible para un visitante; solo aparece la barra normal de 5 pestañas (Market/Map/Sell/Tickets/Chats), confirmando que el cambio no afecta a ninguna pantalla de dinero",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Mismo chequeo en el ancho exigido 390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/390_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Mismo chequeo en escritorio 1280: barra de navegación de escritorio normal, sin tabbar de 6 columnas ni textos de dinero afectados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/1280_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Intento de abrir #feedback con la sesión guardada de comprador (storage_state + realLogin()) para ver la barra de 6 pestañas real: la sesión no se restauró, Privy pidió iniciar sesión de nuevo; no se pulsó nada del formulario de login",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_comprador_feedback_tabbar.png"
+   },
+   {
+    "que": "Mismo intento a 390",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/390_comprador_feedback_tabbar.png"
+   },
+   {
+    "que": "Comprobación en el código publicado (curl a sides-preview.vercel.app): fbstatus.js sigue incluyendo la regla @media(max-width:359px){.tabbar.fb6 a{font-size:10px;letter-spacing:0}} tras las PR posteriores, y sw.js/index.html llevan versión más nueva que la de esta PR (no fue revertida)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude entrar con la sesión guardada de comprador (estado_comprador.json): al cargar la página con ese storage_state y llamar realLogin(), se abrió el modal de iniciar sesión de Privy en vez de restaurar la sesión, así que no vi con mis propios clics la barra de 6 pestañas real (.tabbar.fb6) que toca esta PR; esa vista parece ser solo para el equipo logueado, no para un comprador normal.",
+   "Por eso no pude medir con mi script el margen real en px de la etiqueta «Feedback» a 320 px en la pantalla renderizada; mi verificación de que el arreglo sigue vivo se apoya en el diff del commit fusionado y en el CSS servido ahora mismo por sides-preview (curl), no en una captura con sesión del panel real.",
+   "Esta PR no toca ningún criterio de Pagos (C-30…C-35): no hay cifras de dinero, confirmaciones ni escrow involucrados, así que no hay pruebas de flujo de pago que aportar para esta revisión."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En móviles estrechos (menos de 360 px), la barra de abajo del equipo con 6 pestañas usa letra un punto más pequeña y «Feedback» ya no toca el borde de la pantalla; en 360 px o más, y para visitantes, no cambia nada.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la barra de 6 pestañas solo sale con sesión de equipo y ni el jefe ni yo pudimos verla renderizada en la app publicada (la sesión guardada no entró y mi Playwright no cargó la página); el margen de «Feedback» a 320 px se da por bueno por la medición del trabajador y porque la regla sigue servida en sides-preview (fbstatus.js?v=4, sides-shell-v18.370) tras las PR posteriores, que solo tocan bloqueos de «Sending…/Saving…» y no esta barra. Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) lleva más de 20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto → pedir revisión con trackers/dentro_direccion.sh --prs 257. Sin punto en la 🧪 Test guide (C-54), aceptable por ser un ajuste visual de una vista solo de equipo.",
+  "criterio_nuevo": "💡 Que la Dirección tenga una sesión de equipo de pruebas que funcione en la app publicada, para poder ver con clics reales lo que solo ve el equipo (barra de 6 pestañas, sección Feedback con datos); sin ella, estas PR solo se pueden verificar por el código servido.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Ver #feedback sin sesión a 320: solo la barra normal de 5 pestañas, etiquetas completas y separadas del borde; el cambio no afecta a visitantes",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Mismo chequeo a 390 táctil: barra de 5 pestañas intacta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/390_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Escritorio 1280: menú de arriba normal, sin barra de abajo, nada roto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/1280_visitante_feedback_tabbar.png"
+   },
+   {
+    "que": "Pasada base: mercado a 390 sin sesión con la barra de abajo bien; con sesión de comprador sale el login de Privy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1f25669ff811/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "Intento de ver la barra de 6 pestañas con sesión: la sesión guardada no se restaura y pide login",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-417/jefe/320_comprador_feedback_tabbar.png"
+   },
+   {
+    "que": "Código servido ahora por sides-preview (curl): fbstatus.js?v=4 incluye @media(max-width:359px){.tabbar.fb6 a{font-size:10px;letter-spacing:0}}; sw sides-shell-v18.370 (más nueva que la v17.555 de la PR): publicado y no revertido",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Intento propio de Playwright simulando la barra de 6 (añadir fb6 en mi navegador) a 320/359/360/390: la página no llegó a cargar la barra en 40-60 s, sin medición",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se vio con clics la barra de 6 pestañas real: solo aparece con sesión de equipo y la sesión guardada de pruebas no entra (pide login de Privy).",
+   "Mi medición propia con Playwright no cargó la app publicada (timeouts al esperar la barra), así que el margen ≥ 2 px de «Feedback» a 320 px se apoya en la prueba del trabajador (nav1211.cjs) y en el CSS servido.",
+   "Por debajo de 360 px las 6 etiquetas pasan a 10 px; no se comprobó a ojo su legibilidad en un móvil real de 320."
+  ]
+ },
+ "fecha": "2026-12-11T13:51:19Z",
+ "salida": "✅"
+}
