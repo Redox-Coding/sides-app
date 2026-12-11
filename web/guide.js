@@ -15,6 +15,7 @@ const MY_NOTE = "Dentro test guide · my test listing";  // the listing "Go" cre
 // who: any · signed (signed in) · visitor (signed out / private tab) · admin (Redox's account)
 // need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, order, dispute, myoffer, admin, visitor, rated
 // go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released) · {chat}
+//     {evlink} open a shared event link ?e= like a fresh visit (empty: an event with 0 listings · gone: an id that isn't on Dentro)
 //     {click} selector (waits until visible; soft = optional) · {hl} highlight selector · {acct} account sheet · {fb} feedback · {login}
 const P = [
   // ---------- before you start ----------
@@ -65,6 +66,8 @@ const P = [
   { id: "mk-events", g: "market", t: "Event bar", who: "any", what: "Drag the event cards at the top (or use the arrows on a computer).", ok: "It moves with inertia; the chosen event slides to the middle; each event has its own background.", go: [{ h: "#market" }, { hl: "#evTabs" }] },
   { id: "mk-pixel", g: "market", t: "Pixel-art banners", who: "any", what: "Market › tap each main event in the bar (ETHDenver, TOKEN2049, DAS NYC, Breakpoint…) and look at the banner.", ok: "Each event has its own pixel-art scene (Metric Edge style): sharp pixels, dithered sky and sea, twinkling stars, the pixel ticket; nothing covers the title or the dates, on the phone too.", go: [{ h: "#market" }, { hl: "#evHero" }] },
   { id: "mk-share", g: "market", t: "Share a listing", who: "any", what: "Listing › Share › open the link on another phone.", ok: "The link opens that same listing.", go: [{ open: "fixed" }, { hl: "#mBody [data-share]" }] },
+  { id: "mk-evshare", g: "market", t: "Share an event with no listings", who: "any", what: "Market › hero › Share on an event with no listings › open the link on another phone. Go opens that link here.", ok: "It opens that same event, also with 0 listings (its card in the bar is the chosen one, in Market and Map), and never jumps to another event.", go: [{ evlink: "empty" }] },
+  { id: "mk-evgone", g: "market", t: "Link to an event that's gone", who: "any", what: "Open a shared event link whose event isn't on Dentro anymore. Go opens one.", ok: "\"This event isn't on Dentro anymore · showing the market\" and the Market opens normally; nothing breaks.", go: [{ evlink: "gone" }] },
   // ---------- profiles ----------
   { id: "prof-seller", g: "profile", t: "Seller profile", who: "any", what: "This opens the fixed listing; tap the seller's name.", ok: "Picture, 👍/👎, sales, recent ratings and Report user.", go: [{ open: "fixed" }, { hl: "#mBody [data-u]" }] },
   { id: "prof-me", g: "profile", t: "My profile", who: "signed", need: ["signin"], what: "Your own profile.", ok: "Your name, ratings, sales and live listings.", go: [{ h: "#u" }] },
@@ -196,6 +199,17 @@ async function step(s, p) {
     closeSheet(); if ((location.hash || "#market").split("/")[0] !== "#market") { location.hash = "#market"; await sleep(400); }
     try { if (S.ev !== l.ev) { S.ev = l.ev; save(); if (typeof renderMarket === "function") renderMarket(); } } catch (_) {}
     openListing(l.id); await until(() => document.getElementById("m").classList.contains("on"), 4000); await sleep(300); return true;
+  }
+  if (s.evlink) {
+    // a real page load with ?e=, like opening the shared link on another phone (app.js reads ?e= once, at start)
+    let id = "gone-event-test";
+    if (s.evlink === "empty") {
+      await until(() => F.fixedOnly(), 9000); // the first full sync: before it every event looks empty
+      const e = EVENTS.find(x => !L().some(l => live(l) && l.ev === x.id));
+      if (!e) { explain(p, "No empty event right now", "Every event has listings at the moment. Try the link of any event: it must open that same event."); return false; }
+      id = e.id;
+    }
+    closeSheet(); location.assign(location.pathname + "?e=" + encodeURIComponent(id) + "#market"); return false;
   }
   if (s.order) { const o = ORD[s.order] && ORD[s.order](); if (!o) return false; closeSheet(); openOrder(o.id); await until(() => location.hash === "#orders/" + o.id, 3000); await until(() => document.querySelector("#ordList h1"), 6000); await sleep(500); return true; }
   if (s.chat) { const o = ORD.any(); if (!o) return false; closeSheet(); location.hash = "#chats/" + o.id; await sleep(600); return true; }
