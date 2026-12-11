@@ -1,0 +1,251 @@
+{
+ "pr": 442,
+ "titulo": "Sell: pressing Enter (Go) while Luma is being checked no longer sends a 2nd luma_link request",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T05:54:29Z",
+ "commit": "6c4a450a5535949f2303fd66d6ee11342fc0d645",
+ "ficheros": [
+  "web/index.html",
+  "web/luma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-12",
+  "C-50",
+  "C-52",
+  "C-05"
+ ],
+ "linea": "En Vender, si pulsas Go en el teclado mientras el enlace de Luma pone «Checking…», ya no se lanza una segunda comprobación que pueda pisar la primera; para el usuario no cambia nada visible salvo que el resultado es el correcto.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie lo ha visto con clics reales con sesión (la sesión de pruebas estado_comprador.json caducó: Privy 401, y sin sesión Sell no enseña la caja de Luma); lo apruebo por la prueba simulada del trabajador (main 2 POST → rama 1 POST, también con error 503 vuelve a «Check») y porque la línea sigue publicada hoy en luma.js v15 / SW v18.910, reforzada por #489 (enlace bloqueado mientras comprueba). Hay que refrescar la sesión de pruebas antes de la próxima PR de Sell/Luma. Alertas Feedback abiertas: tools/estado_feedback.py lleva >20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto → trackers/dentro_direccion.sh --prs 257.",
+ "criterio_nuevo": "💡 Si la sesión de pruebas con cuenta no entra, la Dirección la repara antes de revisar PRs que solo se ven con sesión; un arreglo invisible de una línea con prueba del trabajador se puede aprobar como «Ojo», pero no se acumulan aprobados sin clic con sesión.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b2c344125a6d/hechos.json",
+  "jefe": [
+   {
+    "que": "Confirmar en el bundle publicado que check() tiene el guardia 'if (ST.busy) return;' (fetch directo de https://sides-preview.vercel.app/luma.js)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar que index.html carga luma.js?v=11 y sw.js es v17.700 en la app publicada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Abrir Sell (#sell) como visitante y comprobar la pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/390_visitante_sell_sin_luma_box.png",
+    "nota": "como visitante la app entra en modo demo y la caja Luma 'need' no aparece (S.real queda en false): no se puede llegar al bug sin sesión real"
+   },
+   {
+    "que": "Abrir Sell (#sell) como visitante y comprobar la pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/1280_visitante_sell_sin_luma_box.png",
+    "nota": "mismo motivo: sin sesión real no sale la caja Luma"
+   },
+   {
+    "que": "Cargar estado_comprador.json, llamar realLogin() y esperar S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/1280_comprador_login_fallido_sesion_expirada.png",
+    "nota": "Privy responde 401 'token is missing or no longer valid'; realLogin() reabre el modal 'Sign in to Dentro' en vez de restaurar sesión. No se pudo llegar al estado 'need' de la caja Luma para repetir el clic+Enter con sesión."
+   },
+   {
+    "que": "Revisar en el historial de git que las PRs posteriores que tocaron luma.js (#446, #489) no quitaron el guardia de #442",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo reproducir con clics reales (tap/click + Enter) el escenario exacto de la PR (2ª POST a /api/listings?luma_link=1) porque la sesión de prueba guardada en estado_comprador.json ya no inicia sesión (Privy 401) y, sin sesión real, la app entra en modo demo y la caja 'Luma link (optional)' no aparece en Sell.",
+   "La verificación se apoya en: (a) el diff exacto de la PR, (b) la lectura directa del fichero luma.js servido hoy por https://sides-preview.vercel.app/ (confirma que 'if (ST.busy) return;' sigue ahí) y (c) el historial de git de luma.js tras el merge, que muestra que la PR #489 (11-dic, posterior) añadió solo atributos readOnly/aria-busy visuales y dejó la línea del guardia intacta.",
+   "No pude probar 'con y sin colateral, propia y de otro, vendida' para este cambio concreto porque el campo Luma vive solo en el formulario de creación de un anuncio (Sell), antes de que exista ninguna tarjeta publicada; esos estados no aplican a este fix.",
+   "No evalué a fondo las 8 PRs de 'OJO' (pagos, cancelar, rating, display name, precio, remove listing, leave list, notify me): son de otra área de real.js, no tocan luma.js ni el fichero de esta PR; solo confirmo que ninguna de ellas modificó luma.js.",
+   "No se reprodujo con clics reales el doble Enter durante «Checking…»: la sesión de pruebas no entra y sin sesión la caja de Luma no aparece.",
+   "La prueba del comportamiento es la del trabajador (sesión simulada, API a 900 ms, iPhone 13 / Pixel 7 / 320 px) más la lectura del fichero publicado.",
+   "Las PR posteriores del «OJO» tocan real.js/index.html/sw.js en otras pantallas; en luma.js solo #446 y #489, que dejaron el guardia intacto.",
+   "La PR no enlaza punto de la 🧪 Test guide (C-54); para un arreglo de carrera invisible no lo exijo, pero queda anotado."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b2c344125a6d/390_visitante_pantalla_sell.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b2c344125a6d/1280_visitante_pantalla_sell.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/1280_comprador_login_fallido_sesion_expirada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/390_visitante_sell_sin_luma_box.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/1280_visitante_sell_sin_luma_box.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b2c344125a6d/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b2c344125a6d/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-442/390_visitante_pantalla_sell.jpg",
+   "direccion/pruebas/PR-442/1280_visitante_pantalla_sell.jpg",
+   "direccion/pruebas/PR-442/1280_comprador_login_fallido_sesion_expirada.jpg",
+   "direccion/pruebas/PR-442/390_visitante_sell_sin_luma_box.jpg",
+   "direccion/pruebas/PR-442/1280_visitante_sell_sin_luma_box.jpg",
+   "direccion/pruebas/PR-442/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-442/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05"
+  ],
+  "linea": "El bloqueo 'if (ST.busy) return;' está publicado en luma.js (v=11, SW v17.700) y sigue intacto tras las PRs posteriores que tocaron el mismo fichero; no pude reproducirlo con clic real por sesión de prueba caducada, así que lo baso en la app publicada + el historial, no en un clic en vivo.",
+  "motivos": [],
+  "ojo": "No pude reproducir el doble POST con clics reales: la sesión guardada (estado_comprador.json) ya no inicia sesión (Privy devuelve 401 'token is missing or no longer valid' y realLogin() vuelve a pedir Sign in), y como visitante la app fuerza el modo demo (R.leave() en real.js) así que la caja 'Luma link (optional)' no llega a aparecer sin sesión real. Recomiendo refrescar esa sesión de prueba antes de la próxima PR que toque Sell/Luma.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Confirmar en el bundle publicado que check() tiene el guardia 'if (ST.busy) return;' (fetch directo de https://sides-preview.vercel.app/luma.js)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar que index.html carga luma.js?v=11 y sw.js es v17.700 en la app publicada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Abrir Sell (#sell) como visitante y comprobar la pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/390_visitante_sell_sin_luma_box.png",
+    "nota": "como visitante la app entra en modo demo y la caja Luma 'need' no aparece (S.real queda en false): no se puede llegar al bug sin sesión real"
+   },
+   {
+    "que": "Abrir Sell (#sell) como visitante y comprobar la pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/1280_visitante_sell_sin_luma_box.png",
+    "nota": "mismo motivo: sin sesión real no sale la caja Luma"
+   },
+   {
+    "que": "Cargar estado_comprador.json, llamar realLogin() y esperar S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/1280_comprador_login_fallido_sesion_expirada.png",
+    "nota": "Privy responde 401 'token is missing or no longer valid'; realLogin() reabre el modal 'Sign in to Dentro' en vez de restaurar sesión. No se pudo llegar al estado 'need' de la caja Luma para repetir el clic+Enter con sesión."
+   },
+   {
+    "que": "Revisar en el historial de git que las PRs posteriores que tocaron luma.js (#446, #489) no quitaron el guardia de #442",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo reproducir con clics reales (tap/click + Enter) el escenario exacto de la PR (2ª POST a /api/listings?luma_link=1) porque la sesión de prueba guardada en estado_comprador.json ya no inicia sesión (Privy 401) y, sin sesión real, la app entra en modo demo y la caja 'Luma link (optional)' no aparece en Sell.",
+   "La verificación se apoya en: (a) el diff exacto de la PR, (b) la lectura directa del fichero luma.js servido hoy por https://sides-preview.vercel.app/ (confirma que 'if (ST.busy) return;' sigue ahí) y (c) el historial de git de luma.js tras el merge, que muestra que la PR #489 (11-dic, posterior) añadió solo atributos readOnly/aria-busy visuales y dejó la línea del guardia intacta.",
+   "No pude probar 'con y sin colateral, propia y de otro, vendida' para este cambio concreto porque el campo Luma vive solo en el formulario de creación de un anuncio (Sell), antes de que exista ninguna tarjeta publicada; esos estados no aplican a este fix.",
+   "No evalué a fondo las 8 PRs de 'OJO' (pagos, cancelar, rating, display name, precio, remove listing, leave list, notify me): son de otra área de real.js, no tocan luma.js ni el fichero de esta PR; solo confirmo que ninguna de ellas modificó luma.js."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-50",
+   "C-52",
+   "C-05"
+  ],
+  "linea": "En Vender, si pulsas Go en el teclado mientras el enlace de Luma pone «Checking…», ya no se lanza una segunda comprobación que pueda pisar la primera; para el usuario no cambia nada visible salvo que el resultado es el correcto.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie lo ha visto con clics reales con sesión (la sesión de pruebas estado_comprador.json caducó: Privy 401, y sin sesión Sell no enseña la caja de Luma); lo apruebo por la prueba simulada del trabajador (main 2 POST → rama 1 POST, también con error 503 vuelve a «Check») y porque la línea sigue publicada hoy en luma.js v15 / SW v18.910, reforzada por #489 (enlace bloqueado mientras comprueba). Hay que refrescar la sesión de pruebas antes de la próxima PR de Sell/Luma. Alertas Feedback abiertas: tools/estado_feedback.py lleva >20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto → trackers/dentro_direccion.sh --prs 257.",
+  "criterio_nuevo": "💡 Si la sesión de pruebas con cuenta no entra, la Dirección la repara antes de revisar PRs que solo se ven con sesión; un arreglo invisible de una línea con prueba del trabajador se puede aprobar como «Ojo», pero no se acumulan aprobados sin clic con sesión.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff de la PR: una línea 'if (ST.busy) return;' al principio de check() en luma.js + subida de ?v= y SW",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "luma.js servido hoy por sides-preview conserva el guardia (línea 71) junto al bloqueo readOnly de #489",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "index.html publicado carga luma.js?v=15 y sw.js es sides-shell-v18.910 (posteriores a v=11 / v17.700 de la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pantalla Sell sin sesión en 390: formulario completo, nada cortado, sin caja de Luma (modo demo)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b2c344125a6d/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Pantalla Sell sin sesión en 1280: formulario + «How selling works», bien",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b2c344125a6d/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Entrar con la sesión de comprador para llegar a la caja Luma y repetir Enter+Enter",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-442/jefe/1280_comprador_login_fallido_sesion_expirada.png",
+    "nota": "sesión de pruebas caducada (Privy 401): se abre «Sign in to Dentro»; fallo del entorno de revisión, no de la PR"
+   },
+   {
+    "que": "Errores JS en la pasada base (mercado, hojas, Sell, con y sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se reprodujo con clics reales el doble Enter durante «Checking…»: la sesión de pruebas no entra y sin sesión la caja de Luma no aparece.",
+   "La prueba del comportamiento es la del trabajador (sesión simulada, API a 900 ms, iPhone 13 / Pixel 7 / 320 px) más la lectura del fichero publicado.",
+   "Las PR posteriores del «OJO» tocan real.js/index.html/sw.js en otras pantallas; en luma.js solo #446 y #489, que dejaron el guardia intacto.",
+   "La PR no enlaza punto de la 🧪 Test guide (C-54); para un arreglo de carrera invisible no lo exijo, pero queda anotado."
+  ]
+ },
+ "fecha": "2026-12-11T20:56:15Z",
+ "salida": "✅"
+}
