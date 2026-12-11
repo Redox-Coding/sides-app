@@ -4,7 +4,7 @@
  "autor": "Redox-Coding",
  "dueno": "R",
  "area": "experiencia",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-10T19:48:43Z",
  "commit": "be4ef69e2d5bd25c20c6a477a89dbc1530f1b254",
  "ficheros": [
@@ -17,7 +17,7 @@
   "d77a125f"
  ],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
@@ -25,180 +25,366 @@
  "criterios": [
   "C-01",
   "C-02",
-  "C-10",
-  "C-40",
-  "C-50"
+  "C-03",
+  "C-50",
+  "C-52"
  ],
- "linea": "En los chats ya no se puede borrar un mensaje: tus mensajes salen sin botón Delete y los de otros solo con Report, en móvil y escritorio; mirar que siga así en un chat de pedido entre comprador y vendedor.",
+ "linea": "En los chats ya no puedes borrar tus mensajes: tus burbujas no tienen botón y las de otros siguen con «Report».",
  "motivos": [],
- "ojo": "🎬 Ojo: el jefe lo vio en un chat de evento, no en un chat de pedido como el de la captura del feedback (VAKtest · AI Agents Night). Usa el mismo dibujo de mensajes y el real.js publicado (v=103) ya no lleva el botón, pero nadie lo ha visto con los ojos en un pedido. El rechazo de la API (403) solo está comprobado leyendo el código: sin sesión responde 401. Ahora los mensajes de prueba «qa-389 test…» se quedan para siempre en el chat público de ETHDenver; los probadores deberían escribir en chats de prueba. Sigue abierta la alerta C-70 de la PR #257 (c8adbe5c), fusionada sin veredicto; no tiene que ver con esta PR.",
- "criterio_nuevo": "",
+ "ojo": "🎬 Ojo: lo central (tu propio mensaje sin Delete y el 403 a un usuario normal) no se ha visto con sesión en la app publicada; lo doy por bueno por el código que sirve sides-preview (real.js?v=103 msgH sin botón en propios, data-rdel inerte; api/chat.js de main con 403 messages_cant_be_deleted a no-admin), por la simulación con msgH publicado y por la prueba con sesión de Morlito en la PR. Que la próxima pasada con sesión lo confirme. Sigue el «Delete message» de Admin › Reports: la PR lo pregunta y no hay respuesta de Redox; queda así hasta que diga. Queda código muerto `if (false) {…}` en real.js (no se ve). La PR no añade punto en la Test guide (C-54) y #feedback no se pudo revisar sin sesión (C-70).",
+ "criterio_nuevo": "💡 C-54: cuando una PR solo quita algo (un botón, un texto), basta con actualizar el punto existente de la Test guide con «ya no debe salir X», sin crear uno nuevo.",
  "feedback": [
   {
    "id": "d77a125f",
    "aplicado": true,
-   "nota": "En la app publicada los mensajes propios salen sin Delete (390 y 1280, chat de evento con sesión) y los ajenos solo con Report. El real.js publicado solo conserva «Delete message» en Admin › Reports, para moderar. La API rechaza el borrado a usuarios (visto en el código)."
+   "nota": "Publicado (real.js v103, SW v17.760): las burbujas propias salen sin Delete y las ajenas con «Report» (simulado con el msgH publicado, 390 y 1280); DELETE /api/chat sin sesión da 401 y el servidor responde 403 a quien no es admin; ninguna PR posterior lo ha reabierto. No visto con sesión real."
   }
  ],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-abdc9c4a2492/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-389",
+  "base": "/home/node/.dentro-direccion/pruebas/base-4544e448096e/hechos.json",
   "jefe": [
    {
-    "que": "390 visitante abre Chats sin sesión: pide Sign in, no rompe",
+    "que": "API DELETE /api/chat sin sesión se rechaza · 401 {\"ok\":false,\"error\":\"missing_token\"}",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "API GET sala de evento sigue leyéndose (hay mensajes de otros) · 200",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Chats sin sesión: puerta 'Sign in', sin botón Delete",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_visitante_chats_sin_sesion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_chats_puerta.png"
    },
    {
-    "que": "390 chat de evento con mensaje propio recién enviado: botón Delete ausente, solo Report en ajenos",
+    "que": "Chats: pulsar 'Sign in' abre el acceso sin romper",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_tras_enviar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_chats_signin.png"
    },
    {
-    "que": "1280 chat de evento con mensaje propio recién enviado: botón Delete ausente, solo Report en ajenos",
+    "que": "Sala #chats/ev:token27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_sala_ev-token27.png"
+   },
+   {
+    "que": "Sala #chats/ev:ethconf27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_sala_ev-ethconf27.png"
+   },
+   {
+    "que": "Sala #chats/side:token27:1 sin sesión: no hay Delete y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_sala_side-token27-1.png"
+   },
+   {
+    "que": "Hojas de 8 anuncios del mercado: ningún Delete de mensajes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "Ninguna petición POST/DELETE a /api/chat al tocar Chats/salas · []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Chats sin sesión: puerta 'Sign in', sin botón Delete",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/1280_comprador_chat_tras_enviar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_chats_puerta.png"
    },
    {
-    "que": "390 clic en el propio mensaje (sin icono/botón oculto de Delete que aparezca)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_click_mensaje_propio.png"
-   },
-   {
-    "que": "390 sin errores JS nuevos al abrir y usar Chats",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_abierto.png"
-   },
-   {
-    "que": "1280 sin errores JS nuevos al abrir y usar Chats",
+    "que": "Chats: pulsar 'Sign in' abre el acceso sin romper",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/1280_comprador_chat_abierto.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_chats_signin.png"
    },
    {
-    "que": "390 API DELETE /api/chat sobre mensaje propio con token reutilizado del navegador",
+    "que": "Sala #chats/ev:token27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_sala_ev-token27.png"
+   },
+   {
+    "que": "Sala #chats/ev:ethconf27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_sala_ev-ethconf27.png"
+   },
+   {
+    "que": "Sala #chats/side:token27:1 sin sesión: no hay Delete y no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_sala_side-token27-1.png"
+   },
+   {
+    "que": "Hojas de 8 anuncios del mercado: ningún Delete de mensajes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "Ninguna petición POST/DELETE a /api/chat al tocar Chats/salas · []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): msgH publicado: mensaje propio sin Delete ni botón; ajeno con Report",
     "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_api_delete_test.png"
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_simulado_burbujas_publicadas.png"
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): clic en un data-rdel residual no envía DELETE ni toast 'Message deleted'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_simulado_burbujas_publicadas.png"
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): msgH publicado: mensaje propio sin Delete ni botón; ajeno con Report",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_simulado_burbujas_publicadas.png"
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): clic en un data-rdel residual no envía DELETE ni toast 'Message deleted'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_simulado_burbujas_publicadas.png"
    }
   ],
   "limites": [
-   "No reproduje con mi propio script de red el 403 messages_cant_be_deleted exacto: el token Bearer capturado del navegador devolvió 401 invalid_token al reutilizarlo (probable caducidad corta del token de Privy); la refusal del 403 queda confirmada por revisión de código (api/chat.js) y por lo que dice el trabajador que probó con la sesión real tras publicar, no por una prueba de red mía.",
-   "No probé un chat de PEDIDO (order chat) con mensaje propio y ajeno a la vez (comprador y vendedor); usé un chat de EVENTO, que comparte la misma función msgH() de render de mensajes, así que el cambio de código aplica igual, pero no vi con mis ojos un order chat con las dos partes.",
-   "No pude comprobar en este turno la sección Feedback (#feedback) con sesión por timeout del script (C-70); no confirmé si el feedback d77a125f aparece ahí con su estado, responsable y PR enlazada.",
-   "Alerta histórica de C-70 pendiente, no específica de esta PR: PR #257 (c8adbe5c) fusionada antes de que existiera la Dirección, sin veredicto; no entra sola en esta cola.",
-   "No probé el borrado de un mensaje REPORTADO desde Admin › Reports (la PR dice que sigue permitido para moderación); no es parte del feedback d77a125f y no toqué el panel de admin.",
-   "No se vio un chat de pedido (comprador y vendedor) con mensajes propios y ajenos; la captura del feedback es un chat de pedido. Se apoya en que usa la misma función de dibujo.",
-   "El 403 messages_cant_be_deleted de la API no se reprodujo por red: el token reutilizado caduca y da 401. Se apoya en el código y en la prueba que declara el trabajador.",
-   "No se comprobó la sección #feedback con sesión (C-70) ni el borrado de mensajes reportados desde Admin › Reports."
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude probar con sesión ni abrir una sala real, ver mi propio mensaje, ni comprobar el 403 de un usuario normal; sin sesión Chats solo muestra la puerta «Sign in».",
+   "No pude comprobar la sección #feedback (requiere sesión): no sé si d77a125f sale con su captura, estado y PR (C-70), ni si hay ⚠️ arriba.",
+   "Las pruebas SIMULADO ejecutan la función msgH publicada con un mensaje propio inyectado; no son un chat real con sesión.",
+   "view_image no me dejó abrir las capturas (ruta no permitida): los resultados son aserciones del DOM, no inspección visual.",
+   "Tarjetas/hojas de anuncio (entrada y QR, con y sin colateral) se recorrieron con clics sin sesión solo para comprobar que ningún Delete de mensaje aparece; la PR no toca tarjetas. Propia, vendida y con oferta requieren sesión y no se probaron.",
+   "C-54: la PR no añade punto a la Test guide; el punto «chat-list/chat-order» no menciona que no se puede borrar (cambio de quitar un botón, lo anoto solo como mejora).",
+   "Errores JS en mis pasadas: ninguno.",
+   "Sin sesión de pruebas (/home/node/.dentro-sesion/ vacío): no se vio un chat real con mensaje propio ni el 403 a un usuario normal.",
+   "No se pudo abrir #feedback (requiere sesión) para C-70.",
+   "Las capturas se miraron copiándolas al workspace porque view_image no abre la ruta original."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_tras_enviar.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/1280_comprador_chat_tras_enviar.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_click_mensaje_propio.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_visitante_chats_sin_sesion.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_api_delete_test.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-abdc9c4a2492/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-abdc9c4a2492/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+   "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_simulado_burbujas_publicadas.png",
+   "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_simulado_burbujas_publicadas.png",
+   "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_chats_puerta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_hoja_anuncio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_hoja_anuncio.png",
+   "/home/node/.dentro-direccion/pruebas/base-4544e448096e/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-4544e448096e/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-389/390_comprador_chat_tras_enviar.jpg",
-   "direccion/pruebas/PR-389/1280_comprador_chat_tras_enviar.jpg",
-   "direccion/pruebas/PR-389/390_comprador_chat_click_mensaje_propio.jpg",
-   "direccion/pruebas/PR-389/390_visitante_chats_sin_sesion.jpg",
-   "direccion/pruebas/PR-389/390_comprador_chat_api_delete_test.jpg",
-   "direccion/pruebas/PR-389/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-389/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+   "direccion/pruebas/PR-389/390_simulado_burbujas_publicadas.jpg",
+   "direccion/pruebas/PR-389/1280_simulado_burbujas_publicadas.jpg",
+   "direccion/pruebas/PR-389/390_visitante_chats_puerta.jpg",
+   "direccion/pruebas/PR-389/1280_visitante_hoja_anuncio.jpg",
+   "direccion/pruebas/PR-389/390_visitante_hoja_anuncio.jpg",
+   "direccion/pruebas/PR-389/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-389/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
+   "C-01",
    "C-02",
    "C-03",
-   "C-10",
-   "C-40"
+   "C-50"
   ],
-  "linea": "El mensaje propio en un chat ya no tiene botón Delete (solo queda Report en los mensajes ajenos), probado en 390 y 1280, en un chat de evento con sesión; sin sesión, Chats pide Sign in sin romperse; esto sigue así en la app publicada hoy, después de las PR posteriores que tocaron los mismos ficheros.",
+  "linea": "Los mensajes de un chat ya no se pueden borrar: tus mensajes no tienen botón Delete y el servidor rechaza el borrado.",
   "motivos": [],
-  "ojo": "La API (api/chat.js) deja explícito en el código el 403 messages_cant_be_deleted para no-admin; no pude reproducir ese 403 exacto con mi propio script (reutilizar el token Bearer capturado del navegador dio 401 invalid_token, probablemente por vida corta del token de Privy), así que esa pieza queda apoyada en la revisión de código y en la prueba que dice haber hecho el trabajador con la sesión real, no en una prueba mía de red. Las PR posteriores (#436-#442, feedback.js v16) son fixes de doble-tap e IME Enter, no tocan el chat de borrado; confirmé que el botón Delete sigue ausente en la app publicada hoy, así que no rompieron lo que prometía esta PR.",
+  "ojo": "Lo central (tu propio mensaje sin Delete, y el 403 a un usuario normal) solo se ve con sesión y no pude entrar: lo doy por bueno por el código publicado (real.js v103: msgH sin botón para mensajes propios, handler rdel inerte; api/chat.js: DELETE solo admin) y por las pruebas del trabajador en la PR, no por un clic mío con sesión. Quedan restos: código muerto `if (false) {…}` en real.js y la acción de admin «Delete message» en Admin › Reports (la PR lo declara y pregunta si debe irse).",
   "criterio_nuevo": "",
   "feedback": [
    {
     "id": "d77a125f",
     "aplicado": true,
-    "nota": "Mensaje propio sin botón Delete en chat de evento (390 y 1280, con sesión); mensajes ajenos conservan Report; sin sesión, Chats pide Sign in. Código de api/chat.js devuelve 403 messages_cant_be_deleted para no-admin (revisión de código, no reproducido con prueba de red propia)."
+    "nota": "Publicado (real.js v103, sw v17.740): msgH no pinta botón en mensajes propios y deja «Report» en los ajenos; clic en un data-rdel residual no hace petición (390 y 1280); DELETE /api/chat sin sesión da 401 y el código da 403 messages_cant_be_deleted a no-admin; ninguna PR posterior lo ha reabierto. Sin sesión, la pestaña Chats solo muestra «Sign in to see your chats» y las salas ev:/side: tampoco enseñan Delete."
    }
   ],
   "pruebas": [
    {
-    "que": "390 visitante abre Chats sin sesión: pide Sign in, no rompe",
+    "que": "API DELETE /api/chat sin sesión se rechaza · 401 {\"ok\":false,\"error\":\"missing_token\"}",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "API GET sala de evento sigue leyéndose (hay mensajes de otros) · 200",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Chats sin sesión: puerta 'Sign in', sin botón Delete",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_visitante_chats_sin_sesion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_chats_puerta.png"
    },
    {
-    "que": "390 chat de evento con mensaje propio recién enviado: botón Delete ausente, solo Report en ajenos",
+    "que": "Chats: pulsar 'Sign in' abre el acceso sin romper",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_tras_enviar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_chats_signin.png"
    },
    {
-    "que": "1280 chat de evento con mensaje propio recién enviado: botón Delete ausente, solo Report en ajenos",
+    "que": "Sala #chats/ev:token27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_sala_ev-token27.png"
+   },
+   {
+    "que": "Sala #chats/ev:ethconf27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_sala_ev-ethconf27.png"
+   },
+   {
+    "que": "Sala #chats/side:token27:1 sin sesión: no hay Delete y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_sala_side-token27-1.png"
+   },
+   {
+    "que": "Hojas de 8 anuncios del mercado: ningún Delete de mensajes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "Ninguna petición POST/DELETE a /api/chat al tocar Chats/salas · []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Chats sin sesión: puerta 'Sign in', sin botón Delete",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/1280_comprador_chat_tras_enviar.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_chats_puerta.png"
    },
    {
-    "que": "390 clic en el propio mensaje (sin icono/botón oculto de Delete que aparezca)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_click_mensaje_propio.png"
-   },
-   {
-    "que": "390 sin errores JS nuevos al abrir y usar Chats",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_abierto.png"
-   },
-   {
-    "que": "1280 sin errores JS nuevos al abrir y usar Chats",
+    "que": "Chats: pulsar 'Sign in' abre el acceso sin romper",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/1280_comprador_chat_abierto.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_chats_signin.png"
    },
    {
-    "que": "390 API DELETE /api/chat sobre mensaje propio con token reutilizado del navegador",
+    "que": "Sala #chats/ev:token27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_sala_ev-token27.png"
+   },
+   {
+    "que": "Sala #chats/ev:ethconf27 sin sesión: no hay Delete y no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_sala_ev-ethconf27.png"
+   },
+   {
+    "que": "Sala #chats/side:token27:1 sin sesión: no hay Delete y no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_sala_side-token27-1.png"
+   },
+   {
+    "que": "Hojas de 8 anuncios del mercado: ningún Delete de mensajes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "Ninguna petición POST/DELETE a /api/chat al tocar Chats/salas · []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): msgH publicado: mensaje propio sin Delete ni botón; ajeno con Report",
     "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_api_delete_test.png"
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_simulado_burbujas_publicadas.png"
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): clic en un data-rdel residual no envía DELETE ni toast 'Message deleted'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_simulado_burbujas_publicadas.png"
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): msgH publicado: mensaje propio sin Delete ni botón; ajeno con Report",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_simulado_burbujas_publicadas.png"
+   },
+   {
+    "que": "SIMULADO (código publicado real.js?v=103 sobre un mensaje propio inyectado): clic en un data-rdel residual no envía DELETE ni toast 'Message deleted'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_simulado_burbujas_publicadas.png"
    }
   ],
   "limites": [
-   "No reproduje con mi propio script de red el 403 messages_cant_be_deleted exacto: el token Bearer capturado del navegador devolvió 401 invalid_token al reutilizarlo (probable caducidad corta del token de Privy); la refusal del 403 queda confirmada por revisión de código (api/chat.js) y por lo que dice el trabajador que probó con la sesión real tras publicar, no por una prueba de red mía.",
-   "No probé un chat de PEDIDO (order chat) con mensaje propio y ajeno a la vez (comprador y vendedor); usé un chat de EVENTO, que comparte la misma función msgH() de render de mensajes, así que el cambio de código aplica igual, pero no vi con mis ojos un order chat con las dos partes.",
-   "No pude comprobar en este turno la sección Feedback (#feedback) con sesión por timeout del script (C-70); no confirmé si el feedback d77a125f aparece ahí con su estado, responsable y PR enlazada.",
-   "Alerta histórica de C-70 pendiente, no específica de esta PR: PR #257 (c8adbe5c) fusionada antes de que existiera la Dirección, sin veredicto; no entra sola en esta cola.",
-   "No probé el borrado de un mensaje REPORTADO desde Admin › Reports (la PR dice que sigue permitido para moderación); no es parte del feedback d77a125f y no toqué el panel de admin."
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude probar con sesión ni abrir una sala real, ver mi propio mensaje, ni comprobar el 403 de un usuario normal; sin sesión Chats solo muestra la puerta «Sign in».",
+   "No pude comprobar la sección #feedback (requiere sesión): no sé si d77a125f sale con su captura, estado y PR (C-70), ni si hay ⚠️ arriba.",
+   "Las pruebas SIMULADO ejecutan la función msgH publicada con un mensaje propio inyectado; no son un chat real con sesión.",
+   "view_image no me dejó abrir las capturas (ruta no permitida): los resultados son aserciones del DOM, no inspección visual.",
+   "Tarjetas/hojas de anuncio (entrada y QR, con y sin colateral) se recorrieron con clics sin sesión solo para comprobar que ningún Delete de mensaje aparece; la PR no toca tarjetas. Propia, vendida y con oferta requieren sesión y no se probaron.",
+   "C-54: la PR no añade punto a la Test guide; el punto «chat-list/chat-order» no menciona que no se puede borrar (cambio de quitar un botón, lo anoto solo como mejora).",
+   "Errores JS en mis pasadas: ninguno."
   ]
  },
  "ceo": {
@@ -206,71 +392,64 @@
   "criterios": [
    "C-01",
    "C-02",
-   "C-10",
-   "C-40",
-   "C-50"
+   "C-03",
+   "C-50",
+   "C-52"
   ],
-  "linea": "En los chats ya no se puede borrar un mensaje: tus mensajes salen sin botón Delete y los de otros solo con Report, en móvil y escritorio; mirar que siga así en un chat de pedido entre comprador y vendedor.",
+  "linea": "En los chats ya no puedes borrar tus mensajes: tus burbujas no tienen botón y las de otros siguen con «Report».",
   "motivos": [],
-  "ojo": "🎬 Ojo: el jefe lo vio en un chat de evento, no en un chat de pedido como el de la captura del feedback (VAKtest · AI Agents Night). Usa el mismo dibujo de mensajes y el real.js publicado (v=103) ya no lleva el botón, pero nadie lo ha visto con los ojos en un pedido. El rechazo de la API (403) solo está comprobado leyendo el código: sin sesión responde 401. Ahora los mensajes de prueba «qa-389 test…» se quedan para siempre en el chat público de ETHDenver; los probadores deberían escribir en chats de prueba. Sigue abierta la alerta C-70 de la PR #257 (c8adbe5c), fusionada sin veredicto; no tiene que ver con esta PR.",
-  "criterio_nuevo": "",
+  "ojo": "🎬 Ojo: lo central (tu propio mensaje sin Delete y el 403 a un usuario normal) no se ha visto con sesión en la app publicada; lo doy por bueno por el código que sirve sides-preview (real.js?v=103 msgH sin botón en propios, data-rdel inerte; api/chat.js de main con 403 messages_cant_be_deleted a no-admin), por la simulación con msgH publicado y por la prueba con sesión de Morlito en la PR. Que la próxima pasada con sesión lo confirme. Sigue el «Delete message» de Admin › Reports: la PR lo pregunta y no hay respuesta de Redox; queda así hasta que diga. Queda código muerto `if (false) {…}` en real.js (no se ve). La PR no añade punto en la Test guide (C-54) y #feedback no se pudo revisar sin sesión (C-70).",
+  "criterio_nuevo": "💡 C-54: cuando una PR solo quita algo (un botón, un texto), basta con actualizar el punto existente de la Test guide con «ya no debe salir X», sin crear uno nuevo.",
   "feedback": [
    {
     "id": "d77a125f",
     "aplicado": true,
-    "nota": "En la app publicada los mensajes propios salen sin Delete (390 y 1280, chat de evento con sesión) y los ajenos solo con Report. El real.js publicado solo conserva «Delete message» en Admin › Reports, para moderar. La API rechaza el borrado a usuarios (visto en el código)."
+    "nota": "Publicado (real.js v103, SW v17.760): las burbujas propias salen sin Delete y las ajenas con «Report» (simulado con el msgH publicado, 390 y 1280); DELETE /api/chat sin sesión da 401 y el servidor responde 403 a quien no es admin; ninguna PR posterior lo ha reabierto. No visto con sesión real."
    }
   ],
   "pruebas": [
    {
-    "que": "chat de evento con mensaje propio recién enviado: sin Delete, solo Report en ajenos",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_tras_enviar.png"
-   },
-   {
-    "que": "chat de evento con dos mensajes propios: sin Delete, solo Report en ajenos",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/1280_comprador_chat_tras_enviar.png"
-   },
-   {
-    "que": "tocar el propio mensaje no hace aparecer ningún Delete",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_click_mensaje_propio.png"
-   },
-   {
-    "que": "Chats sin sesión pide Sign in sin romperse",
+    "que": "Burbujas con msgH publicado: propia «hola mio» sin botón, ajena «hola otro» con Report (vista por el CEO)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_visitante_chats_sin_sesion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_simulado_burbujas_publicadas.png"
    },
    {
-    "que": "el real.js publicado (v=103, SW sides-shell-v17.740) ya no dibuja Delete en los mensajes; ese texto solo queda en Admin › Reports",
+    "que": "Ídem en escritorio (vista por el CEO)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/1280_simulado_burbujas_publicadas.png"
+   },
+   {
+    "que": "Chats sin sesión: puerta «Sign in to see your chats», sin Delete (vista por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-389/jefe/390_visitante_chats_puerta.png"
+   },
+   {
+    "que": "sides-preview sirve real.js?v=103 con línea 426 sin data-rdel y línea 912 «if (d.rdel) return»; SW sides-shell-v17.760",
     "tamano": "-",
     "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "intento de DELETE /api/chat por la API con un token reutilizado del navegador (401, el 403 no se reprodujo)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-389/jefe/390_comprador_chat_api_delete_test.png"
+    "que": "curl DELETE /api/chat?id=1 sin sesión → 401 missing_token; origin/main api/chat.js con 403 messages_cant_be_deleted para no-admin",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "No se vio un chat de pedido (comprador y vendedor) con mensajes propios y ajenos; la captura del feedback es un chat de pedido. Se apoya en que usa la misma función de dibujo.",
-   "El 403 messages_cant_be_deleted de la API no se reprodujo por red: el token reutilizado caduca y da 401. Se apoya en el código y en la prueba que declara el trabajador.",
-   "No se comprobó la sección #feedback con sesión (C-70) ni el borrado de mensajes reportados desde Admin › Reports."
+   "Sin sesión de pruebas (/home/node/.dentro-sesion/ vacío): no se vio un chat real con mensaje propio ni el 403 a un usuario normal.",
+   "No se pudo abrir #feedback (requiere sesión) para C-70.",
+   "Las capturas se miraron copiándolas al workspace porque view_image no abre la ruta original."
   ]
  },
- "fecha": "2026-12-11T06:33:36Z",
+ "fecha": "2026-12-11T06:38:37Z",
  "salida": "✅"
 }
