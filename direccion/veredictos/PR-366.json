@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "experiencia",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-10T13:51:56Z",
  "commit": "f9682d3ae300a67fea18054d5fc425d47a0f0517",
  "ficheros": [
@@ -13,329 +13,1205 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
- "veredicto": "aprobado",
- "revisor": "CEO",
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
  "criterios": [
   "C-01",
   "C-03",
-  "C-40",
-  "C-51",
-  "C-52"
+  "C-05",
+  "C-10",
+  "C-40"
  ],
- "linea": "Con una hoja abierta (anuncio de entrada o QR, «Send feedback»), arrastrar el fondo oscuro ya no mueve el Mercado de detrás, y al cerrarla sigues en el mismo sitio de la lista; las hojas largas siguen bajando por dentro.",
- "motivos": [],
- "ojo": "🎬 Ojo: en las capturas de escritorio del jefe, arrastrar con el ratón sobre el fondo oscuro deja seleccionado (azul) el texto del Mercado de detrás; no lo causa esta PR, pero queda feo. C-70: el cálculo de estados de la sección Feedback lleva >20 min sin refrescar y la PR #257 (c8adbe5c) sigue fusionada sin veredicto de la Dirección; ninguna toca a esta PR, pero siguen abiertas.",
- "criterio_nuevo": "",
+ "linea": "Con una ficha, los filtros o el login abiertos el Mercado de detrás ya no se mueve y al cerrar sigues en tu sitio; pero al marcar algo en «Send feedback» (＋ Screenshot / 👆 Point at it) la página queda bloqueada y no puedes llegar a lo que quieres señalar.",
+ "motivos": [
+  "Efecto colateral roto en la app publicada (v17.617, 390 táctil y 1280, visitante): en «Send feedback» → «👆 Point at it» el diálogo se oculta (#fbRoot pasa a style.display:none pero SIGUE en el DOM) y sale la barra «Tap the part of the screen you mean». Como la regla es html:has(#fbRoot){overflow:hidden}, el html sigue bloqueado: un arrastre táctil (390) o la rueda (1280) deja scrollY en 500→500. El usuario solo puede señalar lo que ya se ve en pantalla; no puede bajar a la tarjeta o botón que quiere marcar (captura 390_visitante_feedback_point_at_it.png).",
+  "Igual en «＋ Screenshot» («Go to the screen you want, then 📸 Take it»): overflow sigue hidden y no se puede scrollear antes de pulsar «Take it» (390 y 1280, captura 390_visitante_feedback_screenshot_otra_pantalla.png). Es justo el flujo con el que el equipo de pruebas envía feedback, y la PR no lo probó (solo probó «Send feedback» abierto, arrastre sobre el fondo).",
+  "Qué cambiar: que el bloqueo solo valga mientras el diálogo del feedback está visible, p. ej. html:has(#fbRoot:not([style*='display: none'])) o poner una clase en <html> desde feedback.js al abrir/ocultar/cerrar el diálogo (more() y su back()), en vez de depender de la mera existencia de #fbRoot. Después probar con clics reales «Point at it» y «＋ Screenshot» en 390 y 1280, scrolleando la página con la barra visible, y que al cancelar o cerrar se libere el scroll. Subir la versión del service worker."
+ ],
+ "ojo": "Sin sesión de pruebas (no existe /home/node/.dentro-sesion/estado_comprador.json): solo probé como visitante. La PR no actualizó la guía de pruebas (C-54), aunque es solo CSS. Nada de lo fusionado después (#408–#430) rompe ni arregla esto: la regla sigue idéntica en lo publicado.",
+ "criterio_nuevo": "💡 Un bloqueo de scroll por CSS (html:has(...) o body overflow) se prueba también en los estados en que el diálogo se oculta pero sigue en el DOM (feedback «Point at it» / «＋ Screenshot», onboarding en pasos): si el usuario tiene que moverse por la página con la hoja oculta, no debe quedar bloqueada.",
  "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d886a5865f1c/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-366",
+  "base": "/home/node/.dentro-direccion/pruebas/base-9ca7eee682d2/hechos.json",
   "jefe": [
    {
-    "que": "hoja QR sin colateral de otro (ETHDenver, AI Agents Night): arrastrar el fondo oscuro no mueve el Mercado de detrás",
+    "que": "hoja qr_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 594->594 (sheet 668/668)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_qr_sin_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "al cerrar esa hoja, el Mercado sigue en el mismo sitio de la lista",
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 594->594 (fondo en y=87, hoja empieza en y=175)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_cerrada_qr_sin_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja entrada sin colateral de otro (TOKEN2049, General Admission): fondo quieto",
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 594->594 (fondo en y=87, hoja empieza en y=175)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_entrada_sin_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja QR con colateral de otro (TOKEN2049, Stablecoin Summit): fondo quieto",
+    "que": "arrastrar sobre la hoja qr_sin-colateral (corta): el fondo no se mueve — scrollY 594->594, sheet.scrollTop 0",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_qr_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja entrada con colateral de otro (ETHConf, Pro Pass): fondo quieto",
+    "que": "cerrar hoja qr_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 594->594 overflow=visible",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_entrada_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral_cerrada.png"
    },
    {
-    "que": "hoja larga (listado con tarjetas) sigue con scroll interno propio, no se bloquea de más",
+    "que": "tras cerrar qr_sin-colateral la página vuelve a scrollear — scrollY 594->879",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_sheet_overflow_qr_colateral_largo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral_cerrada.png"
    },
    {
-    "que": "mismas 4 tarjetas (qr/entrada · con/sin colateral · de otro): fondo quieto con ratón en escritorio",
+    "que": "hoja entrada_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 600->600 (sheet 558/558)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=142, hoja empieza en y=285)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=142, hoja empieza en y=285)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_sin-colateral (corta): el fondo no se mueve — scrollY 600->600, sheet.scrollTop 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 600->600 overflow=visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_sin-colateral la página vuelve a scrollear — scrollY 600->885",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "hoja entrada_colateral abierta: html overflow=hidden — overflow=hidden scrollY 2703->2703 (sheet 778/778)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_colateral: el Mercado no se mueve — scrollY 2703->2703 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_colateral: el Mercado no se mueve — scrollY 2703->2703 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_colateral (corta): el fondo no se mueve — scrollY 2703->2703, sheet.scrollTop 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_colateral: mantiene el sitio y libera el scroll — on=False scrollY 2703->2703 overflow=visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_colateral la página vuelve a scrollear — scrollY 2703->2988",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: html overflow=hidden — overflow=hidden scrollY 2980->2980 (sheet 778/778)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_colateral: el Mercado no se mueve — scrollY 2980->2980 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_colateral: el Mercado no se mueve — scrollY 2980->2980 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja qr_colateral (corta): el fondo no se mueve — scrollY 2980->2980, sheet.scrollTop 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "cerrar hoja qr_colateral: mantiene el sitio y libera el scroll — on=False scrollY 2980->2980 overflow=visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar qr_colateral la página vuelve a scrollear — scrollY 2980->3265",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja Filtros abierta: bloquea fondo — {'y': 500, 'ov': 'hidden', 'cw': 390, 'on': True, 'st': 0, 'sh': 1291, 'ch': 780}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "arrastrar fondo con Filtros abiertos: no se mueve — 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "cerrar Filtros: sitio conservado y scroll libre — {'y': 500, 'ov': 'visible', 'cw': 390, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "Buy sin sesión abre hoja «Sign in…» y bloquea fondo — h='Sign in to buy' overflow=hidden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "arrastrar fondo con hoja Sign in: no se mueve — 600->600",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "cerrar Sign in: sitio y scroll libre — {'y': 600, 'ov': 'visible', 'cw': 390, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "hoja Send feedback abierta bloquea fondo — fbRoot=True overflow=hidden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "arrastrar fondo con feedback abierto: no se mueve — 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "feedback «Point at it»: el usuario puede scrollear la página para elegir qué señalar — diálogo oculto (display=none), barra=True, overflow=hidden, scrollY 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_point_at_it.png"
+   },
+   {
+    "que": "feedback «＋ Screenshot» (ve a otra pantalla): se puede scrollear la página antes de «Take it» — overflow=hidden, scrollY 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "cerrar feedback libera el scroll — cerrado=True overflow=visible scrollY=500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 600->600 (sheet 583/583)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_visitante_hoja_qr_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja QR sin colateral, propia (ETHDenver, listado de Lucia QA): fondo quieto y vuelve al mismo sitio",
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=138)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=138)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja qr_sin-colateral (corta): el fondo no se mueve — scrollY 600->600, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "cerrar hoja qr_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 600->600 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar qr_sin-colateral la página vuelve a scrollear — scrollY 600->765",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 600->600 (sheet 510/510)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=174)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=174)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_sin-colateral (corta): el fondo no se mueve — scrollY 600->600, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 600->600 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_sin-colateral la página vuelve a scrollear — scrollY 600->900",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "hoja entrada_colateral abierta: html overflow=hidden — overflow=hidden scrollY 1289->1289 (sheet 692/692)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_colateral (corta): el fondo no se mueve — scrollY 1289->1289, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_colateral: mantiene el sitio y libera el scroll — on=False scrollY 1289->1289 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_colateral la página vuelve a scrollear — scrollY 1289->1589",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: html overflow=hidden — overflow=hidden scrollY 1289->1289 (sheet 692/692)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja qr_colateral (corta): el fondo no se mueve — scrollY 1289->1289, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "cerrar hoja qr_colateral: mantiene el sitio y libera el scroll — on=False scrollY 1289->1289 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar qr_colateral la página vuelve a scrollear — scrollY 1289->1589",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja Filtros abierta: bloquea fondo — {'y': 500, 'ov': 'hidden', 'cw': 1280, 'on': True, 'st': 0, 'sh': 1046, 'ch': 729}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "arrastrar fondo con Filtros abiertos: no se mueve — 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "cerrar Filtros: sitio conservado y scroll libre — {'y': 500, 'ov': 'visible', 'cw': 1280, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "Buy sin sesión abre hoja «Sign in…» y bloquea fondo — h='Sign in to buy' overflow=hidden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "arrastrar fondo con hoja Sign in: no se mueve — 600->600",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "cerrar Sign in: sitio y scroll libre — {'y': 600, 'ov': 'visible', 'cw': 1280, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "hoja Send feedback abierta bloquea fondo — fbRoot=True overflow=hidden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "arrastrar fondo con feedback abierto: no se mueve — 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "feedback «Point at it»: el usuario puede scrollear la página para elegir qué señalar — diálogo oculto (display=none), barra=True, overflow=hidden, scrollY 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_point_at_it.png"
+   },
+   {
+    "que": "feedback «＋ Screenshot» (ve a otra pantalla): se puede scrollear la página antes de «Take it» — overflow=hidden, scrollY 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "cerrar feedback libera el scroll — cerrado=True overflow=visible scrollY=500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "onboarding abierto bloquea el fondo y se ve entero — {'onb': True, 'ov': 'hidden', 'sh': 844, 'ch': 844}",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_comprador_hoja_qr_sin_colateral_propia.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_onboarding.png"
    },
    {
-    "que": "las 4 tarjetas de otro + la propia, con sesión, en escritorio 1280: fondo quieto, vuelve igual al cerrar",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_comprador_hoja_qr_colateral_de_otro.png"
-   },
-   {
-    "que": "hoja «Send feedback» (burbuja dorada #fbBtn): arrastre táctil en el fondo no mueve el Mercado, overflow:hidden activo",
+    "que": "onboarding cerrado libera el scroll de la página — {'onb': False, 'ov': 'visible', 'y': 0}",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_feedback_sheet_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_onboarding.png"
    },
    {
-    "que": "hoja «Send feedback»: rueda del ratón sobre el fondo en escritorio no mueve el Mercado (aislado del clic que cierra la hoja al soltar fuera, que es comportamiento normal de cerrar-al-tocar-fuera, no de este fix)",
+    "que": "onboarding abierto bloquea el fondo y se ve entero — {'onb': True, 'ov': 'hidden', 'sh': 800, 'ch': 800}",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/test_A_wheel_only.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_onboarding.png"
    },
    {
-    "que": "regla CSS del fix (html:has(#m.on),html:has(#fbRoot),html:has(#onb){overflow:hidden}) sigue presente en el index.html publicado hoy, pese a los commits posteriores que tocan el mismo fichero",
+    "que": "onboarding cerrado libera el scroll de la página — {'onb': False, 'ov': 'visible', 'y': 0}",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_onboarding.png"
+   },
+   {
+    "que": "hoja larga filtros (390x844): scrollea por dentro (scrollTop 0->511), la página no se mueve (150->150)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390x844_visitante_hoja_larga_filtros.png"
+   },
+   {
+    "que": "hoja larga ficha_colateral (390x560): scrollea por dentro (scrollTop 0->282), la página no se mueve (2654->2654)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390x560_visitante_hoja_larga_ficha_colateral.png"
    }
   ],
   "limites": [
-   "No pude probar el estado «vendida» (ticket ya vendido) porque no encontré en el mercado publicado hoy ningún anuncio con ese estado navegable como hoja; lo que sí cubrí es propia/de-otro, con/sin colateral, entrada/QR.",
-   "Mi primer intento de medir el arrastre en escritorio (1280) combinaba clic+arrastre con rueda del ratón en una sola prueba; eso hacía que, al soltar el ratón fuera de la hoja, se disparase el cierre normal por 'tocar fuera cierra la hoja' (no relacionado con este fix) y después, con la hoja ya cerrada, el fondo sí se movía como es normal. Lo volví a medir aislando solo la rueda (sin clic) y el bloqueo se cumple igual que en móvil.",
-   "La comprobación automática de `window.S.user.real` tras `realLogin()` falló por la política CSP del sitio (bloquea eval de строки), pero confirmé el inicio de sesión real por otra vía: con la sesión cargada no aparecía 'Sign in' y el anuncio de Lucia QA se veía marcado como 'Your listing', propio de esa cuenta.",
-   "No entré a la sección Feedback (#feedback) para revisar la cola del CEO/trackers porque la pide el checklist general de QA, no esta PR concreta; sí confirmé que la burbuja de enviar feedback (#fbBtn) sigue abierta a todos, con y sin sesión.",
-   "Las alertas vigentes de la sección Feedback (estado sin refrescar >20 min, PR #257 fuera de cola) no las resolví: son del sistema de Dirección, no de esta PR.",
-   "No se probó una hoja de anuncio vendido ni con oferta: no hay ninguno navegable en el mercado publicado; el cambio es una sola regla común a todas las hojas, así que el riesgo es bajo.",
-   "El onboarding (#onb), también incluido en la regla, no aparece en las capturas; se juzga por la regla publicada.",
-   "Las PR posteriores (#407-#428) tocan index.html pero no esta regla: la regla sigue publicada tal cual, nada la rompió."
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no hay estado_comprador.json), así que todo se probó como visitante. No pude ver con sesión las hojas propias, vendidas ni con oferta, la hoja de oferta («Make offer»), la campana ni la sección #feedback (checklist C-70).",
+   "Solo Chromium (Playwright, CDP para arrastres táctiles reales). No pude probar Safari iOS real: html{overflow:hidden} históricamente no frena siempre el arrastre del body en iOS; la PR tampoco lo probó en WebKit.",
+   "Tarjetas probadas (visitante, de otro, a la venta): QR sin colateral, entrada sin colateral, entrada con colateral, QR con colateral, en 390 y 1280; hoja larga con scroll interno probada con Filtros (390x844) y la ficha con colateral en 390x560. No hay en publicado tarjetas propias, vendidas o con oferta para visitante.",
+   "No pulsé nada que mueva dinero: Buy sin sesión solo abre «Sign in to buy» (probado y cerrado). Hoja de oferta no probada (requiere sesión).",
+   "Onboarding probado en visitante nuevo (sin sides_onb): bloquea el fondo, se ve entero y libera el scroll al cerrar. En 1280 no se ve salto de maquetación al abrir (clientWidth=1280).",
+   "Pasada base: errores JS 0 y sin desbordes; mi script también 0 errores JS."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_qr_sin_colateral_de_otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_cerrada_qr_sin_colateral_de_otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_entrada_colateral_de_otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_comprador_hoja_qr_sin_colateral_propia.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_comprador_hoja_entrada_colateral_de_otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_comprador_hoja_entrada_sin_colateral_de_otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_comprador_hoja_qr_colateral_de_otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_comprador_hoja_qr_sin_colateral_propia.png"
+   "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_point_at_it.png",
+   "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_screenshot_otra_pantalla.png",
+   "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_point_at_it.png",
+   "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_screenshot_otra_pantalla.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-366/390_visitante_hoja_qr_sin_colateral_de_otro.jpg",
-   "direccion/pruebas/PR-366/390_visitante_cerrada_qr_sin_colateral_de_otro.jpg",
-   "direccion/pruebas/PR-366/390_visitante_hoja_entrada_colateral_de_otro.jpg",
-   "direccion/pruebas/PR-366/390_comprador_hoja_qr_sin_colateral_propia.jpg",
-   "direccion/pruebas/PR-366/1280_comprador_hoja_entrada_colateral_de_otro.jpg",
-   "direccion/pruebas/PR-366/1280_comprador_hoja_entrada_sin_colateral_de_otro.jpg",
-   "direccion/pruebas/PR-366/1280_comprador_hoja_qr_colateral_de_otro.jpg",
-   "direccion/pruebas/PR-366/1280_comprador_hoja_qr_sin_colateral_propia.jpg"
+   "direccion/pruebas/PR-366/390_visitante_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-366/390_visitante_feedback_point_at_it.jpg",
+   "direccion/pruebas/PR-366/390_visitante_feedback_screenshot_otra_pantalla.jpg",
+   "direccion/pruebas/PR-366/1280_visitante_feedback_point_at_it.jpg",
+   "direccion/pruebas/PR-366/1280_visitante_feedback_screenshot_otra_pantalla.jpg"
   ]
  },
  "jefe": {
-  "veredicto": "aprobado",
+  "veredicto": "devuelto",
   "criterios": [
    "C-01",
    "C-03",
-   "C-40",
-   "C-51",
-   "C-52"
+   "C-05",
+   "C-10",
+   "C-40"
   ],
-  "linea": "Con una hoja abierta (ficha de anuncio, filtros o Send feedback), arrastrar el fondo oscuro ya no mueve el Mercado detrás, y al cerrarla sigues en el mismo sitio de la lista; lo comprobé en entradas y QR, con y sin colateral, propias y de otros, en móvil y escritorio, sin sesión y con sesión.",
-  "motivos": [],
-  "ojo": "⚠️ el cálculo de estados de la sección Feedback lleva más de 20 min sin refrescar y hay 1 PR fusionada fuera de la cola de la Dirección (#257, c8adbe5c) esperando revisión: ninguna de las dos toca a esta PR, pero siguen abiertas.",
-  "criterio_nuevo": "",
+  "linea": "Con una ficha, los filtros o el login abiertos el Mercado de detrás ya no se mueve y al cerrar sigues en tu sitio; pero al marcar algo en «Send feedback» (＋ Screenshot / 👆 Point at it) la página queda bloqueada y no puedes llegar a lo que quieres señalar.",
+  "motivos": [
+   "Efecto colateral roto en la app publicada (v17.617, 390 táctil y 1280, visitante): en «Send feedback» → «👆 Point at it» el diálogo se oculta (#fbRoot pasa a style.display:none pero SIGUE en el DOM) y sale la barra «Tap the part of the screen you mean». Como la regla es html:has(#fbRoot){overflow:hidden}, el html sigue bloqueado: un arrastre táctil (390) o la rueda (1280) deja scrollY en 500→500. El usuario solo puede señalar lo que ya se ve en pantalla; no puede bajar a la tarjeta o botón que quiere marcar (captura 390_visitante_feedback_point_at_it.png).",
+   "Igual en «＋ Screenshot» («Go to the screen you want, then 📸 Take it»): overflow sigue hidden y no se puede scrollear antes de pulsar «Take it» (390 y 1280, captura 390_visitante_feedback_screenshot_otra_pantalla.png). Es justo el flujo con el que el equipo de pruebas envía feedback, y la PR no lo probó (solo probó «Send feedback» abierto, arrastre sobre el fondo).",
+   "Qué cambiar: que el bloqueo solo valga mientras el diálogo del feedback está visible, p. ej. html:has(#fbRoot:not([style*='display: none'])) o poner una clase en <html> desde feedback.js al abrir/ocultar/cerrar el diálogo (more() y su back()), en vez de depender de la mera existencia de #fbRoot. Después probar con clics reales «Point at it» y «＋ Screenshot» en 390 y 1280, scrolleando la página con la barra visible, y que al cancelar o cerrar se libere el scroll. Subir la versión del service worker."
+  ],
+  "ojo": "Sin sesión de pruebas (no existe /home/node/.dentro-sesion/estado_comprador.json): solo probé como visitante. La PR no actualizó la guía de pruebas (C-54), aunque es solo CSS. Nada de lo fusionado después (#408–#430) rompe ni arregla esto: la regla sigue idéntica en lo publicado.",
+  "criterio_nuevo": "💡 Un bloqueo de scroll por CSS (html:has(...) o body overflow) se prueba también en los estados en que el diálogo se oculta pero sigue en el DOM (feedback «Point at it» / «＋ Screenshot», onboarding en pasos): si el usuario tiene que moverse por la página con la hoja oculta, no debe quedar bloqueada.",
   "feedback": [],
   "pruebas": [
    {
-    "que": "hoja QR sin colateral de otro (ETHDenver, AI Agents Night): arrastrar el fondo oscuro no mueve el Mercado de detrás",
+    "que": "hoja qr_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 594->594 (sheet 668/668)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_qr_sin_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "al cerrar esa hoja, el Mercado sigue en el mismo sitio de la lista",
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 594->594 (fondo en y=87, hoja empieza en y=175)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_cerrada_qr_sin_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja entrada sin colateral de otro (TOKEN2049, General Admission): fondo quieto",
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 594->594 (fondo en y=87, hoja empieza en y=175)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_entrada_sin_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja QR con colateral de otro (TOKEN2049, Stablecoin Summit): fondo quieto",
+    "que": "arrastrar sobre la hoja qr_sin-colateral (corta): el fondo no se mueve — scrollY 594->594, sheet.scrollTop 0",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_qr_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja entrada con colateral de otro (ETHConf, Pro Pass): fondo quieto",
+    "que": "cerrar hoja qr_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 594->594 overflow=visible",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_entrada_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral_cerrada.png"
    },
    {
-    "que": "hoja larga (listado con tarjetas) sigue con scroll interno propio, no se bloquea de más",
+    "que": "tras cerrar qr_sin-colateral la página vuelve a scrollear — scrollY 594->879",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_sheet_overflow_qr_colateral_largo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_sin-colateral_cerrada.png"
    },
    {
-    "que": "mismas 4 tarjetas (qr/entrada · con/sin colateral · de otro): fondo quieto con ratón en escritorio",
+    "que": "hoja entrada_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 600->600 (sheet 558/558)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=142, hoja empieza en y=285)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=142, hoja empieza en y=285)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_sin-colateral (corta): el fondo no se mueve — scrollY 600->600, sheet.scrollTop 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 600->600 overflow=visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_sin-colateral la página vuelve a scrollear — scrollY 600->885",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "hoja entrada_colateral abierta: html overflow=hidden — overflow=hidden scrollY 2703->2703 (sheet 778/778)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_colateral: el Mercado no se mueve — scrollY 2703->2703 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_colateral: el Mercado no se mueve — scrollY 2703->2703 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_colateral (corta): el fondo no se mueve — scrollY 2703->2703, sheet.scrollTop 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_colateral: mantiene el sitio y libera el scroll — on=False scrollY 2703->2703 overflow=visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_colateral la página vuelve a scrollear — scrollY 2703->2988",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: html overflow=hidden — overflow=hidden scrollY 2980->2980 (sheet 778/778)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_colateral: el Mercado no se mueve — scrollY 2980->2980 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_colateral: el Mercado no se mueve — scrollY 2980->2980 (fondo en y=33, hoja empieza en y=65)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja qr_colateral (corta): el fondo no se mueve — scrollY 2980->2980, sheet.scrollTop 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "cerrar hoja qr_colateral: mantiene el sitio y libera el scroll — on=False scrollY 2980->2980 overflow=visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar qr_colateral la página vuelve a scrollear — scrollY 2980->3265",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja Filtros abierta: bloquea fondo — {'y': 500, 'ov': 'hidden', 'cw': 390, 'on': True, 'st': 0, 'sh': 1291, 'ch': 780}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "arrastrar fondo con Filtros abiertos: no se mueve — 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "cerrar Filtros: sitio conservado y scroll libre — {'y': 500, 'ov': 'visible', 'cw': 390, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "Buy sin sesión abre hoja «Sign in…» y bloquea fondo — h='Sign in to buy' overflow=hidden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "arrastrar fondo con hoja Sign in: no se mueve — 600->600",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "cerrar Sign in: sitio y scroll libre — {'y': 600, 'ov': 'visible', 'cw': 390, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "hoja Send feedback abierta bloquea fondo — fbRoot=True overflow=hidden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "arrastrar fondo con feedback abierto: no se mueve — 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "feedback «Point at it»: el usuario puede scrollear la página para elegir qué señalar — diálogo oculto (display=none), barra=True, overflow=hidden, scrollY 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_point_at_it.png"
+   },
+   {
+    "que": "feedback «＋ Screenshot» (ve a otra pantalla): se puede scrollear la página antes de «Take it» — overflow=hidden, scrollY 500->500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "cerrar feedback libera el scroll — cerrado=True overflow=visible scrollY=500",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 600->600 (sheet 583/583)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_visitante_hoja_qr_colateral_de_otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
    },
    {
-    "que": "hoja QR sin colateral, propia (ETHDenver, listado de Lucia QA): fondo quieto y vuelve al mismo sitio",
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=138)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=138)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja qr_sin-colateral (corta): el fondo no se mueve — scrollY 600->600, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "cerrar hoja qr_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 600->600 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar qr_sin-colateral la página vuelve a scrollear — scrollY 600->765",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral abierta: html overflow=hidden — overflow=hidden scrollY 600->600 (sheet 510/510)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=174)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_sin-colateral: el Mercado no se mueve — scrollY 600->600 (fondo en y=40, hoja empieza en y=174)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_sin-colateral (corta): el fondo no se mueve — scrollY 600->600, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_sin-colateral: mantiene el sitio y libera el scroll — on=False scrollY 600->600 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_sin-colateral la página vuelve a scrollear — scrollY 600->900",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_sin-colateral_cerrada.png"
+   },
+   {
+    "que": "hoja entrada_colateral abierta: html overflow=hidden — overflow=hidden scrollY 1289->1289 (sheet 692/692)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja entrada_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja entrada_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja entrada_colateral (corta): el fondo no se mueve — scrollY 1289->1289, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "cerrar hoja entrada_colateral: mantiene el sitio y libera el scroll — on=False scrollY 1289->1289 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar entrada_colateral la página vuelve a scrollear — scrollY 1289->1589",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_entrada_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja qr_colateral abierta: html overflow=hidden — overflow=hidden scrollY 1289->1289 (sheet 692/692)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo abajo con hoja qr_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar/rueda sobre el fondo arriba con hoja qr_colateral: el Mercado no se mueve — scrollY 1289->1289 (fondo en y=40, hoja empieza en y=83)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "arrastrar sobre la hoja qr_colateral (corta): el fondo no se mueve — scrollY 1289->1289, sheet.scrollTop 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "sin salto de maquetación al abrir (clientWidth) — clientWidth abierta=1280 (ventana 1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "cerrar hoja qr_colateral: mantiene el sitio y libera el scroll — on=False scrollY 1289->1289 overflow=visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "tras cerrar qr_colateral la página vuelve a scrollear — scrollY 1289->1589",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_qr_colateral_cerrada.png"
+   },
+   {
+    "que": "hoja Filtros abierta: bloquea fondo — {'y': 500, 'ov': 'hidden', 'cw': 1280, 'on': True, 'st': 0, 'sh': 1046, 'ch': 729}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "arrastrar fondo con Filtros abiertos: no se mueve — 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "cerrar Filtros: sitio conservado y scroll libre — {'y': 500, 'ov': 'visible', 'cw': 1280, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_filtros.png"
+   },
+   {
+    "que": "Buy sin sesión abre hoja «Sign in…» y bloquea fondo — h='Sign in to buy' overflow=hidden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "arrastrar fondo con hoja Sign in: no se mueve — 600->600",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "cerrar Sign in: sitio y scroll libre — {'y': 600, 'ov': 'visible', 'cw': 1280, 'on': False, 'st': 0, 'sh': 0, 'ch': 0}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_signin_buy.png"
+   },
+   {
+    "que": "hoja Send feedback abierta bloquea fondo — fbRoot=True overflow=hidden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "arrastrar fondo con feedback abierto: no se mueve — 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_hoja_feedback.png"
+   },
+   {
+    "que": "feedback «Point at it»: el usuario puede scrollear la página para elegir qué señalar — diálogo oculto (display=none), barra=True, overflow=hidden, scrollY 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_point_at_it.png"
+   },
+   {
+    "que": "feedback «＋ Screenshot» (ve a otra pantalla): se puede scrollear la página antes de «Take it» — overflow=hidden, scrollY 500->500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "cerrar feedback libera el scroll — cerrado=True overflow=visible scrollY=500",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_feedback_screenshot_otra_pantalla.png"
+   },
+   {
+    "que": "onboarding abierto bloquea el fondo y se ve entero — {'onb': True, 'ov': 'hidden', 'sh': 844, 'ch': 844}",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_comprador_hoja_qr_sin_colateral_propia.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_onboarding.png"
    },
    {
-    "que": "las 4 tarjetas de otro + la propia, con sesión, en escritorio 1280: fondo quieto, vuelve igual al cerrar",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_comprador_hoja_qr_colateral_de_otro.png"
-   },
-   {
-    "que": "hoja «Send feedback» (burbuja dorada #fbBtn): arrastre táctil en el fondo no mueve el Mercado, overflow:hidden activo",
+    "que": "onboarding cerrado libera el scroll de la página — {'onb': False, 'ov': 'visible', 'y': 0}",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_feedback_sheet_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390_visitante_onboarding.png"
    },
    {
-    "que": "hoja «Send feedback»: rueda del ratón sobre el fondo en escritorio no mueve el Mercado (aislado del clic que cierra la hoja al soltar fuera, que es comportamiento normal de cerrar-al-tocar-fuera, no de este fix)",
+    "que": "onboarding abierto bloquea el fondo y se ve entero — {'onb': True, 'ov': 'hidden', 'sh': 800, 'ch': 800}",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/test_A_wheel_only.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_onboarding.png"
    },
    {
-    "que": "regla CSS del fix (html:has(#m.on),html:has(#fbRoot),html:has(#onb){overflow:hidden}) sigue presente en el index.html publicado hoy, pese a los commits posteriores que tocan el mismo fichero",
+    "que": "onboarding cerrado libera el scroll de la página — {'onb': False, 'ov': 'visible', 'y': 0}",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/1280_visitante_onboarding.png"
+   },
+   {
+    "que": "hoja larga filtros (390x844): scrollea por dentro (scrollTop 0->511), la página no se mueve (150->150)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390x844_visitante_hoja_larga_filtros.png"
+   },
+   {
+    "que": "hoja larga ficha_colateral (390x560): scrollea por dentro (scrollTop 0->282), la página no se mueve (2654->2654)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-366/jefe/390x560_visitante_hoja_larga_ficha_colateral.png"
    }
   ],
   "limites": [
-   "No pude probar el estado «vendida» (ticket ya vendido) porque no encontré en el mercado publicado hoy ningún anuncio con ese estado navegable como hoja; lo que sí cubrí es propia/de-otro, con/sin colateral, entrada/QR.",
-   "Mi primer intento de medir el arrastre en escritorio (1280) combinaba clic+arrastre con rueda del ratón en una sola prueba; eso hacía que, al soltar el ratón fuera de la hoja, se disparase el cierre normal por 'tocar fuera cierra la hoja' (no relacionado con este fix) y después, con la hoja ya cerrada, el fondo sí se movía como es normal. Lo volví a medir aislando solo la rueda (sin clic) y el bloqueo se cumple igual que en móvil.",
-   "La comprobación automática de `window.S.user.real` tras `realLogin()` falló por la política CSP del sitio (bloquea eval de строки), pero confirmé el inicio de sesión real por otra vía: con la sesión cargada no aparecía 'Sign in' y el anuncio de Lucia QA se veía marcado como 'Your listing', propio de esa cuenta.",
-   "No entré a la sección Feedback (#feedback) para revisar la cola del CEO/trackers porque la pide el checklist general de QA, no esta PR concreta; sí confirmé que la burbuja de enviar feedback (#fbBtn) sigue abierta a todos, con y sin sesión.",
-   "Las alertas vigentes de la sección Feedback (estado sin refrescar >20 min, PR #257 fuera de cola) no las resolví: son del sistema de Dirección, no de esta PR."
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no hay estado_comprador.json), así que todo se probó como visitante. No pude ver con sesión las hojas propias, vendidas ni con oferta, la hoja de oferta («Make offer»), la campana ni la sección #feedback (checklist C-70).",
+   "Solo Chromium (Playwright, CDP para arrastres táctiles reales). No pude probar Safari iOS real: html{overflow:hidden} históricamente no frena siempre el arrastre del body en iOS; la PR tampoco lo probó en WebKit.",
+   "Tarjetas probadas (visitante, de otro, a la venta): QR sin colateral, entrada sin colateral, entrada con colateral, QR con colateral, en 390 y 1280; hoja larga con scroll interno probada con Filtros (390x844) y la ficha con colateral en 390x560. No hay en publicado tarjetas propias, vendidas o con oferta para visitante.",
+   "No pulsé nada que mueva dinero: Buy sin sesión solo abre «Sign in to buy» (probado y cerrado). Hoja de oferta no probada (requiere sesión).",
+   "Onboarding probado en visitante nuevo (sin sides_onb): bloquea el fondo, se ve entero y libera el scroll al cerrar. En 1280 no se ve salto de maquetación al abrir (clientWidth=1280).",
+   "Pasada base: errores JS 0 y sin desbordes; mi script también 0 errores JS."
   ]
  },
- "ceo": {
-  "veredicto": "aprobado",
-  "criterios": [
-   "C-01",
-   "C-03",
-   "C-40",
-   "C-51",
-   "C-52"
-  ],
-  "linea": "Con una hoja abierta (anuncio de entrada o QR, «Send feedback»), arrastrar el fondo oscuro ya no mueve el Mercado de detrás, y al cerrarla sigues en el mismo sitio de la lista; las hojas largas siguen bajando por dentro.",
-  "motivos": [],
-  "ojo": "🎬 Ojo: en las capturas de escritorio del jefe, arrastrar con el ratón sobre el fondo oscuro deja seleccionado (azul) el texto del Mercado de detrás; no lo causa esta PR, pero queda feo. C-70: el cálculo de estados de la sección Feedback lleva >20 min sin refrescar y la PR #257 (c8adbe5c) sigue fusionada sin veredicto de la Dirección; ninguna toca a esta PR, pero siguen abiertas.",
-  "criterio_nuevo": "",
-  "feedback": [],
-  "pruebas": [
-   {
-    "que": "hoja QR sin colateral de otro abierta: el Mercado detrás queda en el mismo sitio",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_qr_sin_colateral_de_otro.png"
-   },
-   {
-    "que": "al cerrarla, la lista está donde estaba (Solana Builders / AI Agents Night arriba)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_cerrada_qr_sin_colateral_de_otro.png"
-   },
-   {
-    "que": "hojas de entrada con y sin colateral y QR con colateral: fondo quieto, nada cortado",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_hoja_entrada_colateral_de_otro.png"
-   },
-   {
-    "que": "hoja QR propia con sesión (Add collateral, Luma QR): fondo quieto",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_comprador_hoja_qr_sin_colateral_propia.png"
-   },
-   {
-    "que": "hoja QR con colateral larga en escritorio con sesión: baja por dentro, fondo quieto",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/1280_comprador_hoja_qr_colateral_de_otro.png"
-   },
-   {
-    "que": "«Send feedback» abierta en móvil y escritorio: el Mercado detrás no se mueve",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-366/jefe/390_visitante_feedback_sheet_abierta.png"
-   },
-   {
-    "que": "la regla del bloqueo sigue en el index.html que sirve hoy sides-preview (sw v17.617, posterior a v17.300)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": ""
-   },
-   {
-    "que": "pasada base publicada: 0 errores JS",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": ""
-   }
-  ],
-  "limites": [
-   "No se probó una hoja de anuncio vendido ni con oferta: no hay ninguno navegable en el mercado publicado; el cambio es una sola regla común a todas las hojas, así que el riesgo es bajo.",
-   "El onboarding (#onb), también incluido en la regla, no aparece en las capturas; se juzga por la regla publicada.",
-   "Las PR posteriores (#407-#428) tocan index.html pero no esta regla: la regla sigue publicada tal cual, nada la rompió."
-  ]
- },
- "fecha": "2026-12-11T02:28:41Z",
- "salida": "✅"
+ "ceo": null,
+ "fecha": "2026-12-11T02:39:38Z",
+ "salida": "🔁"
 }
