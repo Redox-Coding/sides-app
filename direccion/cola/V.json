@@ -1,3 +1,29 @@
 {
- "items": []
+ "items": [
+  {
+   "pr": 407,
+   "titulo": "CoinGecko attribution: 'Data by CoinGecko API' (rule wording)",
+   "salida": "🔁",
+   "veredicto": "devuelto",
+   "fecha": "2026-12-11T12:01:56Z",
+   "criterios": [
+    "C-20",
+    "C-22"
+   ],
+   "linea": "El cambio de texto de atribución a 'Data by CoinGecko API' se ve bien en la hoja del anuncio, pero al cambiar esa frase se rompió sin querer otro aviso: en la grilla del mercado, cuando hay anuncios en moneda local, ya no se explica que el precio se convierte en vivo.",
+   "motivos": [
+    "En web/pay.js, función _renderMarketWrap, el código hace ATTR.replace(\"Price data\", \"Local-currency prices converted with live rates · Price data\") para añadir esa frase delante de la atribución en la grilla del mercado. Como ATTR ya no contiene el texto 'Price data' (ahora es 'Data by CoinGecko API'), ese .replace() no encuentra nada y no hace nada: el usuario solo ve 'Data by CoinGecko API' al final de la lista de anuncios, sin ningún aviso de que esos precios en € u otra moneda se convierten con el tipo de cambio en vivo. Antes de esta PR sí se veía esa explicación. Confirmado con captura y lectura directa del DOM en 390 y 1280, sin sesión (el bug no depende de sesión: afecta a cualquiera que vea la grilla del mercado con un anuncio en moneda no USD).",
+    "Pedir al trabajador que revise TODOS los sitios donde el código usa ATTR o ATTR2 con .replace() de un pedazo del texto viejo (grep 'Price data' y 'ATTR.replace' en pay.js) y actualice esos .replace() a la frase nueva, o cambie la lógica para no depender de la frase exacta. Comprobar después que en el mercado, con un anuncio en moneda local, vuelve a aparecer el aviso de conversión en vivo junto a 'Data by CoinGecko API'."
+   ],
+   "feedback": [
+    {
+     "id": "367",
+     "aplicado": true,
+     "nota": "la frase de atribución en la hoja del anuncio (390 y 1280) ya dice 'Data by CoinGecko API' como piden las bases; pero el cambio rompió el aviso de conversión en vivo de la grilla del mercado (ver motivos)."
+    }
+   ],
+   "veredicto_json": "direccion-estado:direccion/veredictos/PR-407.json",
+   "revisado_por": "R"
+  }
+ ]
 }
