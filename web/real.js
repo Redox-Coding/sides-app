@@ -546,6 +546,7 @@ window.openSide = function (eid, sid) {
   if (!WL[eid]) { WL[eid] = { counts: {}, mine: [] }; loadWL(eid).then(() => { if ($("mBody").dataset.s === eid + "|" + sid) { openSide._same = 1; openSide(eid, sid); openSide._same = 0; } }); }
   S.want = S.want || {};
   _openSide(eid, sid);
+  if (WANTB[sid]) wantLock(sid, true);
   const b = $("mBody");
   const row = [...b.querySelectorAll(".row")].find(r => /Looking for a QR/.test(r.textContent)); if (row) row.lastElementChild.textContent = (WL[eid].counts || {})[sid] || 0;
   const lk = b.querySelector(".lock.rel.full"); if (lk && S.want[sid]) lk.innerHTML = '<i class=i-bell></i> You\'re on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon). <button class="mact" data-runwant="' + esc(eid + ":" + sid) + '">Leave the list</button>';
@@ -1069,12 +1070,21 @@ R.click = (d, t, e) => {
     if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { tgBad(tg); return true; }
     // 11-dic: the email box is your account email (the server ignores anything typed). With no email on the account, Email alone would sign you up for nothing.
     if (NT.mail && !NT.tg && !(S.user && S.user.email)) { const h = $("ntMailH"); if (h) { h.setAttribute("role", "alert"); h.style.color = "#f87171"; h.textContent = "Your account has no email · pick Telegram instead"; } return true; }
-    const wb = document.querySelector("[data-wantgo]"); if (wb && wb.dataset.busy) return true; if (wb) { wb.dataset.busy = 1; wb.disabled = true; wb.textContent = "Saving…"; }
-    call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: !!NT.mail, telegram: tg || null }, auth: "need" })
-      .then(async () => { S.want[s1] = { mail: NT.mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { toast(emsg(er)); if (wb) { delete wb.dataset.busy; wb.disabled = false; wb.textContent = "Notify me"; } });
+    // 11-dic (Vacas): while it saved, tapping Email/Telegram redrew the box with a NEW live Notify me (2nd POST) and dropped the @ being sent → all locked (WANTB)
+    if (WANTB[s1]) return true; const mail = !!NT.mail; WANTB[s1] = 1; wantLock(s1, true);
+    call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: mail, telegram: tg || null }, auth: "need" })
+      .then(async () => { delete WANTB[s1]; S.want[s1] = { mail: mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { delete WANTB[s1]; wantLock(s1, false); toast(emsg(er)); });
     return true; }
   return false;
 };
+const WANTB = {}; // side id → Notify me in flight; the box (Email/Telegram chips, @, button) stays locked, also if openSide redraws it
+function wantLock(sid, on) {
+  const b = $("mBody"); if (!b || (b.dataset.s || "").split("|")[1] !== sid) return;
+  b.querySelectorAll("#ntf>[data-nt]").forEach(x => { if (on) { x.setAttribute("aria-disabled", "true"); x.style.pointerEvents = "none"; } else { x.removeAttribute("aria-disabled"); x.style.pointerEvents = ""; } });
+  const i = $("ntTg"); if (i) i.readOnly = on;
+  const w = b.querySelector("[data-wantgo]"); if (w) { w.disabled = on; if (on) { w.dataset.busy = 1; w.setAttribute("aria-busy", "true"); w.textContent = "Saving…"; } else { delete w.dataset.busy; w.removeAttribute("aria-busy"); w.textContent = "Notify me"; } }
+}
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("#ntf>[data-nt]"), b = $("mBody"); if (t && b && WANTB[(b.dataset.s || "").split("|")[1]]) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function tgBad(tg) {
   const i = $("ntTg"); if (!i) return toast("Enter your Telegram @");
   let e = $("ntTgErr"); if (!e) { e = document.createElement("div"); e.id = "ntTgErr"; e.className = "small"; e.setAttribute("role", "alert"); e.style.cssText = "color:#f87171;margin-top:6px;white-space:normal"; i.after(e); }
