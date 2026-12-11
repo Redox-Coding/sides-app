@@ -193,8 +193,10 @@ document.addEventListener("click", async e => {
   e.preventDefault(); const em = ($("flSet") && $("flSet").value || "").trim();
   if (!mailBad("flSet", em, "Add the email where you want the ticket")) return;
   const lb = b.innerHTML; b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Saving…"; // 11-dic (Vacas): it only greyed out, no sign it was working
+  // 11-dic (Vacas): the email box stayed editable during «Saving…» → what you typed then was never sent, the toast confirmed the old email and the redraw wiped it. Read-only until it settles.
+  const inp = $("flSet"); if (inp) { inp.readOnly = true; inp.setAttribute("aria-busy", "true"); }
   try { await call("/api/orders?action=ticket_email", { method: "POST", body: { id: b.dataset.flset, email: em }, auth: "need" }); try { localStorage.setItem("sides_tkmail", em); } catch (_) {} toast("<i class=i-ok></i> Dentro will send it to " + esc(em)); R.sync && R.sync(); setTimeout(() => window.route && route(), 800); }
-  catch (er) { toast(emsg(er)); b.disabled = false; b.removeAttribute("aria-busy"); b.innerHTML = lb; }
+  catch (er) { b.disabled = false; b.removeAttribute("aria-busy"); b.innerHTML = lb; if (inp) { inp.readOnly = false; inp.removeAttribute("aria-busy"); } const x = $("flSetErr"); if (x && x.isConnected) x.textContent = emsg(er); else toast(emsg(er)); }
 });
 
 // ---------------------------------------------------------------- Returned to you (custody.js asks first)
