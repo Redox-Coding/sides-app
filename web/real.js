@@ -936,6 +936,7 @@ document.addEventListener("click", async e => {
   if (d.rcust) {
     const id = d.rcust, again = () => { if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id); };
     if (CBUSY[id] || t.disabled) return; CBUSY[id] = 1; t.disabled = true; // 11-dic (Vacas): a double tap on "I've sent it" ran the check 2-3 times
+    const label = t.textContent, sim = NET.custodySim && d.rsim; if (!sim) { t.textContent = "Checking…"; t.setAttribute("aria-busy", "true"); } // 11-dic (Vacas): without the test-app sample it only greyed out
     try {
       if (NET.custodySim && d.rsim) { // test app: a sample transfer email through the server's real custody pipeline
         CSIM[id] = 1; again();
@@ -952,7 +953,7 @@ document.addEventListener("click", async e => {
       await call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", body: { custody: "check" }, auth: "need" });
       await R.sync(); again(); toast("Thanks · Dentro will check it");
     } catch (er) { delete CSIM[id]; again(); toast(er.message === "no_held_sample_yet" ? "First get one listing live with a valid sample, then try Duplicate on another listing" : emsg(er)); }
-    finally { delete CBUSY[id]; t.disabled = false; }
+    finally { delete CBUSY[id]; t.disabled = false; if (!sim) { t.textContent = label; t.removeAttribute("aria-busy"); } }
     return;
   }
   if (d.rname) { if (t.disabled) return; const v = ($("rName").value || "").trim().replace(/\s+/g, " "), why = nameErr(v); if (why) { nameMsg(why, true); return; } t.disabled = true; t.textContent = "Saving…"; try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); nameMsg("<i class=i-ok></i> Name saved", false); toast("Name saved"); } catch (er) { nameMsg(er.message === "bad_display_name" ? esc(nameErr(v) || "2–32 characters") : esc(emsg(er)), true); t.disabled = false; t.textContent = "Save"; } return; } // 11-dic: Save locks while it runs, so a double tap (or Enter + tap) sends one PATCH
