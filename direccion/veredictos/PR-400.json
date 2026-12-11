@@ -1,0 +1,386 @@
+{
+ "pr": 400,
+ "titulo": "Test guide: ?t= links open points added by other files (fb-status)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T20:19:30Z",
+ "commit": "ed2ebea9e02142526351d75b43f79ead2c80bfc5",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-05",
+  "C-50",
+  "C-54"
+ ],
+ "linea": "El enlace de prueba ?t=fb-status ya no te deja en la guía: abre la prueba (sin sesión, sale «Sign in to Dentro» con su aviso); un enlace a un punto que no existe sigue llevando a la guía a los ~4 s.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: sin sesión el enlace tarda ~16 s en reaccionar (espera previa de 15 s a anuncios reales, anterior a esta PR): en el móvil parece que no pasa nada; conviene acortarla en otra PR. ?t=buy-coll dice «Nothing to open yet» porque no hay anuncio real con colateral (ajeno a esta PR). Con sesión no se ha visto abrir #feedback. Sin alertas de Feedback en el mensaje.",
+ "criterio_nuevo": "💡 Un enlace ?t= debe dar señal visible en ≤ 3 s (aviso «Opening test…» o la hoja), no dejar la pantalla quieta mientras espera datos.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-400",
+  "base": "/home/node/.dentro-direccion/pruebas/base-4caf001b7dd9/hechos.json",
+  "jefe": [
+   {
+    "que": "?t=fb-status (el enlace de la PR): no cae en la guía; pide «Sign in» → hash= guia=False hoja=True:Sign in to Dentro login=True punto=True toast=Sign in first · then this test opens by itself",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status.png"
+   },
+   {
+    "que": "Guía: punto «Feedback section» existe y Go lleva a Sign in (visitante) → hash=#guide hoja=Sign in to Dentro toast=",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_guia_go_fb-status.png"
+   },
+   {
+    "que": "?t=no-existe-xyz: punto que no existe → guía (4 s de espera, sin romper) → hash=#guide hoja= pill=",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_punto-inexistente.png"
+   },
+   {
+    "que": "?t=buy-open: abre su hoja → hash= hoja=Solana Builders Breakfast pill=🧪",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_buy-open.png"
+   },
+   {
+    "que": "?t=buy-coll: la hoja dice «Nothing to open yet · No listing with collateral is live right now» (a los ~24 s). Anterior a la PR: solo hay anuncios de ejemplo con colateral; no la toca",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_buy-coll_hoja.png"
+   },
+   {
+    "que": "?t=fb-send: abre su pantalla/acción (no la guía) → hash= hoja= pill=🧪\nSend feedback\nWorks?\n⚠️\n📋\n✕",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-send.png"
+   },
+   {
+    "que": "?t=map-all: abre su pantalla/acción (no la guía) → hash=#map hoja= pill=🧪\nMap: everything first\nWorks?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_map-all.png"
+   },
+   {
+    "que": "?t=fb-status con service worker activo (2ª carga) → hash= guia=False cache=sides-shell-v18.070,sides-rt-v1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status_con-SW.png"
+   },
+   {
+    "que": "?t=fb-status (el enlace de la PR): no cae en la guía; pide «Sign in» → hash= guia=False hoja=True:Sign in to Dentro login=True punto=True toast=",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-status.png"
+   },
+   {
+    "que": "Guía: punto «Feedback section» existe y Go lleva a Sign in (visitante) → hash=#guide hoja=Sign in to Dentro toast=",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_guia_go_fb-status.png"
+   },
+   {
+    "que": "?t=no-existe-xyz: punto que no existe → guía (4 s de espera, sin romper) → hash=#guide hoja= pill=",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_punto-inexistente.png"
+   },
+   {
+    "que": "?t=buy-open: abre su hoja → hash= hoja=Solana Builders Breakfast pill=🧪",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_buy-open.png"
+   },
+   {
+    "que": "?t=buy-coll: la hoja dice «Nothing to open yet · No listing with collateral is live right now» (a los ~24 s). Anterior a la PR: solo hay anuncios de ejemplo con colateral; no la toca",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_buy-coll_hoja.png"
+   },
+   {
+    "que": "?t=fb-send: abre su pantalla/acción (no la guía) → hash= hoja= pill=🧪\nSend feedback\nWorks?\n⚠️\n📋\n✕",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-send.png"
+   },
+   {
+    "que": "?t=map-all: abre su pantalla/acción (no la guía) → hash=#map hoja= pill=🧪\nMap: everything first\nWorks?",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_map-all.png"
+   },
+   {
+    "que": "?t=fb-status con service worker activo (2ª carga) → hash= guia=False cache=sides-shell-v18.070,sides-rt-v1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-status_con-SW.png"
+   }
+  ],
+  "limites": [
+   "Con sesión NO probado: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). Lo que hace ?t=fb-status ya con cuenta (abrir #feedback con sus tarjetas, estado y PR) queda sin ver; se apoya solo en leer el código (go:[{h:'#feedback'}] y la lógica de espera de guide.js) y en que el punto existe en la guía (SidesGuide.all contiene fb-status).",
+   "La PR solo toca el enlace profundo de la guía de pruebas; no cambia tarjetas ni hojas, así que no se recorrieron los tipos de tarjeta (entrada/QR, colateral, propia, vendida) más allá de comprobar que ?t=buy-open abre su hoja y ?t=buy-coll no encuentra anuncio con colateral real.",
+   "Sección #feedback (C-70) no revisada: requiere sesión y la PR no tiene feedback enlazado.",
+   "No se pudo ver el commit exacto de la PR en producción: sides-preview sirve ahora guide.js?v=17 / SW v18.070 (4caf001, #462), posteriores a ed2ebea; el arreglo sigue presente (guide.js: await until(() => pt(id), 4000)) y funciona. El comportamiento en el momento de la PR (v8→v9, SW 17.492→17.493) se verifica por el diff: sube ?v= y SW (C-50).",
+   "No se pulsó nada que mueva dinero; no se probaron los bloqueos de botones de las PR posteriores (Selling…, Locking…, etc.): no son de esta PR y piden sesión con saldo.",
+   "El error 'No node libatomic' obligó a usar el node del sistema como driver de Playwright (copia en scripts-jefe/pw400); no afecta al resultado.",
+   "La PR no explica qué se vio tras el arreglo («tras este arreglo se repite» sin resultado); el resultado lo confirma mi prueba sin sesión.",
+   "Con sesión no probado: no hay sesión de pruebas guardada; lo que hace ?t=fb-status con cuenta (abrir #feedback) solo se apoya en el código.",
+   "sides-preview sirve un commit posterior (4caf001, SW v18.070); el arreglo sigue presente y funciona. En la PR se subieron guide.js ?v=8→9 y SW 17.492→17.493 (C-50).",
+   "Las PR posteriores sobre los mismos ficheros no rompieron el enlace; no se probaron sus bloqueos de botones (piden sesión y saldo, no son de esta PR).",
+   "No hay feedback enlazado; se juzga contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status.png",
+   "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-status.png",
+   "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_punto-inexistente.png",
+   "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status_con-SW.png",
+   "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_buy-coll_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_buy-coll_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-400/390_visitante_deeplink_fb-status.jpg",
+   "direccion/pruebas/PR-400/1280_visitante_deeplink_fb-status.jpg",
+   "direccion/pruebas/PR-400/390_visitante_deeplink_punto-inexistente.jpg",
+   "direccion/pruebas/PR-400/390_visitante_deeplink_fb-status_con-SW.jpg",
+   "direccion/pruebas/PR-400/390_visitante_deeplink_buy-coll_hoja.jpg",
+   "direccion/pruebas/PR-400/1280_visitante_deeplink_buy-coll_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-05",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "El enlace ?t=fb-status ya abre la prueba (sin sesión, la hoja «Sign in to Dentro») en vez de tirarte a la guía; un punto que no existe sigue yendo a la guía a los ~4 s.",
+  "motivos": [],
+  "ojo": "Sin sesión el enlace tarda ~16 s en reaccionar (mercado quieto y después sale «Sign in to Dentro»); es la espera previa de 15 s a los anuncios reales, anterior a esta PR. Y ?t=buy-coll dice «Nothing to open yet» a los ~24 s porque solo hay anuncios de ejemplo con colateral (la guía no encuentra uno real). Con sesión no pude probar: no existe /home/node/.dentro-sesion/estado_comprador.json.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "?t=fb-status (el enlace de la PR): no cae en la guía; pide «Sign in» → hash= guia=False hoja=True:Sign in to Dentro login=True punto=True toast=Sign in first · then this test opens by itself",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status.png"
+   },
+   {
+    "que": "Guía: punto «Feedback section» existe y Go lleva a Sign in (visitante) → hash=#guide hoja=Sign in to Dentro toast=",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_guia_go_fb-status.png"
+   },
+   {
+    "que": "?t=no-existe-xyz: punto que no existe → guía (4 s de espera, sin romper) → hash=#guide hoja= pill=",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_punto-inexistente.png"
+   },
+   {
+    "que": "?t=buy-open: abre su hoja → hash= hoja=Solana Builders Breakfast pill=🧪",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_buy-open.png"
+   },
+   {
+    "que": "?t=buy-coll: la hoja dice «Nothing to open yet · No listing with collateral is live right now» (a los ~24 s). Anterior a la PR: solo hay anuncios de ejemplo con colateral; no la toca",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_buy-coll_hoja.png"
+   },
+   {
+    "que": "?t=fb-send: abre su pantalla/acción (no la guía) → hash= hoja= pill=🧪\nSend feedback\nWorks?\n⚠️\n📋\n✕",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-send.png"
+   },
+   {
+    "que": "?t=map-all: abre su pantalla/acción (no la guía) → hash=#map hoja= pill=🧪\nMap: everything first\nWorks?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_map-all.png"
+   },
+   {
+    "que": "?t=fb-status con service worker activo (2ª carga) → hash= guia=False cache=sides-shell-v18.070,sides-rt-v1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status_con-SW.png"
+   },
+   {
+    "que": "?t=fb-status (el enlace de la PR): no cae en la guía; pide «Sign in» → hash= guia=False hoja=True:Sign in to Dentro login=True punto=True toast=",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-status.png"
+   },
+   {
+    "que": "Guía: punto «Feedback section» existe y Go lleva a Sign in (visitante) → hash=#guide hoja=Sign in to Dentro toast=",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_guia_go_fb-status.png"
+   },
+   {
+    "que": "?t=no-existe-xyz: punto que no existe → guía (4 s de espera, sin romper) → hash=#guide hoja= pill=",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_punto-inexistente.png"
+   },
+   {
+    "que": "?t=buy-open: abre su hoja → hash= hoja=Solana Builders Breakfast pill=🧪",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_buy-open.png"
+   },
+   {
+    "que": "?t=buy-coll: la hoja dice «Nothing to open yet · No listing with collateral is live right now» (a los ~24 s). Anterior a la PR: solo hay anuncios de ejemplo con colateral; no la toca",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_buy-coll_hoja.png"
+   },
+   {
+    "que": "?t=fb-send: abre su pantalla/acción (no la guía) → hash= hoja= pill=🧪\nSend feedback\nWorks?\n⚠️\n📋\n✕",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-send.png"
+   },
+   {
+    "que": "?t=map-all: abre su pantalla/acción (no la guía) → hash=#map hoja= pill=🧪\nMap: everything first\nWorks?",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_map-all.png"
+   },
+   {
+    "que": "?t=fb-status con service worker activo (2ª carga) → hash= guia=False cache=sides-shell-v18.070,sides-rt-v1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-status_con-SW.png"
+   }
+  ],
+  "limites": [
+   "Con sesión NO probado: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). Lo que hace ?t=fb-status ya con cuenta (abrir #feedback con sus tarjetas, estado y PR) queda sin ver; se apoya solo en leer el código (go:[{h:'#feedback'}] y la lógica de espera de guide.js) y en que el punto existe en la guía (SidesGuide.all contiene fb-status).",
+   "La PR solo toca el enlace profundo de la guía de pruebas; no cambia tarjetas ni hojas, así que no se recorrieron los tipos de tarjeta (entrada/QR, colateral, propia, vendida) más allá de comprobar que ?t=buy-open abre su hoja y ?t=buy-coll no encuentra anuncio con colateral real.",
+   "Sección #feedback (C-70) no revisada: requiere sesión y la PR no tiene feedback enlazado.",
+   "No se pudo ver el commit exacto de la PR en producción: sides-preview sirve ahora guide.js?v=17 / SW v18.070 (4caf001, #462), posteriores a ed2ebea; el arreglo sigue presente (guide.js: await until(() => pt(id), 4000)) y funciona. El comportamiento en el momento de la PR (v8→v9, SW 17.492→17.493) se verifica por el diff: sube ?v= y SW (C-50).",
+   "No se pulsó nada que mueva dinero; no se probaron los bloqueos de botones de las PR posteriores (Selling…, Locking…, etc.): no son de esta PR y piden sesión con saldo.",
+   "El error 'No node libatomic' obligó a usar el node del sistema como driver de Playwright (copia en scripts-jefe/pw400); no afecta al resultado.",
+   "La PR no explica qué se vio tras el arreglo («tras este arreglo se repite» sin resultado); el resultado lo confirma mi prueba sin sesión."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-05",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "El enlace de prueba ?t=fb-status ya no te deja en la guía: abre la prueba (sin sesión, sale «Sign in to Dentro» con su aviso); un enlace a un punto que no existe sigue llevando a la guía a los ~4 s.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: sin sesión el enlace tarda ~16 s en reaccionar (espera previa de 15 s a anuncios reales, anterior a esta PR): en el móvil parece que no pasa nada; conviene acortarla en otra PR. ?t=buy-coll dice «Nothing to open yet» porque no hay anuncio real con colateral (ajeno a esta PR). Con sesión no se ha visto abrir #feedback. Sin alertas de Feedback en el mensaje.",
+  "criterio_nuevo": "💡 Un enlace ?t= debe dar señal visible en ≤ 3 s (aviso «Opening test…» o la hoja), no dejar la pantalla quieta mientras espera datos.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "?t=fb-status sin sesión: no cae en la guía; aparece la hoja «Sign in to Dentro» sobre el mercado (visto en captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status.png"
+   },
+   {
+    "que": "?t=fb-status sin sesión: modal «Sign in to Dentro» centrado, nada roto (visto en captura)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/1280_visitante_deeplink_fb-status.png"
+   },
+   {
+    "que": "?t=no-existe-xyz: lleva a la 🧪 Test guide sin romper (visto en captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_punto-inexistente.png"
+   },
+   {
+    "que": "?t=fb-status con service worker activo (2ª carga), caché sides-shell-v18.070: sigue sin caer en la guía (jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_fb-status_con-SW.png"
+   },
+   {
+    "que": "Otros enlaces (?t=buy-open, fb-send, map-all) siguen abriendo lo suyo (jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-400/jefe/390_visitante_deeplink_buy-open.png"
+   },
+   {
+    "que": "Pasada base 4caf001: sin errores JS ni fallos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-4caf001b7dd9/hechos.json"
+   }
+  ],
+  "limites": [
+   "Con sesión no probado: no hay sesión de pruebas guardada; lo que hace ?t=fb-status con cuenta (abrir #feedback) solo se apoya en el código.",
+   "sides-preview sirve un commit posterior (4caf001, SW v18.070); el arreglo sigue presente y funciona. En la PR se subieron guide.js ?v=8→9 y SW 17.492→17.493 (C-50).",
+   "Las PR posteriores sobre los mismos ficheros no rompieron el enlace; no se probaron sus bloqueos de botones (piden sesión y saldo, no son de esta PR).",
+   "No hay feedback enlazado; se juzga contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-11T10:45:24Z",
+ "salida": "✅"
+}
