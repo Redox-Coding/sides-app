@@ -992,13 +992,21 @@ R.click = (d, t, e) => {
     const rb = $("rateGo"); if (rb && rb.dataset.busy) return true; if (rb) { rb.dataset.busy = 1; rb.disabled = true; rb.textContent = "Sending…"; }
     const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { o.rated = th; TH = null; save(); R.sync(); openOrder(o.id); toast("Thanks for rating"); }).catch(er => { toast(emsg(er)); if (rb) { delete rb.dataset.busy; rb.disabled = false; rb.textContent = "Send rating"; } }); return true; }
   if (d.wantgo) { const [e1, s1] = $("mBody").dataset.s.split("|"); const tg = NT.tg ? ($("ntTg").value || "").trim() : "";
-    if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { toast("Enter your Telegram @"); return true; }
+    // 11-dic: «ab» or «ana!» only showed a toast «Enter your Telegram @» → now the field says what is wrong, like the email fields.
+    if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { tgBad(tg); return true; }
     const wb = document.querySelector("[data-wantgo]"); if (wb && wb.dataset.busy) return true; if (wb) { wb.dataset.busy = 1; wb.disabled = true; wb.textContent = "Saving…"; }
     call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: !!NT.mail, telegram: tg || null }, auth: "need" })
       .then(async () => { S.want[s1] = { mail: NT.mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { toast(emsg(er)); if (wb) { delete wb.dataset.busy; wb.disabled = false; wb.textContent = "Notify me"; } });
     return true; }
   return false;
 };
+function tgBad(tg) {
+  const i = $("ntTg"); if (!i) return toast("Enter your Telegram @");
+  let e = $("ntTgErr"); if (!e) { e = document.createElement("div"); e.id = "ntTgErr"; e.className = "small"; e.setAttribute("role", "alert"); e.style.cssText = "color:#f87171;margin-top:6px;white-space:normal"; i.after(e); }
+  e.textContent = tg ? "Use your Telegram @: 4–32 letters, numbers or _" : "Enter your Telegram @";
+  i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", "ntTgErr"); i.focus();
+}
+document.addEventListener("input", e => { const t = e.target; if (t && t.id === "ntTg" && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); const x = $("ntTgErr"); if (x) x.textContent = ""; } });
 R.afterRoute = h => {
   if (h !== "chats") stopPoll();
   if (S.real) banner();
