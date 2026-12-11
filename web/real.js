@@ -983,11 +983,12 @@ document.addEventListener("click", async e => {
   if (d.faucet) return faucet(d.faucet);
   // 11-dic: a double tap on Cancel sent 2 cancels (the 2nd answered bad_state → error toast after "Cancelled"). Locked while it runs.
   // 11-dic (Vacas): while it runs Pay now locks too (it opened the payment of an order being cancelled) and both stay locked across the 20 s refresh (CXL)
+  // 12-dic (Vacas): if you left the order during «Cancelling…» (another tab, Back), the end sent you to Market anyway → only if you're still on it
   if (d.rcancel) {
     const id = d.rcancel; if (t.disabled || CXL[id]) return; CXL[id] = 1;
     const lk = on => { const c = $("ordList").querySelector('[data-rcancel="' + CSS.escape(id) + '"]'), bs = c ? [...c.parentElement.querySelectorAll("button")] : []; bs.forEach(x => { x.disabled = on; if (on) x.setAttribute("aria-busy", "true"); else x.removeAttribute("aria-busy"); }); if (c) c.textContent = on ? "Cancelling…" : "Cancel"; };
     lk(true);
-    try { await call("/api/orders?action=cancel", { method: "POST", body: { id }, auth: "need" }); await R.sync(); delete CXL[id]; location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { delete CXL[id]; lk(false); toast(emsg(er)); } return; }
+    try { await call("/api/orders?action=cancel", { method: "POST", body: { id }, auth: "need" }); await R.sync(); delete CXL[id]; if (location.hash === "#orders/" + id) location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { delete CXL[id]; lk(false); toast(emsg(er)); } return; }
   if (d.rroom) { closeM(); location.hash = "#chats/" + d.rroom; return; }
   if (d.rsend) return sendMsg(d.rsend);
   if (d.rdel) return; // 10-dic (feedback d77a125f, Redox): chat messages can't be deleted (they are the record of a deal); no Delete button
