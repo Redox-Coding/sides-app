@@ -374,19 +374,28 @@ function askRelease(o) {
     '<div id="relErr" class="small" role="alert" style="color:#f87171;margin-top:10px;white-space:normal"></div>' +
     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn" data-relyes="' + esc(o.id) + '"><i class=i-ok></i> Yes, I got in · pay the seller</button><button class="btn sec" data-close>Back</button></div>');
 }
+// 11-dic (Vacas): while «Paying the seller…» runs, Back, ✕, a tap outside and Escape closed the sheet as if it cancelled, but the payment
+// went on, and if it failed the error was only a toast. Now the sheet stays: Back/✕ are aria-disabled and close taps are ignored until it ends.
+let RELB = false;
+function relLock(on) {
+  RELB = on; const m = $("m"); if (m) m.setAttribute("aria-busy", on ? "true" : "false");
+  document.querySelectorAll("#m [data-close]").forEach(b => { if (on) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); });
+}
 async function doRelease(oid, btn) {
   const o = S.orders.find(x => x.id === oid); if (!o || BUSY) return;
-  BUSY = true; const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="i-spin"></i> Paying the seller…';
+  BUSY = true; const label = btn.innerHTML; btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.innerHTML = '<i class="i-spin"></i> Paying the seller…'; relLock(true);
   try {
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "confirm" }, auth: "need" });
     btn.innerHTML = '<i class="i-spin"></i> Approve in your Dentro wallet…';
     const st = await submit(o.id, await signTx(j.tx, j.sign_with));
     if (st === "failed") throw new Error("tx_failed");
-    closeM(); toast(st === "released" ? "<i class=i-ok></i> Complaint withdrawn · the seller was paid" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
+    relLock(false); closeM(); toast(st === "released" ? "<i class=i-ok></i> Complaint withdrawn · the seller was paid" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
-  } catch (e) { btn.disabled = false; btn.innerHTML = label; const x = $("relErr"); if (x) x.textContent = emsg(e); else toast(emsg(e)); if (e.status === 409) R.sync(); }
-  finally { BUSY = false; }
+  } catch (e) { relLock(false); btn.disabled = false; btn.removeAttribute("aria-busy"); btn.innerHTML = label; const x = $("relErr"); if (x) x.textContent = emsg(e); else toast(emsg(e)); if (e.status === 409) R.sync(); }
+  finally { BUSY = false; if (RELB) relLock(false); }
 }
+document.addEventListener("click", e => { if (RELB && (e.target.id === "m" || e.target.closest("#m [data-close]"))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener("keydown", e => { if (RELB && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-relask],[data-relyes]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
