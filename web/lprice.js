@@ -69,6 +69,12 @@ document.addEventListener("click", e => {
   if (t.dataset.lpcancel) { const box = document.querySelector('[data-lpe="' + t.dataset.lpcancel + '"]'); if (box) box.remove(); return addBtn(); }
   if (t.dataset.lpsave) return save(t.dataset.lpsave, t);
 }, true);
+// 11-dic: after a wrong price, typing again brings back the "Now $X" note instead of leaving the red error and aria-invalid on a fixed value
+document.addEventListener("input", e => {
+  const i = e.target, m = $("lpMsg"); if (!i || i.id !== "lpIn" || !m || !m.style.color) return;
+  i.removeAttribute("aria-invalid"); const sb = document.querySelector("[data-lpsave]"), l = sb && L(sb.dataset.lpsave);
+  if (l) { m.textContent = "Now " + money(l, l.cur ? l.fiat : l.price) + ". Buyers see the new price at once; your ticket or QR stays as it is."; m.style.color = ""; }
+});
 document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "lpIn") { const s = document.querySelector("[data-lpsave]"); if (s) { e.preventDefault(); s.click(); } } });
 const mo = new MutationObserver(() => addBtn());
 const start = () => { const b = $("mBody"); if (b) mo.observe(b, { childList: true }); else setTimeout(start, 500); };
