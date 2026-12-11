@@ -134,7 +134,7 @@ document.addEventListener("click", e => {
   else if (t.closest("[data-lumachg]")) { e.preventDefault(); Object.assign(ST, { st: "need", linked: null, info: null, flow: null }); paint(); }
   else if (t.closest("#sKind")) setTimeout(() => refresh(), 0);
 });
-document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "sLumaUrl") { e.preventDefault(); check(); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "sLumaUrl") { e.preventDefault(); check(); } });
 document.addEventListener("change", e => { if (e.target && (e.target.id === "sEvent" || e.target.id === "sSide")) setTimeout(() => refresh(), 0); });
 document.addEventListener("input", e => { if (e.target && e.target.id === "sLumaUrl") ST.typed = e.target.value; });
 const _rs = window.renderSell;
