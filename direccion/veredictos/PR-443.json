@@ -1,0 +1,226 @@
+{
+ "pr": 443,
+ "titulo": "Feedback text on the picture: the Enter that confirms a Japanese/Chinese/Korean word no longer puts half the text",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T06:04:48Z",
+ "commit": "abdc9c4a2492f1e906b25772a6b60c315ae28d3a",
+ "ficheros": [
+  "web/feedback.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10"
+ ],
+ "linea": "En la herramienta T del feedback, el Enter que confirma una palabra en japonés/chino/coreano ya no mete el texto a medias ni cierra la caja; el Enter normal sigue poniendo el texto y cerrándola (visto en 390 y 1280).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el Enter del IME se simuló (Chromium no tiene teclado japonés real) y no se pudo repetir con sesión por el fichero de sesión caducado; la caja es la misma con o sin sesión y la condición sigue intacta tras #457 y #477. Safari iOS a veces manda ese Enter sin la marca isComposing (solo código 229): conviene que alguien lo pruebe con teclado japonés real en iPhone. Alertas de Feedback abiertas, ajenas a esta PR: tools/estado_feedback.py lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto (trackers/dentro_direccion.sh --prs 257).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-92ecbf3cafd6/hechos.json",
+  "jefe": [
+   {
+    "que": "Feedback → captura → herramienta T → tocar la imagen → escribir 'とうきょう' → Enter simulado con isComposing:true: la caja debe seguir abierta y el texto intacto (nada aplicado a la imagen, Undo sigue deshabilitado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_ime.png"
+   },
+   {
+    "que": "Mismo paso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_ime.png"
+   },
+   {
+    "que": "A continuación, Enter normal (isComposing:false) sobre el mismo campo: la caja debe cerrarse y el texto quedar aplicado sobre la captura (Undo pasa a habilitado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_normal.png"
+   },
+   {
+    "que": "Mismo paso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_normal.png"
+   },
+   {
+    "que": "Mismo flujo con sesión de comprador (storage_state + realLogin())",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_comprador_ERROR.png"
+   },
+   {
+    "que": "Mismo flujo con sesión de comprador en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_comprador_ERROR.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador (storage_state estado_comprador.json) no cargó: window.S nunca se inicializó tras llamar a realLogin() (timeout de login) en 390 y 1280; parece un token caducado del fichero de sesión (fecha 9-dic), no un fallo de esta PR. No se pudo repetir la prueba de la caja de texto con sesión iniciada; la herramienta de feedback no depende de tipo de tarjeta ni de sesión (es la misma caja en cualquier pantalla), así que el resultado sin sesión cubre el mecanismo que cambia la PR.",
+   "Chromium/Playwright no exponen un IME real de japonés/chino/coreano: el Enter de composición se simuló despachando un KeyboardEvent con isComposing:true (la propiedad exacta que lee el código cambiado), no con un teclado IME físico escribiendo 'とうきょう' → '東京'. El trabajador sí probó con conversión real según su descripción.",
+   "Con sesión de comprador no se pudo probar: el fichero de sesión (9-dic) parece caducado; la caja de texto del feedback es la misma con y sin sesión.",
+   "El Enter de composición se simuló con isComposing:true; no hubo teclado IME real ni Safari iOS.",
+   "Las PR posteriores (#457, #477) tocaron feedback.js en otras partes; la condición del Enter sigue igual en main."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_ime.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_ime.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_normal.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_normal.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_comprador_ERROR.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_comprador_ERROR.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-92ecbf3cafd6/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-92ecbf3cafd6/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-443/390_visitante_tras_enter_ime.jpg",
+   "direccion/pruebas/PR-443/1280_visitante_tras_enter_ime.jpg",
+   "direccion/pruebas/PR-443/390_visitante_tras_enter_normal.jpg",
+   "direccion/pruebas/PR-443/1280_visitante_tras_enter_normal.jpg",
+   "direccion/pruebas/PR-443/390_comprador_ERROR.jpg",
+   "direccion/pruebas/PR-443/1280_comprador_ERROR.jpg",
+   "direccion/pruebas/PR-443/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-443/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-05",
+   "C-10"
+  ],
+  "linea": "El Enter que confirma una palabra japonesa/china/coreana ya no mete el texto a medias ni cierra la caja de 'Short text' de la herramienta T; el Enter normal sigue confirmando y cerrando, en móvil 390 y escritorio 1280, sin sesión.",
+  "motivos": [],
+  "ojo": "⚠️ Dos cosas de la sección Feedback no dependen de esta PR pero siguen abiertas: el cálculo de estados (tools/estado_feedback.py) lleva más de 20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección (pedir revisión con trackers/dentro_direccion.sh --prs 257).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Feedback → captura → herramienta T → tocar la imagen → escribir 'とうきょう' → Enter simulado con isComposing:true: la caja debe seguir abierta y el texto intacto (nada aplicado a la imagen, Undo sigue deshabilitado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_ime.png"
+   },
+   {
+    "que": "Mismo paso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_ime.png"
+   },
+   {
+    "que": "A continuación, Enter normal (isComposing:false) sobre el mismo campo: la caja debe cerrarse y el texto quedar aplicado sobre la captura (Undo pasa a habilitado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_normal.png"
+   },
+   {
+    "que": "Mismo paso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_normal.png"
+   },
+   {
+    "que": "Mismo flujo con sesión de comprador (storage_state + realLogin())",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_comprador_ERROR.png"
+   },
+   {
+    "que": "Mismo flujo con sesión de comprador en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_comprador_ERROR.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador (storage_state estado_comprador.json) no cargó: window.S nunca se inicializó tras llamar a realLogin() (timeout de login) en 390 y 1280; parece un token caducado del fichero de sesión (fecha 9-dic), no un fallo de esta PR. No se pudo repetir la prueba de la caja de texto con sesión iniciada; la herramienta de feedback no depende de tipo de tarjeta ni de sesión (es la misma caja en cualquier pantalla), así que el resultado sin sesión cubre el mecanismo que cambia la PR.",
+   "Chromium/Playwright no exponen un IME real de japonés/chino/coreano: el Enter de composición se simuló despachando un KeyboardEvent con isComposing:true (la propiedad exacta que lee el código cambiado), no con un teclado IME físico escribiendo 'とうきょう' → '東京'. El trabajador sí probó con conversión real según su descripción."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10"
+  ],
+  "linea": "En la herramienta T del feedback, el Enter que confirma una palabra en japonés/chino/coreano ya no mete el texto a medias ni cierra la caja; el Enter normal sigue poniendo el texto y cerrándola (visto en 390 y 1280).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el Enter del IME se simuló (Chromium no tiene teclado japonés real) y no se pudo repetir con sesión por el fichero de sesión caducado; la caja es la misma con o sin sesión y la condición sigue intacta tras #457 y #477. Safari iOS a veces manda ese Enter sin la marca isComposing (solo código 229): conviene que alguien lo pruebe con teclado japonés real en iPhone. Alertas de Feedback abiertas, ajenas a esta PR: tools/estado_feedback.py lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto (trackers/dentro_direccion.sh --prs 257).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Feedback → captura → T → tocar imagen → «とうきょう» + Enter de composición: caja abierta, nada en la imagen, Undo apagado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_ime.png"
+   },
+   {
+    "que": "Mismo paso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_ime.png"
+   },
+   {
+    "que": "Después, Enter normal: el texto aparece en rojo sobre la captura, la caja se cierra y Undo se enciende",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/390_visitante_tras_enter_normal.png"
+   },
+   {
+    "que": "Mismo paso en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-443/jefe/1280_visitante_tras_enter_normal.png"
+   },
+   {
+    "que": "Pasada base: Market se ve bien sin sesión en 390 y 1280",
+    "tamano": "390/1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-92ecbf3cafd6/"
+   }
+  ],
+  "limites": [
+   "Con sesión de comprador no se pudo probar: el fichero de sesión (9-dic) parece caducado; la caja de texto del feedback es la misma con y sin sesión.",
+   "El Enter de composición se simuló con isComposing:true; no hubo teclado IME real ni Safari iOS.",
+   "Las PR posteriores (#457, #477) tocaron feedback.js en otras partes; la condición del Enter sigue igual en main."
+  ]
+ },
+ "fecha": "2026-12-11T21:18:34Z",
+ "salida": "✅"
+}
