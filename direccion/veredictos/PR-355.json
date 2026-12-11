@@ -1,0 +1,1175 @@
+{
+ "pr": 355,
+ "titulo": "Perf: load Leaflet only when the Map tab opens (#41)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T10:31:43Z",
+ "commit": "0fed8399ff889be8773256a7764ee70d9b86e974",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Abrir Dentro ya no descarga el mapa: al tocar Map aparece con sus pines, zoom de 44 px y estilos de siempre; si falla, lo dice y reintenta en la siguiente visita.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) tras un fallo, cada reintento añade otro <link leaflet.css> (2 tras reintentar); no se ve, pero conviene no duplicar. (2) Sin conexión con la app instalada el cartel «Map needs a connection» cubre el mapa y no se ven los pines (390); ese cartel ya existía antes de esta PR, no lo trajo ella. (3) No probado con sesión (no hay estado de comprador); el mapa no depende de la sesión. (4) Las cifras de rendimiento (8,0→5,4 s) son del trabajador; aquí solo se confirmó que Leaflet no se pide en Mercado. Después, #377 añadió «Loading map…» mientras carga: mejora, no rompe nada.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-355",
+  "base": "/home/node/.dentro-direccion/pruebas/base-fb67a1856a1b/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir Mercado: no se pide leaflet.js ni leaflet.css y window.L no existe · peticiones leaflet=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mercado_sin_leaflet.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro abre su hoja · h2=Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr_sin-colateral_de-otro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Map carga Leaflet (css + js) y pinta el mapa con pines · pines=8 baldosas=6 leaflet_reqs=2 cssAntesDeStyle=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa: fondo .leaflet-container y botones de zoom 44 px (overrides de Dentro ganan) · bg=rgb(233, 231, 226) zoom=[[44, 44], [44, 44], [44, 44]] barBg=rgb(32, 32, 42)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa: tiles cargan y \"Loading map\" desaparece · tiles=6 mapLoad=' Loading map…' gone=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "botones zoom + y − del mapa responden · z0=13 z1=14 z2=13",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar un pin abre la hoja del side event · h2=Restaking Coffee",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_hoja_pin.png"
+   },
+   {
+    "que": "volver a Mercado y a Map: no se vuelve a descargar ni duplicar Leaflet y el mapa sigue con pines · scripts=1 links=1 reqs=2 pines=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_segunda_visita.png"
+   },
+   {
+    "que": "cambiar de evento en el mapa re-dibuja sin romper · pines=4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_otro_evento.png"
+   },
+   {
+    "que": "abrir directamente #map (carga en frío): el mapa aparece solo, sin tocar nada · pines=8 baldosas=6",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_enlace_directo.png"
+   },
+   {
+    "que": "recargar estando en #map: el mapa vuelve",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "leaflet.js bloqueado: #mapLoad dice \"Map couldn't load · check your connection\" y la lista de eventos sigue usable · mapLoad=\"Map couldn't load · check your connection\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "con el mapa caído, la lista de side events debajo sigue visible · cards=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "siguiente visita tras el fallo reintenta y el mapa carga · links_css=2 scripts=2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_reintento.png"
+   },
+   {
+    "que": "mientras Leaflet tarda se ve \"Loading map…\" (no un hueco en blanco) · mapLoad=' Loading map…'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_cargando.png"
+   },
+   {
+    "que": "con permiso de ubicación: botón \"My location\" funciona y dibuja el punto · {'me': 0, 'note': \"You're 12,508 km from Denver\\nPreview as if I were there\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_ubicacion.png"
+   },
+   {
+    "que": "\"Preview as if I were there\" pinta tu punto en el mapa y ofrece Stop · {'me': 1, 'note': \"Preview: pretending you're in Denver\\nStop\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_preview_ubicacion.png"
+   },
+   {
+    "que": "sin conexión con SW instalado: el mapa abre desde la caché (Leaflet sigue en el shell offline) · pines=8 mapLoad='Map needs a connection' sw={'state': 'activated', 'ks': ['sides-shell-v17.600'], 'has': ['sides-shell-v17.600:leaflet.js', 'sides-shell-v17.600:leaflet.css']}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_offline_sw.png"
+   },
+   {
+    "que": "abrir Mercado: no se pide leaflet.js ni leaflet.css y window.L no existe · peticiones leaflet=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mercado_sin_leaflet.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro abre su hoja · h2=Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr_sin-colateral_de-otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Map carga Leaflet (css + js) y pinta el mapa con pines · pines=8 baldosas=15 leaflet_reqs=2 cssAntesDeStyle=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa: fondo .leaflet-container y botones de zoom 44 px (overrides de Dentro ganan) · bg=rgb(233, 231, 226) zoom=[[44, 44], [44, 44], [44, 44]] barBg=rgb(32, 32, 42)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa: tiles cargan y \"Loading map\" desaparece · tiles=15 mapLoad=' Loading map…' gone=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "botones zoom + y − del mapa responden · z0=13 z1=14 z2=13",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar un pin abre la hoja del side event · h2=Restaking Coffee",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_hoja_pin.png"
+   },
+   {
+    "que": "volver a Mercado y a Map: no se vuelve a descargar ni duplicar Leaflet y el mapa sigue con pines · scripts=1 links=1 reqs=2 pines=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_segunda_visita.png"
+   },
+   {
+    "que": "cambiar de evento en el mapa re-dibuja sin romper · pines=4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_otro_evento.png"
+   },
+   {
+    "que": "abrir directamente #map (carga en frío): el mapa aparece solo, sin tocar nada · pines=8 baldosas=15",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_enlace_directo.png"
+   },
+   {
+    "que": "recargar estando en #map: el mapa vuelve",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "leaflet.js bloqueado: #mapLoad dice \"Map couldn't load · check your connection\" y la lista de eventos sigue usable · mapLoad=\"Map couldn't load · check your connection\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "con el mapa caído, la lista de side events debajo sigue visible · cards=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "siguiente visita tras el fallo reintenta y el mapa carga · links_css=2 scripts=2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_reintento.png"
+   },
+   {
+    "que": "mientras Leaflet tarda se ve \"Loading map…\" (no un hueco en blanco) · mapLoad=' Loading map…'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_cargando.png"
+   },
+   {
+    "que": "con permiso de ubicación: botón \"My location\" funciona y dibuja el punto · {'me': 0, 'note': \"You're 12,508 km from Denver\\nPreview as if I were there\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_ubicacion.png"
+   },
+   {
+    "que": "\"Preview as if I were there\" pinta tu punto en el mapa y ofrece Stop · {'me': 1, 'note': \"Preview: pretending you're in Denver\\nStop\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_preview_ubicacion.png"
+   },
+   {
+    "que": "sin conexión con SW instalado: el mapa abre desde la caché (Leaflet sigue en el shell offline) · pines=8 mapLoad='Map needs a connection' sw={'state': 'activated', 'ks': ['sides-shell-v17.600'], 'has': ['sides-shell-v17.600:leaflet.js', 'sides-shell-v17.600:leaflet.css']}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_offline_sw.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro (MAR 24 ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale) abre su hoja y Escape la cierra · h2=Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_sin-colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=General Admission",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=VIP",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta qr_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=Stablecoin Summit Afterparty",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "recorrer 12 eventos y 4 tipos de tarjeta/hoja en Mercado: Leaflet sigue sin pedirse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro (MAR 24 ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale) abre su hoja y Escape la cierra · h2=Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_sin-colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=General Admission",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=VIP",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta qr_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=Stablecoin Summit Afterparty",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "recorrer 12 eventos y 4 tipos de tarjeta/hoja en Mercado: Leaflet sigue sin pedirse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo trae visitante; no pude probar con sesión ni realLogin(). El mapa y las hojas no dependen de la sesión (Leaflet solo lo usa renderMap), pero con sesión no lo vi con clics reales (C-01).",
+   "Tarjetas propias, vendidas y con oferta no existen sin sesión; probé los 4 tipos publicados de otro (entrada y QR, con y sin colateral) en 5 eventos de mercado, en 390 táctil y 1280, y ninguno pide Leaflet.",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback y requiere sesión.",
+   "No se midió Lighthouse ni los tiempos de la PR (8,0→5,4 s): solo comprobé que Leaflet (css+js) no se pide al abrir Mercado y sí al abrir Map. Las cifras del trabajador no se pueden confirmar aquí.",
+   "Nada de dinero tocado: ningún comprar, ofertar, aceptar ni pagar. Los errores de consola vistos (ERR_FAILED / ERR_INTERNET_DISCONNECTED) son los que provoqué al bloquear leaflet.js y al probar sin conexión; sin esos casos, 0 errores JS en 390 y 1280 y 0 en la pasada base.",
+   "Los números de versión de la PR (app.js v=235, SW v17.071) ya no son los publicados (app.js v=257, SW v17.600) por PRs posteriores; la PR sí subió ambos (C-50) y el publicado sirve Leaflet bajo demanda.",
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo trae visitante; no pude probar con sesión ni realLogin(). El mapa y las hojas no dependen de la sesión (Leaflet solo lo usa renderMap), pero con sesión no lo vi con clics reales (C-01).",
+   "Tarjetas propias, vendidas y con oferta no existen sin sesión; probé los 4 tipos publicados de otro (entrada y QR, con y sin colateral) en 5 eventos de mercado, en 390 táctil y 1280, y ninguno pide Leaflet.",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback y requiere sesión.",
+   "No se midió Lighthouse ni los tiempos de la PR (8,0→5,4 s): solo comprobé que Leaflet (css+js) no se pide al abrir Mercado y sí al abrir Map. Las cifras del trabajador no se pueden confirmar aquí.",
+   "Nada de dinero tocado: ningún comprar, ofertar, aceptar ni pagar. Los errores de consola vistos (ERR_FAILED / ERR_INTERNET_DISCONNECTED) son los que provoqué al bloquear leaflet.js y al probar sin conexión; sin esos casos, 0 errores JS en 390 y 1280 y 0 en la pasada base.",
+   "Los números de versión de la PR (app.js v=235, SW v17.071) ya no son los publicados (app.js v=257, SW v17.600) por PRs posteriores; la PR sí subió ambos (C-50) y el publicado sirve Leaflet bajo demanda.",
+   "CEO: miradas a mano las capturas de Map en 390 y 1280 (tras tocar, fallo, sin conexión) y Mercado 390; comprobado en sides-preview que index.html ya no carga leaflet (app.js v=257) y que sw.js v17.600 lo mantiene en la caché offline (C-52). PR fusionada antes de la regla C-54 de la guía de pruebas; es un cambio de rendimiento sin función nueva."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mercado_sin_leaflet.png",
+   "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-355/390_visitante_mercado_sin_leaflet.jpg",
+   "direccion/pruebas/PR-355/390_visitante_hoja_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-355/390_visitante_mapa_tras_tocar.jpg",
+   "direccion/pruebas/PR-355/1280_visitante_hoja_entrada_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-355/1280_visitante_hoja_entrada_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-355/1280_visitante_hoja_qr_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-355/1280_visitante_hoja_qr_sin-colateral_de-otro.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Abrir Dentro ya no descarga el mapa; al tocar Map aparece con pines, zoom de 44 px y sus estilos, y si falla lo dice y reintenta.",
+  "motivos": [],
+  "ojo": "Sin sesión de comprador no pude probar con sesión (ver limites). Retocable, no bloquea: tras un fallo, cada reintento añade otro <link leaflet.css> (2 tras el reintento) y sin conexión el cartel «Map needs a connection» tapa los pines. Lo publicado hoy ya trae el 'Loading map…' con spinner añadido después.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir Mercado: no se pide leaflet.js ni leaflet.css y window.L no existe · peticiones leaflet=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mercado_sin_leaflet.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro abre su hoja · h2=Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr_sin-colateral_de-otro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Map carga Leaflet (css + js) y pinta el mapa con pines · pines=8 baldosas=6 leaflet_reqs=2 cssAntesDeStyle=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa: fondo .leaflet-container y botones de zoom 44 px (overrides de Dentro ganan) · bg=rgb(233, 231, 226) zoom=[[44, 44], [44, 44], [44, 44]] barBg=rgb(32, 32, 42)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa: tiles cargan y \"Loading map\" desaparece · tiles=6 mapLoad=' Loading map…' gone=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "botones zoom + y − del mapa responden · z0=13 z1=14 z2=13",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar un pin abre la hoja del side event · h2=Restaking Coffee",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_hoja_pin.png"
+   },
+   {
+    "que": "volver a Mercado y a Map: no se vuelve a descargar ni duplicar Leaflet y el mapa sigue con pines · scripts=1 links=1 reqs=2 pines=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_segunda_visita.png"
+   },
+   {
+    "que": "cambiar de evento en el mapa re-dibuja sin romper · pines=4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_otro_evento.png"
+   },
+   {
+    "que": "abrir directamente #map (carga en frío): el mapa aparece solo, sin tocar nada · pines=8 baldosas=6",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_enlace_directo.png"
+   },
+   {
+    "que": "recargar estando en #map: el mapa vuelve",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "leaflet.js bloqueado: #mapLoad dice \"Map couldn't load · check your connection\" y la lista de eventos sigue usable · mapLoad=\"Map couldn't load · check your connection\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "con el mapa caído, la lista de side events debajo sigue visible · cards=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "siguiente visita tras el fallo reintenta y el mapa carga · links_css=2 scripts=2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_reintento.png"
+   },
+   {
+    "que": "mientras Leaflet tarda se ve \"Loading map…\" (no un hueco en blanco) · mapLoad=' Loading map…'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_cargando.png"
+   },
+   {
+    "que": "con permiso de ubicación: botón \"My location\" funciona y dibuja el punto · {'me': 0, 'note': \"You're 12,508 km from Denver\\nPreview as if I were there\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_ubicacion.png"
+   },
+   {
+    "que": "\"Preview as if I were there\" pinta tu punto en el mapa y ofrece Stop · {'me': 1, 'note': \"Preview: pretending you're in Denver\\nStop\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_preview_ubicacion.png"
+   },
+   {
+    "que": "sin conexión con SW instalado: el mapa abre desde la caché (Leaflet sigue en el shell offline) · pines=8 mapLoad='Map needs a connection' sw={'state': 'activated', 'ks': ['sides-shell-v17.600'], 'has': ['sides-shell-v17.600:leaflet.js', 'sides-shell-v17.600:leaflet.css']}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_offline_sw.png"
+   },
+   {
+    "que": "abrir Mercado: no se pide leaflet.js ni leaflet.css y window.L no existe · peticiones leaflet=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mercado_sin_leaflet.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro abre su hoja · h2=Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr_sin-colateral_de-otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Map carga Leaflet (css + js) y pinta el mapa con pines · pines=8 baldosas=15 leaflet_reqs=2 cssAntesDeStyle=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa: fondo .leaflet-container y botones de zoom 44 px (overrides de Dentro ganan) · bg=rgb(233, 231, 226) zoom=[[44, 44], [44, 44], [44, 44]] barBg=rgb(32, 32, 42)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa: tiles cargan y \"Loading map\" desaparece · tiles=15 mapLoad=' Loading map…' gone=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "botones zoom + y − del mapa responden · z0=13 z1=14 z2=13",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar un pin abre la hoja del side event · h2=Restaking Coffee",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_hoja_pin.png"
+   },
+   {
+    "que": "volver a Mercado y a Map: no se vuelve a descargar ni duplicar Leaflet y el mapa sigue con pines · scripts=1 links=1 reqs=2 pines=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_segunda_visita.png"
+   },
+   {
+    "que": "cambiar de evento en el mapa re-dibuja sin romper · pines=4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_otro_evento.png"
+   },
+   {
+    "que": "abrir directamente #map (carga en frío): el mapa aparece solo, sin tocar nada · pines=8 baldosas=15",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_enlace_directo.png"
+   },
+   {
+    "que": "recargar estando en #map: el mapa vuelve",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "leaflet.js bloqueado: #mapLoad dice \"Map couldn't load · check your connection\" y la lista de eventos sigue usable · mapLoad=\"Map couldn't load · check your connection\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "con el mapa caído, la lista de side events debajo sigue visible · cards=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "siguiente visita tras el fallo reintenta y el mapa carga · links_css=2 scripts=2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_reintento.png"
+   },
+   {
+    "que": "mientras Leaflet tarda se ve \"Loading map…\" (no un hueco en blanco) · mapLoad=' Loading map…'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_cargando.png"
+   },
+   {
+    "que": "con permiso de ubicación: botón \"My location\" funciona y dibuja el punto · {'me': 0, 'note': \"You're 12,508 km from Denver\\nPreview as if I were there\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_ubicacion.png"
+   },
+   {
+    "que": "\"Preview as if I were there\" pinta tu punto en el mapa y ofrece Stop · {'me': 1, 'note': \"Preview: pretending you're in Denver\\nStop\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_preview_ubicacion.png"
+   },
+   {
+    "que": "sin conexión con SW instalado: el mapa abre desde la caché (Leaflet sigue en el shell offline) · pines=8 mapLoad='Map needs a connection' sw={'state': 'activated', 'ks': ['sides-shell-v17.600'], 'has': ['sides-shell-v17.600:leaflet.js', 'sides-shell-v17.600:leaflet.css']}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_offline_sw.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro (MAR 24 ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale) abre su hoja y Escape la cierra · h2=Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_sin-colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=General Admission",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=VIP",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta qr_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=Stablecoin Summit Afterparty",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "recorrer 12 eventos y 4 tipos de tarjeta/hoja en Mercado: Leaflet sigue sin pedirse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro (MAR 24 ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale) abre su hoja y Escape la cierra · h2=Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_sin-colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=General Admission",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=VIP",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta qr_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=Stablecoin Summit Afterparty",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "recorrer 12 eventos y 4 tipos de tarjeta/hoja en Mercado: Leaflet sigue sin pedirse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo trae visitante; no pude probar con sesión ni realLogin(). El mapa y las hojas no dependen de la sesión (Leaflet solo lo usa renderMap), pero con sesión no lo vi con clics reales (C-01).",
+   "Tarjetas propias, vendidas y con oferta no existen sin sesión; probé los 4 tipos publicados de otro (entrada y QR, con y sin colateral) en 5 eventos de mercado, en 390 táctil y 1280, y ninguno pide Leaflet.",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback y requiere sesión.",
+   "No se midió Lighthouse ni los tiempos de la PR (8,0→5,4 s): solo comprobé que Leaflet (css+js) no se pide al abrir Mercado y sí al abrir Map. Las cifras del trabajador no se pueden confirmar aquí.",
+   "Nada de dinero tocado: ningún comprar, ofertar, aceptar ni pagar. Los errores de consola vistos (ERR_FAILED / ERR_INTERNET_DISCONNECTED) son los que provoqué al bloquear leaflet.js y al probar sin conexión; sin esos casos, 0 errores JS en 390 y 1280 y 0 en la pasada base.",
+   "Los números de versión de la PR (app.js v=235, SW v17.071) ya no son los publicados (app.js v=257, SW v17.600) por PRs posteriores; la PR sí subió ambos (C-50) y el publicado sirve Leaflet bajo demanda."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Abrir Dentro ya no descarga el mapa: al tocar Map aparece con sus pines, zoom de 44 px y estilos de siempre; si falla, lo dice y reintenta en la siguiente visita.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) tras un fallo, cada reintento añade otro <link leaflet.css> (2 tras reintentar); no se ve, pero conviene no duplicar. (2) Sin conexión con la app instalada el cartel «Map needs a connection» cubre el mapa y no se ven los pines (390); ese cartel ya existía antes de esta PR, no lo trajo ella. (3) No probado con sesión (no hay estado de comprador); el mapa no depende de la sesión. (4) Las cifras de rendimiento (8,0→5,4 s) son del trabajador; aquí solo se confirmó que Leaflet no se pide en Mercado. Después, #377 añadió «Loading map…» mientras carga: mejora, no rompe nada.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir Mercado: no se pide leaflet.js ni leaflet.css y window.L no existe · peticiones leaflet=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mercado_sin_leaflet.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro abre su hoja · h2=Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr_sin-colateral_de-otro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Map carga Leaflet (css + js) y pinta el mapa con pines · pines=8 baldosas=6 leaflet_reqs=2 cssAntesDeStyle=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa: fondo .leaflet-container y botones de zoom 44 px (overrides de Dentro ganan) · bg=rgb(233, 231, 226) zoom=[[44, 44], [44, 44], [44, 44]] barBg=rgb(32, 32, 42)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa: tiles cargan y \"Loading map\" desaparece · tiles=6 mapLoad=' Loading map…' gone=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "botones zoom + y − del mapa responden · z0=13 z1=14 z2=13",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar un pin abre la hoja del side event · h2=Restaking Coffee",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_hoja_pin.png"
+   },
+   {
+    "que": "volver a Mercado y a Map: no se vuelve a descargar ni duplicar Leaflet y el mapa sigue con pines · scripts=1 links=1 reqs=2 pines=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_segunda_visita.png"
+   },
+   {
+    "que": "cambiar de evento en el mapa re-dibuja sin romper · pines=4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_otro_evento.png"
+   },
+   {
+    "que": "abrir directamente #map (carga en frío): el mapa aparece solo, sin tocar nada · pines=8 baldosas=6",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_enlace_directo.png"
+   },
+   {
+    "que": "recargar estando en #map: el mapa vuelve",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "leaflet.js bloqueado: #mapLoad dice \"Map couldn't load · check your connection\" y la lista de eventos sigue usable · mapLoad=\"Map couldn't load · check your connection\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "con el mapa caído, la lista de side events debajo sigue visible · cards=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "siguiente visita tras el fallo reintenta y el mapa carga · links_css=2 scripts=2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_reintento.png"
+   },
+   {
+    "que": "mientras Leaflet tarda se ve \"Loading map…\" (no un hueco en blanco) · mapLoad=' Loading map…'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_cargando.png"
+   },
+   {
+    "que": "con permiso de ubicación: botón \"My location\" funciona y dibuja el punto · {'me': 0, 'note': \"You're 12,508 km from Denver\\nPreview as if I were there\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_ubicacion.png"
+   },
+   {
+    "que": "\"Preview as if I were there\" pinta tu punto en el mapa y ofrece Stop · {'me': 1, 'note': \"Preview: pretending you're in Denver\\nStop\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_preview_ubicacion.png"
+   },
+   {
+    "que": "sin conexión con SW instalado: el mapa abre desde la caché (Leaflet sigue en el shell offline) · pines=8 mapLoad='Map needs a connection' sw={'state': 'activated', 'ks': ['sides-shell-v17.600'], 'has': ['sides-shell-v17.600:leaflet.js', 'sides-shell-v17.600:leaflet.css']}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_mapa_offline_sw.png"
+   },
+   {
+    "que": "abrir Mercado: no se pide leaflet.js ni leaflet.css y window.L no existe · peticiones leaflet=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mercado_sin_leaflet.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro abre su hoja · h2=Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr_sin-colateral_de-otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Map carga Leaflet (css + js) y pinta el mapa con pines · pines=8 baldosas=15 leaflet_reqs=2 cssAntesDeStyle=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa: fondo .leaflet-container y botones de zoom 44 px (overrides de Dentro ganan) · bg=rgb(233, 231, 226) zoom=[[44, 44], [44, 44], [44, 44]] barBg=rgb(32, 32, 42)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "mapa sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mapa: tiles cargan y \"Loading map\" desaparece · tiles=15 mapLoad=' Loading map…' gone=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_tras_tocar.png"
+   },
+   {
+    "que": "botones zoom + y − del mapa responden · z0=13 z1=14 z2=13",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar un pin abre la hoja del side event · h2=Restaking Coffee",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_hoja_pin.png"
+   },
+   {
+    "que": "volver a Mercado y a Map: no se vuelve a descargar ni duplicar Leaflet y el mapa sigue con pines · scripts=1 links=1 reqs=2 pines=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_segunda_visita.png"
+   },
+   {
+    "que": "cambiar de evento en el mapa re-dibuja sin romper · pines=4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_otro_evento.png"
+   },
+   {
+    "que": "abrir directamente #map (carga en frío): el mapa aparece solo, sin tocar nada · pines=8 baldosas=15",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_enlace_directo.png"
+   },
+   {
+    "que": "recargar estando en #map: el mapa vuelve",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "leaflet.js bloqueado: #mapLoad dice \"Map couldn't load · check your connection\" y la lista de eventos sigue usable · mapLoad=\"Map couldn't load · check your connection\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "con el mapa caído, la lista de side events debajo sigue visible · cards=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_fallo_leaflet.png"
+   },
+   {
+    "que": "siguiente visita tras el fallo reintenta y el mapa carga · links_css=2 scripts=2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_reintento.png"
+   },
+   {
+    "que": "mientras Leaflet tarda se ve \"Loading map…\" (no un hueco en blanco) · mapLoad=' Loading map…'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_cargando.png"
+   },
+   {
+    "que": "con permiso de ubicación: botón \"My location\" funciona y dibuja el punto · {'me': 0, 'note': \"You're 12,508 km from Denver\\nPreview as if I were there\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_ubicacion.png"
+   },
+   {
+    "que": "\"Preview as if I were there\" pinta tu punto en el mapa y ofrece Stop · {'me': 1, 'note': \"Preview: pretending you're in Denver\\nStop\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_preview_ubicacion.png"
+   },
+   {
+    "que": "sin conexión con SW instalado: el mapa abre desde la caché (Leaflet sigue en el shell offline) · pines=8 mapLoad='Map needs a connection' sw={'state': 'activated', 'ks': ['sides-shell-v17.600'], 'has': ['sides-shell-v17.600:leaflet.js', 'sides-shell-v17.600:leaflet.css']}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_mapa_offline_sw.png"
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro (MAR 24 ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale) abre su hoja y Escape la cierra · h2=Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_sin-colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=General Admission",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=VIP",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta qr_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=Stablecoin Summit Afterparty",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "recorrer 12 eventos y 4 tipos de tarjeta/hoja en Mercado: Leaflet sigue sin pedirse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta qr_sin-colateral_de-otro (MAR 24 ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale) abre su hoja y Escape la cierra · h2=Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_sin-colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=General Admission",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta entrada_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=VIP",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tocar tarjeta qr_colateral_de-otro (APR21TOKEN2049 Dubai, Apr 21–22, 2027, Dubai · 18 for sale) abre su hoja y Escape la cierra · h2=Stablecoin Summit Afterparty",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-355/jefe/1280_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "recorrer 12 eventos y 4 tipos de tarjeta/hoja en Mercado: Leaflet sigue sin pedirse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo trae visitante; no pude probar con sesión ni realLogin(). El mapa y las hojas no dependen de la sesión (Leaflet solo lo usa renderMap), pero con sesión no lo vi con clics reales (C-01).",
+   "Tarjetas propias, vendidas y con oferta no existen sin sesión; probé los 4 tipos publicados de otro (entrada y QR, con y sin colateral) en 5 eventos de mercado, en 390 táctil y 1280, y ninguno pide Leaflet.",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback y requiere sesión.",
+   "No se midió Lighthouse ni los tiempos de la PR (8,0→5,4 s): solo comprobé que Leaflet (css+js) no se pide al abrir Mercado y sí al abrir Map. Las cifras del trabajador no se pueden confirmar aquí.",
+   "Nada de dinero tocado: ningún comprar, ofertar, aceptar ni pagar. Los errores de consola vistos (ERR_FAILED / ERR_INTERNET_DISCONNECTED) son los que provoqué al bloquear leaflet.js y al probar sin conexión; sin esos casos, 0 errores JS en 390 y 1280 y 0 en la pasada base.",
+   "Los números de versión de la PR (app.js v=235, SW v17.071) ya no son los publicados (app.js v=257, SW v17.600) por PRs posteriores; la PR sí subió ambos (C-50) y el publicado sirve Leaflet bajo demanda.",
+   "CEO: miradas a mano las capturas de Map en 390 y 1280 (tras tocar, fallo, sin conexión) y Mercado 390; comprobado en sides-preview que index.html ya no carga leaflet (app.js v=257) y que sw.js v17.600 lo mantiene en la caché offline (C-52). PR fusionada antes de la regla C-54 de la guía de pruebas; es un cambio de rendimiento sin función nueva."
+  ]
+ },
+ "fecha": "2026-12-11T00:11:04Z",
+ "salida": "✅"
+}
