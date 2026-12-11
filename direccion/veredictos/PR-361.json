@@ -1,0 +1,1001 @@
+{
+ "pr": 361,
+ "titulo": "A11y: event tabs and side-event cards get their accessible name from the visible text (WCAG 2.5.3 label in name) (#41)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T12:29:07Z",
+ "commit": "a941160b397546bde91c65cf2d7ec34a88b94770",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Nada cambia a la vista: las pestañas de evento y las tarjetas de side events se ven igual que antes, pero quien usa control por voz o lector de pantalla ya oye lo mismo que ve («ETHDenver 2027, … Denver · 8 for sale»); tocar pestaña o tarjeta sigue funcionando igual en 390 y 1280.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) con teclado, Enter sobre una tarjeta de side event aplica el filtro pero el foco cae a la página (renderMarket recrea #evSides); viene de antes de esta PR, va en una PR de a11y aparte. (2) Sin prueba con sesión ni con lector/voz reales; el nombre accesible se comprobó con el árbol de accesibilidad de Chromium. (3) Sin punto en la guía de pruebas (C-54): no añade nada visible que probar, lo dejo como duda menor. Publicado hoy app.js?v=257 / SW v17.616 sigue sin aria-label en pestañas y tarjetas y con el anclaje position:relative: lo posterior (#407-#427) no lo rompió; #427 quitó además la pestaña Feedback que el visitante veía en la pasada base.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-361",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0a25f2aa1bd1/hechos.json",
+  "jefe": [
+   {
+    "que": "12 pestañas de evento: nombre accesible contiene el texto visible (sin aria-label) — - tab \"ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale\" [selected]; - tab \"TOKEN2049 Dubai , Apr 21–22, 2027, Dubai · 17 for sale\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "sin desborde horizontal de página en la barra de eventos — scrollWidth-innerWidth=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "texto oculto (.vh) anclado dentro de su tarjeta/pestaña — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «ethdenver27» cambia de evento — S.ev=ethdenver27 on=ethdenver27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethdenver27.png"
+   },
+   {
+    "que": "altura de pestaña >=44px (C-40) — 58px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "2 tarjetas de side event: nombre accesible contiene el texto visible — - button \"Solana Builders Breakfast , MAR 21, Sample 09:00 · Superteam , 5 QR · 180 going\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjetas_side.png"
+   },
+   {
+    "que": "tocar tarjeta side «s1»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s1', 'true', True, 0, 0, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s1» — [None, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar tarjeta side «s2»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s2', 'true', True, 0, 0, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s2_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s2» — [None, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «token27» cambia de evento — S.ev=token27 on=token27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_token27.png"
+   },
+   {
+    "que": "tocar pestaña «dasnyc27» cambia de evento — S.ev=dasnyc27 on=dasnyc27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_dasnyc27.png"
+   },
+   {
+    "que": "tocar pestaña «ethcc27» cambia de evento — S.ev=ethcc27 on=ethcc27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethcc27.png"
+   },
+   {
+    "que": "tocar pestaña «hkweb3fest27» cambia de evento — S.ev=hkweb3fest27 on=hkweb3fest27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_hkweb3fest27.png"
+   },
+   {
+    "que": "tocar pestaña «btcprague27» cambia de evento — S.ev=btcprague27 on=btcprague27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_btcprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethprague27» cambia de evento — S.ev=ethprague27 on=ethprague27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethconf27» cambia de evento — S.ev=ethconf27 on=ethconf27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethconf27.png"
+   },
+   {
+    "que": "tocar pestaña «bitcoin27» cambia de evento — S.ev=bitcoin27 on=bitcoin27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_bitcoin27.png"
+   },
+   {
+    "que": "tocar pestaña «breakpoint27» cambia de evento — S.ev=breakpoint27 on=breakpoint27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_breakpoint27.png"
+   },
+   {
+    "que": "tocar pestaña «token2049sg27» cambia de evento — S.ev=token2049sg27 on=token2049sg27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_token2049sg27.png"
+   },
+   {
+    "que": "tocar pestaña «devcon9» cambia de evento — S.ev=devcon9 on=devcon9 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_devcon9.png"
+   },
+   {
+    "que": "teclado: flecha derecha en la barra de eventos mueve foco/selección — ['token27', 'token27']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "12 pestañas de evento: nombre accesible contiene el texto visible (sin aria-label) — - tab \"ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale\" [selected]; - tab \"TOKEN2049 Dubai , Apr 21–22, 2027, Dubai · 17 for sale\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "sin desborde horizontal de página en la barra de eventos — scrollWidth-innerWidth=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "texto oculto (.vh) anclado dentro de su tarjeta/pestaña — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «ethdenver27» cambia de evento — S.ev=ethdenver27 on=ethdenver27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethdenver27.png"
+   },
+   {
+    "que": "altura de pestaña >=44px (C-40) — 58px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "2 tarjetas de side event: nombre accesible contiene el texto visible — - button \"Solana Builders Breakfast , MAR 21, Sample 09:00 · Superteam , 5 QR · 180 going\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjetas_side.png"
+   },
+   {
+    "que": "tocar tarjeta side «s1»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s1', 'true', True, 0, 0, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s1» — [None, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar tarjeta side «s2»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s2', 'true', True, 0, 0, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjeta_side_s2_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s2» — [None, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «token27» cambia de evento — S.ev=token27 on=token27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_token27.png"
+   },
+   {
+    "que": "tocar pestaña «dasnyc27» cambia de evento — S.ev=dasnyc27 on=dasnyc27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_dasnyc27.png"
+   },
+   {
+    "que": "tocar pestaña «ethcc27» cambia de evento — S.ev=ethcc27 on=ethcc27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethcc27.png"
+   },
+   {
+    "que": "tocar pestaña «hkweb3fest27» cambia de evento — S.ev=hkweb3fest27 on=hkweb3fest27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_hkweb3fest27.png"
+   },
+   {
+    "que": "tocar pestaña «btcprague27» cambia de evento — S.ev=btcprague27 on=btcprague27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_btcprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethprague27» cambia de evento — S.ev=ethprague27 on=ethprague27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethconf27» cambia de evento — S.ev=ethconf27 on=ethconf27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethconf27.png"
+   },
+   {
+    "que": "tocar pestaña «bitcoin27» cambia de evento — S.ev=bitcoin27 on=bitcoin27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_bitcoin27.png"
+   },
+   {
+    "que": "tocar pestaña «breakpoint27» cambia de evento — S.ev=breakpoint27 on=breakpoint27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_breakpoint27.png"
+   },
+   {
+    "que": "tocar pestaña «token2049sg27» cambia de evento — S.ev=token2049sg27 on=token2049sg27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_token2049sg27.png"
+   },
+   {
+    "que": "tocar pestaña «devcon9» cambia de evento — S.ev=devcon9 on=devcon9 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_devcon9.png"
+   },
+   {
+    "que": "teclado: flecha derecha en la barra de eventos mueve foco/selección — ['token27', 'token27']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "arrastrar la barra de eventos la desplaza sin cambiar de evento ni desbordar la página — scrollWidth/clientWidth=[2588, 358] scrollLeft=283 ev=ethdenver27 overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_tras_arrastre.png"
+   },
+   {
+    "que": "tras arrastrar, tocar la última pestaña sí cambia de evento — devcon9",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tipo qr·sin-colateral·a-la-venta·de-otro (ethdenver27/s1): tocar pestaña de evento y tarjeta abre su hoja «Solana Builders Breakfast»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=s1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_qr_sin-colateral_a-la-venta_de-otro_ethdenver27.png"
+   },
+   {
+    "que": "tipo entrada·colateral·a-la-venta·de-otro (ethconf27): tocar pestaña de evento y tarjeta abre su hoja «Pro Pass»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_entrada_colateral_a-la-venta_de-otro_ethconf27.png"
+   },
+   {
+    "que": "tipo entrada·sin-colateral·a-la-venta·de-otro (token27): tocar pestaña de evento y tarjeta abre su hoja «General Admission»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_entrada_sin-colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "tipo qr·colateral·a-la-venta·de-otro (token27/t1): tocar pestaña de evento y tarjeta abre su hoja «Stablecoin Summit Afterparty»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_qr_colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "teclado: tras Enter sobre tarjeta side el foco sigue en la tarjeta (no salta/pierde) — activeElement=['BODY', 'vreal', None] (puede ser anterior a la PR: renderMarket recrea #evSides)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "abrir «Sample data · info» no rompe el layout — overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_nota_sample_info.png"
+   },
+   {
+    "que": "arrastrar la barra de eventos la desplaza sin cambiar de evento ni desbordar la página — scrollWidth/clientWidth=[2588, 1040] scrollLeft=1548 ev=ethdenver27 overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_tras_arrastre.png"
+   },
+   {
+    "que": "tras arrastrar, tocar la última pestaña sí cambia de evento — devcon9",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tipo qr·sin-colateral·a-la-venta·de-otro (ethdenver27/s1): tocar pestaña de evento y tarjeta abre su hoja «Solana Builders Breakfast»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=s1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_qr_sin-colateral_a-la-venta_de-otro_ethdenver27.png"
+   },
+   {
+    "que": "tipo entrada·colateral·a-la-venta·de-otro (ethconf27): tocar pestaña de evento y tarjeta abre su hoja «Pro Pass»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_entrada_colateral_a-la-venta_de-otro_ethconf27.png"
+   },
+   {
+    "que": "tipo entrada·sin-colateral·a-la-venta·de-otro (token27): tocar pestaña de evento y tarjeta abre su hoja «General Admission»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_entrada_sin-colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "tipo qr·colateral·a-la-venta·de-otro (token27/t1): tocar pestaña de evento y tarjeta abre su hoja «Stablecoin Summit Afterparty»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_qr_colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "teclado: tras Enter sobre tarjeta side el foco sigue en la tarjeta (no salta/pierde) — activeElement=['BODY', 'vreal', None] (puede ser anterior a la PR: renderMarket recrea #evSides)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "abrir «Sample data · info» no rompe el layout — overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_nota_sample_info.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json), así que todas las pruebas son como visitante. Las pestañas de evento y las tarjetas de side events no cambian con sesión (no hay ramas de sesión en el código de la PR), pero no queda probado con sesión (C-01).",
+   "Sección #feedback (C-70) no revisada: requiere sesión, y esta PR no enlaza ningún feedback.",
+   "Lighthouse/axe no ejecutados: comprobé el nombre accesible con aria_snapshot de Chromium (Playwright 1.50) y la regla label-in-name a mano (cada texto visible está contenido en el nombre y no queda aria-label). No probé lector de pantalla ni control por voz reales.",
+   "La app publicada ya está en app.js?v=257 / SW v17.616, mucho después de esta PR: lo probado es el estado actual con los PR posteriores (#407-#427) encima; no vi que ninguno rompa pestañas ni tarjetas, y la pestaña Feedback de equipo (#427) no aparece al visitante. Los recuentos ('8 for sale', '5 QR') ya no son los de la descripción por datos nuevos.",
+   "Solo ETHDenver tiene la tira de side events (sideOnly); en el resto de eventos probé las pestañas y las hojas de entrada/QR con y sin colateral, todas 'de otro' y 'a la venta': el catálogo publicado no tiene tarjetas propias, vendidas ni con oferta, así que esos estados no se pudieron probar (la PR tampoco toca las tarjetas de anuncio ni las hojas).",
+   "Nada de dinero: no pulsé comprar, ofertar ni pagar.",
+   "Sin sesión de comprador (no existe estado_comprador.json): todo como visitante; el código tocado no tiene ramas de sesión.",
+   "Sin lector de pantalla ni control por voz reales ni Lighthouse en la app publicada; se usó el árbol de accesibilidad de Chromium (prueba del jefe).",
+   "Solo ETHDenver tiene tira de side events; el catálogo no tiene tarjetas propias, vendidas ni con oferta (la PR no toca tarjetas de anuncio ni hojas).",
+   "La app publicada es muy posterior (v=257); se juzga el estado actual con #407-#427 encima.",
+   "Nada de dinero pulsado."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png",
+   "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s1_enfocada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjetas_side.png",
+   "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjetas_side.png",
+   "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjeta_side_s1_enfocada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_entrada_colateral_a-la-venta_de-otro_ethconf27.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-361/390_visitante_barra_eventos.jpg",
+   "direccion/pruebas/PR-361/390_visitante_tarjeta_side_s1_enfocada.jpg",
+   "direccion/pruebas/PR-361/1280_visitante_tarjetas_side.jpg",
+   "direccion/pruebas/PR-361/390_visitante_tarjetas_side.jpg",
+   "direccion/pruebas/PR-361/1280_visitante_tarjeta_side_s1_enfocada.jpg",
+   "direccion/pruebas/PR-361/1280_visitante_hoja_entrada_colateral_a-la-venta_de-otro_ethconf27.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "Las 12 pestañas de evento y las tarjetas de side events de ETHDenver se anuncian con el texto que se ve (más fechas ocultas), y siguen funcionando al toque y con ratón sin cambios visibles ni desborde.",
+  "motivos": [],
+  "ojo": "🧭 Ojo: (1) con teclado, Enter sobre una tarjeta de side event aplica el filtro pero el foco cae a BODY porque renderMarket recrea #evSides; es anterior a esta PR (el handler data-sfoc no cambió) y conviene arreglarlo en una PR de a11y aparte. (2) No pude probar con sesión (falta estado_comprador.json) ni con lector/voz reales: el nombre accesible lo comprobé con el árbol de accesibilidad de Chromium, no con Lighthouse. (3) La PR no añadió punto a la guía de pruebas (C-54); es un cambio sin comportamiento nuevo visible, lo dejo como duda menor.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "12 pestañas de evento: nombre accesible contiene el texto visible (sin aria-label) — - tab \"ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale\" [selected]; - tab \"TOKEN2049 Dubai , Apr 21–22, 2027, Dubai · 17 for sale\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "sin desborde horizontal de página en la barra de eventos — scrollWidth-innerWidth=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "texto oculto (.vh) anclado dentro de su tarjeta/pestaña — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «ethdenver27» cambia de evento — S.ev=ethdenver27 on=ethdenver27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethdenver27.png"
+   },
+   {
+    "que": "altura de pestaña >=44px (C-40) — 58px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "2 tarjetas de side event: nombre accesible contiene el texto visible — - button \"Solana Builders Breakfast , MAR 21, Sample 09:00 · Superteam , 5 QR · 180 going\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjetas_side.png"
+   },
+   {
+    "que": "tocar tarjeta side «s1»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s1', 'true', True, 0, 0, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s1» — [None, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar tarjeta side «s2»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s2', 'true', True, 0, 0, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s2_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s2» — [None, False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «token27» cambia de evento — S.ev=token27 on=token27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_token27.png"
+   },
+   {
+    "que": "tocar pestaña «dasnyc27» cambia de evento — S.ev=dasnyc27 on=dasnyc27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_dasnyc27.png"
+   },
+   {
+    "que": "tocar pestaña «ethcc27» cambia de evento — S.ev=ethcc27 on=ethcc27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethcc27.png"
+   },
+   {
+    "que": "tocar pestaña «hkweb3fest27» cambia de evento — S.ev=hkweb3fest27 on=hkweb3fest27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_hkweb3fest27.png"
+   },
+   {
+    "que": "tocar pestaña «btcprague27» cambia de evento — S.ev=btcprague27 on=btcprague27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_btcprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethprague27» cambia de evento — S.ev=ethprague27 on=ethprague27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethconf27» cambia de evento — S.ev=ethconf27 on=ethconf27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_ethconf27.png"
+   },
+   {
+    "que": "tocar pestaña «bitcoin27» cambia de evento — S.ev=bitcoin27 on=bitcoin27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_bitcoin27.png"
+   },
+   {
+    "que": "tocar pestaña «breakpoint27» cambia de evento — S.ev=breakpoint27 on=breakpoint27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_breakpoint27.png"
+   },
+   {
+    "que": "tocar pestaña «token2049sg27» cambia de evento — S.ev=token2049sg27 on=token2049sg27 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_token2049sg27.png"
+   },
+   {
+    "que": "tocar pestaña «devcon9» cambia de evento — S.ev=devcon9 on=devcon9 sel=true overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_evento_devcon9.png"
+   },
+   {
+    "que": "teclado: flecha derecha en la barra de eventos mueve foco/selección — ['token27', 'token27']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "12 pestañas de evento: nombre accesible contiene el texto visible (sin aria-label) — - tab \"ETHDenver 2027 , Mar 24–25, 2027, Denver · 8 for sale\" [selected]; - tab \"TOKEN2049 Dubai , Apr 21–22, 2027, Dubai · 17 for sale\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "sin desborde horizontal de página en la barra de eventos — scrollWidth-innerWidth=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "texto oculto (.vh) anclado dentro de su tarjeta/pestaña — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «ethdenver27» cambia de evento — S.ev=ethdenver27 on=ethdenver27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethdenver27.png"
+   },
+   {
+    "que": "altura de pestaña >=44px (C-40) — 58px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "2 tarjetas de side event: nombre accesible contiene el texto visible — - button \"Solana Builders Breakfast , MAR 21, Sample 09:00 · Superteam , 5 QR · 180 going\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjetas_side.png"
+   },
+   {
+    "que": "tocar tarjeta side «s1»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s1', 'true', True, 0, 0, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s1» — [None, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar tarjeta side «s2»: enfoca, aria-pressed=true, aparece chip de filtro, sin hoja abierta — ['s2', 'true', True, 0, 0, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjeta_side_s2_enfocada.png"
+   },
+   {
+    "que": "quitar filtro desde el chip tras «s2» — [None, False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tocar pestaña «token27» cambia de evento — S.ev=token27 on=token27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_token27.png"
+   },
+   {
+    "que": "tocar pestaña «dasnyc27» cambia de evento — S.ev=dasnyc27 on=dasnyc27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_dasnyc27.png"
+   },
+   {
+    "que": "tocar pestaña «ethcc27» cambia de evento — S.ev=ethcc27 on=ethcc27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethcc27.png"
+   },
+   {
+    "que": "tocar pestaña «hkweb3fest27» cambia de evento — S.ev=hkweb3fest27 on=hkweb3fest27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_hkweb3fest27.png"
+   },
+   {
+    "que": "tocar pestaña «btcprague27» cambia de evento — S.ev=btcprague27 on=btcprague27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_btcprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethprague27» cambia de evento — S.ev=ethprague27 on=ethprague27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethprague27.png"
+   },
+   {
+    "que": "tocar pestaña «ethconf27» cambia de evento — S.ev=ethconf27 on=ethconf27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_ethconf27.png"
+   },
+   {
+    "que": "tocar pestaña «bitcoin27» cambia de evento — S.ev=bitcoin27 on=bitcoin27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_bitcoin27.png"
+   },
+   {
+    "que": "tocar pestaña «breakpoint27» cambia de evento — S.ev=breakpoint27 on=breakpoint27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_breakpoint27.png"
+   },
+   {
+    "que": "tocar pestaña «token2049sg27» cambia de evento — S.ev=token2049sg27 on=token2049sg27 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_token2049sg27.png"
+   },
+   {
+    "que": "tocar pestaña «devcon9» cambia de evento — S.ev=devcon9 on=devcon9 sel=true overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_evento_devcon9.png"
+   },
+   {
+    "que": "teclado: flecha derecha en la barra de eventos mueve foco/selección — ['token27', 'token27']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "arrastrar la barra de eventos la desplaza sin cambiar de evento ni desbordar la página — scrollWidth/clientWidth=[2588, 358] scrollLeft=283 ev=ethdenver27 overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_tras_arrastre.png"
+   },
+   {
+    "que": "tras arrastrar, tocar la última pestaña sí cambia de evento — devcon9",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tipo qr·sin-colateral·a-la-venta·de-otro (ethdenver27/s1): tocar pestaña de evento y tarjeta abre su hoja «Solana Builders Breakfast»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=s1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_qr_sin-colateral_a-la-venta_de-otro_ethdenver27.png"
+   },
+   {
+    "que": "tipo entrada·colateral·a-la-venta·de-otro (ethconf27): tocar pestaña de evento y tarjeta abre su hoja «Pro Pass»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_entrada_colateral_a-la-venta_de-otro_ethconf27.png"
+   },
+   {
+    "que": "tipo entrada·sin-colateral·a-la-venta·de-otro (token27): tocar pestaña de evento y tarjeta abre su hoja «General Admission»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_entrada_sin-colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "tipo qr·colateral·a-la-venta·de-otro (token27/t1): tocar pestaña de evento y tarjeta abre su hoja «Stablecoin Summit Afterparty»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_hoja_qr_colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "teclado: tras Enter sobre tarjeta side el foco sigue en la tarjeta (no salta/pierde) — activeElement=['BODY', 'vreal', None] (puede ser anterior a la PR: renderMarket recrea #evSides)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "abrir «Sample data · info» no rompe el layout — overflow=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_nota_sample_info.png"
+   },
+   {
+    "que": "arrastrar la barra de eventos la desplaza sin cambiar de evento ni desbordar la página — scrollWidth/clientWidth=[2588, 1040] scrollLeft=1548 ev=ethdenver27 overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_tras_arrastre.png"
+   },
+   {
+    "que": "tras arrastrar, tocar la última pestaña sí cambia de evento — devcon9",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_barra_eventos.png"
+   },
+   {
+    "que": "tipo qr·sin-colateral·a-la-venta·de-otro (ethdenver27/s1): tocar pestaña de evento y tarjeta abre su hoja «Solana Builders Breakfast»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=s1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_qr_sin-colateral_a-la-venta_de-otro_ethdenver27.png"
+   },
+   {
+    "que": "tipo entrada·colateral·a-la-venta·de-otro (ethconf27): tocar pestaña de evento y tarjeta abre su hoja «Pro Pass»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_entrada_colateral_a-la-venta_de-otro_ethconf27.png"
+   },
+   {
+    "que": "tipo entrada·sin-colateral·a-la-venta·de-otro (token27): tocar pestaña de evento y tarjeta abre su hoja «General Admission»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_entrada_sin-colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "tipo qr·colateral·a-la-venta·de-otro (token27/t1): tocar pestaña de evento y tarjeta abre su hoja «Stablecoin Summit Afterparty»; Escape la cierra; filtro side intacto — abierta=True cerrada_con_Escape=True S.focus=None",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_hoja_qr_colateral_a-la-venta_de-otro_token27.png"
+   },
+   {
+    "que": "teclado: tras Enter sobre tarjeta side el foco sigue en la tarjeta (no salta/pierde) — activeElement=['BODY', 'vreal', None] (puede ser anterior a la PR: renderMarket recrea #evSides)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "abrir «Sample data · info» no rompe el layout — overflow=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_nota_sample_info.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json), así que todas las pruebas son como visitante. Las pestañas de evento y las tarjetas de side events no cambian con sesión (no hay ramas de sesión en el código de la PR), pero no queda probado con sesión (C-01).",
+   "Sección #feedback (C-70) no revisada: requiere sesión, y esta PR no enlaza ningún feedback.",
+   "Lighthouse/axe no ejecutados: comprobé el nombre accesible con aria_snapshot de Chromium (Playwright 1.50) y la regla label-in-name a mano (cada texto visible está contenido en el nombre y no queda aria-label). No probé lector de pantalla ni control por voz reales.",
+   "La app publicada ya está en app.js?v=257 / SW v17.616, mucho después de esta PR: lo probado es el estado actual con los PR posteriores (#407-#427) encima; no vi que ninguno rompa pestañas ni tarjetas, y la pestaña Feedback de equipo (#427) no aparece al visitante. Los recuentos ('8 for sale', '5 QR') ya no son los de la descripción por datos nuevos.",
+   "Solo ETHDenver tiene la tira de side events (sideOnly); en el resto de eventos probé las pestañas y las hojas de entrada/QR con y sin colateral, todas 'de otro' y 'a la venta': el catálogo publicado no tiene tarjetas propias, vendidas ni con oferta, así que esos estados no se pudieron probar (la PR tampoco toca las tarjetas de anuncio ni las hojas).",
+   "Nada de dinero: no pulsé comprar, ofertar ni pagar."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Nada cambia a la vista: las pestañas de evento y las tarjetas de side events se ven igual que antes, pero quien usa control por voz o lector de pantalla ya oye lo mismo que ve («ETHDenver 2027, … Denver · 8 for sale»); tocar pestaña o tarjeta sigue funcionando igual en 390 y 1280.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) con teclado, Enter sobre una tarjeta de side event aplica el filtro pero el foco cae a la página (renderMarket recrea #evSides); viene de antes de esta PR, va en una PR de a11y aparte. (2) Sin prueba con sesión ni con lector/voz reales; el nombre accesible se comprobó con el árbol de accesibilidad de Chromium. (3) Sin punto en la guía de pruebas (C-54): no añade nada visible que probar, lo dejo como duda menor. Publicado hoy app.js?v=257 / SW v17.616 sigue sin aria-label en pestañas y tarjetas y con el anclaje position:relative: lo posterior (#407-#427) no lo rompió; #427 quitó además la pestaña Feedback que el visitante veía en la pasada base.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "CEO: barra de eventos y tira de side events en 390 idénticas a la pasada base (sin cambio visual, sin desborde)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_barra_eventos.png"
+   },
+   {
+    "que": "CEO: tocar tarjeta Solana Builders Breakfast la marca, aparece el chip de filtro y Listings pasa a 5",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s1_enfocada.png"
+   },
+   {
+    "que": "CEO: tarjetas de side events en 1280 sin cortes ni texto oculto visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/1280_visitante_tarjetas_side.png"
+   },
+   {
+    "que": "CEO: app publicada (app.js?v=257) sin aria-label en .evt ni .sc y con #evTabs .evt,.sstrip .sc{position:relative}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Jefe: 12 pestañas y 2 tarjetas side con nombre accesible = texto visible + fechas ocultas; tocar cambia evento/filtra; arrastre sin cambiar evento; hojas de entrada y QR con/sin colateral abren y cierran con Escape (390 y 1280)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjetas_side.png"
+   },
+   {
+    "que": "Jefe: tras Enter con teclado en tarjeta side el foco cae a BODY (anterior a la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-361/jefe/390_visitante_tarjeta_side_s1_enfocada.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (no existe estado_comprador.json): todo como visitante; el código tocado no tiene ramas de sesión.",
+   "Sin lector de pantalla ni control por voz reales ni Lighthouse en la app publicada; se usó el árbol de accesibilidad de Chromium (prueba del jefe).",
+   "Solo ETHDenver tiene tira de side events; el catálogo no tiene tarjetas propias, vendidas ni con oferta (la PR no toca tarjetas de anuncio ni hojas).",
+   "La app publicada es muy posterior (v=257); se juzga el estado actual con #407-#427 encima.",
+   "Nada de dinero pulsado."
+  ]
+ },
+ "fecha": "2026-12-11T01:09:10Z",
+ "salida": "✅"
+}
