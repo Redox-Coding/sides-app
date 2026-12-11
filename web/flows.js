@@ -123,6 +123,17 @@ window.openCustody = function (lid) {
 
 // ---------------------------------------------------------------- checkout: the buyer's email (flow A)
 const BUY = {};
+// 11-dic (Vacas): a mistyped ticket email ("ana@gmail") only flashed "Add the email where you want the ticket" (as if empty) or a toast with the field unmarked.
+// Now the reason sits under the field (role=alert), the field is aria-invalid and keeps the cursor; Enter on the phone keyboard sends it like the button. Same as the offer box (#445).
+const ERRH = id => '<div id="' + id + '" class="small" role="alert" style="color:#f87171;margin-top:6px;white-space:normal"></div>';
+function mailBad(id, em, empty) {
+  const i = $(id), e = $(id + "Err"), ok = okMail(em), t = ok ? "" : em ? "That email doesn't look right" : empty;
+  if (e) e.textContent = t; else if (t) toast(esc(t));
+  if (i) { i.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) i.focus(); }
+  return ok;
+}
+document.addEventListener("input", e => { const t = e.target; if (t && (t.id === "flMail" || t.id === "flSet") && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); const x = $(t.id + "Err"); if (x) x.textContent = ""; } });
+document.addEventListener("keydown", e => { const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || (t.id !== "flMail" && t.id !== "flSet")) return; e.preventDefault(); const b = document.querySelector(t.id === "flMail" ? "#mBody [data-flbuy]" : "[data-flset]"); if (b && !b.disabled) b.click(); });
 const _ob = window.openBuy;
 window.openBuy = function (id, step) {
   const r = _ob.apply(this, arguments);
@@ -134,14 +145,14 @@ window.openBuy = function (id, step) {
   const v = esc(BUY[id] || localStorage.getItem("sides_tkmail") || "") || (S.user && S.user.email) || ""; // S.user.email comes escaped from real.js
   const nx = b.previousElementSibling && b.previousElementSibling.matches(".sub2") ? b.previousElementSibling : b; // the email comes before "Next: confirm…"
   nx.insertAdjacentHTML("beforebegin", '<div class="flbox" style="margin-top:0"><div class="hd"><i class=i-ticket></i><div><b>Where should Dentro send it?</b><div class="small mut">This ticket lives on ' + pn(l.plat) + '. After you pay, Dentro transfers it there to this email and ' + pn(l.plat) + ' emails you to claim it. Use the email of your ' + pn(l.plat) + ' account (or the one you\'ll sign in with).</div></div></div>'
-    + '<label for="flMail" class="small">Your email on ' + pn(l.plat) + '</label><input id="flMail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + v + '"></div>');
+    + '<label for="flMail" class="small">Your email on ' + pn(l.plat) + '</label><input id="flMail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="flMailErr" placeholder="you@example.com" value="' + v + '">' + ERRH("flMailErr") + '</div>');
   return r;
 };
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-flbuy]"); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const id = b.dataset.flbuy, em = ($("flMail") && $("flMail").value || "").trim();
-  if (!okMail(em)) { toast("Add the email where you want the ticket"); if ($("flMail")) $("flMail").focus(); return; }
+  if (!mailBad("flMail", em, "Add the email where you want the ticket")) return;
   BUY[id] = em; try { localStorage.setItem("sides_tkmail", em); } catch (_) {}
   openBuy(id, 1);
 });
@@ -160,7 +171,7 @@ R.afterTicket = async (o, l, box) => {
 function buyerH(o, ct) {
   const t = ct.transfer || { state: "need_email" }, p = ct.platform_name || "Luma", to = t.to ? esc(t.to) : "";
   const sim = t.by === "simulator" ? '<div class="small mut">Test app: this transfer was simulated, nothing was sent to ' + to + ".</div>" : "";
-  const form = (lbl, btn) => '<label for="flSet" class="small">' + lbl + '</label><input id="flSet" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + (to || esc(localStorage.getItem("sides_tkmail") || "")) + '"><button class="btn' + (btn === "Change email" ? " sec" : "") + '" data-flset="' + esc(o.id) + '">' + btn + "</button>";
+  const form = (lbl, btn) => '<label for="flSet" class="small">' + lbl + '</label><input id="flSet" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="flSetErr" placeholder="you@example.com" value="' + (to || esc(localStorage.getItem("sides_tkmail") || "")) + '">' + ERRH("flSetErr") + '<button class="btn' + (btn === "Change email" ? " sec" : "") + '" data-flset="' + esc(o.id) + '">' + btn + "</button>";
   if (t.state === "need_email") return '<div class="flbox warn"><div class="hd"><i class=i-alert></i><div><b>Where should Dentro send your ticket?</b><div class="small mut">It lives on ' + esc(p) + '. Dentro transfers it to your email there.</div></div></div>' + form("Your email on " + esc(p), "Send it here") + "</div>";
   if (t.state === "done") return '<div class="flbox ok"><div class="hd"><i class=i-ok></i><div><b>Sent to ' + to + ' on ' + esc(p) + '</b><span class="fltag ok"><i class=i-ok></i> Transferred' + (t.at ? " · " + esc(fdt(Date.parse(t.at))) : "") + "</span></div></div>"
     + '<ol><li>Open the email ' + esc(p) + ' sent to ' + to + ' about the transfer.</li><li>Tap <b>Claim Your Tickets</b> and sign in to ' + esc(p) + ' (any account works).</li><li>The ticket and its QR are then in your ' + esc(p) + ' account and app.</li></ol>'
@@ -173,7 +184,7 @@ function buyerH(o, ct) {
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-flset]"); if (!b) return;
   e.preventDefault(); const em = ($("flSet") && $("flSet").value || "").trim();
-  if (!okMail(em)) return toast("That email doesn't look right");
+  if (!mailBad("flSet", em, "Add the email where you want the ticket")) return;
   b.disabled = true;
   try { await call("/api/orders?action=ticket_email", { method: "POST", body: { id: b.dataset.flset, email: em }, auth: "need" }); try { localStorage.setItem("sides_tkmail", em); } catch (_) {} toast("<i class=i-ok></i> Dentro will send it to " + esc(em)); R.sync && R.sync(); setTimeout(() => window.route && route(), 800); }
   catch (er) { toast(emsg(er)); b.disabled = false; }
