@@ -1,0 +1,754 @@
+{
+ "pr": 404,
+ "titulo": "Feedback section API (test app only): every feedback with its tracked status for the team, plus the nothing-got-lost audit",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T22:31:45Z",
+ "commit": "7a8b7a5ab518a0b8fa07202dfdc213df4e649a47",
+ "ficheros": [
+  "api/_feedback.js",
+  "supabase/schema_v24_feedback_section.sql",
+  "tools/probar_feedback.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-70",
+  "C-31",
+  "C-01",
+  "C-51"
+ ],
+ "linea": "Base de la sección Feedback del equipo (solo API y SQL en la app de pruebas): un visitante no ve el feedback ni las capturas, le pide «Sign in», y el mercado, las hojas y Buy/Make offer siguen igual en 390 y 1280.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) La parte con sesión (la lista team=1 con estado, responsable, PR, veredictos, auditoría y la captura completa) no se ha visto en la app publicada porque no hay sesión de pruebas guardada (/home/node/.dentro-sesion vacío; la pasada base tampoco la tiene). Se acepta por las pruebas del trabajador (16/16 con BD simulada), pero hay que guardar la sesión de comprador para que la Dirección pueda cumplir C-01 en las PR de Feedback. (2) Cualquier cuenta con sesión en la app de pruebas lee todo el feedback (hasta 2000 caracteres) y cualquier captura por id: la PR da por hecho que las cuentas de la app de pruebas son «el equipo». Si cualquiera puede registrarse ahí, confirmar con Redox que le parece bien. (3) Después, #405 añadió la pantalla y #427 ocultó la pestaña a visitantes: en 390 y 1280 la pestaña no sale y /#feedback pide «Sign in». Nada de eso rompe lo que prometía #404. No nos han pasado alertas de la sección Feedback en este turno.",
+ "criterio_nuevo": "💡 Las PR que solo cambian lo que se ve con sesión (Feedback, campana, ofertas) no se aprueban sin una sesión de pruebas guardada para la Dirección. Si falta, se apunta como límite de la Dirección y no como fallo de la PR.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-404",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f92961c0739a/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/feedback?team=1 sin sesión → 401 sign_in_required (no lista el feedback)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/social?feedback=1&team=1 (ruta interna) sin sesión → 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "team=1&img=<uuid> y img=nope sin sesión → 401 (la sesión se pide antes que el id; no se filtra ninguna captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "«Mi feedback» (mine=1), que comparte código con el refactor imageOf, sigue respondiendo 200",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "admin sin sesión no lista feedback (refactor adminList/adminImage)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "visitante: la pestaña interna «Feedback» no se ve",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_tabbar.png"
+   },
+   {
+    "que": "visitante en /#feedback: pide iniciar sesión, no enseña lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_feedback_hash_sin_sesion.png"
+   },
+   {
+    "que": "tipos de tarjeta publicados encontrados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral «Solana Builders Breakfast»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral «General Admission»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral «VIP»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral «Stablecoin Summit Afterparty»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "burbuja dorada de feedback abre (sin enviar nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_burbuja_feedback_abierta.png"
+   },
+   {
+    "que": "llamadas team=1 durante la sesión de visitante (ninguna debe dar 200)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "sin errores JS en consola (excluyendo los 401 esperados)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/feedback?team=1 sin sesión → 401 sign_in_required (no lista el feedback)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/social?feedback=1&team=1 (ruta interna) sin sesión → 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "team=1&img=<uuid> y img=nope sin sesión → 401 (la sesión se pide antes que el id; no se filtra ninguna captura)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "«Mi feedback» (mine=1), que comparte código con el refactor imageOf, sigue respondiendo 200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "admin sin sesión no lista feedback (refactor adminList/adminImage)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "visitante: la pestaña interna «Feedback» no se ve",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_tabbar.png"
+   },
+   {
+    "que": "visitante en /#feedback: pide iniciar sesión, no enseña lista",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_feedback_hash_sin_sesion.png"
+   },
+   {
+    "que": "tipos de tarjeta publicados encontrados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral «Solana Builders Breakfast»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral «General Admission»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral «Stablecoin Summit Afterparty»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral «VIP»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "burbuja dorada de feedback abre (sin enviar nada)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_burbuja_feedback_abierta.png"
+   },
+   {
+    "que": "llamadas team=1 durante la sesión de visitante (ninguna debe dar 200)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "sin errores JS en consola (excluyendo los 401 esperados)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "con sesión (estado_comprador.json): lista team=1, track, audit, img — NO PROBADO, el fichero de sesión no existe",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (estado_comprador.json): lista team=1, track, audit, img — NO PROBADO, el fichero de sesión no existe",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: el fichero /home/node/.dentro-sesion/estado_comprador.json no existe (directorio vacío), así que nada con sesión se probó en la app publicada (C-01). Pendiente: ver con sesión que team=1 devuelve 200 con track/audit, que img=<uuid> devuelve la captura, que img=nope da 400 y que no salen ip, device ni profile_id.",
+   "La PR es solo API/SQL: no cambia tarjetas, hojas, hoja de oferta ni campana. Las 4 hojas publicadas (entrada y QR, con y sin colateral, de otro, a la venta) se comprobaron en 390 y 1280 como regresión y Buy sin sesión se detiene en «Sign in to buy». No se pudo probar propia, vendida ni con oferta: no hay en el mercado publicado para un visitante.",
+   "No se pulsó nada que mueva dinero. Dinero, escrow y contrato: la PR no los toca (sin cambios de programa Solana, nada de mainnet; el SQL v24 es aditivo y solo en la BD de pruebas según la PR).",
+   "No se pudo verificar desde fuera que la app principal (sides-main) responde 404 a ?team=1 con SIDES_FEEDBACK sin definir; solo lo cubre el test del trabajador (r4 = 404). Tampoco que schema_v24 está aplicado solo en la BD de pruebas: es lo que dice la PR.",
+   "Los ficheros de la PR no se ejecutaron: node tools/probar_feedback.js no se corrió, se lee su diff. Dinero real y mainnet: no aplica.",
+   "Nada con sesión se probó en la app publicada: no hay sesión de pruebas guardada. Lo que solo se ve con sesión (200 con track y audit, captura por id, 400 con id malo, que no salgan campos privados) depende del test del trabajador, probar_feedback.js 16/16 con BD simulada, que no se ha ejecutado aquí.",
+   "No se pudo comprobar desde fuera que la app principal responde 404 sin SIDES_FEEDBACK ni que schema_v24 está aplicado solo en la BD de pruebas: lo dice la PR.",
+   "Dinero, escrow y contrato: la PR no los toca. No se pulsó nada que mueva dinero.",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR. Es solo API, así que la regla C-54 (punto en la guía de pruebas) corresponde a #405, que añade la pantalla."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_feedback_hash_sin_sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_feedback_hash_sin_sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_tabbar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-404/390_visitante_feedback_hash_sin_sesion.jpg",
+   "direccion/pruebas/PR-404/1280_visitante_feedback_hash_sin_sesion.jpg",
+   "direccion/pruebas/PR-404/390_visitante_tabbar.jpg",
+   "direccion/pruebas/PR-404/390_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-404/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-404/1280_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-404/1280_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-404/1280_visitante_hoja_qr_sin-colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-31",
+   "C-01",
+   "C-70",
+   "C-30"
+  ],
+  "linea": "Base de la sección Feedback del equipo: solo API y SQL, no toca dinero, ofertas ni pantallas de compra; sin sesión la lista y las capturas piden iniciar sesión, y el mercado y las hojas siguen igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) con sesión no se pudo probar (no existe /home/node/.dentro-sesion/estado_comprador.json): la lista team=1, el track, la auditoría y la captura completa dependen de las pruebas del trabajador (16/16 en probar_feedback.js, con una BD simulada), no de clics reales en la app publicada. (2) Cualquier cuenta con sesión en la app de pruebas lee todo el feedback (hasta 2000 caracteres) y cualquier captura por id: la PR asume que las cuentas son «el equipo»; si el registro en la app de pruebas está abierto, conviene confirmar con Redox que está bien. (3) Después, #405 añadió la interfaz, #427 oculta la pestaña a visitantes (comprobado: oculta y /#feedback pide iniciar sesión) y un cambio posterior lee el nombre actual del perfil con profile_id, que sigue sin salir en la respuesta. Nada de eso rompe lo que prometía #404.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/feedback?team=1 sin sesión → 401 sign_in_required (no lista el feedback)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/social?feedback=1&team=1 (ruta interna) sin sesión → 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "team=1&img=<uuid> y img=nope sin sesión → 401 (la sesión se pide antes que el id; no se filtra ninguna captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "«Mi feedback» (mine=1), que comparte código con el refactor imageOf, sigue respondiendo 200",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "admin sin sesión no lista feedback (refactor adminList/adminImage)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "visitante: la pestaña interna «Feedback» no se ve",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_tabbar.png"
+   },
+   {
+    "que": "visitante en /#feedback: pide iniciar sesión, no enseña lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_feedback_hash_sin_sesion.png"
+   },
+   {
+    "que": "tipos de tarjeta publicados encontrados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral «Solana Builders Breakfast»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral «General Admission»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral «VIP»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral «Stablecoin Summit Afterparty»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "burbuja dorada de feedback abre (sin enviar nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_burbuja_feedback_abierta.png"
+   },
+   {
+    "que": "llamadas team=1 durante la sesión de visitante (ninguna debe dar 200)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "sin errores JS en consola (excluyendo los 401 esperados)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/feedback?team=1 sin sesión → 401 sign_in_required (no lista el feedback)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/social?feedback=1&team=1 (ruta interna) sin sesión → 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "team=1&img=<uuid> y img=nope sin sesión → 401 (la sesión se pide antes que el id; no se filtra ninguna captura)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "«Mi feedback» (mine=1), que comparte código con el refactor imageOf, sigue respondiendo 200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "admin sin sesión no lista feedback (refactor adminList/adminImage)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "visitante: la pestaña interna «Feedback» no se ve",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_tabbar.png"
+   },
+   {
+    "que": "visitante en /#feedback: pide iniciar sesión, no enseña lista",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_feedback_hash_sin_sesion.png"
+   },
+   {
+    "que": "tipos de tarjeta publicados encontrados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral «Solana Builders Breakfast»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral «General Admission»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral «Stablecoin Summit Afterparty»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral «VIP»: abre ESE anuncio, Buy y Make offer visibles ≥44px, sin desborde (la PR no debe cambiar nada aquí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: tocar Buy sin sesión → «Sign in» (se para aquí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "burbuja dorada de feedback abre (sin enviar nada)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_burbuja_feedback_abierta.png"
+   },
+   {
+    "que": "llamadas team=1 durante la sesión de visitante (ninguna debe dar 200)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "sin errores JS en consola (excluyendo los 401 esperados)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "con sesión (estado_comprador.json): lista team=1, track, audit, img — NO PROBADO, el fichero de sesión no existe",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (estado_comprador.json): lista team=1, track, audit, img — NO PROBADO, el fichero de sesión no existe",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: el fichero /home/node/.dentro-sesion/estado_comprador.json no existe (directorio vacío), así que nada con sesión se probó en la app publicada (C-01). Pendiente: ver con sesión que team=1 devuelve 200 con track/audit, que img=<uuid> devuelve la captura, que img=nope da 400 y que no salen ip, device ni profile_id.",
+   "La PR es solo API/SQL: no cambia tarjetas, hojas, hoja de oferta ni campana. Las 4 hojas publicadas (entrada y QR, con y sin colateral, de otro, a la venta) se comprobaron en 390 y 1280 como regresión y Buy sin sesión se detiene en «Sign in to buy». No se pudo probar propia, vendida ni con oferta: no hay en el mercado publicado para un visitante.",
+   "No se pulsó nada que mueva dinero. Dinero, escrow y contrato: la PR no los toca (sin cambios de programa Solana, nada de mainnet; el SQL v24 es aditivo y solo en la BD de pruebas según la PR).",
+   "No se pudo verificar desde fuera que la app principal (sides-main) responde 404 a ?team=1 con SIDES_FEEDBACK sin definir; solo lo cubre el test del trabajador (r4 = 404). Tampoco que schema_v24 está aplicado solo en la BD de pruebas: es lo que dice la PR.",
+   "Los ficheros de la PR no se ejecutaron: node tools/probar_feedback.js no se corrió, se lee su diff. Dinero real y mainnet: no aplica."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-70",
+   "C-31",
+   "C-01",
+   "C-51"
+  ],
+  "linea": "Base de la sección Feedback del equipo (solo API y SQL en la app de pruebas): un visitante no ve el feedback ni las capturas, le pide «Sign in», y el mercado, las hojas y Buy/Make offer siguen igual en 390 y 1280.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) La parte con sesión (la lista team=1 con estado, responsable, PR, veredictos, auditoría y la captura completa) no se ha visto en la app publicada porque no hay sesión de pruebas guardada (/home/node/.dentro-sesion vacío; la pasada base tampoco la tiene). Se acepta por las pruebas del trabajador (16/16 con BD simulada), pero hay que guardar la sesión de comprador para que la Dirección pueda cumplir C-01 en las PR de Feedback. (2) Cualquier cuenta con sesión en la app de pruebas lee todo el feedback (hasta 2000 caracteres) y cualquier captura por id: la PR da por hecho que las cuentas de la app de pruebas son «el equipo». Si cualquiera puede registrarse ahí, confirmar con Redox que le parece bien. (3) Después, #405 añadió la pantalla y #427 ocultó la pestaña a visitantes: en 390 y 1280 la pestaña no sale y /#feedback pide «Sign in». Nada de eso rompe lo que prometía #404. No nos han pasado alertas de la sección Feedback en este turno.",
+  "criterio_nuevo": "💡 Las PR que solo cambian lo que se ve con sesión (Feedback, campana, ofertas) no se aprueban sin una sesión de pruebas guardada para la Dirección. Si falta, se apunta como límite de la Dirección y no como fallo de la PR.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante en /#feedback: título, explicación y «Sign in», sin ver ninguna lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_feedback_hash_sin_sesion.png"
+   },
+   {
+    "que": "visitante en /#feedback a 1280: lo mismo, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/1280_visitante_feedback_hash_sin_sesion.png"
+   },
+   {
+    "que": "barra inferior del visitante: sin pestaña Feedback (Market, Map, Sell, Tickets, Chats)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_tabbar.png"
+   },
+   {
+    "que": "hoja QR con colateral: el texto del colateral es correcto, sale «test USDC», y Buy y Make offer van juntos sin corte",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-404/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "pasada base: hoja de entrada con colateral igual (Buy y Make offer juntos, sin desborde ni errores JS)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-f92961c0739a/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "curl a la app publicada: team=1 → 401, team=1&img=nope → 401 (pide la sesión antes de mirar el id), mine=1 → 200",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "con sesión: lista team=1 con track y audit, captura completa, sin ip, device ni profile_id. NO PROBADO, no hay sesión guardada",
+    "tamano": "390/1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Nada con sesión se probó en la app publicada: no hay sesión de pruebas guardada. Lo que solo se ve con sesión (200 con track y audit, captura por id, 400 con id malo, que no salgan campos privados) depende del test del trabajador, probar_feedback.js 16/16 con BD simulada, que no se ha ejecutado aquí.",
+   "No se pudo comprobar desde fuera que la app principal responde 404 sin SIDES_FEEDBACK ni que schema_v24 está aplicado solo en la BD de pruebas: lo dice la PR.",
+   "Dinero, escrow y contrato: la PR no los toca. No se pulsó nada que mueva dinero.",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR. Es solo API, así que la regla C-54 (punto en la guía de pruebas) corresponde a #405, que añade la pantalla."
+  ]
+ },
+ "fecha": "2026-12-11T11:09:31Z",
+ "salida": "✅"
+}
