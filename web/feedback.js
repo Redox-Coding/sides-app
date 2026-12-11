@@ -546,7 +546,7 @@ function openDialog(shot, ctx) {
     + '<div class="fbsub">It goes straight to the Dentro team, with a picture of this screen.</div>'
     + (ctx.point ? '<div class="fbmeta" style="color:var(--fbgold,#f2c14e)">🧪 About the test: <b>' + esc(ctx.pointTitle || ctx.point) + "</b></div>" : "")
     // the comment first: below the screenshot + zoom tools it opened under the fold on an iPhone 13 (y 643 of 664) and in landscape
-    + '<label for="fbTx" class="fblbl">What should change?</label><textarea id="fbTx" maxlength="2000" placeholder="What should change?"></textarea>'
+    + '<label for="fbTx" class="fblbl">What should change?</label><textarea id="fbTx" maxlength="2000" placeholder="What should change?"></textarea><div id="fbTxErr" class="fberr" role="alert"></div>'
     + '<div class="fbrow" role="group" aria-label="Type">' + chips("kind", [["bug", "🐞 Bug"], ["idea", "💡 Idea"], ["text", "✏️ Text"]], null) + '</div>'
     + '<div class="fbrow" role="group" aria-label="Priority (optional)"><span class="fbsm">Priority</span>' + chips("prio", [["low", "Low"], ["normal", "Normal"], ["high", "High"]], null) + "</div>"
     + '<div id="fbVoice" class="fbrow"></div>'
@@ -579,6 +579,8 @@ function openDialog(shot, ctx) {
     const bg = document.getElementById("fbBig"); bg.onclick = () => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; layout(); };
     document.getElementById("fbTxtIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); putText(); } });
   }
+  // 11-dic: the «write something first» message clears as soon as you type
+  document.getElementById("fbTx").addEventListener("input", e => { if (e.target.getAttribute("aria-invalid") !== "true") return; e.target.removeAttribute("aria-invalid"); e.target.removeAttribute("aria-describedby"); document.getElementById("fbTxErr").textContent = ""; });
   root.addEventListener("click", e => {
     if (e.target === root) return close();
     const t = e.target.closest && e.target.closest("button"); if (!t || !ST) return; const d = t.dataset;
@@ -633,8 +635,10 @@ async function send() {
   const tx = (document.getElementById("fbTx").value || "").trim(), inc = !!(ST.shots.length && document.getElementById("fbInc") && document.getElementById("fbInc").checked);
   const er = document.getElementById("fbErr"), btn = document.getElementById("fbSend");
   const marked = inc && ST.shots.some(s => s.shapes.length);
-  if (!tx && !marked && !ST.voice) { er.textContent = ERRS.empty_feedback; document.getElementById("fbTx").focus(); return; }
-  btn.disabled = true; btn.textContent = "Sending…"; er.textContent = "";
+  // 11-dic: an empty Send wrote the message next to the Send button, but focus jumped to the box at the top: with a screenshot
+  // (canvas + tools in between) the message was off screen on a phone. Now it shows under the box, which is marked aria-invalid.
+  if (!tx && !marked && !ST.voice) { const b = document.getElementById("fbTx"); er.textContent = ""; document.getElementById("fbTxErr").textContent = ERRS.empty_feedback; b.setAttribute("aria-invalid", "true"); b.setAttribute("aria-describedby", "fbTxErr"); b.focus(); return; }
+  btn.disabled = true; btn.textContent = "Sending…"; er.textContent = ""; document.getElementById("fbTxErr").textContent = "";
   let image = null, images = [], audio = null;
   if (ST.voice) { audio = await blobUrl(ST.voice.blob); if (audio && audio.length > 6e5) { audio = null; say("The voice note was too long · sent without it"); } }
   // screenshots in the order they were taken (the first one is the main picture)
