@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "experiencia",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-10T23:36:57Z",
  "commit": "ba45b922c5025ed9f57cc243727e1fbd02991f1d",
  "ficheros": [
@@ -13,206 +13,287 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
  "revisor": "CEO",
  "criterios": [
   "C-01",
-  "C-40",
+  "C-05",
   "C-50",
-  "C-52",
-  "C-53"
+  "C-52"
  ],
- "linea": "En un escritorio ancho pero bajo (1280×400), el panel «How selling works» de Vender ahora se queda a 12px del borde superior, como prometía #332. En escritorio normal y en móvil se ve igual que antes.",
+ "linea": "En un portátil ancho pero bajo (1280×400) la tarjeta «How selling works» de Vender ya se queda pegada arriba (12 px) y se lee entera al bajar el formulario; en escritorio normal y en móvil no cambia nada.",
  "motivos": [],
- "ojo": "🎬 Ojo: las capturas del jefe están hechas arriba del todo, así que no enseñan el panel fijo al hacer scroll. La prueba es el valor medido (top 12px con la barra superior no fija), que encaja con el cambio. Sigue habiendo dos alertas en Feedback que no causa esta PR: el cálculo de estados lleva más de 20 min sin correr (tools/estado_feedback.py) y la #257 (c8adbe5c) sigue sin veredicto de la Dirección (C-70).",
- "criterio_nuevo": "💡 Si una PR cambia algo que solo se nota al hacer scroll (paneles fijos, barras), la captura se hace después del scroll, no arriba del todo.",
+ "ojo": "🎬 Ojo: entre 900 y ~1100 px de ancho con altura ≤480 (p. ej. 900×400) la tarjeta mide ~511 px y el paso 3 queda cortado por abajo; ya pasaba antes (y peor, a 84 px), no lo rompe esta PR, pero merece arreglo aparte (p. ej. max-height con scroll interno o texto más compacto). Sin punto en la Test guide para pantalla baja (C-54, menor: es solo CSS). Solo se probó sin sesión (la tarjeta es igual con cuenta).",
+ "criterio_nuevo": "",
  "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e819e01d8202/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-409",
+  "base": "/home/node/.dentro-direccion/pruebas/base-80ce6e7f6f3f/hechos.json",
   "jefe": [
    {
-    "que": "Sell tab, escritorio ancho y bajo (1280×400): computed top de .sellhow",
+    "que": "Sell (Main ticket) 1280×400 ratón: top calculado 12px y tras desplazar con la rueda la tarjeta queda a rect.top=12, cabe entera (bottom 374 < 400)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_wide_short_400.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_sell_transfer_scroll.png"
    },
    {
-    "que": "Sell tab, escritorio normal (1280×800): computed top de .sellhow sigue en 84px (sin cambios)",
+    "que": "Sell (Side event QR) 1280×400: igual, pegada a 12px",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_normal_800.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_sell_qr_scroll.png"
    },
    {
-    "que": "Sell tab, móvil horizontal 844×390: .sellhow sigue oculto (display:none), sin cambios",
+    "que": "Borde 1280×480 (max-height:480): pegada a 12px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x480_sell_borde_scroll.png"
+   },
+   {
+    "que": "Borde 1280×481: vuelve a 84px (la regla baja no se aplica)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x481_sell_borde_scroll.png"
+   },
+   {
+    "que": "1280×800 (escritorio normal) Main ticket: pegada a 84px, sin cambios",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x800_sell_scroll.png"
+   },
+   {
+    "que": "1280×800 Side event QR: pegada a 84px, sin cambios",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x800_sell_qr_scroll.png"
+   },
+   {
+    "que": "900×400 (ancho mínimo de la regla de 900px): pegada a 12px pero la tarjeta (511px) queda cortada por abajo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/900x400_sell_scroll.png"
+   },
+   {
+    "que": "899×400: tarjeta oculta como antes",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/844_visitante_sell_landscape_phone.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/899x400_sell_inicio.png"
    },
    {
-    "que": "Sell tab, móvil vertical 390×844: .sellhow sigue oculto (display:none), sin cambios",
+    "que": "844×390 móvil horizontal táctil: tarjeta oculta, barra de arriba no pegada como antes, sin desborde",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/390_visitante_sell_portrait.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/844x390_movil_horizontal_sell_inicio.png"
    },
    {
-    "que": "Confirmar en el HTML y sw.js servidos por sides-preview que la regla .sellwrap .sellhow{top:12px} y una versión de caché posterior a este PR están publicadas (C-50, C-52)",
+    "que": "390×844 móvil vertical táctil: tarjeta oculta, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/390x844_movil_sell_inicio.png"
+   },
+   {
+    "que": "1280×400 con táctil (tap en la pestaña Sell, desplazar): pegada a 12px",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "ninguna (curl directo a index.html y sw.js)"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_tactil_sell_scroll.png"
    }
   ],
   "limites": [
-   "No se pudo probar con sesión (comprador): realLogin() no resolvió S.user.real en 15 s de espera (timeout de la llamada JS), tanto en el intento rápido como en el repetido. El panel .sellhow no depende de sesión (se ve igual con o sin login en el código fuente), así que las pruebas sin sesión cubren el cambio, pero no hay captura con sesión activa para esta PR.",
-   "No se hizo clic en ningún botón que mueva dinero (comprar, ofertar, aceptar); esta PR no toca esos flujos.",
-   "Alertas de la sección Feedback no causadas por esta PR (ver 'ojo'): cálculo de estados parado >20 min y PR #257 sin veredicto de Dirección.",
-   "Intenté repetir el scroll a 1280×400 con mi propio Playwright, pero la app publicada no terminó de cargar en mi navegador headless en 30 s (2 intentos). Me apoyo en las medidas del jefe y en el código publicado.",
-   "No hay prueba con sesión porque el login de pruebas no entró en la pasada del jefe. El panel no depende de la sesión, así que el riesgo es bajo.",
-   "La PR no enlaza ningún feedback: la juzgo contra su descripción y la devolución de #332."
+   "No hay sesión guardada (/home/node/.dentro-sesion/ está vacía y la pasada base dice «sin sesión»): solo se probó como visitante. La tarjeta «How selling works» es estática y la misma con y sin cuenta, pero no se pudo comprobar con sesión (C-01).",
+   "La PR solo toca una regla CSS de la pestaña Sell; no afecta a tarjetas de anuncio, hojas, QR/entrada, colateral ni ofertas, así que esos tipos no aplican (se vio en la pasada base que no hay errores JS). No se envió ningún formulario ni nada que mueva dinero (las escrituras a /api iban bloqueadas: 0 intentos).",
+   "Los PR posteriores (spinners/bloqueos de hojas y chat) no tocan .sellhow: en la app publicada (SW v18.250) la regla `.sellwrap .sellhow{top:12px}` sigue y funciona.",
+   "Sin errores JS ni de consola en mis 11 casos. Sin feedback enlazado: no hay sección Feedback que comprobar para esta PR.",
+   "Sin sesión guardada: solo visitante; la tarjeta es estática e igual con cuenta.",
+   "La PR solo cambia una regla CSS de la pestaña Vender; no afecta a tarjetas de anuncio, hojas, ofertas ni dinero. No se pulsó nada que mueva dinero.",
+   "Sin feedback enlazado; no hay alertas de Feedback en el mensaje que toquen a esta PR."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_wide_short_400.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_normal_800.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/844_visitante_sell_landscape_phone.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/390_visitante_sell_portrait.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e819e01d8202/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e819e01d8202/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e819e01d8202/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e819e01d8202/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_sell_transfer_scroll.png",
+   "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x800_sell_scroll.png",
+   "/home/node/.dentro-direccion/pruebas/PR-409/jefe/900x400_sell_scroll.png",
+   "/home/node/.dentro-direccion/pruebas/PR-409/jefe/844x390_movil_horizontal_sell_inicio.png",
+   "/home/node/.dentro-direccion/pruebas/base-80ce6e7f6f3f/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-80ce6e7f6f3f/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-80ce6e7f6f3f/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-409/1280_visitante_sell_wide_short_400.jpg",
-   "direccion/pruebas/PR-409/1280_visitante_sell_normal_800.jpg",
-   "direccion/pruebas/PR-409/844_visitante_sell_landscape_phone.jpg",
-   "direccion/pruebas/PR-409/390_visitante_sell_portrait.jpg",
+   "direccion/pruebas/PR-409/1280x400_sell_transfer_scroll.jpg",
+   "direccion/pruebas/PR-409/1280x800_sell_scroll.jpg",
+   "direccion/pruebas/PR-409/900x400_sell_scroll.jpg",
+   "direccion/pruebas/PR-409/844x390_movil_horizontal_sell_inicio.jpg",
    "direccion/pruebas/PR-409/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
    "direccion/pruebas/PR-409/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
-   "direccion/pruebas/PR-409/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
-   "direccion/pruebas/PR-409/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+   "direccion/pruebas/PR-409/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
    "C-01",
-   "C-02",
-   "C-40",
+   "C-05",
    "C-50",
    "C-52"
   ],
-  "linea": "En escritorio ancho pero bajo (1280×400) el panel «How selling works» ya se queda a 12px del borde como prometía #332, y en escritorio normal (1280×800) y móvil (390/844 en horizontal) sigue exactamente igual que antes.",
+  "linea": "En una pantalla ancha pero baja (1280×400) la tarjeta «How selling works» se queda pegada a 12 px al desplazar, como prometía #332; en 1280×800 sigue en 84 px y en móvil sigue oculta.",
   "motivos": [],
-  "ojo": "La sección Feedback tiene dos alertas vigentes no causadas por esta PR: el cálculo de estados lleva >20 min sin correr (tools/estado_feedback.py) y la PR #257 sigue sin veredicto de Dirección (c8adbe5c); no bloquean esta aprobación pero conviene resolverlas.",
+  "ojo": "Fuera de lo que prometía la PR: entre 900 y ~1100 px de ancho con altura ≤480 px (p. ej. 900×400) la tarjeta mide 511 px y queda pegada pero cortada por abajo (el paso 3 no se ve). Y la Test guide no tiene punto para este caso de pantalla baja (C-54, menor, es solo CSS). Con sesión no se pudo probar (no hay sesión guardada).",
   "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "Sell tab, escritorio ancho y bajo (1280×400): computed top de .sellhow",
+    "que": "Sell (Main ticket) 1280×400 ratón: top calculado 12px y tras desplazar con la rueda la tarjeta queda a rect.top=12, cabe entera (bottom 374 < 400)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_wide_short_400.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_sell_transfer_scroll.png"
    },
    {
-    "que": "Sell tab, escritorio normal (1280×800): computed top de .sellhow sigue en 84px (sin cambios)",
+    "que": "Sell (Side event QR) 1280×400: igual, pegada a 12px",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_normal_800.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_sell_qr_scroll.png"
    },
    {
-    "que": "Sell tab, móvil horizontal 844×390: .sellhow sigue oculto (display:none), sin cambios",
+    "que": "Borde 1280×480 (max-height:480): pegada a 12px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x480_sell_borde_scroll.png"
+   },
+   {
+    "que": "Borde 1280×481: vuelve a 84px (la regla baja no se aplica)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x481_sell_borde_scroll.png"
+   },
+   {
+    "que": "1280×800 (escritorio normal) Main ticket: pegada a 84px, sin cambios",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x800_sell_scroll.png"
+   },
+   {
+    "que": "1280×800 Side event QR: pegada a 84px, sin cambios",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x800_sell_qr_scroll.png"
+   },
+   {
+    "que": "900×400 (ancho mínimo de la regla de 900px): pegada a 12px pero la tarjeta (511px) queda cortada por abajo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/900x400_sell_scroll.png"
+   },
+   {
+    "que": "899×400: tarjeta oculta como antes",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/844_visitante_sell_landscape_phone.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/899x400_sell_inicio.png"
    },
    {
-    "que": "Sell tab, móvil vertical 390×844: .sellhow sigue oculto (display:none), sin cambios",
+    "que": "844×390 móvil horizontal táctil: tarjeta oculta, barra de arriba no pegada como antes, sin desborde",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/390_visitante_sell_portrait.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/844x390_movil_horizontal_sell_inicio.png"
    },
    {
-    "que": "Confirmar en el HTML y sw.js servidos por sides-preview que la regla .sellwrap .sellhow{top:12px} y una versión de caché posterior a este PR están publicadas (C-50, C-52)",
+    "que": "390×844 móvil vertical táctil: tarjeta oculta, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/390x844_movil_sell_inicio.png"
+   },
+   {
+    "que": "1280×400 con táctil (tap en la pestaña Sell, desplazar): pegada a 12px",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "ninguna (curl directo a index.html y sw.js)"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_tactil_sell_scroll.png"
    }
   ],
   "limites": [
-   "No se pudo probar con sesión (comprador): realLogin() no resolvió S.user.real en 15 s de espera (timeout de la llamada JS), tanto en el intento rápido como en el repetido. El panel .sellhow no depende de sesión (se ve igual con o sin login en el código fuente), así que las pruebas sin sesión cubren el cambio, pero no hay captura con sesión activa para esta PR.",
-   "No se hizo clic en ningún botón que mueva dinero (comprar, ofertar, aceptar); esta PR no toca esos flujos.",
-   "Alertas de la sección Feedback no causadas por esta PR (ver 'ojo'): cálculo de estados parado >20 min y PR #257 sin veredicto de Dirección."
+   "No hay sesión guardada (/home/node/.dentro-sesion/ está vacía y la pasada base dice «sin sesión»): solo se probó como visitante. La tarjeta «How selling works» es estática y la misma con y sin cuenta, pero no se pudo comprobar con sesión (C-01).",
+   "La PR solo toca una regla CSS de la pestaña Sell; no afecta a tarjetas de anuncio, hojas, QR/entrada, colateral ni ofertas, así que esos tipos no aplican (se vio en la pasada base que no hay errores JS). No se envió ningún formulario ni nada que mueva dinero (las escrituras a /api iban bloqueadas: 0 intentos).",
+   "Los PR posteriores (spinners/bloqueos de hojas y chat) no tocan .sellhow: en la app publicada (SW v18.250) la regla `.sellwrap .sellhow{top:12px}` sigue y funciona.",
+   "Sin errores JS ni de consola en mis 11 casos. Sin feedback enlazado: no hay sección Feedback que comprobar para esta PR."
   ]
  },
  "ceo": {
   "veredicto": "aprobado",
   "criterios": [
    "C-01",
-   "C-40",
+   "C-05",
    "C-50",
-   "C-52",
-   "C-53"
+   "C-52"
   ],
-  "linea": "En un escritorio ancho pero bajo (1280×400), el panel «How selling works» de Vender ahora se queda a 12px del borde superior, como prometía #332. En escritorio normal y en móvil se ve igual que antes.",
+  "linea": "En un portátil ancho pero bajo (1280×400) la tarjeta «How selling works» de Vender ya se queda pegada arriba (12 px) y se lee entera al bajar el formulario; en escritorio normal y en móvil no cambia nada.",
   "motivos": [],
-  "ojo": "🎬 Ojo: las capturas del jefe están hechas arriba del todo, así que no enseñan el panel fijo al hacer scroll. La prueba es el valor medido (top 12px con la barra superior no fija), que encaja con el cambio. Sigue habiendo dos alertas en Feedback que no causa esta PR: el cálculo de estados lleva más de 20 min sin correr (tools/estado_feedback.py) y la #257 (c8adbe5c) sigue sin veredicto de la Dirección (C-70).",
-  "criterio_nuevo": "💡 Si una PR cambia algo que solo se nota al hacer scroll (paneles fijos, barras), la captura se hace después del scroll, no arriba del todo.",
+  "ojo": "🎬 Ojo: entre 900 y ~1100 px de ancho con altura ≤480 (p. ej. 900×400) la tarjeta mide ~511 px y el paso 3 queda cortado por abajo; ya pasaba antes (y peor, a 84 px), no lo rompe esta PR, pero merece arreglo aparte (p. ej. max-height con scroll interno o texto más compacto). Sin punto en la Test guide para pantalla baja (C-54, menor: es solo CSS). Solo se probó sin sesión (la tarjeta es igual con cuenta).",
+  "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "Pestaña Sell a 1280×400, sin sesión. Medida: el panel es fijo (sticky) con top 12px y no hay errores JS. La captura confirma que la tarjeta se ve completa junto al formulario.",
+    "que": "Vender (Side event QR) 1280×400 tras desplazar: tarjeta pegada a 12 px y entera (pasos 1-3 visibles)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_wide_short_400.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x400_sell_transfer_scroll.png"
    },
    {
-    "que": "Pestaña Sell a 1280×800: sigue a 84px, como antes. Los 3 pasos se ven completos y no hay nada tapado.",
+    "que": "Vender 1280×800 tras desplazar: tarjeta pegada a 84 px bajo la barra, sin cambios",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/1280_visitante_sell_normal_800.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/1280x800_sell_scroll.png"
    },
    {
-    "que": "Móvil en horizontal (844×390): el panel sigue oculto y el formulario se ve sin cortes.",
+    "que": "Vender 900×400 tras desplazar: pegada a 12 px pero el paso 3 queda cortado (preexistente, fuera de lo prometido)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/900x400_sell_scroll.png"
+   },
+   {
+    "que": "Móvil horizontal 844×390: tarjeta oculta, barra superior no pegada, sin desborde",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/844_visitante_sell_landscape_phone.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-409/jefe/844x390_movil_horizontal_sell_inicio.png"
    },
    {
-    "que": "Móvil en vertical (390×844): Vender se ve entero, nada cortado y la barra inferior no tapa nada importante.",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-409/jefe/390_visitante_sell_portrait.png"
-   },
-   {
-    "que": "curl a sides-preview: index.html incluye «.sellwrap .sellhow{top:12px}» y sw.js va por sides-shell-v18.250, posterior a la v17.586 de la PR. Está publicado y las PR fusionadas después no lo han deshecho.",
+    "que": "App publicada: sw.js sides-shell-v18.250 y index.html contiene «.sellwrap .sellhow{top:12px}» dentro de max-height:480 landscape (las PR posteriores no lo tocaron)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "ninguna (curl directo)"
+    "captura": ""
    }
   ],
   "limites": [
-   "Intenté repetir el scroll a 1280×400 con mi propio Playwright, pero la app publicada no terminó de cargar en mi navegador headless en 30 s (2 intentos). Me apoyo en las medidas del jefe y en el código publicado.",
-   "No hay prueba con sesión porque el login de pruebas no entró en la pasada del jefe. El panel no depende de la sesión, así que el riesgo es bajo.",
-   "La PR no enlaza ningún feedback: la juzgo contra su descripción y la devolución de #332."
+   "Sin sesión guardada: solo visitante; la tarjeta es estática e igual con cuenta.",
+   "La PR solo cambia una regla CSS de la pestaña Vender; no afecta a tarjetas de anuncio, hojas, ofertas ni dinero. No se pulsó nada que mueva dinero.",
+   "Sin feedback enlazado; no hay alertas de Feedback en el mensaje que toquen a esta PR."
   ]
  },
- "fecha": "2026-12-11T12:33:18Z",
+ "fecha": "2026-12-11T12:36:59Z",
  "salida": "✅"
 }
