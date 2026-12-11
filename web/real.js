@@ -396,6 +396,8 @@ async function doRelease(oid, btn) {
 }
 document.addEventListener("click", e => { if (RELB && (e.target.id === "m" || e.target.closest("#m [data-close]"))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("keydown", e => { if (RELB && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+// Android Back while locked: app.js's popstate handler asks this first; put the sheet's history entry back instead of closing
+window.mPop = () => { if (!RELB || !$("m").classList.contains("on")) return false; try { history.pushState({ sheet: 1, k: history.state && history.state.k }, "", location.href); } catch (_) {} return true; };
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-relask],[data-relyes]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
@@ -821,10 +823,13 @@ async function sendReport(target) {
   // 11-dic (Vacas): «ab» or an empty box only flashed a toast and left the box unmarked -> say it under the box (role=alert), mark it and keep the cursor there, like #451.
   if (reason.length < 3) { repBad("Tell us a bit more (3+ characters)"); return; }
   // 11-dic: a double tap sent the same report 2-3 times (duplicates for admins, burns the 10/h limit) → one send at a time
-  const btn = document.querySelector("[data-rrepgo]"); if (btn && btn.disabled) return; if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
-  try { await call("/api/social", { method: "POST", body: { action: "report", target_type: tt, target_id: tid, reason }, auth: "need" }); closeM(); toast("<i class=i-ok></i> Thanks · Dentro will review it"); }
-  catch (e) { if (btn) { btn.disabled = false; btn.textContent = "Send report"; } toast(emsg(e)); }
+  const btn = document.querySelector("[data-rrepgo]"); if (btn && btn.disabled) return; if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Sending…"; } repLock(true);
+  try { await call("/api/social", { method: "POST", body: { action: "report", target_type: tt, target_id: tid, reason }, auth: "need" }); repLock(false); closeM(); toast("<i class=i-ok></i> Thanks · Dentro will review it"); }
+  catch (e) { repLock(false); if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Send report"; } const x = $("rRepErr"); if (x) x.textContent = emsg(e); else toast(emsg(e)); }
 }
+// 11-dic (Vacas): with «Sending…» running, ✕, a tap outside, Escape and Android Back closed the sheet; the report went on and if it failed
+// the error was a toast and the text was gone. Now the sheet stays (same lock as «Pay the seller?»), the box is read-only and the error shows under it.
+function repLock(on) { relLock(on); const i = $("rRepTxt"); if (i) { i.readOnly = on; if (on) i.setAttribute("aria-busy", "true"); else i.removeAttribute("aria-busy"); } }
 
 function repBad(t) {
   const i = $("rRepTxt"), e = $("rRepErr");
