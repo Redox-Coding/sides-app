@@ -1,0 +1,2074 @@
+{
+ "pr": 447,
+ "titulo": "Enter that confirms a Japanese/Chinese/Korean word no longer launches 'Preview any wallet' half-typed or closes the offer keyboard",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T06:55:18Z",
+ "commit": "2730d935df5ff3e317702af5918d725ab0857214",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/pay.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-10",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si escribes en japonés, chino o coreano, el Enter que confirma la palabra ya no lanza «Preview any wallet» con la dirección a medias ni te cierra el teclado en el importe o el email de la oferta; el Enter normal sigue igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en iOS Safari, el Enter de composición a veces llega con isComposing=false y keyCode 229. El arreglo solo mira isComposing, así que en iPhone con teclado japonés o pinyin podría seguir pasando (no se puede comprobar en Chromium; añadir `|| e.keyCode === 229` cerraría el hueco). No tiene punto en la Test guide (C-54): es un arreglo de teclado IME y solo se prueba a mano con ese teclado. La prueba con sesión es SIMULADA (no hay sesión real). No hay alertas de Feedback enlazadas.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-447",
+  "base": "/home/node/.dentro-direccion/pruebas/base-d741bdd05f04/hechos.json",
+  "jefe": [
+   {
+    "que": "CONTROL en la app publicada con pay.js/inbox.js de ANTES de la PR (servidos por route): el Enter de composición IME con 43+1 caracteres válidos LANZA «Preview any wallet» (GET con la dirección a medias, la lista se reemplaza) y en el importe de oferta QUITA el foco → mi prueba distingue roto de arreglado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_pay_antiguo_ime_enter_lanza_vista_previa.png"
+   },
+   {
+    "que": "CONTROL inbox.js antiguo: el Enter IME en el importe de oferta cierra el teclado (foco perdido)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_inbox_antiguo_ime_enter_cierra_teclado.png"
+   },
+   {
+    "que": "pasada base sin IA en la app publicada (visitante, 390 y 1280): 0 fallos, 0 errores JS, 4 tipos de tarjeta y hoja ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d741bdd05f04/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "qr_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "entrada_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "qr_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión; no hay hoja de oferta ni «Preview any wallet» sin cuenta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "publicada: scripts servidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "qr_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "entrada_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "qr_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión; no hay hoja de oferta ni «Preview any wallet» sin cuenta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_visitante_make_offer_pide_cuenta.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. «comprador» = sesión SIMULADA (SidesPrivy sustituido por un stub, S.real/S.user puestos a mano, /api/listings, /api/config y /api/net reales y el resto respondido por mí). Lo que solo se ve con la cuenta real no se puede dar por bueno (C-01): sobre todo la lista real de tokens de «Pay with another token» (la devolví simulada con un USDC) y la lectura real de una wallet ajena.",
+   "La aplicación publicada solo trae entrada y QR, con y sin colateral, de otro y a la venta (48 anuncios, 0 propios, 0 vendidos, 0 con oferta ya bloqueada): tarjetas propias, vendidas o con oferta propia pendiente no se pudieron probar (no llevan «Make offer» ni «Preview any wallet» distintos; el cambio solo toca inputs de la hoja de oferta y del checkout).",
+   "El campo de email de la oferta (#ofrEmail) solo sale cuando el servidor contesta ticket_email_needed: lo provoqué con UN envío de «Lock and send offer» contra una respuesta simulada (route.fulfill, 0 peticiones de escritura llegaron al servidor, comprobado). En QR no hay campo de email, así que solo se probó el importe. «Preview any wallet» solo existe en el checkout de la sesión con cuenta; el visitante nunca llega.",
+   "Pulsé «Buy» y «Continue» (solo muestran el desglose y el paso de pago) y paré antes de pagar; nunca pulsé Pay, Lock and send offer con servidor real, Accept, Reject ni Withdraw. Lo que mueve dinero se juzga con lo que la PR declara: no cambia flujo de dinero y los 4 ficheros solo añaden !isComposing y suben versiones (pay.js v30, inbox.js v28, SW v17.800, bien subidas).",
+   "Un teclado IME de verdad en iOS/Android (Gboard, Kotoeri) no se puede reproducir en Chromium de escritorio: usé Input.imeSetComposition + Enter de teclado confiable (keydown con isComposing=true, trusted) y, aparte, un keydown sintético isComposing/keyCode 229; en iOS Safari el keydown de composición a veces llega con isComposing=false y keyCode 229, caso que el código (solo isComposing) no cubre y que no pude comprobar.",
+   "Despliegue: el preview sirve ahora inbox.js?v=39 / SW v18.950, por detrás de main (inbox v41, SW v19.050); incluye la corrección de #447, así que no afecta a esta revisión.",
+   "Navegador lanzado con el Node del sistema (PLAYWRIGHT_NODEJS_PATH). Script: /home/node/.dentro-direccion/scripts-jefe/pr447.py y pr447ctl.py (control con el código anterior); registro en run447.log.",
+   "No hay sesión real de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. «comprador» = sesión SIMULADA (SidesPrivy sustituido por un stub, S.real/S.user puestos a mano, /api/listings, /api/config y /api/net reales y el resto respondido por mí). Lo que solo se ve con la cuenta real no se puede dar por bueno (C-01): sobre todo la lista real de tokens de «Pay with another token» (la devolví simulada con un USDC) y la lectura real de una wallet ajena.",
+   "La aplicación publicada solo trae entrada y QR, con y sin colateral, de otro y a la venta (48 anuncios, 0 propios, 0 vendidos, 0 con oferta ya bloqueada): tarjetas propias, vendidas o con oferta propia pendiente no se pudieron probar (no llevan «Make offer» ni «Preview any wallet» distintos; el cambio solo toca inputs de la hoja de oferta y del checkout).",
+   "El campo de email de la oferta (#ofrEmail) solo sale cuando el servidor contesta ticket_email_needed: lo provoqué con UN envío de «Lock and send offer» contra una respuesta simulada (route.fulfill, 0 peticiones de escritura llegaron al servidor, comprobado). En QR no hay campo de email, así que solo se probó el importe. «Preview any wallet» solo existe en el checkout de la sesión con cuenta; el visitante nunca llega.",
+   "Pulsé «Buy» y «Continue» (solo muestran el desglose y el paso de pago) y paré antes de pagar; nunca pulsé Pay, Lock and send offer con servidor real, Accept, Reject ni Withdraw. Lo que mueve dinero se juzga con lo que la PR declara: no cambia flujo de dinero y los 4 ficheros solo añaden !isComposing y suben versiones (pay.js v30, inbox.js v28, SW v17.800, bien subidas).",
+   "Un teclado IME de verdad en iOS/Android (Gboard, Kotoeri) no se puede reproducir en Chromium de escritorio: usé Input.imeSetComposition + Enter de teclado confiable (keydown con isComposing=true, trusted) y, aparte, un keydown sintético isComposing/keyCode 229; en iOS Safari el keydown de composición a veces llega con isComposing=false y keyCode 229, caso que el código (solo isComposing) no cubre y que no pude comprobar.",
+   "Despliegue: el preview sirve ahora inbox.js?v=39 / SW v18.950, por detrás de main (inbox v41, SW v19.050); incluye la corrección de #447, así que no afecta a esta revisión.",
+   "Navegador lanzado con el Node del sistema (PLAYWRIGHT_NODEJS_PATH). Script: /home/node/.dentro-direccion/scripts-jefe/pr447.py y pr447ctl.py (control con el código anterior); registro en run447.log.",
+   "CEO: las capturas no se abrieron desde su ruta original porque view_image no la permite; las revisé copiadas en el workspace (.openclaw/tmp/pr447)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_pay_antiguo_ime_enter_lanza_vista_previa.png",
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png",
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_malo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_email.png",
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-447/390_control_pay_antiguo_ime_enter_lanza_vista_previa.jpg",
+   "direccion/pruebas/PR-447/390_comprador_entrada_colateral_anyro_ime_enter.jpg",
+   "direccion/pruebas/PR-447/390_comprador_entrada_colateral_anyro_enter_normal_malo.jpg",
+   "direccion/pruebas/PR-447/390_comprador_entrada_colateral_oferta_ime_enter_email.jpg",
+   "direccion/pruebas/PR-447/1280_comprador_entrada_colateral_hoja.jpg",
+   "direccion/pruebas/PR-447/1280_comprador_entrada_sin-colateral_hoja.jpg",
+   "direccion/pruebas/PR-447/1280_comprador_qr_colateral_hoja.jpg",
+   "direccion/pruebas/PR-447/1280_comprador_qr_sin-colateral_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Al escribir en japonés, chino o coreano, el Enter que confirma la palabra ya no lanza «Preview any wallet» a medias ni cierra el teclado en el importe/email de la oferta; el Enter normal sigue haciendo lo de siempre.",
+  "motivos": [],
+  "ojo": "Pagos: sin sesión real de pruebas (/home/node/.dentro-sesion/ vacía) la prueba con sesión es SIMULADA (stub de Privy, /api respondido por mí, nada de escritura sale). Probado con composición IME real de Chromium (CDP) en los 4 tipos publicados (entrada y QR, con y sin colateral, de otro, a la venta), 390 táctil y 1280: IME Enter no hace nada y Enter normal sí; la PR arreglada sigue servida en el preview (pay.js?v=31, inbox.js?v=39 con !isComposing) y los PR posteriores (#462…#511) no la tocaron. La PR no toca dinero, cifras, mainnet ni contrato (C-31 n/a); la hoja de oferta sigue diciendo «$0.05 network charge is only taken if the seller accepts» (C-33) y el total del checkout cuadra (95 + 2,38 + 0,05 = 97,43). Sin punto en la Test guide (C-54): es un arreglo de teclado, no una función; se puede probar a mano solo con teclado IME en el móvil.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "CONTROL en la app publicada con pay.js/inbox.js de ANTES de la PR (servidos por route): el Enter de composición IME con 43+1 caracteres válidos LANZA «Preview any wallet» (GET con la dirección a medias, la lista se reemplaza) y en el importe de oferta QUITA el foco → mi prueba distingue roto de arreglado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_pay_antiguo_ime_enter_lanza_vista_previa.png"
+   },
+   {
+    "que": "CONTROL inbox.js antiguo: el Enter IME en el importe de oferta cierra el teclado (foco perdido)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_inbox_antiguo_ime_enter_cierra_teclado.png"
+   },
+   {
+    "que": "pasada base sin IA en la app publicada (visitante, 390 y 1280): 0 fallos, 0 errores JS, 4 tipos de tarjeta y hoja ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d741bdd05f04/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "qr_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "entrada_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "qr_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión; no hay hoja de oferta ni «Preview any wallet» sin cuenta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "publicada: scripts servidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "qr_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "entrada_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "qr_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión; no hay hoja de oferta ni «Preview any wallet» sin cuenta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_visitante_make_offer_pide_cuenta.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. «comprador» = sesión SIMULADA (SidesPrivy sustituido por un stub, S.real/S.user puestos a mano, /api/listings, /api/config y /api/net reales y el resto respondido por mí). Lo que solo se ve con la cuenta real no se puede dar por bueno (C-01): sobre todo la lista real de tokens de «Pay with another token» (la devolví simulada con un USDC) y la lectura real de una wallet ajena.",
+   "La aplicación publicada solo trae entrada y QR, con y sin colateral, de otro y a la venta (48 anuncios, 0 propios, 0 vendidos, 0 con oferta ya bloqueada): tarjetas propias, vendidas o con oferta propia pendiente no se pudieron probar (no llevan «Make offer» ni «Preview any wallet» distintos; el cambio solo toca inputs de la hoja de oferta y del checkout).",
+   "El campo de email de la oferta (#ofrEmail) solo sale cuando el servidor contesta ticket_email_needed: lo provoqué con UN envío de «Lock and send offer» contra una respuesta simulada (route.fulfill, 0 peticiones de escritura llegaron al servidor, comprobado). En QR no hay campo de email, así que solo se probó el importe. «Preview any wallet» solo existe en el checkout de la sesión con cuenta; el visitante nunca llega.",
+   "Pulsé «Buy» y «Continue» (solo muestran el desglose y el paso de pago) y paré antes de pagar; nunca pulsé Pay, Lock and send offer con servidor real, Accept, Reject ni Withdraw. Lo que mueve dinero se juzga con lo que la PR declara: no cambia flujo de dinero y los 4 ficheros solo añaden !isComposing y suben versiones (pay.js v30, inbox.js v28, SW v17.800, bien subidas).",
+   "Un teclado IME de verdad en iOS/Android (Gboard, Kotoeri) no se puede reproducir en Chromium de escritorio: usé Input.imeSetComposition + Enter de teclado confiable (keydown con isComposing=true, trusted) y, aparte, un keydown sintético isComposing/keyCode 229; en iOS Safari el keydown de composición a veces llega con isComposing=false y keyCode 229, caso que el código (solo isComposing) no cubre y que no pude comprobar.",
+   "Despliegue: el preview sirve ahora inbox.js?v=39 / SW v18.950, por detrás de main (inbox v41, SW v19.050); incluye la corrección de #447, así que no afecta a esta revisión.",
+   "Navegador lanzado con el Node del sistema (PLAYWRIGHT_NODEJS_PATH). Script: /home/node/.dentro-direccion/scripts-jefe/pr447.py y pr447ctl.py (control con el código anterior); registro en run447.log."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si escribes en japonés, chino o coreano, el Enter que confirma la palabra ya no lanza «Preview any wallet» con la dirección a medias ni te cierra el teclado en el importe o el email de la oferta; el Enter normal sigue igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en iOS Safari, el Enter de composición a veces llega con isComposing=false y keyCode 229. El arreglo solo mira isComposing, así que en iPhone con teclado japonés o pinyin podría seguir pasando (no se puede comprobar en Chromium; añadir `|| e.keyCode === 229` cerraría el hueco). No tiene punto en la Test guide (C-54): es un arreglo de teclado IME y solo se prueba a mano con ese teclado. La prueba con sesión es SIMULADA (no hay sesión real). No hay alertas de Feedback enlazadas.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "CEO: la app publicada sirve pay.js?v=31, inbox.js?v=41 y SW sides-shell-v19.070; los dos ficheros mantienen `Enter && !isComposing` de #447 (#anyRoIn en pay.js, #ofrAmt/#ofrEmail en inbox.js): los PR posteriores (#504…#511) no lo rompieron",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "CEO vio el CONTROL: con el pay.js antiguo, el Enter IME cambia la caja por la vista previa de 7xKX…gAsA (el fallo que tenía el usuario)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_pay_antiguo_ime_enter_lanza_vista_previa.png"
+   },
+   {
+    "que": "CEO vio: con la PR, en entrada con colateral, el Enter IME deja la dirección a medio componer en la caja, sin vista previa ni error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "CEO vio: el Enter normal con «abc» sigue diciendo «That isn't a Solana address (32–44 letters and numbers)»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "CEO vio: en la hoja de oferta con email, el foco sigue en el email tras el Enter IME; dice «The $0.05 network charge is only taken if the seller accepts» (C-33) y en 390 no hay nada cortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "CEO vio: en QR con colateral a 1280, el importe conserva el foco tras el Enter IME; la hoja queda centrada y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "CEO vio la pasada base: hoja de entrada sin colateral (visitante) con Buy y Make offer juntos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d741bdd05f04/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "CONTROL en la app publicada con pay.js/inbox.js de ANTES de la PR (servidos por route): el Enter de composición IME con 43+1 caracteres válidos LANZA «Preview any wallet» (GET con la dirección a medias, la lista se reemplaza) y en el importe de oferta QUITA el foco → mi prueba distingue roto de arreglado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_pay_antiguo_ime_enter_lanza_vista_previa.png"
+   },
+   {
+    "que": "CONTROL inbox.js antiguo: el Enter IME en el importe de oferta cierra el teclado (foco perdido)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_control_inbox_antiguo_ime_enter_cierra_teclado.png"
+   },
+   {
+    "que": "pasada base sin IA en la app publicada (visitante, 390 y 1280): 0 fallos, 0 errores JS, 4 tipos de tarjeta y hoja ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d741bdd05f04/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "qr_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "entrada_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "qr_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión; no hay hoja de oferta ni «Preview any wallet» sin cuenta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "publicada: scripts servidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "qr_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_sin-colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_sin-colateral_oferta_qr.png"
+   },
+   {
+    "que": "entrada_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter DE COMPOSICIÓN IME en el email de la oferta NO cierra el teclado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_ime_enter_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: Enter normal en el email SÍ cierra el teclado y no envía otra oferta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "entrada_sin-colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_entrada_sin-colateral_oferta_enter_normal_email.png"
+   },
+   {
+    "que": "qr_colateral: tap «Preview another wallet» abre la caja con el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_caja.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME (CDP, tecla real) con 43 escritos + 1 en composición (44 válidos) NO lanza la vista previa; la caja sigue sin error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing=true keyCode 229 NO lanza la vista previa",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_ime_enter.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con «abc» sigue mostrando «That isn't a Solana address…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_enter_normal_malo.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal con dirección válida SÍ lanza la vista previa (lectura de solo lectura, GET simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_anyro_enter_normal_valido.png"
+   },
+   {
+    "que": "qr_colateral: Enter DE COMPOSICIÓN IME en el importe de la oferta NO cierra el teclado (el foco sigue)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter sintético isComposing en el importe: el foco sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_ime_enter_importe.png"
+   },
+   {
+    "que": "qr_colateral: Enter normal en el importe SÍ cierra el teclado (blur) y no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_enter_normal_importe.png"
+   },
+   {
+    "que": "qr_colateral: QR sin campo de email de oferta (no aplica)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "qr_colateral: ninguna escritura llegó al servidor (todo simulado) y 0 errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_comprador_qr_colateral_oferta_qr.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión; no hay hoja de oferta ni «Preview any wallet» sin cuenta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-447/jefe/1280_visitante_make_offer_pide_cuenta.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. «comprador» = sesión SIMULADA (SidesPrivy sustituido por un stub, S.real/S.user puestos a mano, /api/listings, /api/config y /api/net reales y el resto respondido por mí). Lo que solo se ve con la cuenta real no se puede dar por bueno (C-01): sobre todo la lista real de tokens de «Pay with another token» (la devolví simulada con un USDC) y la lectura real de una wallet ajena.",
+   "La aplicación publicada solo trae entrada y QR, con y sin colateral, de otro y a la venta (48 anuncios, 0 propios, 0 vendidos, 0 con oferta ya bloqueada): tarjetas propias, vendidas o con oferta propia pendiente no se pudieron probar (no llevan «Make offer» ni «Preview any wallet» distintos; el cambio solo toca inputs de la hoja de oferta y del checkout).",
+   "El campo de email de la oferta (#ofrEmail) solo sale cuando el servidor contesta ticket_email_needed: lo provoqué con UN envío de «Lock and send offer» contra una respuesta simulada (route.fulfill, 0 peticiones de escritura llegaron al servidor, comprobado). En QR no hay campo de email, así que solo se probó el importe. «Preview any wallet» solo existe en el checkout de la sesión con cuenta; el visitante nunca llega.",
+   "Pulsé «Buy» y «Continue» (solo muestran el desglose y el paso de pago) y paré antes de pagar; nunca pulsé Pay, Lock and send offer con servidor real, Accept, Reject ni Withdraw. Lo que mueve dinero se juzga con lo que la PR declara: no cambia flujo de dinero y los 4 ficheros solo añaden !isComposing y suben versiones (pay.js v30, inbox.js v28, SW v17.800, bien subidas).",
+   "Un teclado IME de verdad en iOS/Android (Gboard, Kotoeri) no se puede reproducir en Chromium de escritorio: usé Input.imeSetComposition + Enter de teclado confiable (keydown con isComposing=true, trusted) y, aparte, un keydown sintético isComposing/keyCode 229; en iOS Safari el keydown de composición a veces llega con isComposing=false y keyCode 229, caso que el código (solo isComposing) no cubre y que no pude comprobar.",
+   "Despliegue: el preview sirve ahora inbox.js?v=39 / SW v18.950, por detrás de main (inbox v41, SW v19.050); incluye la corrección de #447, así que no afecta a esta revisión.",
+   "Navegador lanzado con el Node del sistema (PLAYWRIGHT_NODEJS_PATH). Script: /home/node/.dentro-direccion/scripts-jefe/pr447.py y pr447ctl.py (control con el código anterior); registro en run447.log.",
+   "CEO: las capturas no se abrieron desde su ruta original porque view_image no la permite; las revisé copiadas en el workspace (.openclaw/tmp/pr447)."
+  ]
+ },
+ "fecha": "2026-12-11T22:49:31Z",
+ "salida": "✅"
+}
