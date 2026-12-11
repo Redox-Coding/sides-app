@@ -54,7 +54,7 @@ css.textContent = ":root{--fbgold:#f2c14e}.i-fb{--m:" + BUBBLE + "}"
  + ".fbtools label{display:flex;align-items:center;gap:6px;min-height:44px}.fbtools input{width:20px;height:20px}"
  + ".fbdlg .fblbl{display:block;margin-top:12px;font-weight:700;font-size:15px}"
  + ".fbdlg textarea{width:100%;box-sizing:border-box;min-height:96px;margin-top:6px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg,#0e0e12);color:var(--tx,#eee);font:inherit;font-size:16px;padding:10px}"
- + ".fbacts{display:flex;gap:8px;margin-top:12px}.fbacts .fbsend{flex:1;background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.fbacts .fbsend[disabled]{opacity:.6}"
+ + ".fbacts{display:flex;gap:8px;margin-top:12px}.fbacts .fbsend{flex:1;background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.fbacts .fbsend[disabled]{opacity:.6}.fbacts #fbCancel[aria-disabled=true]{opacity:.45;cursor:default}"
  + ".fberr{color:var(--neg,#f87171);font-size:13px;margin-top:6px}.fbmeta{font-size:12px;color:var(--mut,#999);margin-top:8px}"
  + ".fbtl,.fbcols,.fbrow,.fbshots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.fbtl button,.fbcols>button[id],.fbrow button,.fbshots .fbadd{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:15px;padding:0 10px;cursor:pointer}"
   + ".fbtl button.on,.fbrow .fbchip.on{background:var(--fbgold,#f2c14e);color:#1a1408;border-color:var(--fbgold,#f2c14e);font-weight:700}.fbtl button{font-size:18px;padding:0;width:44px}.fbtl button span{pointer-events:none}"
@@ -271,7 +271,8 @@ let FBH = false, FBSKIP = false;
 // app.js asks this first in its popstate handler (it was registered earlier, so it can't be pre-empted here).
 window.fbPop = () => {
   if (FBSKIP) { FBSKIP = false; return true; }
-  if (FBH && document.getElementById("fbRoot")) { FBH = false; close(); return true; }
+  // 11-dic: while «Sending…» runs the sheet stays (it used to close, the send went on and a failure was lost): Back re-adds our entry
+  if (FBH && document.getElementById("fbRoot")) { FBH = false; if (ST && ST.busy) fbPush(); else close(); return true; }
   return false;
 };
 function fbPush() { try { history.pushState(Object.assign({}, history.state || {}, { fb: 1 }), "", location.href); FBH = true; } catch (_) {} }
@@ -582,6 +583,7 @@ function openDialog(shot, ctx) {
   // 11-dic: the «write something first» message clears as soon as you type
   document.getElementById("fbTx").addEventListener("input", e => { if (e.target.getAttribute("aria-invalid") !== "true") return; e.target.removeAttribute("aria-invalid"); e.target.removeAttribute("aria-describedby"); document.getElementById("fbTxErr").textContent = ""; });
   root.addEventListener("click", e => {
+    if (ST && ST.busy) return; // 11-dic: nothing changes or closes while «Sending…» runs (see fbLock)
     if (e.target === root) return close();
     const t = e.target.closest && e.target.closest("button"); if (!t || !ST) return; const d = t.dataset;
     if (d.fbtool) setTool(d.fbtool === "move" && ST.tool === "move" ? (ST.lastTool || "pen") : d.fbtool);
@@ -600,7 +602,7 @@ function openDialog(shot, ctx) {
   // Tab stays inside the dialog (like the other sheets); it used to walk out to the page behind
   ST.esc = e => {
     if (!document.getElementById("fbRoot") || document.getElementById("fbRoot").style.display === "none") { if (e.key === "Escape" && PICK) { e.preventDefault(); stopPick(); const r = document.getElementById("fbRoot"); if (r) r.style.display = ""; } return; }
-    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); return; }
+    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (!ST.busy) close(); return; }
     if (e.key !== "Tab") return;
     const d = root.querySelector(".fbdlg"); e.stopPropagation();
     const f = [...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea,summary,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
@@ -616,7 +618,7 @@ function openDialog(shot, ctx) {
     else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); redoOp(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
   }, true);
-  document.getElementById("fbCancel").onclick = close;
+  document.getElementById("fbCancel").onclick = () => { if (!ST || !ST.busy) close(); };
   document.getElementById("fbSend").onclick = send;
   setTimeout(() => { const t = document.getElementById("fbTx"); if (t && !matchMedia("(pointer:coarse)").matches) t.focus({ preventScroll: true }); else { const h = document.getElementById("fbT"); if (h) h.focus({ preventScroll: true }); } }, 50);
 }
@@ -630,6 +632,17 @@ function jpegs(list, budget) {
   }
   return null;
 }
+// 11-dic: while «Sending…» runs, Cancel / Esc / Back / the backdrop used to close the sheet: the feedback was still sent, and if it
+// failed the error went to a closed sheet and the text, screenshots and voice note were gone. Now the sheet stays (aria-busy), the
+// box is read-only and the type/priority/tools don't change (they were already read); all comes back if it fails.
+function fbLock(on) {
+  if (!ST) return; ST.busy = on;
+  const d = document.querySelector("#fbRoot .fbdlg"), c = document.getElementById("fbCancel"), t = document.getElementById("fbTx"), b = document.getElementById("fbSend");
+  if (d) { if (on) d.setAttribute("aria-busy", "true"); else d.removeAttribute("aria-busy"); }
+  if (c) { if (on) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled"); }
+  if (t) { t.readOnly = on; if (on) t.setAttribute("aria-busy", "true"); else t.removeAttribute("aria-busy"); }
+  if (b) { if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); }
+}
 async function send() {
   if (!ST) return;
   const tx = (document.getElementById("fbTx").value || "").trim(), inc = !!(ST.shots.length && document.getElementById("fbInc") && document.getElementById("fbInc").checked);
@@ -638,7 +651,7 @@ async function send() {
   // 11-dic: an empty Send wrote the message next to the Send button, but focus jumped to the box at the top: with a screenshot
   // (canvas + tools in between) the message was off screen on a phone. Now it shows under the box, which is marked aria-invalid.
   if (!tx && !marked && !ST.voice) { const b = document.getElementById("fbTx"); er.textContent = ""; document.getElementById("fbTxErr").textContent = ERRS.empty_feedback; b.setAttribute("aria-invalid", "true"); b.setAttribute("aria-describedby", "fbTxErr"); b.focus(); return; }
-  btn.disabled = true; btn.textContent = "Sending…"; er.textContent = ""; document.getElementById("fbTxErr").textContent = "";
+  btn.disabled = true; btn.textContent = "Sending…"; fbLock(true); er.textContent = ""; document.getElementById("fbTxErr").textContent = "";
   let image = null, images = [], audio = null;
   if (ST.voice) { audio = await blobUrl(ST.voice.blob); if (audio && audio.length > 6e5) { audio = null; say("The voice note was too long · sent without it"); } }
   // screenshots in the order they were taken (the first one is the main picture)
@@ -650,7 +663,7 @@ async function send() {
     try { const k = "sides_fb_sent", a = JSON.parse(localStorage.getItem(k) || "[]"); if (j && j.id) { a.unshift(j.id); localStorage.setItem(k, JSON.stringify(a.slice(0, 50))); } } catch (_) {}
     close(); say("Thanks! Your feedback reached the Dentro team.");
   } catch (e) {
-    btn.disabled = false; btn.textContent = "Send";
+    fbLock(false); btn.disabled = false; btn.textContent = "Send";
     er.textContent = ERRS[e.message] || (e.message === "You're offline" ? "You're offline. Try again when you're back online." : "Couldn't send it (" + esc(e.message) + "). Try again.");
   }
 }
