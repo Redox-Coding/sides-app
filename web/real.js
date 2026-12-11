@@ -425,14 +425,20 @@ async function disputeFlow(o, reason, detail) {
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "dispute", reason, detail }, auth: "need" });
     let st = j.state; // already frozen on-chain by "QR didn't work": nothing to sign
     if (j.tx) { toast("Approve in your Dentro wallet (freezes the escrow)…"); st = await submit(o.id, await signTx(j.tx, j.sign_with)); }
-    closeM(); toast(st === "dispute" ? "Dentro joined the chat · money frozen" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
+    dspLock(sb, false); closeM(); toast(st === "dispute" ? "Dentro joined the chat · money frozen" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); renderChats(o.id);
-  } catch (e) { toast(emsg(e)); if (sb && sb.isConnected) sb.textContent = "Send request"; } finally { BUSY = false; dspLock(sb, false); }
+  } catch (e) { dspLock(sb, false); if (sb && sb.isConnected) { sb.textContent = "Send request"; dspErr(sb, emsg(e)); } else toast(emsg(e)); } finally { BUSY = false; if (DSPB) dspLock(sb, false); }
+}
+// 12-dic (Vacas): if it fails, the reason stays under «Send request» (it was only a toast, easy to miss with the sheet open)
+function dspErr(sb, msg) {
+  let x = $("rsErr"); if (!x) { x = document.createElement("div"); x.id = "rsErr"; x.className = "small"; x.setAttribute("role", "alert"); x.style.cssText = "color:#f87171;margin-top:10px;white-space:normal"; sb.after(x); }
+  x.textContent = msg;
 }
 // 11-dic (Vacas): with «Sending…» running, tapping another reason re-enabled the button and moved the checked reason (the request already went with the first one), and Details stayed editable → reasons, Details and the button lock with aria-busy until it settles
 let DSPB = 0;
 function dspLock(sb, on) {
-  DSPB = on ? 1 : 0; if (sb && sb.isConnected) { sb.disabled = on; if (on) sb.setAttribute("aria-busy", "true"); else sb.removeAttribute("aria-busy"); }
+  // 12-dic (Vacas): ✕, a tap outside, Escape and Android Back closed the sheet during «Sending…» as if it cancelled, but the dispute went on → same lock as «Pay the seller?»
+  DSPB = on ? 1 : 0; relLock(on); if (on) { const x = $("rsErr"); if (x) x.textContent = ""; } if (sb && sb.isConnected) { sb.disabled = on; if (on) sb.setAttribute("aria-busy", "true"); else sb.removeAttribute("aria-busy"); }
   const g = document.querySelector("#m .opts[role=radiogroup]"); if (g) { if (on) g.setAttribute("aria-disabled", "true"); else g.removeAttribute("aria-disabled"); }
   const t = $("rsTxt"); if (t) { t.readOnly = on; if (on) t.setAttribute("aria-busy", "true"); else t.removeAttribute("aria-busy"); }
 }
