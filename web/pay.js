@@ -329,7 +329,7 @@ document.addEventListener("click", e => {
       '<input id="anyRoIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Solana wallet address" aria-describedby="anyRoErr" style="width:100%;font-size:16px;margin:6px 0">' +
       '<div id="anyRoErr" class="sub2" role="alert" style="color:#f87171;min-height:1em"></div>' +
       '<div style="display:flex;gap:8px"><button class="btn sec" data-anypaste="1" style="flex:1">Paste</button><button class="btn" data-anygo="1" style="flex:1">Preview</button></div></div>');
-    const i = $("anyRoIn"); i.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); roGo(); } }); i.addEventListener("input", () => { $("anyRoErr").textContent = ""; }); i.focus(); return;
+    const i = $("anyRoIn"); i.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); roGo(); } }); i.addEventListener("input", () => { $("anyRoErr").textContent = ""; }); i.focus(); return;
   }
   if (d.anypaste) { if (!navigator.clipboard || !navigator.clipboard.readText) { $("anyRoErr").textContent = "Long-press the box and choose Paste"; return $("anyRoIn").focus(); }
     navigator.clipboard.readText().then(t => { $("anyRoIn").value = (t || "").trim(); roGo(); }, () => { $("anyRoErr").textContent = "Long-press the box and choose Paste"; $("anyRoIn").focus(); }); return; }
