@@ -1,0 +1,384 @@
+{
+ "pr": 390,
+ "titulo": "Sell: main-ticket resale only once tickets are issued and their format is known (feedback d44d6911)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T19:48:53Z",
+ "commit": "9add48dd5d6cfa60f99b7c2ed37be1417b583360",
+ "ficheros": [
+  "api/_profiles.js",
+  "api/_ticket_profiles.json",
+  "api/listings.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "d44d6911"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-54",
+  "C-01"
+ ],
+ "linea": "Con la sesión de comprador ya no se puede publicar la entrada principal de TOKEN2049, EthCC, BTC Prague, Bitcoin 2027 ni Devcon: la API lo rechaza con su motivo en la app publicada; falta el punto en la guía de pruebas.",
+ "motivos": [
+  "C-54: la PR cambia algo probable en la app (Sell › evento › Main ticket → «Not open yet» + motivo) y no añade ni actualiza ningún punto en web/guide.js ni enlaza https://sides-preview.vercel.app/?t=<punto>; en guide.js solo están sell-luma-first, sell-qr, sell-draft, sell-wrongqr, sell-coll, sell-remove y ninguno cubre eventos con reventa cerrada. Añade un punto (g: \"sell\", who: \"signed\", need: [\"signin\"]) «Sell: resale not open yet» con qué probar (Sell › TOKEN2049 Dubai › Main ticket), qué debe pasar («Not open yet» + el motivo, Publish apagado; Side event QR de TOKEN2049 sigue abierto; DAS NYC sigue abierto) y un Go que lleve a Sell, y sube guide.js ?v= y la versión del SW (C-50).",
+  "C-01/C-02: al fusionarse #390 la promesa «Sell shows Not open yet» no se cumplía en la UI: call() lanza en ok:false y el catch de luma.js no mapeaba event_tickets_not_open, así que salía «Couldn't check Luma»; lo arregló #398 (luma.js v9, hoy v11). La PR decía haberlo comprobado con la sesión de Morlito en TOKEN2049; el código lo desmiente. Para la próxima: probar la hoja con sesión en la app publicada antes de declarar hecho y comprobar en la propia PR que el texto llega a pantalla, no solo a la API."
+ ],
+ "ojo": "Sin sesión (modo demo, S.real=0) Sell no hace la comprobación: en TOKEN2049, EthCC… un visitante ve el formulario abierto con «Sign in to publish» y solo con sesión ve «Not open yet»; no es grave (publicar exige sesión) pero conviene decirlo en el punto de la guía. Tampoco pude ver con sesión que «Not open yet» pinta bien en 390 ni que Publish queda apagado: lo juzgo por el código de luma.js (boxH/paint: ST.st==='closed' apaga sGo y oculta el flujo) y por la API publicada.",
+ "criterio_nuevo": "💡 Si una PR de api/ cambia lo que muestra una pantalla, el trabajador adjunta captura de esa pantalla con sesión (no solo la respuesta de la API): #390 pasó la prueba de API pero la UI mostraba «Couldn't check Luma» hasta #398.",
+ "feedback": [
+  {
+   "id": "d44d6911",
+   "aplicado": true,
+   "nota": "Servidor: aplicado y verificado en la app publicada (409 event_tickets_not_open + motivo para TOKEN2049 Dubai/SG, EthCC[10], BTC Prague, Bitcoin 2027, Devcon IX; Luma y DAS NYC abiertos; la tarjeta/anuncios ya publicados no se tocan). Pantalla «Not open yet»: llegó con #398 y no pude verla con sesión (no hay sesión de pruebas en este equipo); por el código de luma.js v11 sale con su motivo. Sin sesión no se muestra (modo demo). Falta el punto de guía."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-390",
+  "base": "/home/node/.dentro-direccion/pruebas/base-abdc9c4a2492/hechos.json",
+  "jefe": [
+   {
+    "que": "API publicada luma_info (GET /api/listings?luma_info=1&event=…&kind=transfer): cerrados con motivo → TOKEN2049 Dubai, TOKEN2049 SG, EthCC[10], BTC Prague 2027, Bitcoin 2027, Devcon IX y ETHDenver (409 event_tickets_not_open + reason); abiertos → Breakpoint, DAS NYC, HK Web3 Festival, ETHConf, ETHPrague (12/12 como dice la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/datos_jefe.json"
+   },
+   {
+    "que": "API luma_info kind=qr (side event QR) de TOKEN2049 Dubai, Devcon IX y EthCC: no devuelve event_tickets_not_open (responde bad_event porque la prueba no mandó side=…; no prueba por sí sola que el QR siga vendible — ver limites)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/datos_jefe.json"
+   },
+   {
+    "que": "clic real en Sell › Main ticket de TOKEN2049 Dubai, SG, EthCC, BTC Prague, Bitcoin 2027, Devcon IX, DAS NYC y Breakpoint (8 eventos): sin sesión Sell está en modo demo (S.real=0), no corre la comprobación de perfil: no sale «Not open yet» y el formulario queda abierto con «Sign in to publish». Esperable (publicar exige sesión) pero la PR no se ve sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_sell_token27_main.png"
+   },
+   {
+    "que": "Sell › Side event QR de TOKEN2049 Dubai sigue abierto (no sale «Not open yet»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_sell_token27_sideqr.png"
+   },
+   {
+    "que": "Sell › ETHDenver › Main ticket: el botón está deshabilitado por diseño (admission free); mi clic no pudo pulsarlo (timeout del script, no fallo de la app)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mercado sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "abre Mapa sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abre Vender sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mis entradas sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "abre Guía sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "clic real en Sell › Main ticket de TOKEN2049 Dubai, SG, EthCC, BTC Prague, Bitcoin 2027, Devcon IX, DAS NYC y Breakpoint (8 eventos): sin sesión Sell está en modo demo (S.real=0), no corre la comprobación de perfil: no sale «Not open yet» y el formulario queda abierto con «Sign in to publish». Esperable (publicar exige sesión) pero la PR no se ve sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_sell_token27_main.png"
+   },
+   {
+    "que": "Sell › Side event QR de TOKEN2049 Dubai sigue abierto (no sale «Not open yet»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_sell_token27_sideqr.png"
+   },
+   {
+    "que": "Sell › ETHDenver › Main ticket: el botón está deshabilitado por diseño (admission free); mi clic no pudo pulsarlo (timeout del script, no fallo de la app)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mercado sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "abre Mapa sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abre Vender sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mis entradas sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "abre Guía sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "sw.js publicado = sides-shell-v17.740 y index.html sirve luma.js?v=11 (posteriores a #390: v17.484 y luma v8; #398 subió luma v8→v9 y SW al arreglar «Not open yet»)",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/datos_jefe.json"
+   },
+   {
+    "que": "Sell › Main ticket con sesión de comprador: debería salir «Not open yet» + motivo en TOKEN2049 y DAS NYC abierto; NO se pudo probar (no hay sesión guardada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y no hay otra sesión: no pude hacer clics con sesión, que es donde sale «Not open yet» (S.real=1). Solo visitante en 390 táctil y 1280.",
+   "La API de luma_info?kind=qr con side de TOKEN2049 no la probé con un side id real; el QR de side events lo vi abierto en la UI solo en modo demo (sin sesión).",
+   "Python/Playwright: el driver de pw-lib falla (libatomic) y usé la copia pwcopy; chromium con --no-proxy-server --disable-dev-shm-usage, sin proxy.",
+   "No toqué dinero ni publiqué nada; las capturas están en /home/node/.dentro-direccion/pruebas/PR-390/jefe/ (390_/1280_visitante_sell_<evento>_main.png)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-390/jefe/datos_jefe.json",
+   "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_sell_token27_main.png",
+   "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_sell_token27_sideqr.png",
+   "/home/node/.dentro-direccion/pruebas/base-abdc9c4a2492/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-abdc9c4a2492/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-abdc9c4a2492/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-abdc9c4a2492/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-390/390_visitante_sell_token27_main.jpg",
+   "direccion/pruebas/PR-390/390_visitante_sell_token27_sideqr.jpg",
+   "direccion/pruebas/PR-390/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-390/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-390/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-390/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01"
+  ],
+  "linea": "Con la sesión de comprador ya no se puede publicar la entrada principal de TOKEN2049, EthCC, BTC Prague, Bitcoin 2027 ni Devcon: la API lo rechaza con su motivo en la app publicada; falta el punto en la guía de pruebas.",
+  "motivos": [
+   "C-54: la PR cambia algo probable en la app (Sell › evento › Main ticket → «Not open yet» + motivo) y no añade ni actualiza ningún punto en web/guide.js ni enlaza https://sides-preview.vercel.app/?t=<punto>; en guide.js solo están sell-luma-first, sell-qr, sell-draft, sell-wrongqr, sell-coll, sell-remove y ninguno cubre eventos con reventa cerrada. Añade un punto (g: \"sell\", who: \"signed\", need: [\"signin\"]) «Sell: resale not open yet» con qué probar (Sell › TOKEN2049 Dubai › Main ticket), qué debe pasar («Not open yet» + el motivo, Publish apagado; Side event QR de TOKEN2049 sigue abierto; DAS NYC sigue abierto) y un Go que lleve a Sell, y sube guide.js ?v= y la versión del SW (C-50).",
+   "C-01/C-02: al fusionarse #390 la promesa «Sell shows Not open yet» no se cumplía en la UI: call() lanza en ok:false y el catch de luma.js no mapeaba event_tickets_not_open, así que salía «Couldn't check Luma»; lo arregló #398 (luma.js v9, hoy v11). La PR decía haberlo comprobado con la sesión de Morlito en TOKEN2049; el código lo desmiente. Para la próxima: probar la hoja con sesión en la app publicada antes de declarar hecho y comprobar en la propia PR que el texto llega a pantalla, no solo a la API."
+  ],
+  "ojo": "Sin sesión (modo demo, S.real=0) Sell no hace la comprobación: en TOKEN2049, EthCC… un visitante ve el formulario abierto con «Sign in to publish» y solo con sesión ve «Not open yet»; no es grave (publicar exige sesión) pero conviene decirlo en el punto de la guía. Tampoco pude ver con sesión que «Not open yet» pinta bien en 390 ni que Publish queda apagado: lo juzgo por el código de luma.js (boxH/paint: ST.st==='closed' apaga sGo y oculta el flujo) y por la API publicada.",
+  "criterio_nuevo": "💡 Si una PR de api/ cambia lo que muestra una pantalla, el trabajador adjunta captura de esa pantalla con sesión (no solo la respuesta de la API): #390 pasó la prueba de API pero la UI mostraba «Couldn't check Luma» hasta #398.",
+  "feedback": [
+   {
+    "id": "d44d6911",
+    "aplicado": true,
+    "nota": "Servidor: aplicado y verificado en la app publicada (409 event_tickets_not_open + motivo para TOKEN2049 Dubai/SG, EthCC[10], BTC Prague, Bitcoin 2027, Devcon IX; Luma y DAS NYC abiertos; la tarjeta/anuncios ya publicados no se tocan). Pantalla «Not open yet»: llegó con #398 y no pude verla con sesión (no hay sesión de pruebas en este equipo); por el código de luma.js v11 sale con su motivo. Sin sesión no se muestra (modo demo). Falta el punto de guía."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "API publicada luma_info (GET /api/listings?luma_info=1&event=…&kind=transfer): cerrados con motivo → TOKEN2049 Dubai, TOKEN2049 SG, EthCC[10], BTC Prague 2027, Bitcoin 2027, Devcon IX y ETHDenver (409 event_tickets_not_open + reason); abiertos → Breakpoint, DAS NYC, HK Web3 Festival, ETHConf, ETHPrague (12/12 como dice la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/datos_jefe.json"
+   },
+   {
+    "que": "API luma_info kind=qr (side event QR) de TOKEN2049 Dubai, Devcon IX y EthCC: no devuelve event_tickets_not_open (responde bad_event porque la prueba no mandó side=…; no prueba por sí sola que el QR siga vendible — ver limites)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/datos_jefe.json"
+   },
+   {
+    "que": "clic real en Sell › Main ticket de TOKEN2049 Dubai, SG, EthCC, BTC Prague, Bitcoin 2027, Devcon IX, DAS NYC y Breakpoint (8 eventos): sin sesión Sell está en modo demo (S.real=0), no corre la comprobación de perfil: no sale «Not open yet» y el formulario queda abierto con «Sign in to publish». Esperable (publicar exige sesión) pero la PR no se ve sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_sell_token27_main.png"
+   },
+   {
+    "que": "Sell › Side event QR de TOKEN2049 Dubai sigue abierto (no sale «Not open yet»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_sell_token27_sideqr.png"
+   },
+   {
+    "que": "Sell › ETHDenver › Main ticket: el botón está deshabilitado por diseño (admission free); mi clic no pudo pulsarlo (timeout del script, no fallo de la app)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mercado sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "abre Mapa sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abre Vender sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mis entradas sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "abre Guía sin errores JS ni de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "clic real en Sell › Main ticket de TOKEN2049 Dubai, SG, EthCC, BTC Prague, Bitcoin 2027, Devcon IX, DAS NYC y Breakpoint (8 eventos): sin sesión Sell está en modo demo (S.real=0), no corre la comprobación de perfil: no sale «Not open yet» y el formulario queda abierto con «Sign in to publish». Esperable (publicar exige sesión) pero la PR no se ve sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_sell_token27_main.png"
+   },
+   {
+    "que": "Sell › Side event QR de TOKEN2049 Dubai sigue abierto (no sale «Not open yet»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_sell_token27_sideqr.png"
+   },
+   {
+    "que": "Sell › ETHDenver › Main ticket: el botón está deshabilitado por diseño (admission free); mi clic no pudo pulsarlo (timeout del script, no fallo de la app)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mercado sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "abre Mapa sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "abre Vender sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "abre Mis entradas sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "abre Guía sin errores JS ni de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "sw.js publicado = sides-shell-v17.740 y index.html sirve luma.js?v=11 (posteriores a #390: v17.484 y luma v8; #398 subió luma v8→v9 y SW al arreglar «Not open yet»)",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-390/jefe/datos_jefe.json"
+   },
+   {
+    "que": "Sell › Main ticket con sesión de comprador: debería salir «Not open yet» + motivo en TOKEN2049 y DAS NYC abierto; NO se pudo probar (no hay sesión guardada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y no hay otra sesión: no pude hacer clics con sesión, que es donde sale «Not open yet» (S.real=1). Solo visitante en 390 táctil y 1280.",
+   "La API de luma_info?kind=qr con side de TOKEN2049 no la probé con un side id real; el QR de side events lo vi abierto en la UI solo en modo demo (sin sesión).",
+   "Python/Playwright: el driver de pw-lib falla (libatomic) y usé la copia pwcopy; chromium con --no-proxy-server --disable-dev-shm-usage, sin proxy.",
+   "No toqué dinero ni publiqué nada; las capturas están en /home/node/.dentro-direccion/pruebas/PR-390/jefe/ (390_/1280_visitante_sell_<evento>_main.png)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-11T06:23:58Z",
+ "salida": "🔁"
+}
