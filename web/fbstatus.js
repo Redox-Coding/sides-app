@@ -23,6 +23,10 @@ const ST = [
 const SM = Object.fromEntries(ST.map(([k, e, t, c, sh]) => [k, { e, t, c, sh }]));
 const KIND = { bug: "🐞 Bug", idea: "💡 Idea", text: "✏️ Text" };
 let D = null, FIL = "all", WHO = "all", ONLY = null, BUSY = false, ERR = "", OPEN = new Set(), LOADED_AT = 0;
+// 12-dic (Vacas): screenshots already loaded stay (SHOTS) when the list re-draws (another card opened, a filter, the 2-min refresh);
+// LOADING keeps «Loading…» on the card while they arrive, and the answer goes into the card that is on screen then
+const SHOTS = new Map(), LOADING = new Set();
+const shotBox = id => document.querySelector('[data-fsimg="' + CSS.escape(id) + '"]');
 const css = document.createElement("style");
 css.textContent = ".tabbar.fb6{grid-template-columns:repeat(6,minmax(0,1fr))}[data-s=feedback][hidden]{display:none!important}"
   // 11-dic (Vacas): at 320 px each of the 6 tabs is 53 px and "Feedback" (11 px) filled it edge to edge, touching the screen edge
@@ -113,7 +117,7 @@ function card(f) {
     h += "<h3>Direction's verdict</h3>" + ((t.verdicts || []).length ? (t.verdicts || []).map(v => '<div style="margin-top:6px">' + badge(v.stage) + ' <span class="small mut">PR #' + v.pr + " · " + esc(when(v.fecha)) + (v.por ? " · reviewed by " + esc(v.por) : "") + '</span><div class="fstx small" style="margin-top:4px">' + esc(v.nota || v.linea) + "</div></div>").join("")
       : '<div class="small mut">' + (prs.some(p => p.state === "merged") ? "Not reviewed yet: the Direction reviews merged PRs one by one (cross review, about 15 min each)." : "No PR yet.") + "</div>");
     h += "<h3>History</h3><ol class=\"fshist\">" + (t.history || []).map(x => "<li>" + SM[x.stage].e + ' <span class="mut small">' + esc(when(x.at)) + "</span> " + esc(x.text) + "</li>").join("") + "</ol>";
-    h += '<div class="fsimg" data-fsimg="' + esc(f.id) + '"></div>';
+    h += '<div class="fsimg" data-fsimg="' + esc(f.id) + '"' + (SHOTS.has(f.id) ? ' data-done="1">' + SHOTS.get(f.id) : LOADING.has(f.id) ? ' data-done="1" aria-busy="true"><div class="small mut">Loading…</div>' : ">") + "</div>";
     h += '<div class="fsb">' + (f.point && window.SidesGuide ? '<button class="btn" data-gpgo="go:' + esc(f.point) + '">Try it ▸</button>' : f.path ? '<a class="btn" href="' + esc(f.path) + '">Try it ▸</a>' : "")
       + (shots ? '<button class="btn sec" data-fsshot="' + esc(f.id) + '">Show ' + (shots > 1 ? shots + " screenshots" : "screenshot") + "</button>" : "") + "</div></div>";
   }
@@ -139,10 +143,13 @@ async function load() {
 }
 async function shotsOf(id) {
   if (!OPEN.has(id)) { OPEN.add(id); draw(); }
-  const box = document.querySelector('[data-fsimg="' + CSS.escape(id) + '"]'); if (!box || box.dataset.done) return;
-  const f = (D.feedback || []).find(x => x.id === id); const n = (f && f.shots) || 1; box.dataset.done = "1"; box.innerHTML = '<div class="small mut">Loading…</div>'; let h = "";
-  for (let i = 0; i < n; i++) { try { const j = await api("/api/feedback?team=1&img=" + encodeURIComponent(id) + "&n=" + i, { auth: "need" }); h += '<img alt="Screenshot ' + (i + 1) + ' sent with this feedback" src="' + j.image + '">'; } catch (_) { h += '<div class="small mut">Screenshot ' + (i + 1) + " couldn't load</div>"; } }
-  box.innerHTML = h; box.scrollIntoView({ block: "nearest" });
+  if (SHOTS.has(id) || LOADING.has(id)) { const c = shotBox(id); if (c) c.scrollIntoView({ block: "nearest" }); return; }
+  const box = shotBox(id); if (!box) return;
+  const f = (D.feedback || []).find(x => x.id === id); const n = (f && f.shots) || 1; LOADING.add(id); box.dataset.done = "1"; box.setAttribute("aria-busy", "true"); box.innerHTML = '<div class="small mut">Loading…</div>'; let h = "", ok = true;
+  for (let i = 0; i < n; i++) { try { const j = await api("/api/feedback?team=1&img=" + encodeURIComponent(id) + "&n=" + i, { auth: "need" }); h += '<img alt="Screenshot ' + (i + 1) + ' sent with this feedback" src="' + j.image + '">'; } catch (_) { ok = false; h += '<div class="small mut">Screenshot ' + (i + 1) + " couldn't load</div>"; } }
+  LOADING.delete(id); if (ok) SHOTS.set(id, h); // a failed one is tried again on the next tap
+  const nb = shotBox(id); if (!nb) return;
+  nb.innerHTML = h; nb.dataset.done = "1"; nb.removeAttribute("aria-busy"); if (nb === box) nb.scrollIntoView({ block: "nearest" });
 }
 function show() {
   ensure();
