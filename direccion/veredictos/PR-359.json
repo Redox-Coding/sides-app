@@ -1,0 +1,561 @@
+{
+ "pr": 359,
+ "titulo": "Perf: service worker serves cached ?v= files without re-fetching them on every open; SW v17.200 (#41)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T11:41:54Z",
+ "commit": "ec099de121892db66a7db9dfcca0d4a9a457fdae",
+ "ficheros": [
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "232b9268"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "La app abre más rápido en el móvil al volver: no vuelve a descargar los scripts que ya tiene, y sigue igual (también sin conexión); qué mirar: que tras cada actualización se vea lo nuevo.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: desde esta PR, un script con el mismo ?v= no se vuelve a pedir nunca: si una PR de web/ cambia un fichero sin subir su ?v= en index.html (o el SW), el usuario con la app instalada se queda con el viejo para siempre (ya pasó en #387/#388, lo salvaron be4ef69 y 574b579 minutos después). C-50 es ahora crítico; hace falta un chequeo automático. Hoy lo publicado está bien. No llegaron alertas de la sección Feedback en el mensaje (C-70 sin comprobar).",
+ "criterio_nuevo": "💡 C-50b: CI que falle si una PR cambia un .js/.css de web/ sin subir su ?v= en index.html ni la versión del SW (ahora el SW no revalida ficheros con ?v=; fallo repetido en #387/#388 tras #359).",
+ "feedback": [
+  {
+   "id": "232b9268",
+   "aplicado": true,
+   "nota": "Esta PR no cambia textos; mantiene la regla del 9-dic (?v= nuevo va a la red, comprobado). En la app publicada, tarjetas y hojas de entrada y QR, con y sin colateral (390 y 1280, visitante), solo enseñan el precio: ni «You pay» ni desglose (lo quitaron #280 y #387). Sin ver: tarjeta propia, vendida o con oferta."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-359",
+  "base": "/home/node/.dentro-direccion/pruebas/base-5b25ecce416f/hechos.json",
+  "jefe": [
+   {
+    "que": "Lo publicado es el commit de main: index.html, sw.js (sides-shell-v17.600, con la regla pinned de #359), app.js, real.js, pay.js, tickets.js, inbox.js, market.js, fbstatus.js, sellfirst.js, guide.js y feedback.js tienen el mismo md5 que origin/main",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Git: tras #359 todas las PR de web/ subieron sw.js; pero #387 (9ad7a74) y #388 (e7bc38f) cambiaron app.js sin subir su ?v= (251) ni la versión del SW; lo arregló be4ef69 (SW 17.483) y 574b579 (app.js?v=252) minutos después",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "3.ª apertura con el SW al mando: peticiones del SW a la red de ficheros ?v= = 0 (esperado 0); controlado=True; tarjetas=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_mercado_tercera_apertura_sw.png"
+   },
+   {
+    "que": "contrato del SW: /market.js?v=7 (igual) sin red; /market.js?v=99999 (nuevo) va a la red; /icons/logo.svg (sin ?v=) se refresca en segundo plano. SW→red: ['market.js?v=99999', 'icons/logo.svg']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta+hoja qr_sin-colateral_de-otro (ethdenver27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_sin-colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja qr_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "pantalla map abre con el SW al mando (hash=#map), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con el SW al mando (hash=#sell), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con el SW al mando (hash=#orders), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con el SW al mando (hash=#guide), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla feedback abre con el SW al mando (hash=#feedback), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_feedback.png"
+   },
+   {
+    "que": "sin conexión: recarga y pinta 1 tarjetas desde la caché",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_sin_conexion_mercado.png"
+   },
+   {
+    "que": "sin conexión: la hoja de una tarjeta abre (268 caracteres)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_sin_conexion_hoja.png"
+   },
+   {
+    "que": "3.ª apertura con el SW al mando: peticiones del SW a la red de ficheros ?v= = 0 (esperado 0); controlado=True; tarjetas=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_mercado_tercera_apertura_sw.png"
+   },
+   {
+    "que": "contrato del SW: /market.js?v=7 (igual) sin red; /market.js?v=99999 (nuevo) va a la red; /icons/logo.svg (sin ?v=) se refresca en segundo plano. SW→red: ['market.js?v=99999', 'icons/logo.svg']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta+hoja qr_sin-colateral_de-otro (ethdenver27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_sin-colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja qr_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "pantalla map abre con el SW al mando (hash=#map), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con el SW al mando (hash=#sell), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con el SW al mando (hash=#orders), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con el SW al mando (hash=#guide), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla feedback abre con el SW al mando (hash=#feedback), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_feedback.png"
+   },
+   {
+    "que": "sin conexión: recarga y pinta 1 tarjetas desde la caché",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_sin_conexion_mercado.png"
+   },
+   {
+    "que": "sin conexión: la hoja de una tarjeta abre (268 caracteres)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_sin_conexion_hoja.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): solo se probó como visitante; no se vieron tarjetas/hojas propias, vendidas ni con oferta, ni el flujo con S.user.real (C-01 incompleto para esos estados).",
+   "El camino de actualización real (desplegar un script nuevo con ?v= nuevo) no se puede reproducir en la app publicada sin tocarla; se probó el contrato del SW pidiendo desde la página /market.js?v=7 (acierto exacto, 0 peticiones del SW a la red) y /market.js?v=99999 (fallo exacto, va a la red) y /icons/logo.svg (sin ?v=, refresco en segundo plano).",
+   "El recuento de peticiones del SW usa los eventos de red de service worker de Playwright (PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1): 2.ª apertura 21 peticiones ?v= (rellena la caché), 3.ª apertura 0, tanto en 390 como en 1280. No se midió el 'antes' (main previo a #359) en la app publicada.",
+   "Los 4 errores de consola registrados (ERR_INTERNET_DISCONNECTED) son del propio modo sin conexión de la prueba; no hay errores JS en el resto de clics.",
+   "Sin conexión solo se pinta 1 tarjeta (datos de muestra del shell, /api no disponible): lo esperado para offline; no se juzga más.",
+   "Nada que mueva dinero se pulsó; PR #359 solo toca web/sw.js, no cambia el número de funciones de Vercel.",
+   "Sin sesión de pruebas (no existe estado_comprador.json): solo visitante; tarjetas propias, vendidas y con oferta sin ver (C-01 incompleto en esos estados).",
+   "El camino real de actualización (desplegar un script con ?v= nuevo) no se puede reproducir en la app publicada; se juzga por el contrato del SW probado por el jefe y la prueba local del trabajador.",
+   "view_image no puede abrir /home/node/.dentro-direccion; las capturas se miraron con Read.",
+   "Nada que mueva dinero se pulsó."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_mercado_tercera_apertura_sw.png",
+   "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_qr_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/base-5b25ecce416f/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_qr_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-359/390_visitante_mercado_tercera_apertura_sw.jpg",
+   "direccion/pruebas/PR-359/390_visitante_hoja_qr_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-359/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-359/1280_visitante_hoja_entrada_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-359/1280_visitante_hoja_entrada_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-359/1280_visitante_hoja_qr_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-359/1280_visitante_hoja_qr_sin-colateral_de-otro.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Al volver a abrir la app el móvil ya no pide otra vez los scripts que tiene guardados y sigue funcionando igual, también sin conexión; las tarjetas y hojas publicadas no enseñan «You pay» ni el desglose.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: esta PR hace que un script con el mismo ?v= no se vuelva a pedir nunca, y las PR #387 y #388 (después de ella) cambiaron web/app.js sin subir app.js?v= ni sides-shell-vX; solo se salvó porque be4ef69 (SW 17.483) y 574b579 (app.js?v=252) llegaron minutos después. Hoy lo publicado es correcto, pero la regla «cambia un fichero → sube su ?v=» (C-50) ahora es crítica: una PR de web/ que no la cumpla deja a los usuarios con el script viejo para siempre. Conviene un chequeo automático en CI (fichero de web/ cambiado sin ?v= nuevo en index.html o sin SW nuevo → falla). Además la 1.ª recarga tras instalar el SW sigue pidiendo los 21 ?v= (rellena la caché); el ahorro empieza en la 3.ª apertura, como dice la PR.",
+  "criterio_nuevo": "💡 C-50b: un CI que falle si una PR cambia un .js/.css de web/ y no sube su ?v= en index.html (o la versión del SW), ahora que el SW no revalida los ficheros con ?v= (fallo repetido en #387/#388 tras #359).",
+  "feedback": [
+   {
+    "id": "232b9268",
+    "aplicado": true,
+    "nota": "Esta PR solo toca web/sw.js y no cambia textos; su única relación es mantener la regla del 9-dic (?v= nuevo = red), que se comprobó (/market.js?v=99999 va a la red, ?v= igual no). El «You pay»/desglose lo quitaron #280 y #387: en la app publicada (390 y 1280, visitante, con el SW al mando) ni las tarjetas ni las hojas de entrada y QR, con y sin colateral, dicen «You pay», «in total», «At checkout» ni «network charge». No verificado: tarjeta propia, vendida o con oferta (sin sesión de comprador)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Lo publicado es el commit de main: index.html, sw.js (sides-shell-v17.600, con la regla pinned de #359), app.js, real.js, pay.js, tickets.js, inbox.js, market.js, fbstatus.js, sellfirst.js, guide.js y feedback.js tienen el mismo md5 que origin/main",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Git: tras #359 todas las PR de web/ subieron sw.js; pero #387 (9ad7a74) y #388 (e7bc38f) cambiaron app.js sin subir su ?v= (251) ni la versión del SW; lo arregló be4ef69 (SW 17.483) y 574b579 (app.js?v=252) minutos después",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "3.ª apertura con el SW al mando: peticiones del SW a la red de ficheros ?v= = 0 (esperado 0); controlado=True; tarjetas=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_mercado_tercera_apertura_sw.png"
+   },
+   {
+    "que": "contrato del SW: /market.js?v=7 (igual) sin red; /market.js?v=99999 (nuevo) va a la red; /icons/logo.svg (sin ?v=) se refresca en segundo plano. SW→red: ['market.js?v=99999', 'icons/logo.svg']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta+hoja qr_sin-colateral_de-otro (ethdenver27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_sin-colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja qr_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "pantalla map abre con el SW al mando (hash=#map), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con el SW al mando (hash=#sell), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con el SW al mando (hash=#orders), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con el SW al mando (hash=#guide), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla feedback abre con el SW al mando (hash=#feedback), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_pantalla_feedback.png"
+   },
+   {
+    "que": "sin conexión: recarga y pinta 1 tarjetas desde la caché",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_sin_conexion_mercado.png"
+   },
+   {
+    "que": "sin conexión: la hoja de una tarjeta abre (268 caracteres)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_sin_conexion_hoja.png"
+   },
+   {
+    "que": "3.ª apertura con el SW al mando: peticiones del SW a la red de ficheros ?v= = 0 (esperado 0); controlado=True; tarjetas=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_mercado_tercera_apertura_sw.png"
+   },
+   {
+    "que": "contrato del SW: /market.js?v=7 (igual) sin red; /market.js?v=99999 (nuevo) va a la red; /icons/logo.svg (sin ?v=) se refresca en segundo plano. SW→red: ['market.js?v=99999', 'icons/logo.svg']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta+hoja qr_sin-colateral_de-otro (ethdenver27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_sin-colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "tarjeta+hoja qr_colateral_de-otro (token27) con SW al mando: sin «You pay»/desglose/undefined/NaN ok; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "pantalla map abre con el SW al mando (hash=#map), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con el SW al mando (hash=#sell), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con el SW al mando (hash=#orders), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con el SW al mando (hash=#guide), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla feedback abre con el SW al mando (hash=#feedback), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_pantalla_feedback.png"
+   },
+   {
+    "que": "sin conexión: recarga y pinta 1 tarjetas desde la caché",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_sin_conexion_mercado.png"
+   },
+   {
+    "que": "sin conexión: la hoja de una tarjeta abre (268 caracteres)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/1280_visitante_sin_conexion_hoja.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): solo se probó como visitante; no se vieron tarjetas/hojas propias, vendidas ni con oferta, ni el flujo con S.user.real (C-01 incompleto para esos estados).",
+   "El camino de actualización real (desplegar un script nuevo con ?v= nuevo) no se puede reproducir en la app publicada sin tocarla; se probó el contrato del SW pidiendo desde la página /market.js?v=7 (acierto exacto, 0 peticiones del SW a la red) y /market.js?v=99999 (fallo exacto, va a la red) y /icons/logo.svg (sin ?v=, refresco en segundo plano).",
+   "El recuento de peticiones del SW usa los eventos de red de service worker de Playwright (PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1): 2.ª apertura 21 peticiones ?v= (rellena la caché), 3.ª apertura 0, tanto en 390 como en 1280. No se midió el 'antes' (main previo a #359) en la app publicada.",
+   "Los 4 errores de consola registrados (ERR_INTERNET_DISCONNECTED) son del propio modo sin conexión de la prueba; no hay errores JS en el resto de clics.",
+   "Sin conexión solo se pinta 1 tarjeta (datos de muestra del shell, /api no disponible): lo esperado para offline; no se juzga más.",
+   "Nada que mueva dinero se pulsó; PR #359 solo toca web/sw.js, no cambia el número de funciones de Vercel."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "La app abre más rápido en el móvil al volver: no vuelve a descargar los scripts que ya tiene, y sigue igual (también sin conexión); qué mirar: que tras cada actualización se vea lo nuevo.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: desde esta PR, un script con el mismo ?v= no se vuelve a pedir nunca: si una PR de web/ cambia un fichero sin subir su ?v= en index.html (o el SW), el usuario con la app instalada se queda con el viejo para siempre (ya pasó en #387/#388, lo salvaron be4ef69 y 574b579 minutos después). C-50 es ahora crítico; hace falta un chequeo automático. Hoy lo publicado está bien. No llegaron alertas de la sección Feedback en el mensaje (C-70 sin comprobar).",
+  "criterio_nuevo": "💡 C-50b: CI que falle si una PR cambia un .js/.css de web/ sin subir su ?v= en index.html ni la versión del SW (ahora el SW no revalida ficheros con ?v=; fallo repetido en #387/#388 tras #359).",
+  "feedback": [
+   {
+    "id": "232b9268",
+    "aplicado": true,
+    "nota": "Esta PR no cambia textos; mantiene la regla del 9-dic (?v= nuevo va a la red, comprobado). En la app publicada, tarjetas y hojas de entrada y QR, con y sin colateral (390 y 1280, visitante), solo enseñan el precio: ni «You pay» ni desglose (lo quitaron #280 y #387). Sin ver: tarjeta propia, vendida o con oferta."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "sw.js publicado (sides-shell-v17.600) conserva la regla de #359: acierto exacto con ?v= se sirve sin red; sin ?v= se refresca en segundo plano; ?v= nuevo va a la red",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "3.ª apertura con el SW al mando: mercado carga normal (ETHDenver, 8 anuncios), 0 peticiones ?v= a la red según el jefe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_mercado_tercera_apertura_sw.png"
+   },
+   {
+    "que": "hoja QR con colateral de otro: solo precio 5, Buy y Make offer juntos; sin «You pay», «At checkout» ni cargo de red",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-359/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "pasada base: 0 errores JS y 0 fallos en 390 y 1280 sin sesión, hojas de entrada y QR con y sin colateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-5b25ecce416f/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (no existe estado_comprador.json): solo visitante; tarjetas propias, vendidas y con oferta sin ver (C-01 incompleto en esos estados).",
+   "El camino real de actualización (desplegar un script con ?v= nuevo) no se puede reproducir en la app publicada; se juzga por el contrato del SW probado por el jefe y la prueba local del trabajador.",
+   "view_image no puede abrir /home/node/.dentro-direccion; las capturas se miraron con Read.",
+   "Nada que mueva dinero se pulsó."
+  ]
+ },
+ "fecha": "2026-12-11T00:49:29Z",
+ "salida": "✅"
+}
