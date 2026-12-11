@@ -120,6 +120,22 @@ async function afterPublish(listing) {
   catch (e) { toast("Published, but the collateral wasn't locked · " + collErr(e) + " · you can add it from Sales"); }
   finally { ST.on = false; ST.pct = 50; ST.amt = ""; }
 }
+// 11-dic (Vacas): while «Locking…»/«Returning…» ran, ✕, a tap outside, Escape and Android Back closed the sheet as if it cancelled (the collateral
+// moved anyway), «Change price»/«Remove listing» stayed live and a failure was only a toast → same sheet lock as «Pay the seller?» (real.js),
+// the other buttons of the sheet wait, and the reason stays under the collateral box
+function sheetLock(btn, on, txt) {
+  if (R.relLock) R.relLock(on);
+  document.querySelectorAll(on ? "#m button:not([disabled]):not([data-close])" : "#m [data-cllk]").forEach(b => { if (b === btn) return; b.disabled = on; if (on) b.dataset.cllk = "1"; else delete b.dataset.cllk; });
+  if (!btn) return;
+  btn.disabled = on; if (on) btn.setAttribute("aria-busy", "true"); else btn.removeAttribute("aria-busy");
+  if (txt) btn.textContent = txt;
+  if (on) { const x = btn.parentNode && btn.parentNode.querySelector(".collerr"); if (x) x.remove(); }
+}
+function boxErr(btn, msg) {
+  const box = btn && btn.isConnected && btn.parentNode; if (!box) return toast(msg);
+  let x = box.querySelector(".collerr"); if (!x) { x = document.createElement("div"); x.className = "small collerr"; x.setAttribute("role", "alert"); x.style.cssText = "color:#f87171;margin-top:8px;white-space:normal"; box.appendChild(x); }
+  x.textContent = msg;
+}
 // 11-dic (Vacas): the button stayed live while prepare + sign + submit ran, so a second tap opened another prompt and could lock collateral twice → one lock at a time
 let ADDING = false;
 async function addLater(lid, btn) {
@@ -135,16 +151,17 @@ async function addLater(lid, btn) {
     why = s === "" ? "Enter an amount, like " + MINC : amtBad(s.replace(",", "."), +l.price); if (!why) break; // "12,5" is fine here
   }
   const a = Math.round(+s.replace(",", ".") * 100) / 100;
-  const label = btn ? btn.textContent : ""; ADDING = true; if (btn) { btn.disabled = true; btn.textContent = "Locking…"; }
-  try { const r = await lock(lid, a); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
-  catch (e) { toast(collErr(e)); if (btn) { btn.disabled = false; btn.textContent = label; } }
+  const label = btn ? btn.textContent : ""; ADDING = true; sheetLock(btn, true, "Locking…");
+  try { const r = await lock(lid, a); sheetLock(btn, false); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
+  catch (e) { sheetLock(btn, false, label); boxErr(btn, collErr(e)); }
   finally { ADDING = false; }
 }
 async function takeBack(lid, btn) {
+  if (btn && btn.disabled) return;
   if (!confirm("Take your collateral back? Your listing stays for sale without the 🛡️ badge.")) return;
-  const label = btn && btn.innerHTML; if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Returning…"; } // 11-dic (Vacas): it only greyed out, no sign it was working
-  try { const j = await call("/api/listings?collateral=withdraw", { method: "POST", body: { id: lid }, auth: "need" }); toast(j.collateral && j.collateral.state === "returned" ? "Collateral back in your wallet" : "Returning your collateral · confirming"); closeM(); await R.sync(); }
-  catch (e) { toast(collErr(e)); if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.innerHTML = label; } }
+  const label = btn && btn.textContent; sheetLock(btn, true, "Returning…"); // 11-dic (Vacas): it only greyed out, no sign it was working
+  try { const j = await call("/api/listings?collateral=withdraw", { method: "POST", body: { id: lid }, auth: "need" }); sheetLock(btn, false); toast(j.collateral && j.collateral.state === "returned" ? "Collateral back in your wallet" : "Returning your collateral · confirming"); closeM(); await R.sync(); }
+  catch (e) { sheetLock(btn, false, label); boxErr(btn, collErr(e)); }
 }
 
 // ------------------------------------------------------------------------------------------------------------ Market
