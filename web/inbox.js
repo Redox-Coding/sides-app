@@ -222,7 +222,9 @@ async function sendOffer(id, btn) {
   // 11-dic (Vacas): "ana@gmail" went to the server and came back as "Add the email…" although there was one -> check it here, like Buy (flows.js okMail)
   if (mail) { const ok = /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(body.ticket_email); mail.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) { mail.focus(); return ofrErr(body.ticket_email ? "That email doesn't look right" : MSG.ticket_email_needed); } }
   // 11-dic (Vacas): amount and email are locked while it runs, so what you see is what gets locked in the escrow
-  const lock = on => { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); ["ofrAmt", "ofrEmail"].forEach(k => { const f = $(k); if (f) f.readOnly = on; }); };
+  // 11-dic (Vacas): ✕, a tap outside, Escape and Android Back closed the sheet mid-way as if it cancelled, but the offer was still locked in the
+  // escrow, and if it failed the reason was only a toast. Now the sheet stays until it settles (same lock as «Pay the seller?», real.js relLock).
+  const lock = on => { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); ["ofrAmt", "ofrEmail"].forEach(k => { const f = $(k); if (f) f.readOnly = on; }); if (R.relLock) R.relLock(on); };
   lock(true); const label = btn.textContent;
   let oid = null;
   try {
@@ -236,7 +238,7 @@ async function sendOffer(id, btn) {
     btn.textContent = "Locking " + money(j.order.total) + " in the escrow…";
     const st = await R.submit(oid, signed);
     if (st === "failed") throw new Error("tx_failed");
-    closeM(); toast("<i class=i-ok></i> Offer sent · " + money(j.order.total) + " locked until the seller answers");
+    lock(false); closeM(); toast("<i class=i-ok></i> Offer sent · " + money(j.order.total) + " locked until the seller answers");
     await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) {
     lock(false); btn.textContent = label;
