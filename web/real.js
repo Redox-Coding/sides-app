@@ -399,6 +399,7 @@ document.addEventListener("click", e => { if (RELB && (e.target.id === "m" || e.
 document.addEventListener("keydown", e => { if (RELB && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 // Android Back while locked: app.js's popstate handler asks this first; put the sheet's history entry back instead of closing
 window.mPop = () => { if (!RELB || !$("m").classList.contains("on")) return false; try { history.pushState({ sheet: 1, k: history.state && history.state.k }, "", location.href); } catch (_) {} return true; };
+R.relLock = relLock; // tickets.js: Report a problem / Add evidence use the same lock
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-relask],[data-relyes]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();

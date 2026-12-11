@@ -238,12 +238,14 @@ async function reportGo(oid) {
     const j = await call("/api/orders?action=report", { method: "POST", body: { id: oid, reason: REASONS[RP.r], detail: ($("tkTxt").value || "").trim().slice(0, 1000), photo: RP.photo || undefined }, auth: "need" });
     let st = j.state;
     if (j.tx) { toast("Approve in your Dentro wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
-    closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Dentro will check it" : "Sent · confirming…"); openOrder(oid);
+    repLock(false); closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Dentro will check it" : "Sent · confirming…"); openOrder(oid);
   } catch (e) { toast(emsg(e)); repLock(false); if (btn) btn.textContent = "Freeze payment and report"; }
   finally { R.busy(false); }
 }
+// 11-dic (Vacas): while it froze the payment / sent evidence, ✕, a tap outside, Escape and Android Back closed the sheet; the request went on and if it
+// failed the error was a toast and the text/photo were gone. Now the sheet stays (same lock as «Pay the seller?», real.js relLock) until it answers.
 function repLock(on) {
-  RP.lock = on;
+  RP.lock = on; if (R.relLock) R.relLock(on);
   const b = document.querySelector("[data-tkgo]"); if (b) { b.disabled = on; if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); }
   const g = document.querySelector(".tkrep"); if (g) { if (on) g.setAttribute("aria-disabled", "true"); else g.removeAttribute("aria-disabled"); g.querySelectorAll("input").forEach(x => x.disabled = on); }
   const t = $("tkTxt"); if (t) t.readOnly = on; const f = $("tkPh"); if (f) f.disabled = on;
@@ -270,9 +272,15 @@ async function evidenceGo(oid) {
   // 11-dic (Vacas): sending it empty only flashed a toast and left the box unmarked -> say it under the box (role=alert), mark it and keep the cursor there, like the email fields (#449).
   const body = ($("tkEv").value || "").trim(); if (!body && !RP.photo) { evBad("Write what happened or add a photo"); return; }
   // 11-dic (Vacas): the button only greyed out while the photo uploaded (can take seconds on mobile data) -> say it's sending
-  const btn = document.querySelector("[data-tkevgo]"); if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Sending…"; }
-  try { await call("/api/orders?action=evidence", { method: "POST", body: { id: oid, body, photo: RP.photo || undefined }, auth: "need" }); closeM(); delete DET[oid]; toast("<i class=i-ok></i> Sent to Dentro"); openOrder(oid); }
-  catch (e) { toast(emsg(e)); if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Send to Dentro"; } }
+  const btn = document.querySelector("[data-tkevgo]"); if (btn && btn.disabled) return; if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Sending…"; } evLock(true);
+  try { await call("/api/orders?action=evidence", { method: "POST", body: { id: oid, body, photo: RP.photo || undefined }, auth: "need" }); evLock(false); closeM(); delete DET[oid]; toast("<i class=i-ok></i> Sent to Dentro"); openOrder(oid); }
+  catch (e) { evLock(false); if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Send to Dentro"; } evBad(emsg(e)); }
+}
+// text and photo can't change while «Sending…» runs (what you'd type wasn't sent), and the sheet can't close
+function evLock(on) {
+  if (R.relLock) R.relLock(on);
+  const t = $("tkEv"); if (t) { t.readOnly = on; if (on) t.setAttribute("aria-busy", "true"); else t.removeAttribute("aria-busy"); }
+  const f = $("tkEvPh"); if (f) f.disabled = on;
 }
 document.addEventListener("change", async e => {
   const t = e.target; if (!t || (t.id !== "tkPh" && t.id !== "tkEvPh") || !t.files || !t.files[0]) return;
