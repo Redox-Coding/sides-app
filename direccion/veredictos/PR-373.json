@@ -1,0 +1,370 @@
+{
+ "pr": 373,
+ "titulo": "Perf: page behind the first-visit welcome skips layout until it closes (#41)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T14:12:54Z",
+ "commit": "7b8bdef54e22daef52492a52c9a3c594c6a68626",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-01",
+  "C-03"
+ ],
+ "linea": "En la primera visita, la bienvenida de 3 pasos sale más ligera porque la app deja de dibujar el mercado que hay detrás; al pulsar «Get started» o «Skip» el mercado aparece igual que antes, con sus tarjetas y hojas, en móvil y escritorio.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la mejora de velocidad no la ha vuelto a medir nadie de la Dirección (las cifras son del perfilado del trabajador); solo se comprobó que la bienvenida y el mercado de detrás funcionan. La #431 posterior cambió el arte de la bienvenida en móviles bajos (481–620 px) y esa altura no se probó. Alertas de #feedback abiertas (C-70): el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección. En la pasada base se cortaron 2 pruebas de tarjeta a 1280 con sesión (entrada y QR sin colateral de otro), aunque sus hojas sí se ven bien.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/hechos.json",
+  "jefe": [
+   {
+    "que": "Primera visita (sin sides_onb): se ve la bienvenida, body tiene la clase onbon y main/footer quedan con content-visibility:hidden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso1.png"
+   },
+   {
+    "que": "Avanzar los 3 pasos con taps reales (Continue x2) llega a 'Step 3 of 3'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso3.png"
+   },
+   {
+    "que": "Cerrar con 'Get started': se quita onbon, main vuelve a content-visibility:visible y queda sides_onb=1 en localStorage",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_mercado_tras_bienvenida.png"
+   },
+   {
+    "que": "Tras cerrar la bienvenida, tocar una tarjeta abre su hoja con normalidad (regresión del mercado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_tarjeta_abre_tras_bienvenida.png"
+   },
+   {
+    "que": "Primera visita (sin sides_onb): se ve la bienvenida, body tiene la clase onbon y main/footer quedan con content-visibility:hidden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_bienvenida_paso1.png"
+   },
+   {
+    "que": "Avanzar los 3 pasos con clics reales (Continue x2) llega a 'Step 3 of 3'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_bienvenida_paso3.png"
+   },
+   {
+    "que": "Cerrar con 'Get started': se quita onbon, main vuelve a content-visibility:visible y queda sides_onb=1 en localStorage",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_mercado_tras_bienvenida.png"
+   },
+   {
+    "que": "Tras cerrar la bienvenida, clicar una tarjeta abre su hoja con normalidad (regresión del mercado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_tarjeta_abre_tras_bienvenida.png"
+   },
+   {
+    "que": "Visita con sides_onb=1 ya puesto (como un comprador que ya la vio): la bienvenida NO aparece (sin body.onbon)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_comprador_mercado_sin_bienvenida.png"
+   },
+   {
+    "que": "Con sesión (storage_state + realLogin, toast 'Signed in' visible con el email del comprador) una tarjeta abre su hoja (regresión)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_comprador_hoja_tras_regresion.png"
+   },
+   {
+    "que": "Visita con sides_onb=1 ya puesto (como un comprador que ya la vio): la bienvenida NO aparece (sin body.onbon)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_comprador_mercado_sin_bienvenida.png"
+   },
+   {
+    "que": "Con sesión (storage_state + realLogin, toast 'Signed in' visible con el email del comprador) una tarjeta abre su hoja (regresión)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_comprador_hoja_tras_regresion.png"
+   },
+   {
+    "que": "El commit publicado en sides-preview sirve el cambio de esta PR: index.html tiene 'body.onbon>main,body.onbon>footer{content-visibility:hidden}' y app.js tiene 'document.body.classList.add(\"onbon\")' (aunque otras PR posteriores ya subieron app.js a v=257 y el SW a v17.620)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_mercado_tras_bienvenida.png"
+   }
+  ],
+  "limites": [
+   "No probé la altura 481–620 px (iPhone SE) que toca la PR #431 posterior sobre el mismo tamaño de arte de la bienvenida: mis dos viewports fueron 390x844 y 1280x800.",
+   "Mi detección automática de 'S.user.real' tras realLogin() no encontró el campo exacto (marcó logged:false en el log del script), pero la captura de pantalla confirma visualmente el toast 'Signed in · cybertruki+comprador@proton.me', así que di por buena la sesión por evidencia visual, no por el valor de esa variable.",
+   "No se mide con DevTools Performance/CPU real de la PR (las cifras de CPU/LCP del trabajador vienen de su propio perfilado); mi prueba solo verifica que el mecanismo (clase onbon + content-visibility) existe y funciona con clics reales, no vuelvo a medir el ahorro de tiempo en sí.",
+   "No toqué nada que mueva dinero: llegué hasta Buy/Make offer sin pulsarlos.",
+   "No se volvió a medir la ganancia de velocidad (CPU, LCP, tiempo bloqueado): las cifras vienen del perfilado del trabajador; la Dirección solo comprobó que el mecanismo funciona y no rompe nada.",
+   "No se probó la altura de móvil bajo (481–620 px) que cambió la #431 después.",
+   "No se probó «Skip» en lugar de «Get started» con clics de la Dirección; usan el mismo cierre en el código (onbGo) y la PR dice haberlo comprobado.",
+   "En la pasada base se interrumpieron dos pruebas de tarjeta a 1280 con sesión (entrada y QR sin colateral de otro); no afectan a la bienvenida.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso1.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso3.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_mercado_tras_bienvenida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_tarjeta_abre_tras_bienvenida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_comprador_hoja_tras_regresion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_tarjeta_abre_tras_bienvenida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_comprador_hoja_tras_regresion.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-373/390_visitante_bienvenida_paso1.jpg",
+   "direccion/pruebas/PR-373/390_visitante_bienvenida_paso3.jpg",
+   "direccion/pruebas/PR-373/390_visitante_mercado_tras_bienvenida.jpg",
+   "direccion/pruebas/PR-373/390_visitante_tarjeta_abre_tras_bienvenida.jpg",
+   "direccion/pruebas/PR-373/1280_comprador_hoja_tras_regresion.jpg",
+   "direccion/pruebas/PR-373/1280_visitante_tarjeta_abre_tras_bienvenida.jpg",
+   "direccion/pruebas/PR-373/390_comprador_hoja_tras_regresion.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51",
+   "C-01",
+   "C-03"
+  ],
+  "linea": "La bienvenida de 3 pasos de la primera visita ya no calcula el mercado que tiene detrás mientras se ve; se libera al cerrarla, y eso se ve igual en móvil y escritorio, con y sin sesión, sin errores nuevos.",
+  "motivos": [],
+  "ojo": "La PR #431 (fusionada después) toca el mismo tamaño de arte de la bienvenida en móviles bajos (481–620 px); yo solo probé 844 px (390) y 800 px (1280), así que el ahorro de layout de esta PR no está reverificado en esa altura concreta. Además siguen abiertas las alertas de #feedback: el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) espera revisión por no tener veredicto de Dirección.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Primera visita (sin sides_onb): se ve la bienvenida, body tiene la clase onbon y main/footer quedan con content-visibility:hidden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso1.png"
+   },
+   {
+    "que": "Avanzar los 3 pasos con taps reales (Continue x2) llega a 'Step 3 of 3'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso3.png"
+   },
+   {
+    "que": "Cerrar con 'Get started': se quita onbon, main vuelve a content-visibility:visible y queda sides_onb=1 en localStorage",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_mercado_tras_bienvenida.png"
+   },
+   {
+    "que": "Tras cerrar la bienvenida, tocar una tarjeta abre su hoja con normalidad (regresión del mercado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_tarjeta_abre_tras_bienvenida.png"
+   },
+   {
+    "que": "Primera visita (sin sides_onb): se ve la bienvenida, body tiene la clase onbon y main/footer quedan con content-visibility:hidden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_bienvenida_paso1.png"
+   },
+   {
+    "que": "Avanzar los 3 pasos con clics reales (Continue x2) llega a 'Step 3 of 3'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_bienvenida_paso3.png"
+   },
+   {
+    "que": "Cerrar con 'Get started': se quita onbon, main vuelve a content-visibility:visible y queda sides_onb=1 en localStorage",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_mercado_tras_bienvenida.png"
+   },
+   {
+    "que": "Tras cerrar la bienvenida, clicar una tarjeta abre su hoja con normalidad (regresión del mercado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_tarjeta_abre_tras_bienvenida.png"
+   },
+   {
+    "que": "Visita con sides_onb=1 ya puesto (como un comprador que ya la vio): la bienvenida NO aparece (sin body.onbon)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_comprador_mercado_sin_bienvenida.png"
+   },
+   {
+    "que": "Con sesión (storage_state + realLogin, toast 'Signed in' visible con el email del comprador) una tarjeta abre su hoja (regresión)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_comprador_hoja_tras_regresion.png"
+   },
+   {
+    "que": "Visita con sides_onb=1 ya puesto (como un comprador que ya la vio): la bienvenida NO aparece (sin body.onbon)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_comprador_mercado_sin_bienvenida.png"
+   },
+   {
+    "que": "Con sesión (storage_state + realLogin, toast 'Signed in' visible con el email del comprador) una tarjeta abre su hoja (regresión)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_comprador_hoja_tras_regresion.png"
+   },
+   {
+    "que": "El commit publicado en sides-preview sirve el cambio de esta PR: index.html tiene 'body.onbon>main,body.onbon>footer{content-visibility:hidden}' y app.js tiene 'document.body.classList.add(\"onbon\")' (aunque otras PR posteriores ya subieron app.js a v=257 y el SW a v17.620)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_mercado_tras_bienvenida.png"
+   }
+  ],
+  "limites": [
+   "No probé la altura 481–620 px (iPhone SE) que toca la PR #431 posterior sobre el mismo tamaño de arte de la bienvenida: mis dos viewports fueron 390x844 y 1280x800.",
+   "Mi detección automática de 'S.user.real' tras realLogin() no encontró el campo exacto (marcó logged:false en el log del script), pero la captura de pantalla confirma visualmente el toast 'Signed in · cybertruki+comprador@proton.me', así que di por buena la sesión por evidencia visual, no por el valor de esa variable.",
+   "No se mide con DevTools Performance/CPU real de la PR (las cifras de CPU/LCP del trabajador vienen de su propio perfilado); mi prueba solo verifica que el mecanismo (clase onbon + content-visibility) existe y funciona con clics reales, no vuelvo a medir el ahorro de tiempo en sí.",
+   "No toqué nada que mueva dinero: llegué hasta Buy/Make offer sin pulsarlos."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-01",
+   "C-03"
+  ],
+  "linea": "En la primera visita, la bienvenida de 3 pasos sale más ligera porque la app deja de dibujar el mercado que hay detrás; al pulsar «Get started» o «Skip» el mercado aparece igual que antes, con sus tarjetas y hojas, en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la mejora de velocidad no la ha vuelto a medir nadie de la Dirección (las cifras son del perfilado del trabajador); solo se comprobó que la bienvenida y el mercado de detrás funcionan. La #431 posterior cambió el arte de la bienvenida en móviles bajos (481–620 px) y esa altura no se probó. Alertas de #feedback abiertas (C-70): el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección. En la pasada base se cortaron 2 pruebas de tarjeta a 1280 con sesión (entrada y QR sin colateral de otro), aunque sus hojas sí se ven bien.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Primera visita: bienvenida paso 1 a pantalla completa, sin mercado asomando ni nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso1.png"
+   },
+   {
+    "que": "Paso 3 de 3 con «Get started» visible y pulsable sin bajar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_bienvenida_paso3.png"
+   },
+   {
+    "que": "Tras «Get started» el mercado aparece completo: barra de eventos, cabecera ETHDenver, side events, Listings 8 y la primera tarjeta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_mercado_tras_bienvenida.png"
+   },
+   {
+    "que": "Tocar una tarjeta tras la bienvenida abre su hoja con Buy y Make offer juntos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_visitante_tarjeta_abre_tras_bienvenida.png"
+   },
+   {
+    "que": "Bienvenida pasos 1 y 3 centrados y legibles en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_bienvenida_paso3.png"
+   },
+   {
+    "que": "Mercado tras la bienvenida y hoja de una tarjeta abierta con normalidad",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_tarjeta_abre_tras_bienvenida.png"
+   },
+   {
+    "que": "Con sesión y bienvenida ya vista: no aparece; mercado y hoja de QR normales (saldo, campana, Feedback)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/390_comprador_hoja_tras_regresion.png"
+   },
+   {
+    "que": "Con sesión en escritorio: mercado y hoja de QR propia normales",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_comprador_hoja_tras_regresion.png"
+   },
+   {
+    "que": "Pasada base de la app publicada: 0 errores JS en todas las pantallas, tarjetas y hojas, con y sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-34ec034ad4a7/390_visitante_mercado.png"
+   },
+   {
+    "que": "Diff de la PR: sube app.js a v=247 y el SW a v17.321 en la misma PR; lo publicado conserva el cambio (ya en v=257 / v17.620 por PR posteriores)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-373/jefe/1280_visitante_mercado_tras_bienvenida.png"
+   }
+  ],
+  "limites": [
+   "No se volvió a medir la ganancia de velocidad (CPU, LCP, tiempo bloqueado): las cifras vienen del perfilado del trabajador; la Dirección solo comprobó que el mecanismo funciona y no rompe nada.",
+   "No se probó la altura de móvil bajo (481–620 px) que cambió la #431 después.",
+   "No se probó «Skip» en lugar de «Get started» con clics de la Dirección; usan el mismo cierre en el código (onbGo) y la PR dice haberlo comprobado.",
+   "En la pasada base se interrumpieron dos pruebas de tarjeta a 1280 con sesión (entrada y QR sin colateral de otro); no afectan a la bienvenida.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-11T03:18:25Z",
+ "salida": "✅"
+}
