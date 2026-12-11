@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "pagos",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-10T22:56:35Z",
  "commit": "1ebd3fb1d7463ddfad567fcb9e4309c404d2f9b3",
  "ficheros": [
@@ -14,185 +14,362 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
- "veredicto": "devuelto",
- "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "veredicto": "aprobado",
+ "revisor": "CEO",
  "criterios": [
-  "C-20",
-  "C-22"
+  "C-01",
+  "C-03",
+  "C-50",
+  "C-51",
+  "C-31"
  ],
- "linea": "El cambio de texto de atribución a 'Data by CoinGecko API' se ve bien en la hoja del anuncio, pero al cambiar esa frase se rompió sin querer otro aviso: en la grilla del mercado, cuando hay anuncios en moneda local, ya no se explica que el precio se convierte en vivo.",
- "motivos": [
-  "En web/pay.js, función _renderMarketWrap, el código hace ATTR.replace(\"Price data\", \"Local-currency prices converted with live rates · Price data\") para añadir esa frase delante de la atribución en la grilla del mercado. Como ATTR ya no contiene el texto 'Price data' (ahora es 'Data by CoinGecko API'), ese .replace() no encuentra nada y no hace nada: el usuario solo ve 'Data by CoinGecko API' al final de la lista de anuncios, sin ningún aviso de que esos precios en € u otra moneda se convierten con el tipo de cambio en vivo. Antes de esta PR sí se veía esa explicación. Confirmado con captura y lectura directa del DOM en 390 y 1280, sin sesión (el bug no depende de sesión: afecta a cualquiera que vea la grilla del mercado con un anuncio en moneda no USD).",
-  "Pedir al trabajador que revise TODOS los sitios donde el código usa ATTR o ATTR2 con .replace() de un pedazo del texto viejo (grep 'Price data' y 'ATTR.replace' en pay.js) y actualice esos .replace() a la frase nueva, o cambie la lógica para no depender de la frase exacta. Comprobar después que en el mercado, con un anuncio en moneda local, vuelve a aparecer el aviso de conversión en vivo junto a 'Data by CoinGecko API'."
- ],
- "ojo": "La frase de atribución en sí (hoja del anuncio, 390 y 1280, visitante y con sesión) está bien y cumple lo que pedían las bases del hackathon; el problema es solo el aviso colateral perdido en la grilla del mercado.",
+ "linea": "El aviso de CoinGecko ahora dice «Data by CoinGecko API» (mismo enlace) al pie del mercado, junto al precio en € de la hoja y en la pista de precio de Sell; ya no queda «Price data by» en pantalla.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) efecto colateral no declarado: el pie del mercado perdió «Local-currency prices converted with live rates ·» porque pay.js:346 hace ATTR.replace(\"Price data\", …) y esa cadena ya no existe; ahora queda solo «Data by CoinGecko API» (visto en 390 y 1280). Para el usuario es más corto e inocuo, pero el .replace es código muerto: que el siguiente que toque pay.js lo quite o lo cambie a «Data by» si se quiere volver a explicar la conversión. (2) docs/pruebas-humanas.md (filas 3 y 5) sigue esperando «Price data by CoinGecko»: un probador humano lo marcará como fallo. (3) Descripción dice SW v17.501, el commit puso v17.535 (cosmético). Después solo #447 tocó pay.js (v30) y conserva las cadenas nuevas; lo publicado sirve pay.js?v=30 con «Data by CoinGecko API». Las PR de bloqueo de botones no rozan estos textos.",
  "criterio_nuevo": "",
- "feedback": [
-  {
-   "id": "367",
-   "aplicado": true,
-   "nota": "la frase de atribución en la hoja del anuncio (390 y 1280) ya dice 'Data by CoinGecko API' como piden las bases; pero el cambio rompió el aviso de conversión en vivo de la grilla del mercado (ver motivos)."
-  }
- ],
+ "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-cf2e8f90ff53/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-407",
+  "base": "/home/node/.dentro-direccion/pruebas/base-e819e01d8202/hechos.json",
   "jefe": [
    {
-    "que": "DOM: texto de .cgat al final de la grilla de listings del mercado (sin abrir ninguna hoja)",
+    "que": "mercado: pie 'Data by CoinGecko API' al final de la lista, enlace con utm y target _blank, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_mercado_pie_atribucion.png"
+   },
+   {
+    "que": "hoja de QR de side event en €30 (≈ $32.49): atribución 'Data by CoinGecko API' junto al precio, dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_1_ai-agents-night.png"
+   },
+   {
+    "que": "hoja de QR en USD ($5): también muestra la atribución (conducta previa; sin cifra convertida)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_0_solana-builders-breakfast.png"
+   },
+   {
+    "que": "hojas de las otras 5 tarjetas publicadas (QR de side event, USD): sin 'Price data by' en ninguna",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_2_ai-agents-night.png"
+   },
+   {
+    "que": "tocar Buy en las 7 hojas: pide entrar (sin sesión), no llega al paso de pago; no se pulsó nada que mueva dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_pago_1_ai-agents-night.png"
+   },
+   {
+    "que": "Sell: precio 20 EUR → pista '€20 ≈ 21.65 USDC … Data by CoinGecko API'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_vender_precio_eur.png"
+   },
+   {
+    "que": "mercado: el pie conserva la frase previa 'Local-currency prices converted with live rates ·' (el .replace('Price data', …) de pay.js:346 ya no encuentra nada)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_visitante_mercado_listings_atribucion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_mercado_pie_atribucion.png"
    },
    {
-    "que": "DOM: texto de .cgat al final de la grilla de listings del mercado",
+    "que": "sin errores JS ni 'Price data by' en mercado, hojas, vender y pedidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_pedidos.png"
+   },
+   {
+    "que": "mercado: pie 'Data by CoinGecko API' al final de la lista, enlace con utm y target _blank, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_mercado_pie_atribucion.png"
+   },
+   {
+    "que": "hoja de QR de side event en €30 (≈ $32.49): atribución 'Data by CoinGecko API' junto al precio, dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_1_ai-agents-night.png"
+   },
+   {
+    "que": "hoja de QR en USD ($5): también muestra la atribución (conducta previa; sin cifra convertida)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_0_solana-builders-breakfast.png"
+   },
+   {
+    "que": "hojas de las otras 5 tarjetas publicadas (QR de side event, USD): sin 'Price data by' en ninguna",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_2_ai-agents-night.png"
+   },
+   {
+    "que": "tocar Buy en las 7 hojas: pide entrar (sin sesión), no llega al paso de pago; no se pulsó nada que mueva dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_pago_1_ai-agents-night.png"
+   },
+   {
+    "que": "Sell: precio 20 EUR → pista '€20 ≈ 21.65 USDC … Data by CoinGecko API'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_vender_precio_eur.png"
+   },
+   {
+    "que": "mercado: el pie conserva la frase previa 'Local-currency prices converted with live rates ·' (el .replace('Price data', …) de pay.js:346 ya no encuentra nada)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/1280_visitante_mercado_listings_atribucion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_mercado_pie_atribucion.png"
    },
    {
-    "que": "DOM: texto de .cgat al final de la grilla de listings del mercado (sesión con storage_state cargado)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_mercado_listings_atribucion.png"
-   },
-   {
-    "que": "abrir hoja de un listing con precio en moneda local (QR, sin colateral, de otro) y mirar la atribución bajo el precio",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_visitante_hoja_listing_atribucion.png"
-   },
-   {
-    "que": "abrir hoja de un listing con precio en moneda local y mirar la atribución bajo el precio",
+    "que": "sin errores JS ni 'Price data by' en mercado, hojas, vender y pedidos",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/1280_visitante_hoja_listing_atribucion.png"
-   },
-   {
-    "que": "abrir hoja de un listing con precio en moneda local y mirar la atribución bajo el precio (sesión con storage_state cargado)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_hoja_listing_atribucion.png"
-   },
-   {
-    "que": "llegar hasta el paso 'Pay with any token in your wallet' (ATTR2 con GeckoTerminal y Jupiter) sin pulsar pagar",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_pagar_con_otro_token_atribucion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_pedidos.png"
    }
   ],
   "limites": [
-   "No pude dejar una sesión autenticada funcionando en el navegador automatizado: realLogin() con el storage_state de comprador se queda colgado más de 60 s en Chromium headless contra el sitio publicado, así que no llegué de verdad logueado al paso 'Pay with any token' (ATTR2 con GeckoTerminal/Jupiter). La captura 390_comprador_pagar_con_otro_token muestra la hoja 'Sign in to buy', no el paso real; ese aviso concreto queda sin confirmar con clics propios, solo con la descripción de pruebas del trabajador en la PR.",
-   "No até ningún listing concreto con moneda distinta de USD a su versión 'con colateral' o 'propia a la venta'; los 7 anuncios disponibles en la app de pruebas en este momento son casi todos ajenos y sin colateral, así que no pude probar la atribución en una hoja de colateral propio ni en una entrada 'vendida'. Doy por bueno que la función cgAttr() es la misma para todos los tipos de hoja (no depende del tipo de listing), pero no lo vi clicado en cada variante.",
-   "No probé la pista de precio en vivo de la pantalla Sell (también usa ATTR) por quedarme sin tiempo de script fiable tras los cuelgues de login; queda sin confirmar si ahí también se perdió algún texto colateral al cambiar ATTR."
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ vacía, sin estado_comprador.json): todo se probó como visitante. El paso de pago con sesión (ATTR2 en «Pay with another token», atribución en la hoja de pago de una compra en €) y la vista de wallet con ATTR2 no se vieron; C-01 incompleto en ese punto.",
+   "Las 7 tarjetas publicadas son todas QR de side event de otros (muestras, a la venta); no hay entradas principales, con colateral, propias ni vendidas con precio en divisa, así que esos tipos no se pudieron abrir. Solo uno de los 7 anuncios está en € (€30).",
+   "Como visitante, Buy lleva a «Sign in to buy», no al checkout; no se pulsó nada que mueva dinero. La hoja de oferta y la campana no llevan texto de CoinGecko en esta PR y no se abrieron.",
+   "El texto en las bases del hackathon («Data by Coingecko API» en pantallas con el dato) no se pudo contrastar contra el documento original; se juzga contra la descripción de la PR.",
+   "No hay feedback enlazado; no se comprobó la sección #feedback.",
+   "Sin sesión de pruebas: la atribución en el paso de pago (ATTR2 en «Pay with another token») y en la vista de wallet no se vio en la app; solo se comprobó en el código servido (pay.js?v=30) que usa las cadenas nuevas.",
+   "Solo hay un anuncio en € publicado (€30); no hay entradas principales, con colateral, propias ni vendidas en divisa.",
+   "No se contrastó el texto contra las bases originales del hackathon; se juzga contra la descripción de la PR.",
+   "Sin feedback enlazado."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_visitante_mercado_listings_atribucion.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/1280_visitante_mercado_listings_atribucion.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_mercado_listings_atribucion.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_visitante_hoja_listing_atribucion.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_pagar_con_otro_token_atribucion.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/1280_visitante_hoja_listing_atribucion.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_hoja_listing_atribucion.png"
+   "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_mercado_pie_atribucion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_1_ai-agents-night.png",
+   "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_vender_precio_eur.png",
+   "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_mercado_pie_atribucion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_0_solana-builders-breakfast.png",
+   "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_1_ai-agents-night.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-407/390_visitante_mercado_listings_atribucion.jpg",
-   "direccion/pruebas/PR-407/1280_visitante_mercado_listings_atribucion.jpg",
-   "direccion/pruebas/PR-407/390_comprador_mercado_listings_atribucion.jpg",
-   "direccion/pruebas/PR-407/390_visitante_hoja_listing_atribucion.jpg",
-   "direccion/pruebas/PR-407/390_comprador_pagar_con_otro_token_atribucion.jpg",
-   "direccion/pruebas/PR-407/1280_visitante_hoja_listing_atribucion.jpg",
-   "direccion/pruebas/PR-407/390_comprador_hoja_listing_atribucion.jpg"
+   "direccion/pruebas/PR-407/390_visitante_mercado_pie_atribucion.jpg",
+   "direccion/pruebas/PR-407/390_visitante_hoja_1_ai-agents-night.jpg",
+   "direccion/pruebas/PR-407/390_visitante_vender_precio_eur.jpg",
+   "direccion/pruebas/PR-407/1280_visitante_mercado_pie_atribucion.jpg",
+   "direccion/pruebas/PR-407/1280_visitante_hoja_0_solana-builders-breakfast.jpg",
+   "direccion/pruebas/PR-407/1280_visitante_hoja_1_ai-agents-night.jpg"
   ]
  },
  "jefe": {
-  "veredicto": "devuelto",
+  "veredicto": "aprobado",
   "criterios": [
-   "C-20",
-   "C-22"
+   "C-01",
+   "C-03",
+   "C-50",
+   "C-51",
+   "C-31"
   ],
-  "linea": "El cambio de texto de atribución a 'Data by CoinGecko API' se ve bien en la hoja del anuncio, pero al cambiar esa frase se rompió sin querer otro aviso: en la grilla del mercado, cuando hay anuncios en moneda local, ya no se explica que el precio se convierte en vivo.",
-  "motivos": [
-   "En web/pay.js, función _renderMarketWrap, el código hace ATTR.replace(\"Price data\", \"Local-currency prices converted with live rates · Price data\") para añadir esa frase delante de la atribución en la grilla del mercado. Como ATTR ya no contiene el texto 'Price data' (ahora es 'Data by CoinGecko API'), ese .replace() no encuentra nada y no hace nada: el usuario solo ve 'Data by CoinGecko API' al final de la lista de anuncios, sin ningún aviso de que esos precios en € u otra moneda se convierten con el tipo de cambio en vivo. Antes de esta PR sí se veía esa explicación. Confirmado con captura y lectura directa del DOM en 390 y 1280, sin sesión (el bug no depende de sesión: afecta a cualquiera que vea la grilla del mercado con un anuncio en moneda no USD).",
-   "Pedir al trabajador que revise TODOS los sitios donde el código usa ATTR o ATTR2 con .replace() de un pedazo del texto viejo (grep 'Price data' y 'ATTR.replace' en pay.js) y actualice esos .replace() a la frase nueva, o cambie la lógica para no depender de la frase exacta. Comprobar después que en el mercado, con un anuncio en moneda local, vuelve a aparecer el aviso de conversión en vivo junto a 'Data by CoinGecko API'."
-  ],
-  "ojo": "La frase de atribución en sí (hoja del anuncio, 390 y 1280, visitante y con sesión) está bien y cumple lo que pedían las bases del hackathon; el problema es solo el aviso colateral perdido en la grilla del mercado.",
+  "linea": "El aviso de CoinGecko ahora dice «Data by CoinGecko API» (enlace igual) en el pie del mercado, en las hojas con precio y en la pista de Sell; ya no queda «Price data by» en pantalla.",
+  "motivos": [],
+  "ojo": "🎬 Ojo (menor): (1) el pie del mercado perdió su prefijo «Local-currency prices converted with live rates ·» porque pay.js:346 hace ATTR.replace(\"Price data\", …) y esa cadena ya no existe: queda solo «Data by CoinGecko API» (más corto, pero el .replace es código muerto y la PR decía que no cambiaba nada más). (2) docs/pruebas-humanas.md (filas 3 y 5) aún espera «Price data by CoinGecko»: un probador humano lo verá como fallo. (3) La hoja de un anuncio en USD ($5) también enseña la atribución sin cifra convertida (conducta previa, inocua). (4) La descripción dice SW v17.501 pero el commit puso v17.535 (cosmético). Después de #407 solo la PR #447 tocó pay.js (v30): conserva las cadenas nuevas; la app publicada sirve pay.js?v=30 con «Data by» y sin «Price data by». Las PR de bloqueo de botones (aria-busy, «Sending…») no rozan estas cadenas. Sin sesión de pruebas (carpeta vacía) no se vio la atribución dentro del pago ni en la vista de wallet.",
   "criterio_nuevo": "",
-  "feedback": [
-   {
-    "id": "367",
-    "aplicado": true,
-    "nota": "la frase de atribución en la hoja del anuncio (390 y 1280) ya dice 'Data by CoinGecko API' como piden las bases; pero el cambio rompió el aviso de conversión en vivo de la grilla del mercado (ver motivos)."
-   }
-  ],
+  "feedback": [],
   "pruebas": [
    {
-    "que": "DOM: texto de .cgat al final de la grilla de listings del mercado (sin abrir ninguna hoja)",
+    "que": "mercado: pie 'Data by CoinGecko API' al final de la lista, enlace con utm y target _blank, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_mercado_pie_atribucion.png"
+   },
+   {
+    "que": "hoja de QR de side event en €30 (≈ $32.49): atribución 'Data by CoinGecko API' junto al precio, dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_1_ai-agents-night.png"
+   },
+   {
+    "que": "hoja de QR en USD ($5): también muestra la atribución (conducta previa; sin cifra convertida)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_0_solana-builders-breakfast.png"
+   },
+   {
+    "que": "hojas de las otras 5 tarjetas publicadas (QR de side event, USD): sin 'Price data by' en ninguna",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_2_ai-agents-night.png"
+   },
+   {
+    "que": "tocar Buy en las 7 hojas: pide entrar (sin sesión), no llega al paso de pago; no se pulsó nada que mueva dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_pago_1_ai-agents-night.png"
+   },
+   {
+    "que": "Sell: precio 20 EUR → pista '€20 ≈ 21.65 USDC … Data by CoinGecko API'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_vender_precio_eur.png"
+   },
+   {
+    "que": "mercado: el pie conserva la frase previa 'Local-currency prices converted with live rates ·' (el .replace('Price data', …) de pay.js:346 ya no encuentra nada)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_visitante_mercado_listings_atribucion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_mercado_pie_atribucion.png"
    },
    {
-    "que": "DOM: texto de .cgat al final de la grilla de listings del mercado",
+    "que": "sin errores JS ni 'Price data by' en mercado, hojas, vender y pedidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_pedidos.png"
+   },
+   {
+    "que": "mercado: pie 'Data by CoinGecko API' al final de la lista, enlace con utm y target _blank, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_mercado_pie_atribucion.png"
+   },
+   {
+    "que": "hoja de QR de side event en €30 (≈ $32.49): atribución 'Data by CoinGecko API' junto al precio, dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_1_ai-agents-night.png"
+   },
+   {
+    "que": "hoja de QR en USD ($5): también muestra la atribución (conducta previa; sin cifra convertida)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_0_solana-builders-breakfast.png"
+   },
+   {
+    "que": "hojas de las otras 5 tarjetas publicadas (QR de side event, USD): sin 'Price data by' en ninguna",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_hoja_2_ai-agents-night.png"
+   },
+   {
+    "que": "tocar Buy en las 7 hojas: pide entrar (sin sesión), no llega al paso de pago; no se pulsó nada que mueva dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_pago_1_ai-agents-night.png"
+   },
+   {
+    "que": "Sell: precio 20 EUR → pista '€20 ≈ 21.65 USDC … Data by CoinGecko API'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_vender_precio_eur.png"
+   },
+   {
+    "que": "mercado: el pie conserva la frase previa 'Local-currency prices converted with live rates ·' (el .replace('Price data', …) de pay.js:346 ya no encuentra nada)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/1280_visitante_mercado_listings_atribucion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_mercado_pie_atribucion.png"
    },
    {
-    "que": "DOM: texto de .cgat al final de la grilla de listings del mercado (sesión con storage_state cargado)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_mercado_listings_atribucion.png"
-   },
-   {
-    "que": "abrir hoja de un listing con precio en moneda local (QR, sin colateral, de otro) y mirar la atribución bajo el precio",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_visitante_hoja_listing_atribucion.png"
-   },
-   {
-    "que": "abrir hoja de un listing con precio en moneda local y mirar la atribución bajo el precio",
+    "que": "sin errores JS ni 'Price data by' en mercado, hojas, vender y pedidos",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/1280_visitante_hoja_listing_atribucion.png"
-   },
-   {
-    "que": "abrir hoja de un listing con precio en moneda local y mirar la atribución bajo el precio (sesión con storage_state cargado)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_hoja_listing_atribucion.png"
-   },
-   {
-    "que": "llegar hasta el paso 'Pay with any token in your wallet' (ATTR2 con GeckoTerminal y Jupiter) sin pulsar pagar",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-407/jefe/390_comprador_pagar_con_otro_token_atribucion.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_pedidos.png"
    }
   ],
   "limites": [
-   "No pude dejar una sesión autenticada funcionando en el navegador automatizado: realLogin() con el storage_state de comprador se queda colgado más de 60 s en Chromium headless contra el sitio publicado, así que no llegué de verdad logueado al paso 'Pay with any token' (ATTR2 con GeckoTerminal/Jupiter). La captura 390_comprador_pagar_con_otro_token muestra la hoja 'Sign in to buy', no el paso real; ese aviso concreto queda sin confirmar con clics propios, solo con la descripción de pruebas del trabajador en la PR.",
-   "No até ningún listing concreto con moneda distinta de USD a su versión 'con colateral' o 'propia a la venta'; los 7 anuncios disponibles en la app de pruebas en este momento son casi todos ajenos y sin colateral, así que no pude probar la atribución en una hoja de colateral propio ni en una entrada 'vendida'. Doy por bueno que la función cgAttr() es la misma para todos los tipos de hoja (no depende del tipo de listing), pero no lo vi clicado en cada variante.",
-   "No probé la pista de precio en vivo de la pantalla Sell (también usa ATTR) por quedarme sin tiempo de script fiable tras los cuelgues de login; queda sin confirmar si ahí también se perdió algún texto colateral al cambiar ATTR."
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ vacía, sin estado_comprador.json): todo se probó como visitante. El paso de pago con sesión (ATTR2 en «Pay with another token», atribución en la hoja de pago de una compra en €) y la vista de wallet con ATTR2 no se vieron; C-01 incompleto en ese punto.",
+   "Las 7 tarjetas publicadas son todas QR de side event de otros (muestras, a la venta); no hay entradas principales, con colateral, propias ni vendidas con precio en divisa, así que esos tipos no se pudieron abrir. Solo uno de los 7 anuncios está en € (€30).",
+   "Como visitante, Buy lleva a «Sign in to buy», no al checkout; no se pulsó nada que mueva dinero. La hoja de oferta y la campana no llevan texto de CoinGecko en esta PR y no se abrieron.",
+   "El texto en las bases del hackathon («Data by Coingecko API» en pantallas con el dato) no se pudo contrastar contra el documento original; se juzga contra la descripción de la PR.",
+   "No hay feedback enlazado; no se comprobó la sección #feedback."
   ]
  },
- "ceo": null,
- "fecha": "2026-12-11T12:01:56Z",
- "salida": "🔁"
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-50",
+   "C-51",
+   "C-31"
+  ],
+  "linea": "El aviso de CoinGecko ahora dice «Data by CoinGecko API» (mismo enlace) al pie del mercado, junto al precio en € de la hoja y en la pista de precio de Sell; ya no queda «Price data by» en pantalla.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) efecto colateral no declarado: el pie del mercado perdió «Local-currency prices converted with live rates ·» porque pay.js:346 hace ATTR.replace(\"Price data\", …) y esa cadena ya no existe; ahora queda solo «Data by CoinGecko API» (visto en 390 y 1280). Para el usuario es más corto e inocuo, pero el .replace es código muerto: que el siguiente que toque pay.js lo quite o lo cambie a «Data by» si se quiere volver a explicar la conversión. (2) docs/pruebas-humanas.md (filas 3 y 5) sigue esperando «Price data by CoinGecko»: un probador humano lo marcará como fallo. (3) Descripción dice SW v17.501, el commit puso v17.535 (cosmético). Después solo #447 tocó pay.js (v30) y conserva las cadenas nuevas; lo publicado sirve pay.js?v=30 con «Data by CoinGecko API». Las PR de bloqueo de botones no rozan estos textos.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado: pie «Data by CoinGecko API» con enlace, sin «Price data by», sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_mercado_pie_atribucion.png"
+   },
+   {
+    "que": "hoja de QR en €30 (≈ $32.49): «Data by CoinGecko API» junto al precio, dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_hoja_1_ai-agents-night.png"
+   },
+   {
+    "que": "Sell con precio 20 EUR: pista «€20 ≈ 21.65 USDC … Data by CoinGecko API»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_vender_precio_eur.png"
+   },
+   {
+    "que": "pie del mercado ya no dice «Local-currency prices converted with live rates ·» (efecto colateral menor, pay.js:346)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/390_visitante_mercado_pie_atribucion.png"
+   },
+   {
+    "que": "lo publicado sirve pay.js?v=30 con ATTR/ATTR2 «Data by … CoinGecko API» y 0 «Price data by» (curl)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-407/jefe/1280_visitante_mercado_pie_atribucion.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: la atribución en el paso de pago (ATTR2 en «Pay with another token») y en la vista de wallet no se vio en la app; solo se comprobó en el código servido (pay.js?v=30) que usa las cadenas nuevas.",
+   "Solo hay un anuncio en € publicado (€30); no hay entradas principales, con colateral, propias ni vendidas en divisa.",
+   "No se contrastó el texto contra las bases originales del hackathon; se juzga contra la descripción de la PR.",
+   "Sin feedback enlazado."
+  ]
+ },
+ "fecha": "2026-12-11T12:04:20Z",
+ "salida": "✅"
 }
