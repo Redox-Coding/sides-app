@@ -48,6 +48,10 @@ function collBad() {
   if (p < MINC) return "Collateral needs a ticket price of at least " + MINC + " USDC · raise the price or untick collateral";
   if (ST.pct) return "";
   const v = String(ST.amt).trim(); if (v === "") return "Enter the collateral amount, or untick collateral";
+  return amtBad(v, p);
+}
+// 11-dic (Vacas): same rules for a typed amount on Sell and in «Add collateral» from Sales
+function amtBad(v, p) {
   if (/[.,]\d{3,}$/.test(v)) return "Use at most 2 decimals";
   if (!Number.isFinite(+v)) return "Type a number, like " + MINC;
   return okAmt(+v, p) ? "" : "Between " + MINC + " and " + money(p) + " " + UNIT + " (the ticket price).";
@@ -120,9 +124,14 @@ async function addLater(lid) {
   const l = S.listings.find(x => x.id === lid); if (!l) return;
   if (!(+l.price >= MINC)) return toast(R.ERR.collateral_price_too_low);
   const sg = [25, 50, 100].map(x => Math.round(l.price * x) / 100).filter(x => x >= MINC);
-  const s = prompt("Collateral to lock for this listing (" + UNIT + ", " + MINC + " to " + money(l.price) + "). Suggested: " + sg.map(money).join(" / "), money(sg[0] || MINC));
-  if (s === null) return; const a = Math.round(+String(s).replace(",", ".") * 100) / 100;
-  if (!okAmt(a, +l.price)) return toast(R.ERR.bad_collateral);
+  // 11-dic (Vacas): a wrong amount asks again saying why, with what was typed, instead of closing on a toast
+  let s = String(sg[0] || MINC), why = ""; // no thousands comma: "1,250" would read as 1.25
+  for (;;) {
+    s = prompt((why ? "\u26a0\ufe0f " + (s ? "\"" + s + "\" · " : "") + why + "\n\n" : "") + "Collateral to lock for this listing (" + UNIT + ", " + MINC + " to " + money(l.price) + "). Suggested: " + sg.map(money).join(" / "), s);
+    if (s === null) return; s = String(s).trim();
+    why = s === "" ? "Enter an amount, like " + MINC : amtBad(s.replace(",", "."), +l.price); if (!why) break; // "12,5" is fine here
+  }
+  const a = Math.round(+s.replace(",", ".") * 100) / 100;
   try { const r = await lock(lid, a); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
   catch (e) { toast(collErr(e)); }
 }
