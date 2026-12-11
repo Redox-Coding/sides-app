@@ -415,7 +415,7 @@ async function issueFlow(o) {
 async function disputeFlow(o, reason, detail) {
   if (BUSY) return; BUSY = true;
   // 11-dic (Vacas): «Send request» stayed live during prepare + sign + submit and a 2nd tap did nothing → it locks with «Sending…» and comes back if it fails
-  const sb = document.querySelector("[data-rsgo]"); if (sb) { sb.disabled = true; sb.textContent = "Sending…"; }
+  const sb = document.querySelector("[data-rsgo]"); if (sb) { sb.textContent = "Sending…"; } dspLock(sb, true);
   try {
     toast("Preparing the dispute…");
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "dispute", reason, detail }, auth: "need" });
@@ -423,8 +423,16 @@ async function disputeFlow(o, reason, detail) {
     if (j.tx) { toast("Approve in your Dentro wallet (freezes the escrow)…"); st = await submit(o.id, await signTx(j.tx, j.sign_with)); }
     closeM(); toast(st === "dispute" ? "Dentro joined the chat · money frozen" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); renderChats(o.id);
-  } catch (e) { toast(emsg(e)); if (sb && sb.isConnected) { sb.disabled = false; sb.textContent = "Send request"; } } finally { BUSY = false; }
+  } catch (e) { toast(emsg(e)); if (sb && sb.isConnected) sb.textContent = "Send request"; } finally { BUSY = false; dspLock(sb, false); }
 }
+// 11-dic (Vacas): with «Sending…» running, tapping another reason re-enabled the button and moved the checked reason (the request already went with the first one), and Details stayed editable → reasons, Details and the button lock with aria-busy until it settles
+let DSPB = 0;
+function dspLock(sb, on) {
+  DSPB = on ? 1 : 0; if (sb && sb.isConnected) { sb.disabled = on; if (on) sb.setAttribute("aria-busy", "true"); else sb.removeAttribute("aria-busy"); }
+  const g = document.querySelector("#m .opts[role=radiogroup]"); if (g) { if (on) g.setAttribute("aria-disabled", "true"); else g.removeAttribute("aria-disabled"); }
+  const t = $("rsTxt"); if (t) { t.readOnly = on; if (on) t.setAttribute("aria-busy", "true"); else t.removeAttribute("aria-busy"); }
+}
+document.addEventListener("click", e => { if (DSPB && e.target.closest && e.target.closest("#m [data-rs]")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 // ---------- chats: event rooms, side event rooms, order rooms (polling every 4 s while open) ----------
 const roomOf = id => UUIDRE.test(id) ? "order:" + id : id;
