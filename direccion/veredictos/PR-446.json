@@ -1,0 +1,194 @@
+{
+ "pr": 446,
+ "titulo": "Enter that confirms a Japanese/Chinese/Korean word no longer fires Luma 'Check' or saves 'Change price' half-typed",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T06:41:10Z",
+ "commit": "4ce0bce39d0b29a0e8236de3f5fd190bf6799055",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/luma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50"
+ ],
+ "linea": "Al escribir en japonés, chino o coreano, el Enter que confirma la palabra ya no comprueba el enlace de Luma al vender ni guarda «Change price» a medias; el Enter normal sigue funcionando.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: los dos campos (enlace de Luma en Sell y Change price) solo salen con sesión y la sesión de pruebas está caducada (401), así que nadie lo ha pulsado en la app publicada; se da por bueno porque el arreglo es de una línea, está servido en sides-preview (luma.js v15 y lprice.js v12 lo llevan) y la prueba del trabajador da FAIL en main y PASS ×3 en la rama. Hay que renovar la sesión comprador. Alertas Feedback abiertas que no tocan esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min parado y la #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d741bdd05f04/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante abre Sell (ETHDenver · Side event QR): no aparece #sLumaUrl (gating correcto, no hay regresión visible), sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Visitante abre Sell: misma comprobación en escritorio, sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y esperar sesión real: sigue en 'Sign in', consola 401 'Unable to refresh tokens' (token caducado, no se puede probar #sLumaUrl ni #lpIn con clics reales)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_comprador_sesion_caducada.png"
+   },
+   {
+    "que": "Revisión de código del commit fusionado 4ce0bce3: luma.js y lprice.js añaden '!e.isComposing' en el keydown de Enter; index.html y sw.js suben versión de caché; el mismo guard sigue presente en origin/main actual (luma.js v15, lprice.js v12) pese a las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/1280_visitante_sell.png"
+   }
+  ],
+  "limites": [
+   "El campo de enlace de Luma al vender (#sLumaUrl, luma.js) y 'Cambiar precio' (#lpIn, lprice.js) solo se muestran con sesión real (S.real && S.user): no se pudieron probar con clics reales porque la sesión comprador guardada (estado_comprador.json) tiene el token de Privy caducado, igual que ya constató la pasada base (390/1280 'comprador entra con sesión: False').",
+   "Por eso juzgo el mecanismo del Enter-con-IME solo por código (diff del commit fusionado, presencia del guard en origin/main) y por la prueba propia que aporta el trabajador en la descripción de la PR (FAIL en main / PASS ×3 en la rama, 0 errores JS, 0 violaciones CSP, 0 secretos, node --check OK); no es una verificación con clics propios en la app publicada.",
+   "No se pudo comprobar la sección Feedback (#feedback) porque el cálculo de estados lleva más de 20 min parado (tools/estado_feedback.py) según la alerta del mensaje; tampoco hay feedback enlazado a esta PR que revisar ahí.",
+   "PR #257 (c8adbe5c) sigue pendiente de veredicto de Dirección (fusionada antes de que existiera); no toca esta PR pero queda la alerta para que alguien la pase por trackers/dentro_direccion.sh --prs 257.",
+   "Sin sesión válida no se pudo pulsar Enter con teclado asiático ni en el enlace de Luma ni en Change price en la app publicada; se juzga por el código servido y la prueba del trabajador.",
+   "El Enter con IME no se puede reproducir con clics; solo con un teclado real japonés/chino/coreano en el móvil.",
+   "Sección Feedback no comprobada: cálculo de estados parado >20 min; esta PR no tiene feedback enlazado."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_visitante_sell.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/1280_visitante_sell.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_comprador_sesion_caducada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d741bdd05f04/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d741bdd05f04/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d741bdd05f04/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-446/390_visitante_sell.jpg",
+   "direccion/pruebas/PR-446/1280_visitante_sell.jpg",
+   "direccion/pruebas/PR-446/390_comprador_sesion_caducada.jpg",
+   "direccion/pruebas/PR-446/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-446/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-446/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12"
+  ],
+  "linea": "El arreglo (ignorar Enter mientras el IME está componiendo la palabra) está en el código publicado tal y como se describe, en los dos sitios prometidos (enlace de Luma al vender y Cambiar precio), y sigue ahí tras las PR posteriores.",
+  "motivos": [],
+  "ojo": "No pude pulsar de verdad el Enter con IME en la app publicada: tanto el campo de Luma (Sell · Side event QR) como Cambiar precio solo aparecen con sesión real (S.real), y la sesión comprador guardada tiene el token de Privy caducado (401 'Unable to refresh tokens'), algo que ya fallaba en la pasada base antes de esta PR, no algo que rompiera este cambio.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante abre Sell (ETHDenver · Side event QR): no aparece #sLumaUrl (gating correcto, no hay regresión visible), sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Visitante abre Sell: misma comprobación en escritorio, sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y esperar sesión real: sigue en 'Sign in', consola 401 'Unable to refresh tokens' (token caducado, no se puede probar #sLumaUrl ni #lpIn con clics reales)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_comprador_sesion_caducada.png"
+   },
+   {
+    "que": "Revisión de código del commit fusionado 4ce0bce3: luma.js y lprice.js añaden '!e.isComposing' en el keydown de Enter; index.html y sw.js suben versión de caché; el mismo guard sigue presente en origin/main actual (luma.js v15, lprice.js v12) pese a las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/1280_visitante_sell.png"
+   }
+  ],
+  "limites": [
+   "El campo de enlace de Luma al vender (#sLumaUrl, luma.js) y 'Cambiar precio' (#lpIn, lprice.js) solo se muestran con sesión real (S.real && S.user): no se pudieron probar con clics reales porque la sesión comprador guardada (estado_comprador.json) tiene el token de Privy caducado, igual que ya constató la pasada base (390/1280 'comprador entra con sesión: False').",
+   "Por eso juzgo el mecanismo del Enter-con-IME solo por código (diff del commit fusionado, presencia del guard en origin/main) y por la prueba propia que aporta el trabajador en la descripción de la PR (FAIL en main / PASS ×3 en la rama, 0 errores JS, 0 violaciones CSP, 0 secretos, node --check OK); no es una verificación con clics propios en la app publicada.",
+   "No se pudo comprobar la sección Feedback (#feedback) porque el cálculo de estados lleva más de 20 min parado (tools/estado_feedback.py) según la alerta del mensaje; tampoco hay feedback enlazado a esta PR que revisar ahí.",
+   "PR #257 (c8adbe5c) sigue pendiente de veredicto de Dirección (fusionada antes de que existiera); no toca esta PR pero queda la alerta para que alguien la pase por trackers/dentro_direccion.sh --prs 257."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50"
+  ],
+  "linea": "Al escribir en japonés, chino o coreano, el Enter que confirma la palabra ya no comprueba el enlace de Luma al vender ni guarda «Change price» a medias; el Enter normal sigue funcionando.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: los dos campos (enlace de Luma en Sell y Change price) solo salen con sesión y la sesión de pruebas está caducada (401), así que nadie lo ha pulsado en la app publicada; se da por bueno porque el arreglo es de una línea, está servido en sides-preview (luma.js v15 y lprice.js v12 lo llevan) y la prueba del trabajador da FAIL en main y PASS ×3 en la rama. Hay que renovar la sesión comprador. Alertas Feedback abiertas que no tocan esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min parado y la #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante abre Sell › Side event QR: no sale el campo de Luma (pide sesión), no se rompe nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Visitante abre Sell en escritorio: igual, bien",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "Comprador con sesión guardada: sale «Session ended · sign in again», no se llega a los campos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-446/jefe/390_comprador_sesion_caducada.png"
+   },
+   {
+    "que": "La app publicada sirve luma.js y lprice.js con el arreglo (ignorar Enter mientras se compone la palabra), que sigue tras las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión válida no se pudo pulsar Enter con teclado asiático ni en el enlace de Luma ni en Change price en la app publicada; se juzga por el código servido y la prueba del trabajador.",
+   "El Enter con IME no se puede reproducir con clics; solo con un teclado real japonés/chino/coreano en el móvil.",
+   "Sección Feedback no comprobada: cálculo de estados parado >20 min; esta PR no tiene feedback enlazado."
+  ]
+ },
+ "fecha": "2026-12-11T22:36:59Z",
+ "salida": "✅"
+}
