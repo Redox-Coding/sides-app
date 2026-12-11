@@ -1002,6 +1002,8 @@ R.click = (d, t, e) => {
   if (d.wantgo) { const [e1, s1] = $("mBody").dataset.s.split("|"); const tg = NT.tg ? ($("ntTg").value || "").trim() : "";
     // 11-dic: «ab» or «ana!» only showed a toast «Enter your Telegram @» → now the field says what is wrong, like the email fields.
     if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { tgBad(tg); return true; }
+    // 11-dic: the email box is your account email (the server ignores anything typed). With no email on the account, Email alone would sign you up for nothing.
+    if (NT.mail && !NT.tg && !(S.user && S.user.email)) { const h = $("ntMailH"); if (h) { h.setAttribute("role", "alert"); h.style.color = "#f87171"; h.textContent = "Your account has no email · pick Telegram instead"; } return true; }
     const wb = document.querySelector("[data-wantgo]"); if (wb && wb.dataset.busy) return true; if (wb) { wb.dataset.busy = 1; wb.disabled = true; wb.textContent = "Saving…"; }
     call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: !!NT.mail, telegram: tg || null }, auth: "need" })
       .then(async () => { S.want[s1] = { mail: NT.mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { toast(emsg(er)); if (wb) { delete wb.dataset.busy; wb.disabled = false; wb.textContent = "Notify me"; } });
