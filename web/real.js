@@ -1083,9 +1083,11 @@ R.click = (d, t, e) => {
     // 11-dic: the email box is your account email (the server ignores anything typed). With no email on the account, Email alone would sign you up for nothing.
     if (NT.mail && !NT.tg && !(S.user && S.user.email)) { const h = $("ntMailH"); if (h) { h.setAttribute("role", "alert"); h.style.color = "#f87171"; h.textContent = "Your account has no email · pick Telegram instead"; } return true; }
     // 11-dic (Vacas): while it saved, tapping Email/Telegram redrew the box with a NEW live Notify me (2nd POST) and dropped the @ being sent → all locked (WANTB)
-    if (WANTB[s1]) return true; const mail = !!NT.mail; WANTB[s1] = 1; wantLock(s1, true);
+    // 12-dic (Vacas): ✕, a tap outside, Escape and Android Back closed the sheet mid-save and openSide() then reopened it by itself on top of
+    // whatever you were doing; a failure was only a toast. Now the sheet stays until it settles (same lock as «Pay the seller?», relLock).
+    if (WANTB[s1]) return true; const mail = !!NT.mail; WANTB[s1] = 1; wantLock(s1, true); relLock(true);
     call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: mail, telegram: tg || null }, auth: "need" })
-      .then(async () => { delete WANTB[s1]; S.want[s1] = { mail: mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { delete WANTB[s1]; wantLock(s1, false); toast(emsg(er)); });
+      .then(async () => { delete WANTB[s1]; relLock(false); S.want[s1] = { mail: mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { delete WANTB[s1]; relLock(false); wantLock(s1, false); toast(emsg(er)); });
     return true; }
   return false;
 };
