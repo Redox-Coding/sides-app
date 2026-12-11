@@ -11,7 +11,7 @@
 "use strict";
 const R = window.RealUI; if (!R) return;
 const esc = R.esc, call = R.call, emsg = R.emsg;
-const TF = { busy: false, fresh: false, sim: false, last: "" };
+const TF = { busy: false, fresh: false, sim: false, pub: false, last: "" };
 const ME_ = typeof ME !== "undefined" ? ME : "you";
 const evNow = () => ($("sEvent") || {}).value || "";
 const lumaOk = () => { try { const s = window.DentroLuma && DentroLuma.state(); return !!(s && s.st === "ok" && s.flow === "platform"); } catch (_) { return false; } };
@@ -62,7 +62,7 @@ function paint() {
   show($("sTierWrap"), !l); show($("sFlowWrap"), !l);
   PRICE.forEach(id => show($(id), held)); show(document.querySelector('label[for="sPrice"]'), held);
   const t3 = $("sTf3"); if (t3) t3.remove(); // step 3 is already named in the panel (one heading, not two)
-  if (held && $("sGo")) $("sGo").textContent = "Publish";
+  if (held && $("sGo")) $("sGo").textContent = TF.pub ? "Publishing…" : "Publish"; // the 2 s tick must not flip it back mid-publish
 }
 window.DentroSellFirst = { paint, on, cur, stepsH, drafts };
 // re-paint after anything that rebuilds Sell (event, kind, Luma check, flows block)
@@ -111,13 +111,18 @@ R.publish = async () => {
   const bad = (w, t) => window.sellBad ? sellBad(w, t) : toast(t);
   if (!(p >= 1 && (cr ? (!window.PayAny || PayAny.toUsdc(p, cr) === null || PayAny.toUsdc(p, cr) <= 10000) : p <= 10000))) return bad("price", $("sPrice").value.trim() ? "Set a price between 1 and 10,000 USDC" : "Enter a price");
   const note = ($("sNote") && $("sNote").value || "").trim(); if (note.length > 280) return toast(R.ERR.bad_note);
-  const btn = $("sGo"); btn.disabled = true; btn.textContent = "Publishing…";
+  if (TF.pub) return;
+  // while «Publishing…» runs the price, currency and note lock (aria-busy): what's typed now wouldn't be sent
+  const btn = $("sGo"), lk = v => { TF.pub = v; btn.disabled = v; btn.textContent = v ? "Publishing…" : "Publish";
+    ["sPrice", "sNote"].forEach(id => { const f = $(id); if (f) { f.readOnly = v; if (v) f.setAttribute("aria-busy", "true"); else f.removeAttribute("aria-busy"); } });
+    const c = $("sCur"); if (c) { c.disabled = v; if (v) c.setAttribute("aria-busy", "true"); else c.removeAttribute("aria-busy"); } };
+  lk(true);
   try {
     await call("/api/listings?id=" + encodeURIComponent(l.id), { method: "PATCH", body: { publish: true, price: p, currency: cr || null, note }, auth: "need" });
     if ($("sNote")) $("sNote").value = ""; $("sPrice").value = ""; await R.sync();
     toast("<i class=i-ok></i> Published · your ticket is live on the market"); S.ev = l.ev; S.kind = "all"; try { save(); } catch (_) {} location.hash = "#market";
   } catch (er) { toast(emsg(er)); }
-  finally { btn.disabled = false; btn.textContent = "Publish"; paint(); }
+  finally { lk(false); paint(); }
 };
 // My listings: a draft says what's missing, never its placeholder price; its sheet shows the 3 steps
 const _ro = window.renderOrders;
