@@ -305,7 +305,14 @@ document.addEventListener("click", e => {
 async function toggleOrig(oid) {
   const o = S.orders.find(x => x.id === oid), l = o && S.listings.find(x => x.id === o.listing); if (!o || !l) return;
   if (SHOWO[oid]) { SHOWO[oid] = false; return draw(o, l); }
-  if (!QO[oid] && navigator.onLine) { toast("Loading the original QR…"); try { await fetchDetail(oid, true); } catch (e) { return toast("Couldn't load it · " + emsg(e)); } }
+  // 12-dic (Vacas): if you left the order while it loaded (My tickets, another tab), draw() painted the order over where you went and
+  // logged a «full» QR open you never saw; a 2nd tap fetched it again and logged 2 opens. Now: Loading… on the button, one fetch, only if still here.
+  if (!QO[oid] && navigator.onLine) {
+    if (WAIT["orig:" + oid]) return; const still = here(), bt = [...document.querySelectorAll("[data-tkorig]")].find(x => x.dataset.tkorig === oid);
+    WAIT["orig:" + oid] = 1; if (bt) { bt.setAttribute("aria-busy", "true"); bt.textContent = "Loading the original QR…"; }
+    try { await fetchDetail(oid, true); } catch (e) { if (bt && bt.isConnected) { bt.removeAttribute("aria-busy"); bt.textContent = "Show original QR"; } return still() && toast("Couldn't load it · " + emsg(e)); } finally { delete WAIT["orig:" + oid]; }
+    if (!still()) return;
+  }
   if (!QO[oid]) { draw(o, l); return toast(navigator.onLine ? "The original QR isn't available for this ticket · use the clean one" : "Open this ticket once with internet to save the original QR"); }
   SHOWO[oid] = true; logOpen(oid, "full"); draw(o, l);
 }
