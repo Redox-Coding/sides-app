@@ -292,5 +292,7 @@ document.addEventListener("click", e => {
 const pendingOn = id => ITEMS.filter(x => x.kind === "offer" && x.offer && x.offer.status === "pending" && x.offer.listing === id).map(x => x.offer);
 // Offer sheet: the phone keyboard's "Done" closes the keyboard so the total and the Send button show again; it never sends by itself
 document.addEventListener("keydown", e => { const t = e.target; if (e.key === "Enter" && !e.isComposing && t && (t.id === "ofrAmt" || t.id === "ofrEmail")) { e.preventDefault(); t.blur(); } });
+// 12-dic (Vacas, devolución #445): after "That email doesn't look right" the red line and aria-invalid stayed while you fixed it -> typing clears them (like lprice.js, rRepTxt, rName)
+document.addEventListener("input", e => { const t = e.target; if (!t || t.id !== "ofrEmail") return; const x = $("ofrErr"); if (t.getAttribute("aria-invalid") === "true") t.removeAttribute("aria-invalid"); if (x && (x.textContent === "That email doesn't look right" || x.textContent === MSG.ticket_email_needed)) x.textContent = ""; });
 window.SidesInbox = { pull, open: openInbox, pendingOn };
 })();
