@@ -662,7 +662,7 @@ R.publish = async () => {
   finally { BUSY = false; btn.disabled = false; btn.textContent = "Publish"; }
 };
 const _openCustody = openCustody;
-const CSIM = {}, CSEEN = {}; // CSIM: test-app sample email being processed · CSEEN: last custody state seen (toast on change)
+const CSIM = {}, CSEEN = {}, CBUSY = {}; // CBUSY: custody check in flight · CSIM: test-app sample email being processed · CSEEN: last custody state seen (toast on change)
 // 4-dic automatic custody: why an email didn't list the ticket (custody "review"; reasons from api/_custody.js)
 const CREASON = { mailbox_auth_failed: "the mailbox flagged it as not really sent by the ticket system", sender_not_allowed: "it didn't come from the event's official ticket system", dkim_failed: "we couldn't verify it really came from the ticket system (signature check failed)",
   dkim_missing: "it wasn't signed by the ticket system, so we can't verify it", dkim_not_aligned: "the signature doesn't match the sender", wrong_event: "the ticket is for a different event",
@@ -870,7 +870,9 @@ document.addEventListener("input", e => {
   if (e.target.id !== "radPct") return; AD.pct = +e.target.value; const x = (AD.data.disputes || []).find(d => d.id === location.hash.split("/")[1]); if (!x) return;
   $("radPctV").textContent = AD.pct + "%"; $("radPrev").innerHTML = admPrevH(split(+x.price_usdc, AD.pct)); const b = document.querySelector("[data-radgo]"); if (b) b.textContent = "Resolve on-chain · " + AD.pct + "% to seller";
 });
+const ADB = {}; // 11-dic (Vacas): admin action in flight → a double tap on Done/Approve/Remove sent 2-3 POSTs (error toast after "Done")
 async function adminAct(spec) {
+  if (ADB[spec]) return;
   const [a, id, extra] = spec.split(":");
   const body = { action: a };
   if (a === "remove_listing" || a === "custody_held" || a === "approve_listing") body.listing_id = id;
@@ -878,8 +880,11 @@ async function adminAct(spec) {
   else if (a === "delete_message") body.message_id = id;
   else if (a === "block" || a === "unblock") { body.profile_id = id; if (a === "block") { const r = prompt("Reason for blocking (shown to admins only)", "spam / scam"); if (r === null) return; body.reason = r.slice(0, 200); } }
   else if (a === "report") { body.id = id; body.status = extra; }
+  const bs = [...document.querySelectorAll("[data-radact]")].filter(x => x.dataset.radact === spec), lb = bs.map(x => x.textContent);
+  ADB[spec] = 1; bs.forEach(x => { x.disabled = true; x.textContent = "Working…"; });
   try { await call("/api/admin", { method: "POST", body, auth: "need" }); toast("<i class=i-ok></i> Done"); renderAdmin(null); }
-  catch (e) { toast(emsg(e)); }
+  catch (e) { toast(emsg(e)); bs.forEach((x, i) => { x.disabled = false; x.textContent = lb[i]; }); }
+  finally { delete ADB[spec]; }
 }
 
 // ---------- clicks ----------
@@ -918,6 +923,7 @@ document.addEventListener("click", async e => {
     try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); if (IB && IB.pull) IB.pull(true); toast((j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed") + (ofs.length ? " · " + (ofs.length === 1 ? "offer" : ofs.length + " offers") + " cancelled, money back to the " + (ofs.length === 1 ? "buyer" : "buyers") : "")); } catch (er) { t.disabled = false; t.textContent = label; toast(emsg(er)); } return; }
   if (d.rcust) {
     const id = d.rcust, again = () => { if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id); };
+    if (CBUSY[id] || t.disabled) return; CBUSY[id] = 1; t.disabled = true; // 11-dic (Vacas): a double tap on "I've sent it" ran the check 2-3 times
     try {
       if (NET.custodySim && d.rsim) { // test app: a sample transfer email through the server's real custody pipeline
         CSIM[id] = 1; again();
@@ -934,6 +940,7 @@ document.addEventListener("click", async e => {
       await call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", body: { custody: "check" }, auth: "need" });
       await R.sync(); again(); toast("Thanks · Dentro will check it");
     } catch (er) { delete CSIM[id]; again(); toast(er.message === "no_held_sample_yet" ? "First get one listing live with a valid sample, then try Duplicate on another listing" : emsg(er)); }
+    finally { delete CBUSY[id]; t.disabled = false; }
     return;
   }
   if (d.rname) { const v = ($("rName").value || "").trim().replace(/\s+/g, " "), why = nameErr(v); if (why) { nameMsg(why, true); return; } try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); nameMsg("<i class=i-ok></i> Name saved", false); toast("Name saved"); } catch (er) { nameMsg(er.message === "bad_display_name" ? esc(nameErr(v) || "2–32 characters") : esc(emsg(er)), true); } return; }
