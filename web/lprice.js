@@ -69,7 +69,7 @@ document.addEventListener("click", e => {
   if (t.dataset.lpcancel) { const box = document.querySelector('[data-lpe="' + t.dataset.lpcancel + '"]'); if (box) box.remove(); return addBtn(); }
   if (t.dataset.lpsave) return save(t.dataset.lpsave, t);
 }, true);
-document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "lpIn") { const s = document.querySelector("[data-lpsave]"); if (s) { e.preventDefault(); s.click(); } } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "lpIn") { const s = document.querySelector("[data-lpsave]"); if (s) { e.preventDefault(); s.click(); } } });
 const mo = new MutationObserver(() => addBtn());
 const start = () => { const b = $("mBody"); if (b) mo.observe(b, { childList: true }); else setTimeout(start, 500); };
 start();
