@@ -53,7 +53,7 @@ function ensure() {
   const tb = document.querySelector("nav.tabbar");
   if (tb && !tb.querySelector('[data-s="feedback"]')) tb.insertAdjacentHTML("beforeend", '<a href="#feedback" data-s="feedback" hidden><i class="i-fb"></i><span>Feedback</span></a>');
   const ln = document.querySelector("nav.top .links");
-  if (ln && !ln.querySelector('[data-s="feedback"]')) ln.insertAdjacentHTML("beforeend", '<a href="#feedback" data-s="feedback" hidden><i class="i-fb"></i>Feedback</a>');
+  if (ln && !ln.querySelector('[data-s="feedback"]')) ln.insertAdjacentHTML("beforeend", '<a href="#feedback" data-s="feedback" title="Feedback" hidden><i class="i-fb"></i>Feedback</a>');
   tabs();
 }
 // 11-dic (Vacas): the team tab only shows once signed in (a new visitor or a judge saw an internal «Feedback» tab next to Market…Chats);
