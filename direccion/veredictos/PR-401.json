@@ -1,0 +1,354 @@
+{
+ "pr": 401,
+ "titulo": "Test guide: Go taps again if the sheet was repainted (Change price)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T20:20:26Z",
+ "commit": "677f2f1f1ab253c23b9926f50d9037e78c1a15c7",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En la app de pruebas, el botón Go de la guía vuelve a abrir la hoja de «Change price» si la app la repinta justo al abrirla. Se ve abierta y se puede escribir el precio en 390 y en 1280; sin sesión pide Sign in.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el arreglo vale para todos los pasos de la guía que pulsan un botón, no solo «Change price». Si un botón que abre y cierra algo se repinta sin haber fallado, el segundo toque podría cerrarlo. Además, cada uno de esos pasos tarda ahora 1,5 s más. Si alguien dice que la guía cierra una hoja o va lenta, mirar esto primero. Aparte, la PR #257 (c8adbe5c) sigue sin veredicto de Dirección (C-70): pedirlo con trackers/dentro_direccion.sh --prs 257.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4caf001b7dd9/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir ?t=price-change sin sesión (debe pedir Sign in, no romper)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_visitante_guide_price-change.png"
+   },
+   {
+    "que": "abrir ?t=price-change sin sesión (debe pedir Sign in, no romper)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_visitante_guide_price-change.png"
+   },
+   {
+    "que": "comprador: Go en ?t=price-change abre la hoja de Change price (mi anuncio QR) y no se cierra tras el posible repintado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_hoja_price-change_tras-go.png"
+   },
+   {
+    "que": "comprador: Go en ?t=price-change abre la hoja de Change price (mi anuncio QR) y no se cierra tras el posible repintado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_hoja_price-change_tras-go.png"
+   },
+   {
+    "que": "escribir un precio nuevo en la casilla (sin guardar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_price-change_escribiendo.png"
+   },
+   {
+    "que": "escribir un precio nuevo en la casilla (sin guardar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_price-change_escribiendo.png"
+   },
+   {
+    "que": "Escape cierra la hoja de Change price sin guardar ni romper el foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_price-change_escape.png"
+   },
+   {
+    "que": "Escape cierra la hoja de Change price sin guardar ni romper el foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_price-change_escape.png"
+   },
+   {
+    "que": "sin errores nuevos en consola durante todo el recorrido (visitante y comprador, 390 y 1280)",
+    "tamano": "390/1280",
+    "sesion": "visitante/comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/resultados.json"
+   },
+   {
+    "que": "el fix de guide.js (reintento de clic tras repintado) sigue presente sin cambios en origin/main tras las PR posteriores (#402, #411, #413, #438)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versión publicada en sides-preview coincide con origin/main (sw.js sides-shell-v18.070)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El anuncio propio (\"mylisting\") que usa el paso price-change lo crea solo la guía ($5, tipo Guest-list QR, sin colateral) si no tienes ninguno: no pude probar el mismo Go con una entrada (no QR) ni con colateral propio, porque la guía siempre ofreció ese único tipo en mi cuenta de prueba.",
+   "No pude forzar el repintado exacto del bug original (una sincronización justo tras abrir la hoja): solo confirmé que, en condiciones normales, la hoja llega y se queda abierta; el caso límite que motivó el fix no se pudo reproducir a demanda.",
+   "page.evaluate/wait_for_function con código en string falló por la CSP de la app (no admite eval de strings); usé la sesión ya cargada por storage_state sin poder forzar realLogin() desde el script, aunque la captura confirma sesión activa (Lucia QA, saldo visible).",
+   "Alerta de la sección Feedback ajena a esta PR pero abierta: PR #257 (c8adbe5c) sigue sin veredicto de Dirección (de antes de que existiera); no se resuelve aquí, solo se señala.",
+   "No se tocó nada que mueva dinero: no se guardó el precio nuevo, no se compró, no se ofertó ni se aceptó/rechazó nada.",
+   "El anuncio propio (\"mylisting\") que usa el paso price-change lo crea solo la guía ($5, tipo Guest-list QR, sin colateral) si no tienes ninguno: no pude probar el mismo Go con una entrada (no QR) ni con colateral propio, porque la guía siempre ofreció ese único tipo en mi cuenta de prueba.",
+   "No pude forzar el repintado exacto del bug original (una sincronización justo tras abrir la hoja): solo confirmé que, en condiciones normales, la hoja llega y se queda abierta; el caso límite que motivó el fix no se pudo reproducir a demanda.",
+   "page.evaluate/wait_for_function con código en string falló por la CSP de la app (no admite eval de strings); usé la sesión ya cargada por storage_state sin poder forzar realLogin() desde el script, aunque la captura confirma sesión activa (Lucia QA, saldo visible).",
+   "Alerta de la sección Feedback ajena a esta PR pero abierta: PR #257 (c8adbe5c) sigue sin veredicto de Dirección (de antes de que existiera); no se resuelve aquí, solo se señala.",
+   "No se tocó nada que mueva dinero: no se guardó el precio nuevo, no se compró, no se ofertó ni se aceptó/rechazó nada.",
+   "CEO: revisé el diff (solo cambia step() de guide.js) y las capturas del jefe (visitante, hoja tras Go, escribiendo, Escape; 390 y 1280). No volví a clicar en la app publicada."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_visitante_guide_price-change.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_visitante_guide_price-change.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_hoja_price-change_tras-go.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_hoja_price-change_tras-go.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4caf001b7dd9/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4caf001b7dd9/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-401/1280_visitante_guide_price-change.jpg",
+   "direccion/pruebas/PR-401/390_visitante_guide_price-change.jpg",
+   "direccion/pruebas/PR-401/1280_comprador_hoja_price-change_tras-go.jpg",
+   "direccion/pruebas/PR-401/390_comprador_hoja_price-change_tras-go.jpg",
+   "direccion/pruebas/PR-401/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-401/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "El botón Go de la guía de pruebas ya reabre la hoja de Change price si la app la repinta justo al abrirla; lo vi funcionar en 390 y 1280, con sesión, y el arreglo sigue intacto tras las PR fusionadas después.",
+  "motivos": [],
+  "ojo": "El fix está en la función genérica step() que usan los 19 puntos con click: de la guía (no solo Change price), así que de rebote protege también Buy, Make offer, Report a problem, etc.; no es solo el punto que cita el título.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir ?t=price-change sin sesión (debe pedir Sign in, no romper)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_visitante_guide_price-change.png"
+   },
+   {
+    "que": "abrir ?t=price-change sin sesión (debe pedir Sign in, no romper)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_visitante_guide_price-change.png"
+   },
+   {
+    "que": "comprador: Go en ?t=price-change abre la hoja de Change price (mi anuncio QR) y no se cierra tras el posible repintado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_hoja_price-change_tras-go.png"
+   },
+   {
+    "que": "comprador: Go en ?t=price-change abre la hoja de Change price (mi anuncio QR) y no se cierra tras el posible repintado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_hoja_price-change_tras-go.png"
+   },
+   {
+    "que": "escribir un precio nuevo en la casilla (sin guardar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_price-change_escribiendo.png"
+   },
+   {
+    "que": "escribir un precio nuevo en la casilla (sin guardar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_price-change_escribiendo.png"
+   },
+   {
+    "que": "Escape cierra la hoja de Change price sin guardar ni romper el foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_price-change_escape.png"
+   },
+   {
+    "que": "Escape cierra la hoja de Change price sin guardar ni romper el foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_price-change_escape.png"
+   },
+   {
+    "que": "sin errores nuevos en consola durante todo el recorrido (visitante y comprador, 390 y 1280)",
+    "tamano": "390/1280",
+    "sesion": "visitante/comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/resultados.json"
+   },
+   {
+    "que": "el fix de guide.js (reintento de clic tras repintado) sigue presente sin cambios en origin/main tras las PR posteriores (#402, #411, #413, #438)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versión publicada en sides-preview coincide con origin/main (sw.js sides-shell-v18.070)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El anuncio propio (\"mylisting\") que usa el paso price-change lo crea solo la guía ($5, tipo Guest-list QR, sin colateral) si no tienes ninguno: no pude probar el mismo Go con una entrada (no QR) ni con colateral propio, porque la guía siempre ofreció ese único tipo en mi cuenta de prueba.",
+   "No pude forzar el repintado exacto del bug original (una sincronización justo tras abrir la hoja): solo confirmé que, en condiciones normales, la hoja llega y se queda abierta; el caso límite que motivó el fix no se pudo reproducir a demanda.",
+   "page.evaluate/wait_for_function con código en string falló por la CSP de la app (no admite eval de strings); usé la sesión ya cargada por storage_state sin poder forzar realLogin() desde el script, aunque la captura confirma sesión activa (Lucia QA, saldo visible).",
+   "Alerta de la sección Feedback ajena a esta PR pero abierta: PR #257 (c8adbe5c) sigue sin veredicto de Dirección (de antes de que existiera); no se resuelve aquí, solo se señala.",
+   "No se tocó nada que mueva dinero: no se guardó el precio nuevo, no se compró, no se ofertó ni se aceptó/rechazó nada."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En la app de pruebas, el botón Go de la guía vuelve a abrir la hoja de «Change price» si la app la repinta justo al abrirla. Se ve abierta y se puede escribir el precio en 390 y en 1280; sin sesión pide Sign in.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el arreglo vale para todos los pasos de la guía que pulsan un botón, no solo «Change price». Si un botón que abre y cierra algo se repinta sin haber fallado, el segundo toque podría cerrarlo. Además, cada uno de esos pasos tarda ahora 1,5 s más. Si alguien dice que la guía cierra una hoja o va lenta, mirar esto primero. Aparte, la PR #257 (c8adbe5c) sigue sin veredicto de Dirección (C-70): pedirlo con trackers/dentro_direccion.sh --prs 257.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir ?t=price-change sin sesión (debe pedir Sign in, no romper)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_visitante_guide_price-change.png"
+   },
+   {
+    "que": "abrir ?t=price-change sin sesión (debe pedir Sign in, no romper)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_visitante_guide_price-change.png"
+   },
+   {
+    "que": "comprador: Go en ?t=price-change abre la hoja de Change price (mi anuncio QR) y no se cierra tras el posible repintado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_hoja_price-change_tras-go.png"
+   },
+   {
+    "que": "comprador: Go en ?t=price-change abre la hoja de Change price (mi anuncio QR) y no se cierra tras el posible repintado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_hoja_price-change_tras-go.png"
+   },
+   {
+    "que": "escribir un precio nuevo en la casilla (sin guardar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_price-change_escribiendo.png"
+   },
+   {
+    "que": "escribir un precio nuevo en la casilla (sin guardar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_price-change_escribiendo.png"
+   },
+   {
+    "que": "Escape cierra la hoja de Change price sin guardar ni romper el foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/1280_comprador_price-change_escape.png"
+   },
+   {
+    "que": "Escape cierra la hoja de Change price sin guardar ni romper el foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/390_comprador_price-change_escape.png"
+   },
+   {
+    "que": "sin errores nuevos en consola durante todo el recorrido (visitante y comprador, 390 y 1280)",
+    "tamano": "390/1280",
+    "sesion": "visitante/comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-401/jefe/resultados.json"
+   },
+   {
+    "que": "el fix de guide.js (reintento de clic tras repintado) sigue presente sin cambios en origin/main tras las PR posteriores (#402, #411, #413, #438)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versión publicada en sides-preview coincide con origin/main (sw.js sides-shell-v18.070)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El anuncio propio (\"mylisting\") que usa el paso price-change lo crea solo la guía ($5, tipo Guest-list QR, sin colateral) si no tienes ninguno: no pude probar el mismo Go con una entrada (no QR) ni con colateral propio, porque la guía siempre ofreció ese único tipo en mi cuenta de prueba.",
+   "No pude forzar el repintado exacto del bug original (una sincronización justo tras abrir la hoja): solo confirmé que, en condiciones normales, la hoja llega y se queda abierta; el caso límite que motivó el fix no se pudo reproducir a demanda.",
+   "page.evaluate/wait_for_function con código en string falló por la CSP de la app (no admite eval de strings); usé la sesión ya cargada por storage_state sin poder forzar realLogin() desde el script, aunque la captura confirma sesión activa (Lucia QA, saldo visible).",
+   "Alerta de la sección Feedback ajena a esta PR pero abierta: PR #257 (c8adbe5c) sigue sin veredicto de Dirección (de antes de que existiera); no se resuelve aquí, solo se señala.",
+   "No se tocó nada que mueva dinero: no se guardó el precio nuevo, no se compró, no se ofertó ni se aceptó/rechazó nada.",
+   "CEO: revisé el diff (solo cambia step() de guide.js) y las capturas del jefe (visitante, hoja tras Go, escribiendo, Escape; 390 y 1280). No volví a clicar en la app publicada."
+  ]
+ },
+ "fecha": "2026-12-11T10:45:55Z",
+ "salida": "✅"
+}
