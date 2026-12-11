@@ -952,6 +952,11 @@ async function adminAct(spec) {
 }
 
 // ---------- clicks ----------
+// 11-dic (Vacas): while «Removing…» runs, Change price / Save price / Cancel and the price box of the same listing lock (a PATCH on a listing being deleted gave «Price changed» next to «Listing removed»); lprice.js does the reverse
+function rmLock(id, on) {
+  document.querySelectorAll('[data-lpopen="' + CSS.escape(id) + '"],[data-lpsave="' + CSS.escape(id) + '"],[data-lpcancel="' + CSS.escape(id) + '"]').forEach(x => { if (on) { if (!x.disabled) { x.disabled = true; x.dataset.rmlk = 1; } } else if (x.dataset.rmlk) { x.disabled = false; delete x.dataset.rmlk; } });
+  const i = $("lpIn"); if (i && document.querySelector('[data-lpsave="' + CSS.escape(id) + '"]')) { if (on) { if (!i.readOnly) { i.readOnly = true; i.dataset.rmlk = 1; } } else if (i.dataset.rmlk) { i.readOnly = false; delete i.dataset.rmlk; } }
+}
 const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radcase],[data-radsay],[data-radmode],[data-radgo],[data-radqr],[data-rprof],[data-rpull],[data-rbal],[data-back]";
 document.addEventListener("click", async e => {
   const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
@@ -988,8 +993,8 @@ document.addEventListener("click", async e => {
     const ofTxt = ofs.length ? "\n\n" + (ofs.length === 1 ? "There's 1 pending offer" : "There are " + ofs.length + " pending offers") + " on it (best $" + best.toFixed(2).replace(/\.00$/, "") + "). " + (ofs.length === 1 ? "It's" : "They're") + " cancelled and " + (ofs.length === 1 ? "the buyer gets" : "the buyers get") + " their money back." : "";
     if (t.disabled) return; // 11-dic (Vacas): a second tap while the first DELETE runs → error toast after "Listing removed"
     if (!confirm("Remove this listing from the market?" + ofTxt)) return;
-    const label = t.textContent; t.disabled = true; t.textContent = "Removing…";
-    try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); if (IB && IB.pull) IB.pull(true); toast((j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed") + (ofs.length ? " · " + (ofs.length === 1 ? "offer" : ofs.length + " offers") + " cancelled, money back to the " + (ofs.length === 1 ? "buyer" : "buyers") : "")); } catch (er) { t.disabled = false; t.textContent = label; toast(emsg(er)); } return; }
+    const label = t.textContent; t.disabled = true; t.setAttribute("aria-busy", "true"); t.textContent = "Removing…"; rmLock(d.rrml, true);
+    try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); if (IB && IB.pull) IB.pull(true); toast((j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed") + (ofs.length ? " · " + (ofs.length === 1 ? "offer" : ofs.length + " offers") + " cancelled, money back to the " + (ofs.length === 1 ? "buyer" : "buyers") : "")); } catch (er) { t.disabled = false; t.removeAttribute("aria-busy"); t.textContent = label; rmLock(d.rrml, false); toast(emsg(er)); } return; }
   if (d.rcust) {
     const id = d.rcust, again = () => { if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id); };
     if (CBUSY[id] || t.disabled) return; CBUSY[id] = 1; t.disabled = true; // 11-dic (Vacas): a double tap on "I've sent it" ran the check 2-3 times

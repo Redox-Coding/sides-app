@@ -47,6 +47,8 @@ function lock(id, on) {
   const i = $("lpIn"), c = document.querySelector('[data-lpcancel="' + id + '"]');
   if (i) { i.readOnly = on; if (on) i.setAttribute("aria-busy", "true"); else i.removeAttribute("aria-busy"); }
   if (c) { c.disabled = on; if (on) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled"); }
+  // 11-dic (Vacas): «Remove listing» stayed live during «Saving…» → a DELETE ran next to the PATCH (toasts «Price changed» + «Listing removed»)
+  document.querySelectorAll('[data-rrml="' + CSS.escape(id) + '"]').forEach(x => { if (on) { if (!x.disabled) { x.disabled = true; x.dataset.lplk = 1; } } else if (x.dataset.lplk) { x.disabled = false; delete x.dataset.lplk; } });
 }
 async function save(id, btn) {
   const l = L(id), i = $("lpIn"), v = +(i && i.value.trim()), m = $("lpMsg");
