@@ -41,6 +41,13 @@ function apply() {
 }
 if (window.RealUI && RealUI.sync) { const _sync = RealUI.sync; RealUI.sync = function () { const p = _sync.apply(this, arguments); Promise.resolve(p).then(apply, apply); return p; }; }
 setInterval(() => { if (Object.keys(OV).length) apply(); }, 1500);
+// 11-dic (Vacas): while «Saving…» ran, the price box stayed editable (what you typed was never sent and the toast confirmed the
+// first price) and Cancel removed the box although the change went on, so a failure had nowhere to show. Now both lock until it ends.
+function lock(id, on) {
+  const i = $("lpIn"), c = document.querySelector('[data-lpcancel="' + id + '"]');
+  if (i) { i.readOnly = on; if (on) i.setAttribute("aria-busy", "true"); else i.removeAttribute("aria-busy"); }
+  if (c) { c.disabled = on; if (on) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled"); }
+}
 async function save(id, btn) {
   const l = L(id), i = $("lpIn"), v = +(i && i.value.trim()), m = $("lpMsg");
   // 11-dic: same checks as the sell price, so "1.500" asks "Did you mean 1,500?" instead of saving 1.50, and "25.555" isn't rounded quietly
@@ -48,7 +55,7 @@ async function save(id, btn) {
   if (er || !(v >= 1)) { if (m) { m.textContent = er || ERR.bad_price; m.style.color = "var(--neg)"; } if (i) { i.setAttribute("aria-invalid", "true"); i.focus(); } return; }
   if (i) i.removeAttribute("aria-invalid");
   const now = l.cur ? l.fiat : l.price; if (Math.abs(v - now) < 0.005) { if (m) { m.textContent = "That's the current price"; m.style.color = "var(--neg)"; } return; }
-  btn.disabled = true; btn.textContent = "Saving…";
+  btn.disabled = true; btn.textContent = "Saving…"; lock(id, true);
   try {
     const j = await RealUI.call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", auth: "need", body: { price: v } });
     // update the card at once (a background sync already running would bring the old price back for a few seconds)
@@ -57,9 +64,9 @@ async function save(id, btn) {
     if (typeof closeM === "function") closeM();
     if (typeof renderMarket === "function") try { renderMarket(); } catch (_) {}
   } catch (e) {
-    btn.disabled = false; btn.textContent = "Save price";
+    btn.disabled = false; btn.textContent = "Save price"; lock(id, false);
     const j = e.j || {}, t = j.error === "offer_at_or_above" ? "You already have an offer of $" + (+j.offer).toFixed(2).replace(/\.00$/, "") + " or more · accept it instead (bell or this listing)" : ERR[j.error] || e.message || "Couldn't change the price";
-    if (m) { m.textContent = t; m.style.color = "var(--neg)"; }
+    if (m && m.isConnected) { m.textContent = t; m.style.color = "var(--neg)"; } else if (typeof toast === "function") toast(esc(t)); // sheet closed meanwhile: don't lose the error
   }
 }
 document.addEventListener("click", e => {
