@@ -1,0 +1,574 @@
+{
+ "pr": 370,
+ "titulo": "CI: offline test suites on every web/API change + price/offer rules test",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T14:06:17Z",
+ "commit": "c61d31ceefea9d86fc5f1c5dac865e72f9324222",
+ "ficheros": [
+  ".github/workflows/web-api.yml",
+  "tools/probar_precios_ofertas.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-31",
+  "C-32",
+  "C-33",
+  "C-53"
+ ],
+ "linea": "Nada cambia para el usuario: solo se añaden pruebas automáticas de precios y ofertas que se ejecutan en cada cambio. Mercado, hojas, oferta y Buy se ven y funcionan igual que antes.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el job nuevo no se ejecuta si el cambio solo toca programa/ (contrato) o supabase/. Tampoco cubre aceptar, rechazar, retirar o caducar con escrow real (probar_ofertas_devnet necesita red), así que esas salidas siguen sin red de seguridad en CI. El caso «app principal» da por bueno tanto offers_unavailable como not_found, y eso es laxo. Sin sesión de pruebas no se pudo comprobar la hoja de oferta real (importe, 2,5 %, retirar).",
+ "criterio_nuevo": "💡 Una PR que añade pruebas de CI de dinero dice qué salidas del flujo (aceptar, rechazar, retirar, caducar, devolución) siguen sin cubrir y en qué rutas (programa/, supabase/) no se ejecutan.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-370",
+  "base": "/home/node/.dentro-direccion/pruebas/base-dd7a267148ae/hechos.json",
+  "jefe": [
+   {
+    "que": "CI del commit fusionado c61d31ce (gh run 48563805300): jobs checks y offline-tests en success; offline-tests ejecutó npm ci + las 12 suites",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Reejecución local desde git archive del commit fusionado (Node 24, npm ci): las 11 suites .js y probar_txguard.cjs salen con exit 0, incluida probar_precios_ofertas (11/11)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 8 tarjetas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "ninguna escritura salió a /api durante la prueba (0 bloqueadas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 8 tarjetas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "ninguna escritura salió a /api durante la prueba (0 bloqueadas)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ está vacío, falta estado_comprador.json): no se probó nada con sesión; la hoja de oferta real (importe, 2,5 %, bloqueo, retirar) y el paso de pago solo se alcanzan con sesión, así que sin sesión solo se llegó a «Sign in to make an offer / Sign in to buy» (C-01).",
+   "La PR no toca la app (solo .github/workflows y tools/): las pruebas en la app publicada son de no regresión sobre tarjetas y hojas de los 4 tipos de otro (entrada y QR, con y sin colateral) en 390 táctil y 1280; no hay cambio visible que verificar.",
+   "No hay tarjetas propias ni vendidas en el mercado publicado: esos estados no se pudieron abrir con clics; las reglas de propietario (editar precio, decidir, retirar) solo se juzgan por la prueba en memoria de la PR (que pasa) y no en la app.",
+   "Aceptar, rechazar, retirar, caducar y devolución con escrow real no se pulsaron ni se cubren en esta PR (la prueba nueva usa mock en memoria y llega antes de cualquier llamada a cadena): se juzgan por probar_ofertas_devnet y la PR #267, no por esta.",
+   "Con clics no se tocó ningún botón que mueva dinero; además las escrituras a /api estaban bloqueadas en el script (0 intentos).",
+   "C-52/C-50: el despliegue no cambia web/, por lo que no hay versión ?v= ni sw.js que comprobar; C-54: sin función nueva, no aplica punto de guía.",
+   "La PR solo toca .github/workflows y tools/: no hay cambio visible en la app. Las capturas solo sirven para comprobar que nada se ha roto.",
+   "No hay sesión de pruebas: no se pudo ver con sesión la hoja de oferta real, el paso de pago ni las acciones de propietario (editar precio, decidir, retirar). Esas reglas se juzgan por la prueba en memoria de la PR (11/11).",
+   "Las salidas con escrow real (aceptar, rechazar, retirar, caducar) no se pulsaron ni entran en esta PR.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_qr_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_entrada_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/base-dd7a267148ae/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_entrada_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_entrada_sin-colateral_de-otro.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-370/390_visitante_hoja_qr_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-370/390_visitante_hoja_oferta_entrada_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-370/1280_visitante_hoja_entrada_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-370/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-370/1280_visitante_hoja_entrada_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-370/1280_visitante_hoja_oferta_entrada_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-370/1280_visitante_hoja_oferta_entrada_sin-colateral_de-otro.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-31",
+   "C-32",
+   "C-33",
+   "C-53"
+  ],
+  "linea": "Solo añade pruebas automáticas y un trabajo de CI: la app no cambia y precios, ofertas y compra se ven igual que antes.",
+  "motivos": [],
+  "ojo": "El job nuevo solo se dispara con web/**, api/**, tools/**, package.json y vercel.json: un cambio en programa/ (contrato) o supabase/ no lo ejecuta. Y no incluye probar_ofertas_devnet (aceptar/rechazar/retirar/caducar con escrow, cargo 0,05 $ solo al aceptar) porque necesita red; esas salidas siguen sin red de seguridad en CI. Además el caso «main app» acepta offers_unavailable o not_found, que es laxo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "CI del commit fusionado c61d31ce (gh run 48563805300): jobs checks y offline-tests en success; offline-tests ejecutó npm ci + las 12 suites",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Reejecución local desde git archive del commit fusionado (Node 24, npm ci): las 11 suites .js y probar_txguard.cjs salen con exit 0, incluida probar_precios_ofertas (11/11)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 8 tarjetas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_pagar_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "ninguna escritura salió a /api durante la prueba (0 bloqueadas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 8 tarjetas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_sin-colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_sin-colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja entrada_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta entrada_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy entrada_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro: abre; sin undefined/NaN/Sides; sin desborde; botones ['Buy', 'Make offer']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta qr_colateral_de-otro: se llega al último botón sin pulsarlo; sin cargo de red 0,05 $ (C-33): no aparece; botones ['Sign in or create an account']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_oferta_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "Buy qr_colateral_de-otro sin sesión: lleva a ['Sign in or create an account', 'Terms', 'Privacy Policy'] sin mover dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_pagar_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "ninguna escritura salió a /api durante la prueba (0 bloqueadas)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ está vacío, falta estado_comprador.json): no se probó nada con sesión; la hoja de oferta real (importe, 2,5 %, bloqueo, retirar) y el paso de pago solo se alcanzan con sesión, así que sin sesión solo se llegó a «Sign in to make an offer / Sign in to buy» (C-01).",
+   "La PR no toca la app (solo .github/workflows y tools/): las pruebas en la app publicada son de no regresión sobre tarjetas y hojas de los 4 tipos de otro (entrada y QR, con y sin colateral) en 390 táctil y 1280; no hay cambio visible que verificar.",
+   "No hay tarjetas propias ni vendidas en el mercado publicado: esos estados no se pudieron abrir con clics; las reglas de propietario (editar precio, decidir, retirar) solo se juzgan por la prueba en memoria de la PR (que pasa) y no en la app.",
+   "Aceptar, rechazar, retirar, caducar y devolución con escrow real no se pulsaron ni se cubren en esta PR (la prueba nueva usa mock en memoria y llega antes de cualquier llamada a cadena): se juzgan por probar_ofertas_devnet y la PR #267, no por esta.",
+   "Con clics no se tocó ningún botón que mueva dinero; además las escrituras a /api estaban bloqueadas en el script (0 intentos).",
+   "C-52/C-50: el despliegue no cambia web/, por lo que no hay versión ?v= ni sw.js que comprobar; C-54: sin función nueva, no aplica punto de guía."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-31",
+   "C-32",
+   "C-33",
+   "C-53"
+  ],
+  "linea": "Nada cambia para el usuario: solo se añaden pruebas automáticas de precios y ofertas que se ejecutan en cada cambio. Mercado, hojas, oferta y Buy se ven y funcionan igual que antes.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el job nuevo no se ejecuta si el cambio solo toca programa/ (contrato) o supabase/. Tampoco cubre aceptar, rechazar, retirar o caducar con escrow real (probar_ofertas_devnet necesita red), así que esas salidas siguen sin red de seguridad en CI. El caso «app principal» da por bueno tanto offers_unavailable como not_found, y eso es laxo. Sin sesión de pruebas no se pudo comprobar la hoja de oferta real (importe, 2,5 %, retirar).",
+  "criterio_nuevo": "💡 Una PR que añade pruebas de CI de dinero dice qué salidas del flujo (aceptar, rechazar, retirar, caducar, devolución) siguen sin cubrir y en qué rutas (programa/, supabase/) no se ejecutan.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "CI del commit fusionado c61d31ce: checks y offline-tests en success, con las 12 suites (según el jefe; el diff del workflow coincide con la descripción)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja QR con colateral de otro: igual que en la pasada base (colateral 15 test USDC, $45, Buy y Make offer juntos), sin undefined/NaN ni desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_qr_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de oferta de entrada con colateral sin sesión: lleva a «Sign in to make an offer», sin cargo de red 0,05 $ (C-33)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/390_visitante_hoja_oferta_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de entrada sin colateral en escritorio: €280 ≈ $301.82, Buy y Make offer juntos, sin roturas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-370/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "pasada base dd7a267148ae: 0 errores JS y 0 fallos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-dd7a267148ae/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   }
+  ],
+  "limites": [
+   "La PR solo toca .github/workflows y tools/: no hay cambio visible en la app. Las capturas solo sirven para comprobar que nada se ha roto.",
+   "No hay sesión de pruebas: no se pudo ver con sesión la hoja de oferta real, el paso de pago ni las acciones de propietario (editar precio, decidir, retirar). Esas reglas se juzgan por la prueba en memoria de la PR (11/11).",
+   "Las salidas con escrow real (aceptar, rechazar, retirar, caducar) no se pulsaron ni entran en esta PR.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-11T02:51:09Z",
+ "salida": "✅"
+}
