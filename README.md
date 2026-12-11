@@ -8,6 +8,8 @@ with the buyer's money held in a Solana escrow until they confirm they got in.
 **Long Tail hackathon (CoinGecko × Superteam) · Consumer Apps track.**
 Test app: https://sides-preview.vercel.app (browse without an account; to buy or sell, tap "Sign in or create an account": email code or a Solana wallet).
 
+**Try it in 60 s:** open the test app → **Sign in or create an account** (email code) → Account › **Get 100 test USDC** → open any listing → **Pay**. All on devnet, free test money.
+
 > Status, honestly: same code, two Vercel projects ([docs/test-vs-real.md](docs/test-vs-real.md)).
 > **Test app** (`sides-preview`): Solana **devnet**, free test USDC ("Get 100 test USDC"), no real money. "Pay with any token" reads your
 > wallet and shows the real CoinGecko valuation and Jupiter quote, but it is a **preview**: it never builds or sends a swap.
@@ -56,10 +58,18 @@ for 60 s, and the key never reaches the browser.
 
 | What the user sees | CoinGecko endpoint |
 |---|---|
-| "€25 ≈ 27.16 USDC", escrow amount for local-currency listings | `GET /simple/price?ids=usd-coin&vs_currencies=usd,eur,aed,gbp` |
-| Value of each token in the buyer's wallet, cross-check of DEX prices | `GET /simple/token_price/solana?contract_addresses=…` |
-| SOL value and network-fee hint | `GET /simple/price?ids=solana` |
+| "€25 ≈ 27.16 USDC", escrow amount for local-currency listings | `GET /simple/price?ids=usd-coin&vs_currencies=usd,eur,aed,gbp&include_last_updated_at=true` |
+| Value of each token in the buyer's wallet, cross-check of DEX prices | `GET /simple/token_price/solana?contract_addresses=…&vs_currencies=usd&include_last_updated_at=true` |
+| SOL value and network-fee hint | `GET /simple/price?ids=solana&vs_currencies=usd` |
 | Liquidity, 24 h volume, deepest pool, on-chain price, token logo | `GET /onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` |
+
+Where users see CoinGecko data, each with the "Data by CoinGecko API" attribution (`web/pay.js`):
+
+- **Market**: cards of local-currency listings show "≈ USDC" at the live rate; attribution under the grid.
+- **Listing sheet**: the converted price next to the seller's price.
+- **Sell form**: "today €25 ≈ 27.16 USDC" while you type the price.
+- **Checkout · Pay with any token**: value of each token, which ones can pay and why, the quote (plus GeckoTerminal on-chain data and the Jupiter route).
+- **Wallet view** (Account): each token and the total valued in USD, EUR, AED or GBP.
 
 Safety rules applied with that data (`api/pay.js`): a token can pay only if CoinGecko prices it; DEX price and CoinGecko aggregated price
 differ by less than 10%; total liquidity ≥ $25k and some volume in the last 24 h; the payment is under 2% of the deepest pool; and Jupiter's
