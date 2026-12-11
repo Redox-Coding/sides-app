@@ -57,16 +57,19 @@ async function save(id, btn) {
   if (er || !(v >= 1)) { if (m) { m.textContent = er || ERR.bad_price; m.style.color = "var(--neg)"; } if (i) { i.setAttribute("aria-invalid", "true"); i.focus(); } return; }
   if (i) i.removeAttribute("aria-invalid");
   const now = l.cur ? l.fiat : l.price; if (Math.abs(v - now) < 0.005) { if (m) { m.textContent = "That's the current price"; m.style.color = "var(--neg)"; } return; }
-  btn.disabled = true; btn.textContent = "Saving…"; lock(id, true);
+  // 12-dic (Vacas): while «Saving…» ran, ✕, a tap outside, Escape and Android Back closed the sheet although the change went on, and at the
+  // end closeM() closed whatever sheet you had opened since. Now the sheet stays until it settles (same lock as «Pay the seller?», relLock).
+  const RL = on => { if (window.RealUI && RealUI.relLock) RealUI.relLock(on); };
+  btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Saving…"; lock(id, true); RL(true);
   try {
     const j = await RealUI.call("/api/listings?id=" + encodeURIComponent(id), { method: "PATCH", auth: "need", body: { price: v } });
     // update the card at once (a background sync already running would bring the old price back for a few seconds)
     const r = j && j.listing; if (r) { OV[id] = { price: +r.price_usdc, cur: r.currency && +r.price_fiat > 0 ? r.currency : null, fiat: +r.price_fiat || null, until: Date.now() + 120000 }; apply(); }
-    if (typeof toast === "function") toast("<i class=i-ok></i> Price changed to " + esc(money(l, v)));
+    RL(false); if (typeof toast === "function") toast("<i class=i-ok></i> Price changed to " + esc(money(l, v)));
     if (typeof closeM === "function") closeM();
     if (typeof renderMarket === "function") try { renderMarket(); } catch (_) {}
   } catch (e) {
-    btn.disabled = false; btn.textContent = "Save price"; lock(id, false);
+    RL(false); btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Save price"; lock(id, false);
     const j = e.j || {}, t = j.error === "offer_at_or_above" ? "You already have an offer of $" + (+j.offer).toFixed(2).replace(/\.00$/, "") + " or more · accept it instead (bell or this listing)" : ERR[j.error] || e.message || "Couldn't change the price";
     if (m && m.isConnected) { m.textContent = t; m.style.color = "var(--neg)"; } else if (typeof toast === "function") toast(esc(t)); // sheet closed meanwhile: don't lose the error
   }
