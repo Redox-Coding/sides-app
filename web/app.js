@@ -80,7 +80,7 @@ const $=id=>document.getElementById(id);
 const ev=id=>EVENTS.find(e=>e.id===id);
 // a shared event link (?e=<id>, the hero's Share button) opens the Market on that event with its filters reset; the param then leaves the address bar (an unknown id is just dropped)
 const EVLINK=new URLSearchParams(location.search).has("e"); // read before the param is dropped below: the welcome skips it like ?l= and #u/
-;(()=>{const q=new URLSearchParams(location.search),id=q.get("e");if(id===null)return;const e=ev(id);if(e)window.SIDES_EV_LINK=id;if(e&&S.ev!==id){S.ev=id;S.focus=null;S.kind=e.sideOnly?"qr":"all";if(S.f){S.f.tier="all";S.f.day="all"}save()}q.delete("e");try{history.replaceState(history.state,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}catch(_){}})();
+;(()=>{const q=new URLSearchParams(location.search),id=q.get("e");if(id===null)return;const e=ev(id);if(e)window.SIDES_EV_LINK=id;else if(id)setTimeout(()=>toast("This event isn't on Dentro anymore · showing the market"),700);if(e&&S.ev!==id){S.ev=id;S.focus=null;S.kind=e.sideOnly?"qr":"all";if(S.f){S.f.tier="all";S.f.day="all"}save()}q.delete("e");try{history.replaceState(history.state,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}catch(_){}})();
 const side=(e,s)=>ev(e).sides.find(x=>x.id===s);
 const usd=n=>"$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:(Math.round(n*100)%100)?2:0,maximumFractionDigits:2});
 // Toasts stay up long enough to read (~60 ms per character, 2.2–10 s; a fixed 2.2 s cut ~100-character messages mid-sentence), pause while hovered, tap to dismiss.
