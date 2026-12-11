@@ -322,7 +322,7 @@ window.openOrder = function (oid) {
 };
 function pendingView(o, l) {
   $("ordTitle").style.display = "none"; $("roleSeg").style.display = "none";
-  $("ordList").innerHTML = '<div><a href="#orders" class="back"><i class=i-left></i>Purchases</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + ev(l.ev).name + " · " + usd(o.price) + "</div>" + BETA
+  $("ordList").innerHTML = '<div><a href="#orders" class="back"><i class=i-left></i>Purchases</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + ev(l.ev).name + " · " + usd(o.price) + " + fees</div>" + BETA // 11-dic: the list says "To pay $5.18"; a bare "$5" here read as if they didn't match
     + '<div class="lock"><i class=i-clock></i> <span>' + (o.confirming ? "Your payment is confirming on " + NET.name + "…" : "Payment not finished. The listing is held for you for a couple of minutes.") + "</span></div>"
     + (o.confirming ? "" : '<div class="acts" style="margin-top:12px"><button class="btn" data-rbuy="' + esc(l.id) + '">Pay now</button><button class="btn sec" data-rcancel="' + esc(o.id) + '">Cancel</button></div>') + "</div>";
   if (o.confirming) setTimeout(() => { if (location.hash === "#orders/" + o.id) R.sync(); }, 3000);
