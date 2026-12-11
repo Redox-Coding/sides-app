@@ -1,0 +1,257 @@
+{
+ "pr": 433,
+ "titulo": "Shared event links: unknown ?e= shows 'This event isn't on Dentro anymore' instead of a silent fallback",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T03:56:50Z",
+ "commit": "2e566262866cbb47c7d31a2f5d64c6115ba66e14",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-05",
+  "C-20",
+  "C-40"
+ ],
+ "linea": "Si abres un enlace compartido de un evento que ya no existe, ahora te dice «This event isn't on Dentro anymore · showing the market» y te deja en el mercado; un enlace válido o vacío sigue igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no se pudo probar con sesión real (el login de prueba se queda en «Sign in to Dentro»); el cambio solo lee el enlace al arrancar y no depende de la sesión. En 390 el aviso tapa un momento la tira de eventos, pero es pasajero y se cierra con un toque. Alertas de Feedback abiertas (C-70): el cálculo de estados lleva >20 min sin correr y la PR #257 sigue sin veredicto; ninguna toca esta PR. Las PR fusionadas después (#490, #491, #492…) no tocan esta línea: el aviso sigue igual en lo publicado.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir ?e=nope_qa_433 (evento desconocido) → debe salir el aviso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_desconocido.png"
+   },
+   {
+    "que": "abrir ?e=ethprague27 (evento válido) → sin aviso, abre ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_valido.png"
+   },
+   {
+    "que": "abrir ?e= (vacío) → sin aviso, evento por defecto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_vacio.png"
+   },
+   {
+    "que": "abrir ?e=nope_qa_433 (evento desconocido) → debe salir el aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_desconocido.png"
+   },
+   {
+    "que": "abrir ?e=ethprague27 (evento válido) → sin aviso, abre ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_valido.png"
+   },
+   {
+    "que": "abrir ?e= (vacío) → sin aviso, evento por defecto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_vacio.png"
+   },
+   {
+    "que": "abrir ?e=nope_qa_433 con storage_state de comprador cargado; no se logró sesión real (login quedó en la hoja de 'Sign in'), prueba no concluyente para sesión autenticada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_comprador_e_desconocido.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar con una sesión realmente autenticada (comprador): el fichero /home/molt/.local/share/sides-privado/flujo/estado_comprador.json no arrancó una sesión viva (mode=demo, 401 en /api/me) y llamar a realLogin() solo abrió la hoja interactiva 'Sign in to Dentro' (Privy), que no se completa sin un paso manual (email/código). La única captura 'comprador' muestra esa hoja de login, no el estado logueado.",
+   "No se probó en todos los tipos de tarjeta/hoja (entrada con colateral, QR, de otro, vendida) porque esta PR solo toca el aviso al abrir ?e=, que ocurre antes de cualquier tarjeta — no depende del tipo de anuncio.",
+   "Alerta de Feedback (C-70, no bloquea esta PR): el cálculo de estados de la sección Feedback no corre hace más de 20 min y hay una PR histórica (#257) sin veredicto; ninguna de las dos toca el código de esta PR.",
+   "Sin sesión autenticada real: la sesión de prueba del comprador no arrancó (se queda en la hoja de Privy). El cambio no depende de la sesión.",
+   "El código del aviso sigue intacto en la versión actual del repo tras las PR posteriores; no se volvió a pulsar en publicado con sesión.",
+   "Alertas Feedback (C-70): cálculo de estados parado >20 min y PR #257 sin veredicto; no afectan a esta PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_desconocido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_valido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_vacio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_desconocido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_comprador_e_desconocido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-433/390_visitante_e_desconocido.jpg",
+   "direccion/pruebas/PR-433/390_visitante_e_valido.jpg",
+   "direccion/pruebas/PR-433/390_visitante_e_vacio.jpg",
+   "direccion/pruebas/PR-433/1280_visitante_e_desconocido.jpg",
+   "direccion/pruebas/PR-433/390_comprador_e_desconocido.jpg",
+   "direccion/pruebas/PR-433/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-433/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-05"
+  ],
+  "linea": "El enlace compartido ?e= con un evento que no existe ahora avisa 'This event isn't on Dentro anymore · showing the market' en vez de caer en silencio; probado sin sesión en 390 y 1280, se lee bien y no rompe nada.",
+  "motivos": [],
+  "ojo": "No pude confirmar una sesión real autenticada en la prueba (el fichero de sesión guardado no entra; realLogin() abre la hoja 'Sign in to Dentro' en vez de completar login). El cambio de la PR no toca nada de sesión (solo lee el parámetro ?e= y S.ev), así que no hay motivo técnico para que se comporte distinto con sesión, pero queda sin verificar con clics reales en cuenta logueada.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir ?e=nope_qa_433 (evento desconocido) → debe salir el aviso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_desconocido.png"
+   },
+   {
+    "que": "abrir ?e=ethprague27 (evento válido) → sin aviso, abre ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_valido.png"
+   },
+   {
+    "que": "abrir ?e= (vacío) → sin aviso, evento por defecto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_vacio.png"
+   },
+   {
+    "que": "abrir ?e=nope_qa_433 (evento desconocido) → debe salir el aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_desconocido.png"
+   },
+   {
+    "que": "abrir ?e=ethprague27 (evento válido) → sin aviso, abre ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_valido.png"
+   },
+   {
+    "que": "abrir ?e= (vacío) → sin aviso, evento por defecto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_vacio.png"
+   },
+   {
+    "que": "abrir ?e=nope_qa_433 con storage_state de comprador cargado; no se logró sesión real (login quedó en la hoja de 'Sign in'), prueba no concluyente para sesión autenticada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_comprador_e_desconocido.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar con una sesión realmente autenticada (comprador): el fichero /home/molt/.local/share/sides-privado/flujo/estado_comprador.json no arrancó una sesión viva (mode=demo, 401 en /api/me) y llamar a realLogin() solo abrió la hoja interactiva 'Sign in to Dentro' (Privy), que no se completa sin un paso manual (email/código). La única captura 'comprador' muestra esa hoja de login, no el estado logueado.",
+   "No se probó en todos los tipos de tarjeta/hoja (entrada con colateral, QR, de otro, vendida) porque esta PR solo toca el aviso al abrir ?e=, que ocurre antes de cualquier tarjeta — no depende del tipo de anuncio.",
+   "Alerta de Feedback (C-70, no bloquea esta PR): el cálculo de estados de la sección Feedback no corre hace más de 20 min y hay una PR histórica (#257) sin veredicto; ninguna de las dos toca el código de esta PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-05",
+   "C-20",
+   "C-40"
+  ],
+  "linea": "Si abres un enlace compartido de un evento que ya no existe, ahora te dice «This event isn't on Dentro anymore · showing the market» y te deja en el mercado; un enlace válido o vacío sigue igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no se pudo probar con sesión real (el login de prueba se queda en «Sign in to Dentro»); el cambio solo lee el enlace al arrancar y no depende de la sesión. En 390 el aviso tapa un momento la tira de eventos, pero es pasajero y se cierra con un toque. Alertas de Feedback abiertas (C-70): el cálculo de estados lleva >20 min sin correr y la PR #257 sigue sin veredicto; ninguna toca esta PR. Las PR fusionadas después (#490, #491, #492…) no tocan esta línea: el aviso sigue igual en lo publicado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir ?e= con evento inexistente → sale el aviso y muestra el mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_desconocido.png"
+   },
+   {
+    "que": "abrir ?e=ethprague27 (válido) → abre ETHPrague sin aviso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_valido.png"
+   },
+   {
+    "que": "abrir ?e= vacío → evento por defecto sin aviso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_visitante_e_vacio.png"
+   },
+   {
+    "que": "abrir ?e= con evento inexistente → aviso bajo la barra superior, legible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_desconocido.png"
+   },
+   {
+    "que": "abrir ?e=ethprague27 (válido) → abre ETHPrague sin aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_valido.png"
+   },
+   {
+    "que": "abrir ?e= vacío → evento por defecto sin aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/1280_visitante_e_vacio.png"
+   },
+   {
+    "que": "abrir ?e= inexistente con sesión de comprador: no entró la sesión, se quedó en «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-433/jefe/390_comprador_e_desconocido.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión autenticada real: la sesión de prueba del comprador no arrancó (se queda en la hoja de Privy). El cambio no depende de la sesión.",
+   "El código del aviso sigue intacto en la versión actual del repo tras las PR posteriores; no se volvió a pulsar en publicado con sesión.",
+   "Alertas Feedback (C-70): cálculo de estados parado >20 min y PR #257 sin veredicto; no afectan a esta PR."
+  ]
+ },
+ "fecha": "2026-12-11T16:38:49Z",
+ "salida": "✅"
+}
