@@ -1,0 +1,816 @@
+{
+ "pr": 380,
+ "titulo": "My tickets: refunded amount in whole cents (#379)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T17:23:15Z",
+ "commit": "fe03b4dd23d7d10f18fd9fbf6e0f0d40374b7328",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-03",
+  "C-50",
+  "C-52",
+  "C-23",
+  "C-20"
+ ],
+ "linea": "En Mis entradas, un pedido reembolsado ahora dice «$13.33 went back to your Dentro balance» en vez de «$13.325»; el importe exacto queda en el tooltip (escritorio).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) usdUp redondea hacia arriba: en un reembolso se ve medio céntimo más de lo que vuelve ($13.33 por $13.325); en «Paid» redondear arriba es prudente, en «went back» no tanto — mismo helper que #372, no devuelvo. (2) El exacto solo está en un title nativo: en móvil táctil no se ve (la PR dice «al pasar el dedo»). (3) La tarjeta dice «Paid $13.38» y la hoja «$13.33 went back»: los 5 ¢ son el cargo de red no reembolsable (C-33) pero ninguna pantalla lo explica. (4) Con sesión solo simulado en cliente (sin cuenta de pruebas). (5) Sin punto en guide.js: PR anterior a C-54. Nada posterior lo rompió: lo publicado (tickets.js?v=25, sw v17.650) mantiene la línea y #418 («To pay» en pendientes) convive bien.",
+ "criterio_nuevo": "💡 En importes devueltos o cobrados al usuario, redondear al céntimo más cercano (o hacia abajo en lo que se le devuelve), no hacia arriba; el exacto, accesible también en táctil.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-380",
+  "base": "/home/node/.dentro-direccion/pruebas/base-2e566262866c/hechos.json",
+  "jefe": [
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía). No pude hacer login real ni ver un pedido reembolsado real del servidor; el «con sesión» es simulado en el cliente (S.real/S.orders) sobre la app publicada, por eso aparece como sesion «visitante» en pruebas.",
+   "Los 168 «Failed to load resource 400» en consola son de mi simulación (la hoja pide el detalle de ids de pedido inventados a la API) y el aviso «Couldn't load the QR · bad id» también; no son de la PR. Sin errores JS de página tras añadir los campos que los pedidos reales traen (sigs). C-51 con datos reales: sin probar.",
+   "El title nativo no se puede ver en Playwright headless; comprobé que el atributo title=«Exactly $13.325 USDC» está en el DOM, no que el navegador lo pinte. En táctil no hay forma de pasarlo.",
+   "Lo que mueve dinero (reembolso real del escrow) no se pulsó ni se probó: el importe reembolsado no cambia en esta PR (solo el texto); el cálculo (price + feeB) lo juzgo por el código fusionado.",
+   "El servidor tiene publicado tickets.js?v=25 / sw v17.635 (PR posteriores); la línea de #380 sigue intacta ahí. No comprobé en un 320 px (la PR sí dice haberlo hecho).",
+   "Sin cuenta de comprador: el «con sesión» y los pedidos reembolsados son simulados en el cliente por el jefe; no se vio un reembolso real del servidor.",
+   "El tooltip (title) no se pudo ver pintado; solo está en el DOM. En táctil no es alcanzable.",
+   "El aviso «Couldn't load the QR · bad id» de las capturas es de la simulación (ids inventados), no de la PR.",
+   "No se pulsó nada que mueva dinero; la PR solo cambia texto."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_refunded_13-325.png",
+   "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_refunded_13-325.png",
+   "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_refunded_341-325.png",
+   "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_pending_13-325.png",
+   "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_refunded_13-325.png",
+   "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_released_13-325.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-380/390_visitante_hoja_transfer_col_refunded_13-325.jpg",
+   "direccion/pruebas/PR-380/390_visitante_hoja_qr_sincol_refunded_13-325.jpg",
+   "direccion/pruebas/PR-380/1280_visitante_hoja_qr_col_refunded_341-325.jpg",
+   "direccion/pruebas/PR-380/1280_visitante_hoja_qr_col_pending_13-325.jpg",
+   "direccion/pruebas/PR-380/1280_visitante_hoja_qr_col_refunded_13-325.jpg",
+   "direccion/pruebas/PR-380/1280_visitante_hoja_qr_col_released_13-325.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-03",
+   "C-50",
+   "C-22",
+   "C-31",
+   "C-20"
+  ],
+  "linea": "En Mis entradas, un pedido reembolsado ahora dice «$13.33 went back to your Dentro balance» en vez de «$13.325», y al pasar el cursor sale el importe exacto.",
+  "motivos": [],
+  "ojo": "(1) No hay sesión de pruebas (/home/node/.dentro-sesion/ está vacía y la pasada base fue solo de visitante): el «con sesión» lo probé en la app publicada inyectando pedidos reembolsados simulados en el cliente (S.orders, sin enviar nada al servidor), no con un pedido real. (2) El tooltip es un title nativo: en el móvil táctil no se puede ver (el «pasar el dedo» de la PR no funciona en iOS/Android); es el mismo patrón que la línea «Paid» de #372, así que no devuelvo, pero el exacto no es alcanzable en 390. (3) La tarjeta de la lista dice «Paid $13.38» (incluye el cargo de red 0,05 $) y la hoja «$13.33 went back»: la diferencia de 5 ¢ es el cargo de red, que no se devuelve (C-33), pero ninguna de las dos pantallas lo explica. (4) usdUp redondea hacia arriba, así que con 13,325 se ve $13,33 (medio céntimo más de lo devuelto); el exacto queda en el title. (5) PR anterior a C-54 (guía de pruebas, 20:56 del 10-dic; fusionada 18:23), por eso sin punto en guide.js; hoy no hay punto de «pedido reembolsado» en la guía.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_released_13-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_col_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tap en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (entrada sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event con colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 13.325) de My tickets → hoja dice «Refunded · $13.33 con tooltip «Exactly $13.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado pending (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta dice «To pay $13.38» (#418)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_pending_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado unlocked (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_unlocked_13-325.png"
+   },
+   {
+    "que": "regresión: pedido en estado released (QR de side event sin colateral): tarjeta y hoja sin NaN/undefined y tarjeta «Paid $13.38»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_released_13-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_col_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_transfer_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 341.325) de My tickets → hoja dice «Refunded · $341.33 con tooltip «Exactly $341.325 USDC» went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_sincol_refunded_341-325.png"
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (entrada sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event con colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "clic en la tarjeta de pedido REEMBOLSADO (QR de side event sin colateral, total 102.50) de My tickets → hoja dice «Refunded · $102.50 sin tooltip (ya es centavos exactos) went back to your Dentro balance» (pedido simulado en cliente sobre la app publicada v=25)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía). No pude hacer login real ni ver un pedido reembolsado real del servidor; el «con sesión» es simulado en el cliente (S.real/S.orders) sobre la app publicada, por eso aparece como sesion «visitante» en pruebas.",
+   "Los 168 «Failed to load resource 400» en consola son de mi simulación (la hoja pide el detalle de ids de pedido inventados a la API) y el aviso «Couldn't load the QR · bad id» también; no son de la PR. Sin errores JS de página tras añadir los campos que los pedidos reales traen (sigs). C-51 con datos reales: sin probar.",
+   "El title nativo no se puede ver en Playwright headless; comprobé que el atributo title=«Exactly $13.325 USDC» está en el DOM, no que el navegador lo pinte. En táctil no hay forma de pasarlo.",
+   "Lo que mueve dinero (reembolso real del escrow) no se pulsó ni se probó: el importe reembolsado no cambia en esta PR (solo el texto); el cálculo (price + feeB) lo juzgo por el código fusionado.",
+   "El servidor tiene publicado tickets.js?v=25 / sw v17.635 (PR posteriores); la línea de #380 sigue intacta ahí. No comprobé en un 320 px (la PR sí dice haberlo hecho)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-03",
+   "C-50",
+   "C-52",
+   "C-23",
+   "C-20"
+  ],
+  "linea": "En Mis entradas, un pedido reembolsado ahora dice «$13.33 went back to your Dentro balance» en vez de «$13.325»; el importe exacto queda en el tooltip (escritorio).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) usdUp redondea hacia arriba: en un reembolso se ve medio céntimo más de lo que vuelve ($13.33 por $13.325); en «Paid» redondear arriba es prudente, en «went back» no tanto — mismo helper que #372, no devuelvo. (2) El exacto solo está en un title nativo: en móvil táctil no se ve (la PR dice «al pasar el dedo»). (3) La tarjeta dice «Paid $13.38» y la hoja «$13.33 went back»: los 5 ¢ son el cargo de red no reembolsable (C-33) pero ninguna pantalla lo explica. (4) Con sesión solo simulado en cliente (sin cuenta de pruebas). (5) Sin punto en guide.js: PR anterior a C-54. Nada posterior lo rompió: lo publicado (tickets.js?v=25, sw v17.650) mantiene la línea y #418 («To pay» en pendientes) convive bien.",
+  "criterio_nuevo": "💡 En importes devueltos o cobrados al usuario, redondear al céntimo más cercano (o hacia abajo en lo que se le devuelve), no hacia arriba; el exacto, accesible también en táctil.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "hoja de pedido reembolsado (entrada con colateral, 13.325): «Refunded · $13.33 went back to your Dentro balance», sin cortes",
+    "tamano": "390",
+    "sesion": "visitante (pedido simulado)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_transfer_col_refunded_13-325.png"
+   },
+   {
+    "que": "hoja de pedido reembolsado (QR side event sin colateral, 13.325): $13.33",
+    "tamano": "390",
+    "sesion": "visitante (pedido simulado)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/390_visitante_hoja_qr_sincol_refunded_13-325.png"
+   },
+   {
+    "que": "hoja de pedido reembolsado (QR side event con colateral, 341.325): $341.33",
+    "tamano": "1280",
+    "sesion": "visitante (pedido simulado)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-380/jefe/1280_visitante_hoja_qr_col_refunded_341-325.png"
+   },
+   {
+    "que": "lo publicado en sides-preview: tickets.js?v=25 contiene la línea Refunded con usdxH; sw v17.650 (C-50/C-52)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin cuenta de comprador: el «con sesión» y los pedidos reembolsados son simulados en el cliente por el jefe; no se vio un reembolso real del servidor.",
+   "El tooltip (title) no se pudo ver pintado; solo está en el DOM. En táctil no es alcanzable.",
+   "El aviso «Couldn't load the QR · bad id» de las capturas es de la simulación (ids inventados), no de la PR.",
+   "No se pulsó nada que mueva dinero; la PR solo cambia texto."
+  ]
+ },
+ "fecha": "2026-12-11T04:26:14Z",
+ "salida": "✅"
+}
