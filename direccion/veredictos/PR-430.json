@@ -1,0 +1,284 @@
+{
+ "pr": 430,
+ "titulo": "Test app: background glow is back with the test-app bar — the iPhone safe-area strip moves from body::before to html::after (follow-up to #365)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "visual",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T02:27:45Z",
+ "commit": "dd7a267148aef32808eca72c25225b7ec078d638",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-41",
+  "C-40",
+  "C-52",
+  "C-01"
+ ],
+ "linea": "La web vuelve a tener el brillo violeta-azul de fondo con la barra amarilla de la app de pruebas, en móvil y escritorio, y la franja bajo el reloj del iPhone sigue igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: ni el jefe ni la pasada base pudieron entrar con sesión real (la sesión de comprador caducó y sale el login de Privy); el cambio es de fondo global y no depende de la sesión, pero conviene renovar estado_comprador.json. La muesca se probó forzando 47 px, no en un iPhone real. Las PR posteriores (candados aria-busy en Market/Sell/Tickets/Withdraw) no tocaron esta regla: en la app publicada sigue html::after y ya no existe la regla vieja en body::before. Alertas Feedback abiertas ajenas a esta PR: estado_feedback.py lleva >20 min sin correr y #257 sigue sin veredicto (C-70).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-6e714f0d81e9/hechos.json",
+  "jefe": [
+   {
+    "que": "Fondo (body::before, aurora) y franja de muesca (html::after) en el mercado, sin muesca simulada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat0.png"
+   },
+   {
+    "que": "Fondo y franja con muesca simulada (--sat forzado a 47px, como iPhone con notch)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat47.png"
+   },
+   {
+    "que": "Tras hacer scroll: nav pegada justo bajo la franja (= --sat), franja sigue en su sitio, fondo sigue visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_scroll_sat47.png"
+   },
+   {
+    "que": "Fondo y franja en escritorio, mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_mercado_sat0.png"
+   },
+   {
+    "que": "Abrir una tarjeta de ejemplo (Solana Builders Breakfast, QR) y comprobar que el fondo sigue detrás de la hoja/modal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_hoja_sat47.png"
+   },
+   {
+    "que": "Abrir una tarjeta de ejemplo en escritorio y comprobar fondo detrás",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_hoja_sat0.png"
+   },
+   {
+    "que": "Fondo y franja con sesión cargada (storage_state) y muesca simulada; el intento de inicio automático abrió el modal 'Sign in to Dentro' de Privy en vez de entrar, pero el fondo/franja detrás del modal se comprobaron igual de correctos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_comprador_mercado_sat47.png"
+   },
+   {
+    "que": "Lo mismo en escritorio con sesión cargada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_comprador_mercado_sat0.png"
+   }
+  ],
+  "limites": [
+   "El storage_state de comprador (estado_comprador.json, 9-dic) parece caducado: realLogin() no completó la sesión (S.user.real nunca llegó a true) y en su lugar se abrió el modal 'Sign in to Dentro' de Privy (401 en consola). No pude confirmar con sesión REAL activa que el fondo/franja se vean igual ya dentro de la cuenta (más allá del propio modal de login), ni abrir una hoja de entrada/QR propia o con oferta estando logueado, porque el modal de Privy tapaba los clics a las tarjetas.",
+   "No se probó 'reducir movimiento' (prefers-reduced-motion) porque esta PR no toca animación; tampoco aplica el criterio C-21 (colateral/Verified en líneas distintas) porque esta PR no toca el layout de las tarjetas, solo el fondo global y la franja de muesca.",
+   "La muesca real de iPhone no se puede simular con dispositivo físico desde este entorno: forcé --sat a 47px por CSS (:root{--sat:47px!important}) para comprobar el mecanismo, no usé emulación de safe-area-inset real de Chromium.",
+   "Sesión real no disponible (estado_comprador.json caducado, se abre el login de Privy): no se vio el fondo dentro de una cuenta logueada; al ser CSS global sin condición de sesión, el riesgo es bajo.",
+   "Muesca del iPhone simulada forzando --sat a 47 px, sin dispositivo real.",
+   "No se pulsó nada que mueva dinero; la PR no toca dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat47.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_scroll_sat47.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_mercado_sat0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_comprador_hoja_sat0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_hoja_sat0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_comprador_hoja_sat47.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_hoja_sat0.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-430/390_visitante_mercado_sat0.jpg",
+   "direccion/pruebas/PR-430/390_visitante_mercado_sat47.jpg",
+   "direccion/pruebas/PR-430/390_visitante_mercado_scroll_sat47.jpg",
+   "direccion/pruebas/PR-430/1280_visitante_mercado_sat0.jpg",
+   "direccion/pruebas/PR-430/1280_comprador_hoja_sat0.jpg",
+   "direccion/pruebas/PR-430/1280_visitante_hoja_sat0.jpg",
+   "direccion/pruebas/PR-430/390_comprador_hoja_sat47.jpg",
+   "direccion/pruebas/PR-430/390_visitante_hoja_sat0.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-41",
+   "C-40",
+   "C-52"
+  ],
+  "linea": "El brillo violeta-azul del fondo vuelve detrás de la barra amarilla de la app de pruebas, en móvil y escritorio, sin romper la franja bajo el reloj del iPhone.",
+  "motivos": [],
+  "ojo": "Las otras PR fusionadas después sobre los mismos ficheros (candados aria-busy en Market/Sell/My tickets/Withdraw…) no son de esta área (visual); no las juzgo aquí. El cálculo de estados de Feedback (tools/estado_feedback.py) lleva >20 min sin correr (C-70), ajeno a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Fondo (body::before, aurora) y franja de muesca (html::after) en el mercado, sin muesca simulada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat0.png"
+   },
+   {
+    "que": "Fondo y franja con muesca simulada (--sat forzado a 47px, como iPhone con notch)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat47.png"
+   },
+   {
+    "que": "Tras hacer scroll: nav pegada justo bajo la franja (= --sat), franja sigue en su sitio, fondo sigue visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_scroll_sat47.png"
+   },
+   {
+    "que": "Fondo y franja en escritorio, mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_mercado_sat0.png"
+   },
+   {
+    "que": "Abrir una tarjeta de ejemplo (Solana Builders Breakfast, QR) y comprobar que el fondo sigue detrás de la hoja/modal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_hoja_sat47.png"
+   },
+   {
+    "que": "Abrir una tarjeta de ejemplo en escritorio y comprobar fondo detrás",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_hoja_sat0.png"
+   },
+   {
+    "que": "Fondo y franja con sesión cargada (storage_state) y muesca simulada; el intento de inicio automático abrió el modal 'Sign in to Dentro' de Privy en vez de entrar, pero el fondo/franja detrás del modal se comprobaron igual de correctos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_comprador_mercado_sat47.png"
+   },
+   {
+    "que": "Lo mismo en escritorio con sesión cargada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_comprador_mercado_sat0.png"
+   }
+  ],
+  "limites": [
+   "El storage_state de comprador (estado_comprador.json, 9-dic) parece caducado: realLogin() no completó la sesión (S.user.real nunca llegó a true) y en su lugar se abrió el modal 'Sign in to Dentro' de Privy (401 en consola). No pude confirmar con sesión REAL activa que el fondo/franja se vean igual ya dentro de la cuenta (más allá del propio modal de login), ni abrir una hoja de entrada/QR propia o con oferta estando logueado, porque el modal de Privy tapaba los clics a las tarjetas.",
+   "No se probó 'reducir movimiento' (prefers-reduced-motion) porque esta PR no toca animación; tampoco aplica el criterio C-21 (colateral/Verified en líneas distintas) porque esta PR no toca el layout de las tarjetas, solo el fondo global y la franja de muesca.",
+   "La muesca real de iPhone no se puede simular con dispositivo físico desde este entorno: forcé --sat a 47px por CSS (:root{--sat:47px!important}) para comprobar el mecanismo, no usé emulación de safe-area-inset real de Chromium."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-41",
+   "C-40",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "La web vuelve a tener el brillo violeta-azul de fondo con la barra amarilla de la app de pruebas, en móvil y escritorio, y la franja bajo el reloj del iPhone sigue igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: ni el jefe ni la pasada base pudieron entrar con sesión real (la sesión de comprador caducó y sale el login de Privy); el cambio es de fondo global y no depende de la sesión, pero conviene renovar estado_comprador.json. La muesca se probó forzando 47 px, no en un iPhone real. Las PR posteriores (candados aria-busy en Market/Sell/Tickets/Withdraw) no tocaron esta regla: en la app publicada sigue html::after y ya no existe la regla vieja en body::before. Alertas Feedback abiertas ajenas a esta PR: estado_feedback.py lleva >20 min sin correr y #257 sigue sin veredicto (C-70).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Mercado sin muesca: brillo de fondo visible detrás de cabecera y tarjetas, barra amarilla arriba",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat0.png"
+   },
+   {
+    "que": "Mercado con muesca simulada 47 px: franja oscura bajo el reloj y brillo de fondo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_sat47.png"
+   },
+   {
+    "que": "Tras scroll con muesca: el contenido no asoma bajo el reloj, nav pegada bajo la franja, fondo sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_mercado_scroll_sat47.png"
+   },
+   {
+    "que": "Mercado escritorio: brillo de fondo a los lados del contenido",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_mercado_sat0.png"
+   },
+   {
+    "que": "Hoja de QR abierta (Solana Builders Breakfast): se ve bien, fondo detrás",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/390_visitante_hoja_sat47.png"
+   },
+   {
+    "que": "Modal del anuncio en escritorio con fondo detrás",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-430/jefe/1280_visitante_hoja_sat0.png"
+   },
+   {
+    "que": "Pantalla Sell de la pasada base: brillo de fondo presente fuera del mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-6e714f0d81e9/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Con sesión cargada: solo llega al login de Privy; detrás el fondo y la barra se ven correctos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-6e714f0d81e9/390_comprador_mercado.png"
+   },
+   {
+    "que": "CSS publicado en sides-preview contiene html:has(>body>#betaBar)::after y no la regla vieja body:has(>#betaBar)::before",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sesión real no disponible (estado_comprador.json caducado, se abre el login de Privy): no se vio el fondo dentro de una cuenta logueada; al ser CSS global sin condición de sesión, el riesgo es bajo.",
+   "Muesca del iPhone simulada forzando --sat a 47 px, sin dispositivo real.",
+   "No se pulsó nada que mueva dinero; la PR no toca dinero."
+  ]
+ },
+ "fecha": "2026-12-11T15:48:10Z",
+ "salida": "✅"
+}
