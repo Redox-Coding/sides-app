@@ -1,0 +1,235 @@
+{
+ "pr": 418,
+ "titulo": "My tickets: an unpaid order says 'To pay $5.18', not 'Paid $5.18' next to 'Payment not finished'",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T23:46:13Z",
+ "commit": "679a3c5e32b21250b912e55a0339673837ee7fd4",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-20",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En «My tickets», un pedido aún sin pagar ya dice «To pay $5.18» en vez de «Paid $5.18» al lado de «Payment not finished»; los pagados siguen con «Paid».",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) no hay prueba con el dedo de la tarjeta pending/unlocked con sesión real porque la sesión de prueba de comprador está caducada (401) también en la pasada base; hay que renovarla, porque sin ella nada de «My tickets» con sesión se puede ver (C-01). (2) Al abrir el detalle de un pedido pendiente sigue saliendo el precio del anuncio («$5») y no el total a pagar: la PR lo deja fuera y lo pregunta a Redox, sigue abierto. (3) No añade punto en la 🧪 Test guide (C-54); para un cambio de una palabra es menor. (4) Alerta abierta de Feedback (C-70): la PR #257 (c8adbe5c) se fusionó antes de la Dirección y no tiene veredicto; hay que pedir su revisión con --prs 257.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3536ef40a09b/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir 'My tickets' sin sesión: no debe aparecer ningún texto de 'Paid'/'To pay' fuera de contexto, solo la puerta de inicio de sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_visitante_mis_entradas.png"
+   },
+   {
+    "que": "abrir 'My tickets' sin sesión: no debe aparecer ningún texto de 'Paid'/'To pay' fuera de contexto, solo la puerta de inicio de sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_visitante_mis_entradas.png"
+   },
+   {
+    "que": "entrar con la sesión de comprador guardada (storage_state) y esperar S.user.real tras realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_comprador_mis_entradas_pending_unlocked.png"
+   },
+   {
+    "que": "entrar con la sesión de comprador guardada (storage_state) y esperar S.user.real tras realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_comprador_mis_entradas_pending_unlocked.png"
+   },
+   {
+    "que": "lectura de código: buyLine() usa 'o.state===\"pending\" ? \"To pay \" : \"Paid \"', función única usada por renderOrders() para TODAS las tarjetas de My tickets (entrada y QR, con y sin colateral) — el fix no es específico de un tipo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que el fix sigue intacto en origin/main (HEAD 3536ef4) tras las 8 PR posteriores que tocan los mismos ficheros",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versión de caché subida: tickets.js v22→v25 (y hasta v31 en HEAD) y sw.js sides-shell-v17.586→v17.600",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo iniciar sesión de comprador en la app publicada: el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json está caducado (401 al llamar realLogin()), el mismo problema que ya mostraba la pasada base del día (390/1280_comprador entra con sesión: ok=false). No se pudo ver con el dedo la tarjeta pending/unlocked real en 'My tickets'; la verificación de esa parte se apoya en lectura de código + la propia prueba de Playwright que el trabajador adjuntó en la PR.",
+   "No se intentó forzar el estado de sesión inyectando S.real/S.user manualmente: el arranque de la app resetea ese estado de forma asíncrona (auth real fallida) antes de que el render se estabilice, así que no es una simulación fiable sin credenciales válidas.",
+   "pendingView en real.js (vista de detalle de un pedido pendiente) sigue mostrando el precio del anuncio y no el total — la propia PR lo señala como fuera de alcance y pregunta a Redox/Redox-Coding; no lo cuento como fallo de esta PR.",
+   "La sesión de comprador de pruebas está caducada (401), igual que en la pasada base: no se vio con el dedo la tarjeta pendiente ni la pagada. El cambio se juzga por el código publicado (una sola línea compartida por todas las tarjetas de «My tickets») y por la prueba Playwright del trabajador (main falla, rama pasa en iPhone 13, Pixel 7 y 320 px).",
+   "Las 8 PR fusionadas después sobre los mismos ficheros no tocan esta línea; sigue intacta en lo publicado."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_visitante_mis_entradas.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_visitante_mis_entradas.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_comprador_mis_entradas_pending_unlocked.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_comprador_mis_entradas_pending_unlocked.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3536ef40a09b/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3536ef40a09b/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-418/390_visitante_mis_entradas.jpg",
+   "direccion/pruebas/PR-418/1280_visitante_mis_entradas.jpg",
+   "direccion/pruebas/PR-418/390_comprador_mis_entradas_pending_unlocked.jpg",
+   "direccion/pruebas/PR-418/1280_comprador_mis_entradas_pending_unlocked.jpg",
+   "direccion/pruebas/PR-418/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-418/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-20",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "En «My tickets», un pedido retenido (aún sin pagar) ahora dice «To pay $5.18» en vez de «Paid $5.18»; los ya pagados siguen diciendo «Paid», así que no contradice a «Payment not finished».",
+  "motivos": [],
+  "ojo": "No pude reproducir en vivo la tarjeta pending/unlocked con sesión real: el fichero de sesión de prueba (estado_comprador.json) está caducado (401 al iniciar sesión), el mismo fallo que ya tenía la pasada base del día. Verifiqué el cambio por lectura de código (una condición compartida por todos los tipos de tarjeta) y porque sigue intacto en origin/main tras fusionarse 8 PR más sobre los mismos ficheros.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir 'My tickets' sin sesión: no debe aparecer ningún texto de 'Paid'/'To pay' fuera de contexto, solo la puerta de inicio de sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_visitante_mis_entradas.png"
+   },
+   {
+    "que": "abrir 'My tickets' sin sesión: no debe aparecer ningún texto de 'Paid'/'To pay' fuera de contexto, solo la puerta de inicio de sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_visitante_mis_entradas.png"
+   },
+   {
+    "que": "entrar con la sesión de comprador guardada (storage_state) y esperar S.user.real tras realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_comprador_mis_entradas_pending_unlocked.png"
+   },
+   {
+    "que": "entrar con la sesión de comprador guardada (storage_state) y esperar S.user.real tras realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_comprador_mis_entradas_pending_unlocked.png"
+   },
+   {
+    "que": "lectura de código: buyLine() usa 'o.state===\"pending\" ? \"To pay \" : \"Paid \"', función única usada por renderOrders() para TODAS las tarjetas de My tickets (entrada y QR, con y sin colateral) — el fix no es específico de un tipo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que el fix sigue intacto en origin/main (HEAD 3536ef4) tras las 8 PR posteriores que tocan los mismos ficheros",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versión de caché subida: tickets.js v22→v25 (y hasta v31 en HEAD) y sw.js sides-shell-v17.586→v17.600",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo iniciar sesión de comprador en la app publicada: el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json está caducado (401 al llamar realLogin()), el mismo problema que ya mostraba la pasada base del día (390/1280_comprador entra con sesión: ok=false). No se pudo ver con el dedo la tarjeta pending/unlocked real en 'My tickets'; la verificación de esa parte se apoya en lectura de código + la propia prueba de Playwright que el trabajador adjuntó en la PR.",
+   "No se intentó forzar el estado de sesión inyectando S.real/S.user manualmente: el arranque de la app resetea ese estado de forma asíncrona (auth real fallida) antes de que el render se estabilice, así que no es una simulación fiable sin credenciales válidas.",
+   "pendingView en real.js (vista de detalle de un pedido pendiente) sigue mostrando el precio del anuncio y no el total — la propia PR lo señala como fuera de alcance y pregunta a Redox/Redox-Coding; no lo cuento como fallo de esta PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-20",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En «My tickets», un pedido aún sin pagar ya dice «To pay $5.18» en vez de «Paid $5.18» al lado de «Payment not finished»; los pagados siguen con «Paid».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) no hay prueba con el dedo de la tarjeta pending/unlocked con sesión real porque la sesión de prueba de comprador está caducada (401) también en la pasada base; hay que renovarla, porque sin ella nada de «My tickets» con sesión se puede ver (C-01). (2) Al abrir el detalle de un pedido pendiente sigue saliendo el precio del anuncio («$5») y no el total a pagar: la PR lo deja fuera y lo pregunta a Redox, sigue abierto. (3) No añade punto en la 🧪 Test guide (C-54); para un cambio de una palabra es menor. (4) Alerta abierta de Feedback (C-70): la PR #257 (c8adbe5c) se fusionó antes de la Dirección y no tiene veredicto; hay que pedir su revisión con --prs 257.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "«My tickets» sin sesión: solo se ve la puerta «Sign in to see your tickets», sin ningún «Paid»/«To pay» fuera de contexto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_visitante_mis_entradas.png"
+   },
+   {
+    "que": "«My tickets» sin sesión en escritorio: misma puerta de inicio de sesión, nada roto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_visitante_mis_entradas.png"
+   },
+   {
+    "que": "entrar como comprador para ver la tarjeta pendiente: sale la hoja de Privy, la sesión guardada no vale",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/390_comprador_mis_entradas_pending_unlocked.png"
+   },
+   {
+    "que": "entrar como comprador en escritorio: misma hoja de Privy, sin sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-418/jefe/1280_comprador_mis_entradas_pending_unlocked.png"
+   },
+   {
+    "que": "lo publicado en sides-preview lleva el cambio: tickets.js?v=31 servido con «pending → To pay», chip «Payment not finished» solo en pending, service worker sides-shell-v18.410",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión de comprador de pruebas está caducada (401), igual que en la pasada base: no se vio con el dedo la tarjeta pendiente ni la pagada. El cambio se juzga por el código publicado (una sola línea compartida por todas las tarjetas de «My tickets») y por la prueba Playwright del trabajador (main falla, rama pasa en iPhone 13, Pixel 7 y 320 px).",
+   "Las 8 PR fusionadas después sobre los mismos ficheros no tocan esta línea; sigue intacta en lo publicado."
+  ]
+ },
+ "fecha": "2026-12-11T14:03:59Z",
+ "salida": "✅"
+}
