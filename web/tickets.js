@@ -18,7 +18,7 @@ CSS.textContent = ".tkq{display:flex;flex-direction:column;align-items:center;ga
  + ".tkm{margin-top:4px}.tkm b{display:block;margin-bottom:2px}.tkoff{font-size:12px;color:var(--mut)}.tkoff i{margin-right:4px}"
  + ".tksec{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.tkcard .tkline{font-size:13px;color:var(--mut);margin-top:4px}"
  + ".tkcl{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.tkcl .who{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}"
- + ".tkcl img{max-width:100%;border-radius:8px;margin-top:6px}.tkopen{font-size:13px;color:var(--mut)}.tkopen li{margin:2px 0}.tkrep{display:flex;flex-direction:column;gap:6px}"
+ + ".tkcl img{max-width:100%;border-radius:8px;margin-top:6px}.tkopen{font-size:13px;color:var(--mut)}.tkopen li{margin:2px 0}.tkrep{display:flex;flex-direction:column;gap:6px}.tkrep[aria-disabled=true] label.o{opacity:.6;cursor:default}"
  + ".tkrep label.o{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;cursor:pointer}.tkrep label.o.on{border-color:var(--warn);background:rgba(251,191,36,.08)}"
  + ".tkrep label.o input{width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;appearance:auto;-webkit-appearance:radio;accent-color:#f59e0b}.tkrep label.o{justify-content:flex-start;text-align:left;font-size:15px}"
  + ".tkph{max-width:120px;border-radius:8px;margin-top:6px}.tkwarn{border:1px solid #7f1d1d;background:rgba(239,68,68,.08);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}"
@@ -232,14 +232,21 @@ async function reportGo(oid) {
   const o = S.orders.find(x => x.id === oid); if (!o || RP.r === null) return;
   if (RP.need && !RP.photo) return phBad(R.ERR.photo_required);
   if (R.busy()) return; R.busy(true);
-  const btn = document.querySelector("[data-tkgo]"); if (btn) { btn.disabled = true; btn.textContent = "Freezing the payment…"; }
+  // 11-dic (Vacas): while it froze the payment, tapping another reason re-enabled the button and moved the mark, and the text/photo stayed editable -> lock the whole sheet (aria-busy) until it answers; all comes back if it fails
+  const btn = document.querySelector("[data-tkgo]"); repLock(true); if (btn) btn.textContent = "Freezing the payment…";
   try {
     const j = await call("/api/orders?action=report", { method: "POST", body: { id: oid, reason: REASONS[RP.r], detail: ($("tkTxt").value || "").trim().slice(0, 1000), photo: RP.photo || undefined }, auth: "need" });
     let st = j.state;
     if (j.tx) { toast("Approve in your Dentro wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
     closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Dentro will check it" : "Sent · confirming…"); openOrder(oid);
-  } catch (e) { toast(emsg(e)); if (btn) { btn.disabled = false; btn.textContent = "Freeze payment and report"; } }
+  } catch (e) { toast(emsg(e)); repLock(false); if (btn) btn.textContent = "Freeze payment and report"; }
   finally { R.busy(false); }
+}
+function repLock(on) {
+  RP.lock = on;
+  const b = document.querySelector("[data-tkgo]"); if (b) { b.disabled = on; if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); }
+  const g = document.querySelector(".tkrep"); if (g) { if (on) g.setAttribute("aria-disabled", "true"); else g.removeAttribute("aria-disabled"); g.querySelectorAll("input").forEach(x => x.disabled = on); }
+  const t = $("tkTxt"); if (t) t.readOnly = on; const f = $("tkPh"); if (f) f.disabled = on;
 }
 function openEvidence(oid) {
   RP = { r: null, photo: null, oid };
@@ -273,7 +280,7 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
-  if (d.tkr !== undefined) { RP.r = +d.tkr; document.querySelectorAll(".tkrep label.o").forEach(x => x.classList.toggle("on", +x.dataset.tkr === RP.r)); const b = document.querySelector("[data-tkgo]"); if (b) b.disabled = false; return; }
+  if (d.tkr !== undefined) { if (RP.lock) { e.preventDefault(); return; } RP.r = +d.tkr; document.querySelectorAll(".tkrep label.o").forEach(x => x.classList.toggle("on", +x.dataset.tkr === RP.r)); const b = document.querySelector("[data-tkgo]"); if (b) b.disabled = false; return; }
   e.preventDefault(); e.stopPropagation();
   if (d.tkrep) return openReportSheet(d.tkrep);
   if (d.tkgo) return reportGo(d.tkgo);
