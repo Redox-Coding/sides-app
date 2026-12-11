@@ -880,10 +880,11 @@ async function adminDispute(id) {
     h += "</div>";
   } else h += '<div class="small mut" style="margin-top:10px">No on-chain dispute yet: only the buyer can freeze the escrow ("Ask Dentro to step in"). You can talk to both here.</div>';
   B.innerHTML = h; tickCd();
+  if (AD.res === x.id) { B.querySelectorAll(".adm-res button, #radPct").forEach(b => { b.disabled = true; b.setAttribute("aria-busy", "true"); }); const g = B.querySelector("[data-radgo]"); if (g) g.textContent = "Sending to " + NET.name + "…"; } // a redraw (e.g. after "Send") keeps the decision locked
   if (R.adminCase) R.adminCase(x); // v13 (tickets.js): evidence from both sides, QR open log, histories
 }
 document.addEventListener("input", e => {
-  if (e.target.id !== "radPct") return; AD.pct = +e.target.value; const x = (AD.data.disputes || []).find(d => d.id === location.hash.split("/")[1]); if (!x) return;
+  if (e.target.id !== "radPct" || AD.res) return; AD.pct = +e.target.value; const x = (AD.data.disputes || []).find(d => d.id === location.hash.split("/")[1]); if (!x) return;
   $("radPctV").textContent = AD.pct + "%"; $("radPrev").innerHTML = admPrevH(split(+x.price_usdc, AD.pct)); const b = document.querySelector("[data-radgo]"); if (b) b.textContent = "Resolve on-chain · " + AD.pct + "% to seller";
 });
 const ADB = {}; // 11-dic (Vacas): admin action in flight → a double tap on Done/Approve/Remove sent 2-3 POSTs (error toast after "Done")
@@ -970,21 +971,25 @@ document.addEventListener("click", async e => {
   if (d.radact) return adminAct(d.radact);
   if (d.radsearch) { AD.q = ($("radQ").value || "").trim(); adminTab(); return; }
   if (d.radsay) { if (t.disabled) return; const v = ($("radSay").value || "").trim(); if (!v) return; t.disabled = true; t.textContent = "Sending…"; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; adminDispute(d.radsay); } catch (er) { t.disabled = false; t.textContent = "Send"; toast(emsg(er)); } return; }
-  if (d.radmode) { AD.mode = d.radmode; adminDispute(location.hash.split("/")[1]); return; }
-  if (d.radgo) { const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; const label = t.textContent; t.disabled = true; t.textContent = "Sending to " + NET.name + "…";
+  if (d.radmode) { if (AD.res) return; AD.mode = d.radmode; adminDispute(location.hash.split("/")[1]); return; }
+  if (d.radgo) { if (AD.res) return; const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; const label = t.textContent;
+    // 11-dic (Vacas): while the decision was on its way, tapping To buyer/To seller/Split redrew the panel with a NEW live "Resolve" button
+    // (and the slider moved AD.pct) → a 2nd on-chain resolve with another %. The whole decision box locks until it settles.
+    const lockRes = on => { AD.res = on ? d.radgo : null; document.querySelectorAll(".adm-res button, #radPct").forEach(x => { x.disabled = on; if (on) x.setAttribute("aria-busy", "true"); else x.removeAttribute("aria-busy"); }); };
+    lockRes(true); t.textContent = "Sending to " + NET.name + "…";
     // The chain can take longer than the page is willing to stare at "Sending". After 22 s, look the case up:
     // if it already left the queue, say so; if not, put the button back so it never sits on Sending with no answer.
     let settled = false;
-    const done = (msg) => { if (settled) return; settled = true; toast(msg); AD.data.disputes = null; AD.mode = null; location.hash = "#admin"; };
+    const done = (msg) => { if (settled) return; settled = true; AD.res = null; toast(msg); AD.data.disputes = null; AD.mode = null; location.hash = "#admin"; };
     const giveUp = async (why) => {
       if (settled) return;
       try { const list = (await call("/api/admin?view=disputes", { auth: "need" })).disputes || []; if (!list.some(x => x.id === d.radgo)) return done("<i class=i-ok></i> Resolved"); }
       catch (_) {}
-      if (settled) return; settled = true; t.disabled = false; t.textContent = label; toast(why);
+      if (settled) return; settled = true; lockRes(false); (document.querySelector("[data-radgo]") || t).textContent = label; toast(why);
     };
     const timer = setTimeout(() => giveUp("No confirmation yet. Check History before sending the decision again."), 22000);
     try { const j = await call("/api/admin", { method: "POST", body: { action: "resolve", order_id: d.radgo, seller_pct: pct }, auth: "need" }); clearTimeout(timer); done(j.confirming ? "Sent · confirming on-chain (the case moves to History once confirmed)" : "<i class=i-ok></i> Resolved · " + j.state); }
-    catch (er) { clearTimeout(timer); if (!settled) { settled = true; t.disabled = false; t.textContent = label; toast(emsg(er)); } }
+    catch (er) { clearTimeout(timer); if (!settled) { settled = true; lockRes(false); (document.querySelector("[data-radgo]") || t).textContent = label; toast(emsg(er)); } }
     return; }
 }, true);
 // Intercepts of the original app clicks (return true = handled here)
