@@ -1,0 +1,259 @@
+{
+ "pr": 428,
+ "titulo": "Top bar on tablets / phone landscape (820–1119 px, signed in): no wrapped 'My tickets', no sideways scroll",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T01:31:44Z",
+ "commit": "d886a5865f1c1acfe5e0d4211bf7365ceb4bcb86",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-40",
+  "C-01"
+ ],
+ "linea": "La barra ya no parte «My tickets» ni da scroll lateral, pero con sesión en 820–900 px el enlace «Feedback» queda tapado por el bocadillo dorado y la campana: no se ve ni se puede pulsar.",
+ "motivos": [
+  "C-40 · Con sesión (6 enlaces + bocadillo dorado + campana + saldo), en 820 y 844 px el enlace «Feedback» queda DEBAJO del bocadillo dorado de feedback y de la campana (se solapan 74 px en 820 y 50 px en 844 con un saldo normal de $1,000.00; con $123,456.78 también 10 px en 900). El usuario no lo ve ni lo puede tocar. La regla nueva (min-width:0 en .links) hace que los enlaces se metan por debajo de los botones de la derecha en vez de desbordar la página: el «no cabe» sigue, solo que ahora escondido. Qué cambiar: que en 820–~960 px con sesión todo quepa de verdad (p. ej. solo icono en algunos enlaces, o «Feedback» dentro del menú de cuenta) y comprobar que el borde derecho del último enlace queda a la izquierda del bocadillo dorado y que el centro de cada enlace es el propio enlace (elementFromPoint) en 820, 844, 900 y 1024, con saldo normal y largo.",
+  "C-01 · La prueba de la PR solo mide salto de línea y scroll lateral; no detecta solapes. Añadir esa comprobación al Playwright y adjuntar capturas con sesión en 820 y 844."
+ ],
+ "ojo": "🎬 Ojo: el script del jefe medía el scroll lateral con document.scrollWidth (no existe; es document.documentElement.scrollWidth), así que su «sin scroll lateral» no medía nada; yo lo medí bien y efectivamente no hay scroll lateral. La sesión de comprador de pruebas está caducada (la pasada base también falla al entrar con sesión), así que el caso con sesión lo reproduje cargando la app publicada y pintando la barra de sesión con el mismo marcado que usa la app. Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) no corre desde hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "💡 «Cabe en la barra» se prueba también contra solapes: cada enlace y botón de la barra superior tiene que ser el elemento que hay en su propio centro (nada encima), no basta con que no haya scroll lateral ni salto de línea.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fb293eecc24a/hechos.json",
+  "jefe": [
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "820",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/820_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "844",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/844_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "900",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/900_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "1024",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1024_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral (control fuera del rango 820-1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1280_visitante_topbar.png"
+   },
+   {
+    "que": "restaurar sesión de comprador con storage_state + realLogin() para ver la barra con 6 enlaces",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/diag_autologin.png"
+   }
+  ],
+  "limites": [
+   "El storage_state de comprador (estado_comprador.json) llegó con la sesión caducada: la app mostró 'Session ended · sign in again' al cargar y realLogin() solo abre el modal interactivo de Privy (pide login en vivo), así que no pude repetir con clics reales el caso central de la PR (barra con sesión, 6 enlaces + campana + cuenta, en 820–1119 px). No alcancé tampoco a probar el caso de saldo largo ($123,456.78) con sesión real.",
+   "El calculador de estados de la sección Feedback (tools/estado_feedback.py) lleva más de 20 minutos sin correr; no es un fallo de esta PR, pero puede que la sección #feedback muestre estados desactualizados mientras tanto.",
+   "La PR #257 (c8adbe5c), fusionada antes de que existiera la Dirección, sigue sin veredicto propio; queda fuera del alcance de esta revisión de la PR #428.",
+   "Sesión de comprador caducada (jefe y pasada base): el caso con sesión se reprodujo pintando en la app publicada la barra de sesión con el marcado real de la app (enlace Feedback, campana .bell, cuenta .acct/.bal2); no es una sesión real, aunque el CSS y los botones son los publicados.",
+   "Juzgo lo publicado hoy (con las PR posteriores); ninguna de ellas toca la barra superior, así que el solape viene de esta PR.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_1000_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_844_sesion_simulada_1000_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_6enlaces_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_1000_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_123k_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/diag_autologin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fb293eecc24a/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fb293eecc24a/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-428/ceo_820_sesion_simulada_1000_topbar.jpg",
+   "direccion/pruebas/PR-428/ceo_844_sesion_simulada_1000_topbar.jpg",
+   "direccion/pruebas/PR-428/ceo_820_sesion_simulada_6enlaces_topbar.jpg",
+   "direccion/pruebas/PR-428/ceo_900_sesion_simulada_1000_topbar.jpg",
+   "direccion/pruebas/PR-428/ceo_900_sesion_simulada_123k_topbar.jpg",
+   "direccion/pruebas/PR-428/diag_autologin.jpg",
+   "direccion/pruebas/PR-428/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-428/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40",
+   "C-50",
+   "C-53"
+  ],
+  "linea": "El ajuste de la barra de arriba en tablets/móvil horizontal (820–1119 px) funciona: en visitante comprobé con clics reales que no hay salto de línea ni scroll lateral en 820, 844, 900, 1024 y 1280 px; con sesión (comprador) no pude repetirlo porque el token de prueba estaba caducado.",
+  "motivos": [],
+  "ojo": "No pude revalidar el caso con sesión iniciada (6 enlaces + campana + cuenta) porque el storage_state de comprador llegó caducado: la app mostró 'Session ended · sign in again' y realLogin() solo abre el modal interactivo de Privy, que no puedo completar sin código en vivo. Apruebo apoyándome en que (a) la regla CSS del PR sigue desplegada sin cambios tras las fusiones posteriores (confirmado leyendo el index.html publicado ahora mismo), (b) esa misma regla se aplica a TODOS los .links a sin importar cuántos haya, y (c) el trabajador aporta 15 casos de Playwright con cifras concretas (820/844/900/1024/1280, con y sin sesión, con saldo largo) que cuadran con lo que se ve en visitante.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "820",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/820_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "844",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/844_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "900",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/900_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral",
+    "tamano": "1024",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1024_visitante_topbar.png"
+   },
+   {
+    "que": "barra de arriba: ningún enlace salta de línea ni hay scroll lateral (control fuera del rango 820-1119)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/1280_visitante_topbar.png"
+   },
+   {
+    "que": "restaurar sesión de comprador con storage_state + realLogin() para ver la barra con 6 enlaces",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/diag_autologin.png"
+   }
+  ],
+  "limites": [
+   "El storage_state de comprador (estado_comprador.json) llegó con la sesión caducada: la app mostró 'Session ended · sign in again' al cargar y realLogin() solo abre el modal interactivo de Privy (pide login en vivo), así que no pude repetir con clics reales el caso central de la PR (barra con sesión, 6 enlaces + campana + cuenta, en 820–1119 px). No alcancé tampoco a probar el caso de saldo largo ($123,456.78) con sesión real.",
+   "El calculador de estados de la sección Feedback (tools/estado_feedback.py) lleva más de 20 minutos sin correr; no es un fallo de esta PR, pero puede que la sección #feedback muestre estados desactualizados mientras tanto.",
+   "La PR #257 (c8adbe5c), fusionada antes de que existiera la Dirección, sigue sin veredicto propio; queda fuera del alcance de esta revisión de la PR #428."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-40",
+   "C-01"
+  ],
+  "linea": "La barra ya no parte «My tickets» ni da scroll lateral, pero con sesión en 820–900 px el enlace «Feedback» queda tapado por el bocadillo dorado y la campana: no se ve ni se puede pulsar.",
+  "motivos": [
+   "C-40 · Con sesión (6 enlaces + bocadillo dorado + campana + saldo), en 820 y 844 px el enlace «Feedback» queda DEBAJO del bocadillo dorado de feedback y de la campana (se solapan 74 px en 820 y 50 px en 844 con un saldo normal de $1,000.00; con $123,456.78 también 10 px en 900). El usuario no lo ve ni lo puede tocar. La regla nueva (min-width:0 en .links) hace que los enlaces se metan por debajo de los botones de la derecha en vez de desbordar la página: el «no cabe» sigue, solo que ahora escondido. Qué cambiar: que en 820–~960 px con sesión todo quepa de verdad (p. ej. solo icono en algunos enlaces, o «Feedback» dentro del menú de cuenta) y comprobar que el borde derecho del último enlace queda a la izquierda del bocadillo dorado y que el centro de cada enlace es el propio enlace (elementFromPoint) en 820, 844, 900 y 1024, con saldo normal y largo.",
+   "C-01 · La prueba de la PR solo mide salto de línea y scroll lateral; no detecta solapes. Añadir esa comprobación al Playwright y adjuntar capturas con sesión en 820 y 844."
+  ],
+  "ojo": "🎬 Ojo: el script del jefe medía el scroll lateral con document.scrollWidth (no existe; es document.documentElement.scrollWidth), así que su «sin scroll lateral» no medía nada; yo lo medí bien y efectivamente no hay scroll lateral. La sesión de comprador de pruebas está caducada (la pasada base también falla al entrar con sesión), así que el caso con sesión lo reproduje cargando la app publicada y pintando la barra de sesión con el mismo marcado que usa la app. Alertas C-70 abiertas: el cálculo de estados de Feedback (tools/estado_feedback.py) no corre desde hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "💡 «Cabe en la barra» se prueba también contra solapes: cada enlace y botón de la barra superior tiene que ser el elemento que hay en su propio centro (nada encima), no basta con que no haya scroll lateral ni salto de línea.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "barra con sesión simulada (6 enlaces + bocadillo + campana + $1,000.00): «Feedback» tapado por bocadillo y campana",
+    "tamano": "820",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_1000_topbar.png"
+   },
+   {
+    "que": "igual, 844 (iPhone horizontal): «Feedback» tapado 50 px",
+    "tamano": "844",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_844_sesion_simulada_1000_topbar.png"
+   },
+   {
+    "que": "igual con saldo $123,456.78 y bloqueado: «Feedback» tapado",
+    "tamano": "820",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_820_sesion_simulada_6enlaces_topbar.png"
+   },
+   {
+    "que": "con sesión simulada y $1,000.00: todo visible, sin solape",
+    "tamano": "900",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_1000_topbar.png"
+   },
+   {
+    "que": "con sesión simulada y $123,456.78: «Feedback» rozado 10 px por el bocadillo",
+    "tamano": "900",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_900_sesion_simulada_123k_topbar.png"
+   },
+   {
+    "que": "con sesión simulada, saldo largo + bloqueado: todo visible",
+    "tamano": "1024",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_1024_sesion_simulada_6enlaces_topbar.png"
+   },
+   {
+    "que": "sin scroll lateral (documentElement.scrollWidth = ancho) y ningún enlace en 2 líneas (todos 40 px) en 820/844/900/1000/1024/1119/1280",
+    "tamano": "820-1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/ceo_1024_sesion_simulada_1000_topbar.png"
+   },
+   {
+    "que": "visitante: barra sin saltos ni scroll lateral (capturas del jefe revisadas)",
+    "tamano": "820/844/900/1024/1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-428/jefe/820_visitante_topbar.png"
+   },
+   {
+    "que": "regla CSS de la PR sigue publicada tal cual y service worker subido (hoy v18.570)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sesión de comprador caducada (jefe y pasada base): el caso con sesión se reprodujo pintando en la app publicada la barra de sesión con el marcado real de la app (enlace Feedback, campana .bell, cuenta .acct/.bal2); no es una sesión real, aunque el CSS y los botones son los publicados.",
+   "Juzgo lo publicado hoy (con las PR posteriores); ninguna de ellas toca la barra superior, así que el solape viene de esta PR.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-11T15:31:19Z",
+ "salida": "🔁"
+}
