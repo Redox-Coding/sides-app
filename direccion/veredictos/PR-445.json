@@ -1,0 +1,862 @@
+{
+ "pr": 445,
+ "titulo": "Offer: a wrong ticket email ('ana@gmail') is caught on the phone instead of 'Add the email…' from the server",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T06:32:40Z",
+ "commit": "b949c778fffa8d89fbfc7801647488feaa75af59",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-54",
+  "C-12",
+  "C-01",
+  "C-50",
+  "C-33",
+  "C-31"
+ ],
+ "linea": "Un email mal escrito como «ana@gmail» ya se frena en el móvil con «That email doesn't look right» y no sale nada al servidor, pero al corregirlo el aviso rojo se queda hasta pulsar de nuevo y la guía de pruebas no recoge el cambio.",
+ "motivos": [
+  "web/inbox.js sendOffer (hoja «Make an offer», entrada con entrega por Dentro, con y sin colateral, 390 y 1280, ya en inbox.js v39): tras «That email doesn't look right», al escribir un email correcto («ana@gmail.com») el aviso rojo sigue bajo el campo y #ofrEmail conserva aria-invalid=\"true\" hasta volver a pulsar «Lock and send offer». Quitar el aviso y aria-invalid al teclear en #ofrEmail, como ya hacen el precio (lprice.js), el motivo de reporte (real.js rRepTxt) y el nombre (rName).",
+  "C-54: la PR no añade ni actualiza ningún punto de web/guide.js ni pone el enlace https://sides-preview.vercel.app/?t=<punto> en la descripción. Actualizar el punto «offer-make» (o añadir uno) con: oferta en una entrada de Dentro, email «ana@gmail» -> «That email doesn't look right» junto al botón, sin petición; vacío -> «Add the email where you want the ticket»."
+ ],
+ "ojo": "La PR cumple lo que prometía y nada posterior lo rompió (el check sigue en inbox.js v39; #465 y #490 solo bloquean el campo mientras se envía). El «campo marcado» es solo aria-invalid más el foco morado normal: no hay borde rojo, el rojo está en el texto. Pagos, no de esta PR: con oferta 85 la hoja dice «You lock $87.175 now» (tres decimales), con 86 dice «$88.20». Dinero: la PR no trae logs de bloquear, aceptar, rechazar, retirar o caducar porque no toca esas salidas y la validación corta antes del POST; no es fallo, pero no lo he podido comprobar con dinero.",
+ "criterio_nuevo": "💡 Un campo que se marca como inválido (aria-invalid + aviso rojo) debe limpiarse en cuanto el usuario vuelve a teclear en él.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-445",
+  "base": "/home/node/.dentro-direccion/pruebas/base-92ecbf3cafd6/hechos.json",
+  "jefe": [
+   {
+    "que": "[sesión simulada] qr_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_sin-colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión, no se llega a la hoja de oferta ni al email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_sin-colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión, no se llega a la hoja de oferta ni al email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_visitante_make_offer_pide_cuenta.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). La sesión de comprador es SIMULADA: SidesPrivy sustituido por un stub, S.real/S.user puestos a mano, RealUI.sync real contra /api/listings público y el resto de /api (mine, orders, wallet…) respondido con datos vacíos. Por eso lo marco como «comprador» solo entre corchetes; no es la cuenta real (C-01).",
+   "El campo de email solo sale cuando el servidor contesta ticket_email_needed al primer envío. Para llegar a él pulsé «Lock and send offer» UNA vez por tipo y tamaño contra una respuesta simulada (route.fulfill): ninguna petición de escritura llegó al servidor (comprobado, 0 fuera de la simulación). No se envió ninguna oferta real ni se movió dinero. La respuesta ticket_email_needed del servidor real no la pude comprobar; me fío de que la PR describe el mismo caso.",
+   "Con el último «ana@gmail.com» el POST simulado también se pulsó una vez (respuesta simulada offers_unavailable) para ver el cuerpo enviado: ticket_email recortado «ana@gmail.com».",
+   "Entradas QR (con y sin colateral): la hoja «Make an offer» abre bien, sin campo de email ni cargo de red (solo «only taken if the seller accepts»); no se pulsó Lock and send offer porque el campo de email es de entrega por Dentro. Un QR con email no lo he visto.",
+   "Tarjetas propias, vendidas, con oferta ya bloqueada o reales de otro tipo: la app publicada solo trae entrada y QR, con y sin colateral, de otro, a la venta; no hay propias ni vendidas para probar. La oferta propia ya bloqueada muestra «Withdraw» en lugar de Make offer y no la vi.",
+   "Visitante: «Make offer» abre «Sign in to make an offer»; nunca se llega al campo de email sin cuenta.",
+   "Dinero con pruebas del trabajador: la PR no deja logs de dinero; las salidas bloquear, aceptar, rechazar, retirar y caducar no se tocan en este cambio y no las probé (no se pulsa nada que mueva dinero).",
+   "Navegador lanzado con el Node del sistema (PLAYWRIGHT_NODEJS_PATH) porque el del driver no arranca (falta libatomic). Capturas de depuración borradas; el script está en /home/node/.dentro-direccion/scripts-jefe/pr445.py."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_sin-colateral_hoja_oferta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_hoja_oferta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_campo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_corregido_sin_enviar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_corregido_sin_enviar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_corregido_sin_enviar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_corregido_sin_enviar.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-445/390_comprador_qr_sin-colateral_hoja_oferta.jpg",
+   "direccion/pruebas/PR-445/390_comprador_entrada_colateral_hoja_oferta.jpg",
+   "direccion/pruebas/PR-445/390_comprador_entrada_colateral_email_campo.jpg",
+   "direccion/pruebas/PR-445/390_comprador_entrada_colateral_email_corregido_sin_enviar.jpg",
+   "direccion/pruebas/PR-445/390_comprador_entrada_sin-colateral_email_corregido_sin_enviar.jpg",
+   "direccion/pruebas/PR-445/1280_comprador_entrada_colateral_email_corregido_sin_enviar.jpg",
+   "direccion/pruebas/PR-445/1280_comprador_entrada_sin-colateral_email_corregido_sin_enviar.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-12",
+   "C-01",
+   "C-50",
+   "C-33",
+   "C-31"
+  ],
+  "linea": "Un email mal escrito como «ana@gmail» ya se frena en el móvil con «That email doesn't look right» y no sale nada al servidor, pero al corregirlo el aviso rojo se queda hasta pulsar de nuevo y la guía de pruebas no recoge el cambio.",
+  "motivos": [
+   "web/inbox.js sendOffer (hoja «Make an offer», entrada con entrega por Dentro, con y sin colateral, 390 y 1280, ya en inbox.js v39): tras «That email doesn't look right», al escribir un email correcto («ana@gmail.com») el aviso rojo sigue bajo el campo y #ofrEmail conserva aria-invalid=\"true\" hasta volver a pulsar «Lock and send offer». Quitar el aviso y aria-invalid al teclear en #ofrEmail, como ya hacen el precio (lprice.js), el motivo de reporte (real.js rRepTxt) y el nombre (rName).",
+   "C-54: la PR no añade ni actualiza ningún punto de web/guide.js ni pone el enlace https://sides-preview.vercel.app/?t=<punto> en la descripción. Actualizar el punto «offer-make» (o añadir uno) con: oferta en una entrada de Dentro, email «ana@gmail» -> «That email doesn't look right» junto al botón, sin petición; vacío -> «Add the email where you want the ticket»."
+  ],
+  "ojo": "La PR cumple lo que prometía y nada posterior lo rompió (el check sigue en inbox.js v39; #465 y #490 solo bloquean el campo mientras se envía). El «campo marcado» es solo aria-invalid más el foco morado normal: no hay borde rojo, el rojo está en el texto. Pagos, no de esta PR: con oferta 85 la hoja dice «You lock $87.175 now» (tres decimales), con 86 dice «$88.20». Dinero: la PR no trae logs de bloquear, aceptar, rechazar, retirar o caducar porque no toca esas salidas y la validación corta antes del POST; no es fallo, pero no lo he podido comprobar con dinero.",
+  "criterio_nuevo": "💡 Un campo que se marca como inválido (aria-invalid + aviso rojo) debe limpiarse en cuanto el usuario vuelve a teclear en él.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "[sesión simulada] qr_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_sin-colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión, no se llega a la hoja de oferta ni al email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/390_visitante_make_offer_pide_cuenta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_sin-colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: campo email con aria-describedby=ofrErr",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_campo.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: email vacío -> «Add the email…», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_vacio.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail» -> «That email doesn't look right», 0 POST, aria-invalid, foco",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «@gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana gmail.com» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.c» se frena en el móvil",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_mal.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: al corregir el email, el aviso rojo y aria-invalid se limpian al teclear — err=\"That email doesn't look right\" aria-invalid='true'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_corregido_sin_enviar.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: «ana@gmail.com» sale (1 POST simulado) con ticket_email recortado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] entrada_sin-colateral: ninguna petición de escritura llegó al servidor (todo simulado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_entrada_sin-colateral_email_valido_enviado_simulado.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: hoja «Make an offer» abre con importe y botón; sin campo de email hasta que el servidor lo pida",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "[sesión simulada] qr_colateral: la PR solo cambia el campo de email (entrega por Dentro); en QR no hay que probarlo, no se pulsa Lock and send offer",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_comprador_qr_colateral_hoja_oferta.png"
+   },
+   {
+    "que": "visitante: Make offer pide iniciar sesión, no se llega a la hoja de oferta ni al email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-445/jefe/1280_visitante_make_offer_pide_cuenta.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). La sesión de comprador es SIMULADA: SidesPrivy sustituido por un stub, S.real/S.user puestos a mano, RealUI.sync real contra /api/listings público y el resto de /api (mine, orders, wallet…) respondido con datos vacíos. Por eso lo marco como «comprador» solo entre corchetes; no es la cuenta real (C-01).",
+   "El campo de email solo sale cuando el servidor contesta ticket_email_needed al primer envío. Para llegar a él pulsé «Lock and send offer» UNA vez por tipo y tamaño contra una respuesta simulada (route.fulfill): ninguna petición de escritura llegó al servidor (comprobado, 0 fuera de la simulación). No se envió ninguna oferta real ni se movió dinero. La respuesta ticket_email_needed del servidor real no la pude comprobar; me fío de que la PR describe el mismo caso.",
+   "Con el último «ana@gmail.com» el POST simulado también se pulsó una vez (respuesta simulada offers_unavailable) para ver el cuerpo enviado: ticket_email recortado «ana@gmail.com».",
+   "Entradas QR (con y sin colateral): la hoja «Make an offer» abre bien, sin campo de email ni cargo de red (solo «only taken if the seller accepts»); no se pulsó Lock and send offer porque el campo de email es de entrega por Dentro. Un QR con email no lo he visto.",
+   "Tarjetas propias, vendidas, con oferta ya bloqueada o reales de otro tipo: la app publicada solo trae entrada y QR, con y sin colateral, de otro, a la venta; no hay propias ni vendidas para probar. La oferta propia ya bloqueada muestra «Withdraw» en lugar de Make offer y no la vi.",
+   "Visitante: «Make offer» abre «Sign in to make an offer»; nunca se llega al campo de email sin cuenta.",
+   "Dinero con pruebas del trabajador: la PR no deja logs de dinero; las salidas bloquear, aceptar, rechazar, retirar y caducar no se tocan en este cambio y no las probé (no se pulsa nada que mueva dinero).",
+   "Navegador lanzado con el Node del sistema (PLAYWRIGHT_NODEJS_PATH) porque el del driver no arranca (falta libatomic). Capturas de depuración borradas; el script está en /home/node/.dentro-direccion/scripts-jefe/pr445.py."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-11T21:41:50Z",
+ "salida": "🔁"
+}
