@@ -437,7 +437,7 @@ function bindView(c) {
   c.addEventListener("contextmenu", e => e.preventDefault());
   c.addEventListener("wheel", e => { e.preventDefault(); const p = at(e); const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; ZM.zoomAt(ST.v, Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.002), p[0], p[1]); redraw(); }, { passive: false });
 }
-// short text on the picture: a small box right in the dialog (no browser prompt), Enter or OK puts it
+// short text on the picture: a small box right in the dialog (no browser prompt), Enter or OK puts it (not the Enter that confirms a Japanese/Chinese/Korean word)
 function addText(at) {
   const box = document.getElementById("fbTxtBox"); if (!box) return;
   box.hidden = false; const i = document.getElementById("fbTxtIn"); i.value = ""; i.focus(); ST.textAt = at;
@@ -577,7 +577,7 @@ function openDialog(shot, ctx) {
     document.getElementById("fbUndo").onclick = undo;
     document.getElementById("fbRedo").onclick = redoOp;
     const bg = document.getElementById("fbBig"); bg.onclick = () => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; layout(); };
-    document.getElementById("fbTxtIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); putText(); } });
+    document.getElementById("fbTxtIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); putText(); } });
   }
   root.addEventListener("click", e => {
     if (e.target === root) return close();
