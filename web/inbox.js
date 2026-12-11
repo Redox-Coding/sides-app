@@ -120,7 +120,9 @@ function openInbox() {
   pull(true).then(() => {
     drawList();
     const top = ITEMS.length ? ITEMS[0].id : 0;
-    if (UNREAD && top) R.call("/api/me", { method: "POST", auth: "need", body: { action: "inbox_read", upto: top } }).then(() => { UNREAD = 0; paintBell(); }).catch(() => {});
+    // 12-dic (Vacas): closed the bell while it said «Loading…» → you haven't seen them, so they stay unread (the badge stays)
+    const seen = $("ibxList") && $("m") && $("m").classList.contains("on");
+    if (UNREAD && top && seen) R.call("/api/me", { method: "POST", auth: "need", body: { action: "inbox_read", upto: top } }).then(() => { UNREAD = 0; paintBell(); }).catch(() => {});
   });
 }
 function go(link) {
