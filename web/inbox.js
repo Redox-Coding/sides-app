@@ -7,7 +7,7 @@ const N = window.SIDES_NET || {};
 if (!N.inbox || !window.RealUI) return;
 const R = window.RealUI, esc = R.esc;
 const on = () => !!(S.real && S.user);
-let OPEN = new Set(), CONF = null, MY = [], ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
+let OPEN = new Set(), CONF = null, DEC = null, MY = [], ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
 const ICON = { offer: "💬", offer_accepted: "✅", offer_declined: "✖️", offer_expired: "↩️", sold: "🎉", chat: "✉️", info: "⚠️" };
 const ago = t => { const s = Math.max(0, (Date.now() - Date.parse(t)) / 1000); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + " min" : s < 86400 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d"; };
 const css = document.createElement("style");
@@ -84,17 +84,19 @@ function itemH(x) {
 // the confirmation step (accept or decline): what you sell, for how much, what you get and when, and that it can't be undone
 function confH(c) {
   const x = ITEMS.find(i => i.offer && i.offer.id === c.id), o = x && x.offer; if (!o) return "";
+  // 11-dic (Vacas): while «Yes, …» is being sent, say so and lock both buttons (the 5.5 s refresh redrew them active and Back let you start over → 2nd POST)
+  const busy = DEC === o.id, dis = busy ? ' disabled aria-busy="true"' : "";
   const l = S.listings.find(i => i.id === o.listing), name = l ? title(l) : "your ticket";
   if (!c.accept) return '<div class="ibcf" role="group" aria-label="Decline offer"><h3 style="margin:0 0 6px">Decline ' + money(o.amount) + "?</h3>" +
     '<div class="small mut" style="white-space:normal">The buyer gets their money back. ' + esc(name) + " stays for sale.</div>" +
-    '<div class="acts"><button class="btn" data-ibyes="' + esc(o.id) + '" data-acc="0">Yes, decline</button><button class="btn sec" data-ibback="1">Back</button></div></div>';
+    '<div class="acts"><button class="btn" data-ibyes="' + esc(o.id) + '" data-acc="0"' + dis + ">" + (busy ? "Declining…" : "Yes, decline") + '</button><button class="btn sec" data-ibback="1"' + dis + '>Back</button></div></div>';
   return '<div class="ibcf" role="group" aria-label="Confirm sale"><h3 style="margin:0 0 6px">Sell for ' + money(o.amount) + "?</h3>" +
     '<div class="row"><span class="mut">Ticket</span><b style="text-align:right">' + esc(name) + "</b></div>" +
     (l ? '<div class="row"><span class="mut">Your price</span><span>' + money(l.price) + "</span></div>" : "") +
     '<div class="row"><span class="mut">Offer</span><b>' + money(o.amount) + "</b></div>" +
     (o.net ? '<div class="row"><span class="mut">You get</span><b>' + money(o.net) + "</b></div>" : "") +
     '<div class="small mut" style="white-space:normal;margin-top:8px">It\'s sold at once: the ticket goes to the buyer and you get paid 24\u00a0h after the event, unless they report a problem. This can\'t be undone.</div>' +
-    '<div class="acts"><button class="btn" data-ibyes="' + esc(o.id) + '" data-acc="1">Yes, sell for ' + money(o.amount) + '</button><button class="btn sec" data-ibback="1">Back</button></div></div>';
+    '<div class="acts"><button class="btn" data-ibyes="' + esc(o.id) + '" data-acc="1"' + dis + ">" + (busy ? "Selling…" : "Yes, sell for " + money(o.amount)) + '</button><button class="btn sec" data-ibback="1"' + dis + '>Back</button></div></div>';
 }
 // 9-dic (Vacas): the buyer's pending offers (money locked in the escrow) on top of the bell, so they can be found and withdrawn
 // without remembering which listing they were on
@@ -133,15 +135,15 @@ function go(link) {
   }
   location.hash = link;
 }
-async function decide(id, accept, btn) {
-  if (btn) btn.disabled = true;
+async function decide(id, accept) {
+  if (DEC) return; DEC = id; drawList();
   try {
     const j = await R.call("/api/listings?offer=decide", { method: "POST", auth: "need", body: { offer_id: id, accept } });
-    CONF = null;
+    CONF = null; DEC = null;
     toast(accept ? "<i class=i-ok></i> Sold for " + money(j.price) : "Offer declined · money back to the buyer");
     if (accept && window.RealUI.sync) window.RealUI.sync();
     await pull(true); drawList();
-  } catch (e) { toast(esc(MSG[e.message] || R.emsg(e))); if (btn) btn.disabled = false; CONF = null; drawList(); if (e.message === "offer_closed" || e.message === "offer_expired" || e.status === 404) pull(true); }
+  } catch (e) { toast(esc(MSG[e.message] || R.emsg(e))); DEC = null; CONF = null; drawList(); if (e.message === "offer_closed" || e.message === "offer_expired" || e.status === 404) pull(true); }
 }
 // ---- making an offer (listing sheet) · 8-dic (Redox, feedback 280de1d2): like OpenSea. The offer's money is locked in the escrow
 // when you send it; if the seller accepts, it's a sale at once (ticket in My tickets); declined / 24 h without answer / withdrawn
@@ -265,8 +267,9 @@ document.addEventListener("click", e => {
   if (d.ibexp) { const k = +d.ibexp; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); return drawList(); }
   if (d.ibok) { CONF = { id: d.ibok, accept: true }; return drawList(); } // 9-dic: never sells on the first tap
   if (d.ibno) { CONF = { id: d.ibno, accept: false }; return drawList(); }
+  if (DEC && (d.ibok || d.ibno || d.ibback || d.ibyes)) return; // one answer at a time
   if (d.ibback) { CONF = null; return drawList(); }
-  if (d.ibyes) return decide(d.ibyes, d.acc === "1", t);
+  if (d.ibyes) return decide(d.ibyes, d.acc === "1");
   if (d.ofr) return openOffer(d.ofr);
   if (d.ofrgo) return sendOffer(d.ofrgo, t);
   if (d.ofrx) return withdrawOffer(d.ofrx, t);
