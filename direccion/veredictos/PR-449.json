@@ -1,0 +1,224 @@
+{
+ "pr": 449,
+ "titulo": "Buy with Dentro delivery: a mistyped ticket email is flagged on the field, not as 'Add the email…' (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T07:34:12Z",
+ "commit": "811a0e96d73ae2fe2becbdcbe00bce5e7226ab13",
+ "ficheros": [
+  "web/flows.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-05"
+ ],
+ "linea": "El arreglo está publicado y es el correcto: al comprar con entrega por Dentro, «ana@gmail» dice «That email doesn't look right» bajo el campo en vez de «Add the email…». Pero no tiene punto en la 🧪 Test guide y nadie lo ha visto con el dedo y con sesión en la app publicada.",
+ "motivos": [
+  "C-54: la 🧪 Test guide publicada (guide.js) solo tiene «offer-mail», que es la hoja de oferta. No hay punto para el email al comprar con entrega por Dentro (#flMail) ni para «Change email» / «Send it here» en My tickets (#flSet). Qué hacer: añadir un punto «buy-mail» que abra una entrada entregada por Dentro (Luma), pulse Buy y diga qué probar: vacío → «Add the email where you want the ticket»; ana@gmail → «That email doesn't look right» bajo el campo, en rojo, sin avanzar; corregirlo a ana@gmail.com + Enter → pasa a pagar. Y otro «ticket-change-mail» en My tickets con lo mismo (ana@gmail no envía nada; bob@mail.com + Enter envía una vez). Poner en la PR los enlaces https://sides-preview.vercel.app/?t=buy-mail y ?t=ticket-change-mail.",
+  "C-01/C-05: la prueba que hay (buymail1211.cjs) es con sesión simulada en local, no con clics en sides-preview. Cuando haya sesión de pruebas válida, pasar ese script contra la app publicada en 390 táctil y 1280 y adjuntar captura del aviso rojo bajo el campo en el checkout y en Change email."
+ ],
+ "ojo": "🎬 Ojo: la app publicada sirve el código de esta PR (mailBad en flows.js, SW v19.130). Las PR posteriores no lo rompieron: una añadió «Saving…» y bloquear el campo mientras guarda en Change email, y #offer-mail (red line que se quita al escribir) va en la misma línea. La sesión de comprador sigue caducada (Privy «Sign in to Dentro» en la pasada base y en las capturas del jefe, 390 y 1280). Alertas de #feedback abiertas que no tocan esta PR (C-70): 3 feedback parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min sin correr y la PR #257 sigue sin veredicto.",
+ "criterio_nuevo": "💡 Renovar estado_comprador.json antes de cada pasada: con la sesión caducada, todo lo que solo existe con sesión (checkout real, My tickets) se queda sin prueba en la app publicada.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-2939e2176782/hechos.json",
+  "jefe": [
+   {
+    "que": "Revisión de código: diff del commit 811a0e96 confirma mailBad() con mensaje bajo el campo (role=alert), aria-invalid, foco mantenido y Enter (no durante IME) que dispara el mismo botón, igual en #flMail (checkout) y #flSet (Change email)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar que la app publicada sirve el código de esta PR: curl a sides-preview.vercel.app/flows.js muestra la función mailBad() y el comentario «11-dic (Vacas)»; sw.js vive en v19.130 y flows.js en v14 (más arriba que el v5/v17.840 de esta PR porque se fusionaron PRs posteriores que no tocan este mismo bloque)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390 visitante: el mercado publicado carga sin sesión, sin errores visibles, confirma que el despliegue está vivo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state de /home/molt/.local/share/sides-privado/flujo/estado_comprador.json, llamar realLogin() y esperar S.user.real para abrir el checkout con entrega Dentro (#flMail) y probar 'ana@gmail' con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_comprador_estado_login.png"
+   },
+   {
+    "que": "1280 comprador: mismo intento de login real con storage_state guardado para llegar al checkout y a 'My tickets › Change email' (#flSet) con clics reales",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/1280_comprador_estado_login.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar con clics reales la parte de la PR que exige sesión real (el checkout con #flMail en una entrada con entrega Dentro, y 'Change email' #flSet en Mis entradas): la sesión guardada en estado_comprador.json no completa el login — realLogin() abre el modal real de Privy ('Sign in to Dentro', email o wallet) en vez de restaurar sesión, igual que documentaron los jefes en las revisiones de PR-432, PR-433, PR-434 y PR-435 (token de Privy caducado o paso de 2FA que no se puede automatizar sin bloquear). Captura adjunta del modal en 390_comprador_estado_login.png.",
+   "Esta validación de email (mailBad) solo se activa en sesión real con una entrada cuyo flow sea 'platform' (entrega por Luma u otra plataforma); en modo demo/test (sin sesión real) el checkout no muestra el campo porque esos listings de prueba no tienen flow:'platform', así que no hay forma de replicar el bug exacto sin la sesión real.",
+   "Para la parte no verificable con clics propios, me apoyo en las pruebas que el propio trabajador dejó en la PR: sides-review/buymail1211.cjs con sesión simulada y taps reales en iPhone 13, Pixel 7 y 320px — 3 FAIL en main (toast engañoso, sin aria-invalid, Enter sin efecto) y 3 PASS en la rama (mensaje bajo el campo, aria-invalid, foco, Enter funcional, sin POST con email malo), más 'ana@gmail.com' + Enter avanzando a pagar y 'bob@mail.com' + Enter generando 1 solo POST.",
+   "No se buscó ni se usó ninguna orden propia pendiente de 'Change email' (#flSet) porque sin sesión real no hay órdenes que listar; S.orders quedó vacío en el intento sin login.",
+   "Nadie ha escrito ana@gmail en el checkout con entrega por Dentro ni en Change email en la app publicada: los dos campos solo salen con sesión real y la sesión de comprador está caducada (pasada base: «comprador entra con sesión» falla en 390 y 1280).",
+   "Los anuncios de ejemplo sin sesión no tienen entrega por Dentro, así que el campo no aparece sin sesión.",
+   "La prueba del trabajador (FAIL ×3 en main, PASS ×3 en la rama, iPhone 13 / Pixel 7 / 320 px) se hizo en local con sesión simulada."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_comprador_estado_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/1280_comprador_mis_entradas.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/1280_comprador_estado_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-2939e2176782/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-2939e2176782/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-449/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-449/390_comprador_estado_login.jpg",
+   "direccion/pruebas/PR-449/1280_comprador_mis_entradas.jpg",
+   "direccion/pruebas/PR-449/1280_comprador_estado_login.jpg",
+   "direccion/pruebas/PR-449/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-449/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-20",
+   "C-31"
+  ],
+  "linea": "Al comprar con entrega por Dentro (Luma), un email mal escrito como «ana@gmail» ahora muestra el aviso bajo el propio campo y lo marca en rojo, en vez de un toast ambiguo que parecía decir que el campo estaba vacío; lo mismo al cambiar el email en Mis entradas, y Enter en el teclado del móvil ya envía.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la PR no añade ni actualiza un punto en la 🧪 Test guide (guide.js) para este arreglo (ni el checkout con entrega Dentro ni «Change email» en Mis entradas tienen punto propio; el único punto existente, «offer-mail», es de la hoja de oferta, un campo distinto). C-54 pide que toda función nueva/cambiada entre en la guía; no bloquea el área de Pagos (no es un criterio C-30…35) pero lo señalo para que el CEO lo valore.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Revisión de código: diff del commit 811a0e96 confirma mailBad() con mensaje bajo el campo (role=alert), aria-invalid, foco mantenido y Enter (no durante IME) que dispara el mismo botón, igual en #flMail (checkout) y #flSet (Change email)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar que la app publicada sirve el código de esta PR: curl a sides-preview.vercel.app/flows.js muestra la función mailBad() y el comentario «11-dic (Vacas)»; sw.js vive en v19.130 y flows.js en v14 (más arriba que el v5/v17.840 de esta PR porque se fusionaron PRs posteriores que no tocan este mismo bloque)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390 visitante: el mercado publicado carga sin sesión, sin errores visibles, confirma que el despliegue está vivo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state de /home/molt/.local/share/sides-privado/flujo/estado_comprador.json, llamar realLogin() y esperar S.user.real para abrir el checkout con entrega Dentro (#flMail) y probar 'ana@gmail' con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_comprador_estado_login.png"
+   },
+   {
+    "que": "1280 comprador: mismo intento de login real con storage_state guardado para llegar al checkout y a 'My tickets › Change email' (#flSet) con clics reales",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/1280_comprador_estado_login.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar con clics reales la parte de la PR que exige sesión real (el checkout con #flMail en una entrada con entrega Dentro, y 'Change email' #flSet en Mis entradas): la sesión guardada en estado_comprador.json no completa el login — realLogin() abre el modal real de Privy ('Sign in to Dentro', email o wallet) en vez de restaurar sesión, igual que documentaron los jefes en las revisiones de PR-432, PR-433, PR-434 y PR-435 (token de Privy caducado o paso de 2FA que no se puede automatizar sin bloquear). Captura adjunta del modal en 390_comprador_estado_login.png.",
+   "Esta validación de email (mailBad) solo se activa en sesión real con una entrada cuyo flow sea 'platform' (entrega por Luma u otra plataforma); en modo demo/test (sin sesión real) el checkout no muestra el campo porque esos listings de prueba no tienen flow:'platform', así que no hay forma de replicar el bug exacto sin la sesión real.",
+   "Para la parte no verificable con clics propios, me apoyo en las pruebas que el propio trabajador dejó en la PR: sides-review/buymail1211.cjs con sesión simulada y taps reales en iPhone 13, Pixel 7 y 320px — 3 FAIL en main (toast engañoso, sin aria-invalid, Enter sin efecto) y 3 PASS en la rama (mensaje bajo el campo, aria-invalid, foco, Enter funcional, sin POST con email malo), más 'ana@gmail.com' + Enter avanzando a pagar y 'bob@mail.com' + Enter generando 1 solo POST.",
+   "No se buscó ni se usó ninguna orden propia pendiente de 'Change email' (#flSet) porque sin sesión real no hay órdenes que listar; S.orders quedó vacío en el intento sin login."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-05"
+  ],
+  "linea": "El arreglo está publicado y es el correcto: al comprar con entrega por Dentro, «ana@gmail» dice «That email doesn't look right» bajo el campo en vez de «Add the email…». Pero no tiene punto en la 🧪 Test guide y nadie lo ha visto con el dedo y con sesión en la app publicada.",
+  "motivos": [
+   "C-54: la 🧪 Test guide publicada (guide.js) solo tiene «offer-mail», que es la hoja de oferta. No hay punto para el email al comprar con entrega por Dentro (#flMail) ni para «Change email» / «Send it here» en My tickets (#flSet). Qué hacer: añadir un punto «buy-mail» que abra una entrada entregada por Dentro (Luma), pulse Buy y diga qué probar: vacío → «Add the email where you want the ticket»; ana@gmail → «That email doesn't look right» bajo el campo, en rojo, sin avanzar; corregirlo a ana@gmail.com + Enter → pasa a pagar. Y otro «ticket-change-mail» en My tickets con lo mismo (ana@gmail no envía nada; bob@mail.com + Enter envía una vez). Poner en la PR los enlaces https://sides-preview.vercel.app/?t=buy-mail y ?t=ticket-change-mail.",
+   "C-01/C-05: la prueba que hay (buymail1211.cjs) es con sesión simulada en local, no con clics en sides-preview. Cuando haya sesión de pruebas válida, pasar ese script contra la app publicada en 390 táctil y 1280 y adjuntar captura del aviso rojo bajo el campo en el checkout y en Change email."
+  ],
+  "ojo": "🎬 Ojo: la app publicada sirve el código de esta PR (mailBad en flows.js, SW v19.130). Las PR posteriores no lo rompieron: una añadió «Saving…» y bloquear el campo mientras guarda en Change email, y #offer-mail (red line que se quita al escribir) va en la misma línea. La sesión de comprador sigue caducada (Privy «Sign in to Dentro» en la pasada base y en las capturas del jefe, 390 y 1280). Alertas de #feedback abiertas que no tocan esta PR (C-70): 3 feedback parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min sin correr y la PR #257 sigue sin veredicto.",
+  "criterio_nuevo": "💡 Renovar estado_comprador.json antes de cada pasada: con la sesión caducada, todo lo que solo existe con sesión (checkout real, My tickets) se queda sin prueba en la app publicada.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff del commit 811a0e96: mensaje bajo el campo (role=alert), aria-invalid, foco y Enter en #flMail (checkout) y #flSet (Change email); vacío y mal escrito dan textos distintos",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "flows.js servido por sides-preview contiene mailBad con «That email doesn't look right» en los dos campos (C-50, C-52)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guide.js publicado: solo existe el punto offer-mail (hoja de oferta); no hay punto para el checkout con entrega Dentro ni para Change email",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Mercado sin sesión carga bien; pasada base sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Entrar con la sesión de comprador para llegar al checkout y a My tickets: se queda en «Sign in to Dentro» de Privy",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/390_comprador_estado_login.png"
+   },
+   {
+    "que": "My tickets en escritorio con la sesión de comprador: también se queda en «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-449/jefe/1280_comprador_mis_entradas.png"
+   }
+  ],
+  "limites": [
+   "Nadie ha escrito ana@gmail en el checkout con entrega por Dentro ni en Change email en la app publicada: los dos campos solo salen con sesión real y la sesión de comprador está caducada (pasada base: «comprador entra con sesión» falla en 390 y 1280).",
+   "Los anuncios de ejemplo sin sesión no tienen entrega por Dentro, así que el campo no aparece sin sesión.",
+   "La prueba del trabajador (FAIL ×3 en main, PASS ×3 en la rama, iPhone 13 / Pixel 7 / 320 px) se hizo en local con sesión simulada."
+  ]
+ },
+ "fecha": "2026-12-11T23:38:15Z",
+ "salida": "🔁"
+}
