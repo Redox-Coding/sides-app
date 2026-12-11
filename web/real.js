@@ -789,16 +789,24 @@ window.renderTop = function () {
 function openReport(target) {
   const [tt, tid] = [target.slice(0, target.indexOf(":")), target.slice(target.indexOf(":") + 1)];
   const lab = { listing: "this listing", user: "this user", message: "this message", order: "a problem with this order" }[tt] || "this";
-  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Report ' + lab + '</h2><div class="small mut">Dentro reviews every report. ' + (tt === "order" ? "For a QR that didn't work, the buyer can also ask Dentro to step in from the order chat (that freezes the escrow)." : "Fake QRs, scams, harassment or spam.") + '</div><label for="rRepTxt">What happened?</label><textarea id="rRepTxt" maxlength="500" placeholder="A few words help us act faster"></textarea><button class="btn bad" style="width:100%;margin-top:12px" data-rrepgo="' + esc(target) + '">Send report</button>');
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Report ' + lab + '</h2><div class="small mut">Dentro reviews every report. ' + (tt === "order" ? "For a QR that didn't work, the buyer can also ask Dentro to step in from the order chat (that freezes the escrow)." : "Fake QRs, scams, harassment or spam.") + '</div><label for="rRepTxt">What happened?</label><textarea id="rRepTxt" maxlength="500" placeholder="A few words help us act faster" aria-describedby="rRepErr"></textarea><div id="rRepErr" class="small" role="alert" style="color:#f87171;margin-top:6px;white-space:normal"></div><button class="btn bad" style="width:100%;margin-top:12px" data-rrepgo="' + esc(target) + '">Send report</button>');
 }
 async function sendReport(target) {
   const tt = target.slice(0, target.indexOf(":")), tid = target.slice(target.indexOf(":") + 1), reason = ($("rRepTxt").value || "").trim();
-  if (reason.length < 3) return toast("Tell us a bit more (3+ characters)");
+  // 11-dic (Vacas): «ab» or an empty box only flashed a toast and left the box unmarked -> say it under the box (role=alert), mark it and keep the cursor there, like #451.
+  if (reason.length < 3) { repBad("Tell us a bit more (3+ characters)"); return; }
   // 11-dic: a double tap sent the same report 2-3 times (duplicates for admins, burns the 10/h limit) → one send at a time
   const btn = document.querySelector("[data-rrepgo]"); if (btn && btn.disabled) return; if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
   try { await call("/api/social", { method: "POST", body: { action: "report", target_type: tt, target_id: tid, reason }, auth: "need" }); closeM(); toast("<i class=i-ok></i> Thanks · Dentro will review it"); }
   catch (e) { if (btn) { btn.disabled = false; btn.textContent = "Send report"; } toast(emsg(e)); }
 }
+
+function repBad(t) {
+  const i = $("rRepTxt"), e = $("rRepErr");
+  if (e) e.textContent = t || ""; else if (t) toast(t);
+  if (i) { if (t) { i.setAttribute("aria-invalid", "true"); i.focus(); } else i.removeAttribute("aria-invalid"); }
+}
+document.addEventListener("input", e => { if (e.target && e.target.id === "rRepTxt" && e.target.getAttribute("aria-invalid") === "true") repBad(""); });
 
 // ---------- #admin: real moderation + arbitration (only DIDs in ADMIN_DIDS; the server enforces it) ----------
 const _renderAdmin = renderAdmin;
