@@ -1,0 +1,270 @@
+{
+ "pr": 358,
+ "titulo": "Perf: app icons recompressed losslessly (same pixels), -110 KB; SW v17.180 (#41)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "visual",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T11:23:25Z",
+ "commit": "e6cfe5d3bbef8be6d8b3f819c7eff671c6c77cfb",
+ "ficheros": [
+  "web/icons/apple-touch-icon.png",
+  "web/icons/icon-192.png",
+  "web/icons/icon-512.png",
+  "web/icons/maskable-512.png",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-42",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Los iconos de la app (el que se instala en el móvil y el de las vistas previas de enlaces) pesan un 60 % menos y se ven exactamente igual: mismo ticket negro sobre el degradado azul-violeta del logo original.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el service worker publicado ya va por v17.600 (PR posteriores la subieron); nada posterior volvió a tocar los iconos, que siguen siendo los de esta PR. Alertas de Feedback abiertas que no tocan a esta PR: el cálculo de estados (tools/estado_feedback.py) lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b25ecce416f/hechos.json",
+  "jefe": [
+   {
+    "que": "manifest.webmanifest + icon-192.png + icon-512.png + maskable-512.png cargan con status 200 y el peso recomprimido exacto que declara la PR (5291/39115/27061 B)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "apple-touch-icon.png (4153 B) y favicon cargan con status 200",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "mismos iconos cargan igual (mismos bytes) en sesión comprador tras cargar storage_state",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_comprador_iconos.png"
+   },
+   {
+    "que": "manifest + iconos + apple-touch + favicon cargan con el peso recomprimido correcto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_visitante_iconos.png"
+   },
+   {
+    "que": "mismos iconos cargan igual en sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_comprador_iconos.png"
+   },
+   {
+    "que": "logo de cabecera (marca Dentro) se ve nítido, sin recuadro roto ni icono en blanco",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "logo de cabecera (marca Dentro) se ve nítido, sin recuadro roto ni icono en blanco",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_visitante_iconos.png"
+   },
+   {
+    "que": "service worker instalado (cache sides-shell-v17.600) coincide con la versión que sirve hoy web/sw.js, sin iconos rotos ni cacheados a medias",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   }
+  ],
+  "limites": [
+   "Mi script propio no logró confirmar window.S.user.real tras realLogin() con el storage_state indicado (falló en 390 y 1280); no lo atribuyo a esta PR porque la pasada base del mismo día sí capturó vistas de comprador funcionando, pero por eso mis capturas 'comprador' muestran la página cargada sin la confirmación explícita de sesión activa (sí se comprobó que los ficheros de icono/manifest, al ser activos estáticos, cargan igual con o sin esa cookie).",
+   "No decodifiqué píxel a píxel los PNG antiguos vs nuevos (lo hizo el trabajador con PIL, según su descripción); solo comprobé que los pesos en bytes servidos en producción coinciden exactamente con los que la PR declara, y que el logo se ve visualmente igual en las capturas.",
+   "No instalé la PWA de verdad en un móvil físico (Añadir a pantalla de inicio); solo verifiqué que los recursos que el manifest/link tags referencian (icon-192, icon-512, maskable-512, apple-touch-icon, favicon) responden 200 con el peso nuevo.",
+   "No se instaló la app de verdad en un móvil físico (Añadir a pantalla de inicio); los iconos servidos son idénticos en píxeles a los anteriores, así que el icono instalado no puede cambiar de aspecto.",
+   "El script del jefe no confirmó la sesión de forma explícita, pero las capturas con sesión muestran la cuenta Lucia QA abierta; los iconos son ficheros estáticos iguales con o sin sesión.",
+   "La PR no añade punto en la Test guide (C-54): no hay nada que un usuario pueda probar clicando, solo peso de ficheros; no lo cuento como fallo."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/marca/logo-original-redox-2026-12-09.jpg",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_comprador_iconos.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b25ecce416f/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b25ecce416f/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b25ecce416f/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b25ecce416f/1280_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-358/390_visitante_iconos.jpg",
+   "direccion/pruebas/PR-358/logo-original-redox-2026-12-09.jpg",
+   "direccion/pruebas/PR-358/390_comprador_iconos.jpg",
+   "direccion/pruebas/PR-358/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-358/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-358/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-358/1280_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-42"
+  ],
+  "linea": "Los 4 iconos de la app pesan lo mismo que prometió la PR y se ven igual (logo intacto, sin recuadros rotos) en 390 y 1280, con y sin sesión; el service worker se actualizó sin romper nada.",
+  "motivos": [],
+  "ojo": "La caché del service worker ya no muestra v17.180 sino v17.600 porque PR posteriores volvieron a subir la versión; es normal y no afecta a esta PR: el SW instalado coincide con el sw.js que sirve hoy la app.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "manifest.webmanifest + icon-192.png + icon-512.png + maskable-512.png cargan con status 200 y el peso recomprimido exacto que declara la PR (5291/39115/27061 B)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "apple-touch-icon.png (4153 B) y favicon cargan con status 200",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "mismos iconos cargan igual (mismos bytes) en sesión comprador tras cargar storage_state",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_comprador_iconos.png"
+   },
+   {
+    "que": "manifest + iconos + apple-touch + favicon cargan con el peso recomprimido correcto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_visitante_iconos.png"
+   },
+   {
+    "que": "mismos iconos cargan igual en sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_comprador_iconos.png"
+   },
+   {
+    "que": "logo de cabecera (marca Dentro) se ve nítido, sin recuadro roto ni icono en blanco",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "logo de cabecera (marca Dentro) se ve nítido, sin recuadro roto ni icono en blanco",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_visitante_iconos.png"
+   },
+   {
+    "que": "service worker instalado (cache sides-shell-v17.600) coincide con la versión que sirve hoy web/sw.js, sin iconos rotos ni cacheados a medias",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   }
+  ],
+  "limites": [
+   "Mi script propio no logró confirmar window.S.user.real tras realLogin() con el storage_state indicado (falló en 390 y 1280); no lo atribuyo a esta PR porque la pasada base del mismo día sí capturó vistas de comprador funcionando, pero por eso mis capturas 'comprador' muestran la página cargada sin la confirmación explícita de sesión activa (sí se comprobó que los ficheros de icono/manifest, al ser activos estáticos, cargan igual con o sin esa cookie).",
+   "No decodifiqué píxel a píxel los PNG antiguos vs nuevos (lo hizo el trabajador con PIL, según su descripción); solo comprobé que los pesos en bytes servidos en producción coinciden exactamente con los que la PR declara, y que el logo se ve visualmente igual en las capturas.",
+   "No instalé la PWA de verdad en un móvil físico (Añadir a pantalla de inicio); solo verifiqué que los recursos que el manifest/link tags referencian (icon-192, icon-512, maskable-512, apple-touch-icon, favicon) responden 200 con el peso nuevo."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-42",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Los iconos de la app (el que se instala en el móvil y el de las vistas previas de enlaces) pesan un 60 % menos y se ven exactamente igual: mismo ticket negro sobre el degradado azul-violeta del logo original.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el service worker publicado ya va por v17.600 (PR posteriores la subieron); nada posterior volvió a tocar los iconos, que siguen siendo los de esta PR. Alertas de Feedback abiertas que no tocan a esta PR: el cálculo de estados (tools/estado_feedback.py) lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Comparé píxel a píxel los 4 iconos de antes y después de la PR (git) y los que sirve hoy sides-preview: idénticos, mismo tamaño y modo; pesos servidos 39115 / 27061 / 5291 / 4153 B como declara la PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "icon-512 y maskable-512 publicados = logo original (ticket negro inclinado sobre degradado azul-violeta), sin recortes ni zonas en blanco",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/marca/logo-original-redox-2026-12-09.jpg"
+   },
+   {
+    "que": "Cabecera con logo Dentro nítida en móvil, sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   },
+   {
+    "que": "Cabecera y hoja de cuenta con sesión (Lucia QA) en móvil: logo correcto, nada roto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_comprador_iconos.png"
+   },
+   {
+    "que": "Escritorio sin sesión: cabecera, logo y mercado sin cambios visuales",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_visitante_iconos.png"
+   },
+   {
+    "que": "Escritorio con sesión (Lucia QA): logo y cabecera correctos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/1280_comprador_iconos.png"
+   },
+   {
+    "que": "sw.js publicado sube versión (v17.180 en la PR, hoy v17.600) y el manifest sigue apuntando a los mismos iconos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-358/jefe/390_visitante_iconos.png"
+   }
+  ],
+  "limites": [
+   "No se instaló la app de verdad en un móvil físico (Añadir a pantalla de inicio); los iconos servidos son idénticos en píxeles a los anteriores, así que el icono instalado no puede cambiar de aspecto.",
+   "El script del jefe no confirmó la sesión de forma explícita, pero las capturas con sesión muestran la cuenta Lucia QA abierta; los iconos son ficheros estáticos iguales con o sin sesión.",
+   "La PR no añade punto en la Test guide (C-54): no hay nada que un usuario pueda probar clicando, solo peso de ficheros; no lo cuento como fallo."
+  ]
+ },
+ "fecha": "2026-12-11T00:47:51Z",
+ "salida": "✅"
+}
