@@ -192,9 +192,9 @@ document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-flset]"); if (!b) return;
   e.preventDefault(); const em = ($("flSet") && $("flSet").value || "").trim();
   if (!mailBad("flSet", em, "Add the email where you want the ticket")) return;
-  b.disabled = true;
+  const lb = b.innerHTML; b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Saving…"; // 11-dic (Vacas): it only greyed out, no sign it was working
   try { await call("/api/orders?action=ticket_email", { method: "POST", body: { id: b.dataset.flset, email: em }, auth: "need" }); try { localStorage.setItem("sides_tkmail", em); } catch (_) {} toast("<i class=i-ok></i> Dentro will send it to " + esc(em)); R.sync && R.sync(); setTimeout(() => window.route && route(), 800); }
-  catch (er) { toast(emsg(er)); b.disabled = false; }
+  catch (er) { toast(emsg(er)); b.disabled = false; b.removeAttribute("aria-busy"); b.innerHTML = lb; }
 });
 
 // ---------------------------------------------------------------- Returned to you (custody.js asks first)

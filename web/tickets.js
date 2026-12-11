@@ -262,9 +262,10 @@ document.addEventListener("input", e => { if (e.target && e.target.id === "tkEv"
 async function evidenceGo(oid) {
   // 11-dic (Vacas): sending it empty only flashed a toast and left the box unmarked -> say it under the box (role=alert), mark it and keep the cursor there, like the email fields (#449).
   const body = ($("tkEv").value || "").trim(); if (!body && !RP.photo) { evBad("Write what happened or add a photo"); return; }
-  const btn = document.querySelector("[data-tkevgo]"); if (btn) btn.disabled = true;
+  // 11-dic (Vacas): the button only greyed out while the photo uploaded (can take seconds on mobile data) -> say it's sending
+  const btn = document.querySelector("[data-tkevgo]"); if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Sending…"; }
   try { await call("/api/orders?action=evidence", { method: "POST", body: { id: oid, body, photo: RP.photo || undefined }, auth: "need" }); closeM(); delete DET[oid]; toast("<i class=i-ok></i> Sent to Dentro"); openOrder(oid); }
-  catch (e) { toast(emsg(e)); if (btn) btn.disabled = false; }
+  catch (e) { toast(emsg(e)); if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Send to Dentro"; } }
 }
 document.addEventListener("change", async e => {
   const t = e.target; if (!t || (t.id !== "tkPh" && t.id !== "tkEvPh") || !t.files || !t.files[0]) return;

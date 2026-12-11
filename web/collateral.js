@@ -142,9 +142,9 @@ async function addLater(lid, btn) {
 }
 async function takeBack(lid, btn) {
   if (!confirm("Take your collateral back? Your listing stays for sale without the 🛡️ badge.")) return;
-  if (btn) btn.disabled = true;
+  const label = btn && btn.innerHTML; if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Returning…"; } // 11-dic (Vacas): it only greyed out, no sign it was working
   try { const j = await call("/api/listings?collateral=withdraw", { method: "POST", body: { id: lid }, auth: "need" }); toast(j.collateral && j.collateral.state === "returned" ? "Collateral back in your wallet" : "Returning your collateral · confirming"); closeM(); await R.sync(); }
-  catch (e) { toast(collErr(e)); if (btn) btn.disabled = false; }
+  catch (e) { toast(collErr(e)); if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.innerHTML = label; } }
 }
 
 // ------------------------------------------------------------------------------------------------------------ Market
