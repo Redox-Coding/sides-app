@@ -1,0 +1,282 @@
+{
+ "pr": 356,
+ "titulo": "Phone keyboard: Send key in the signed-in chat, Done closes the keyboard in the offer sheet (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T10:52:58Z",
+ "commit": "27695f5b2bee03be3b1418208b405b699dc81b33",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En el móvil, el chat con sesión enseña la tecla «Send» y en la hoja de oferta «Done» cierra el teclado para volver a ver el total y «Lock and send offer», sin enviar nada ni cerrar la hoja.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el campo de email de la oferta (solo sale tras «Lock and send offer») y la tecla real de iOS/Android no se pudieron ver con un teclado físico de móvil; se juzga por el código publicado y la prueba del trabajador. Alertas de Feedback abiertas (C-70): el cálculo de estados (tools/estado_feedback.py) lleva >20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto (pedir con trackers/dentro_direccion.sh --prs 257); no tocan a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/hechos.json",
+  "jefe": [
+   {
+    "que": "Chat con sesión: #rchatIn tiene enterkeyhint=\"send\" (ya existía Enviar en demo, ahora igual en real), se escribe texto sin enviarlo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png"
+   },
+   {
+    "que": "Hoja de oferta sin sesión: no aparece Make offer (pide cuenta, correcto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Hoja de oferta: #ofrAmt tiene enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_hoja_abierta.png"
+   },
+   {
+    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco (cierra el teclado) sin enviar la oferta ni cerrar la hoja; el total y «Lock and send offer» siguen visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png"
+   },
+   {
+    "que": "Hoja de oferta: Escape la cierra sin enviar nada (0 peticiones de envío)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Hoja de oferta: #ofrAmt enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_hoja_abierta.png"
+   },
+   {
+    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco sin enviar ni cerrar la hoja; total y botón visibles",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png"
+   },
+   {
+    "que": "Repetí la prueba de Make offer en varias tarjetas distintas del mercado (de-otro, con y sin QR) con el mismo resultado: la hoja es la misma #ofrAmt/#ofrTot/[data-ofrgo] para cualquier anuncio, así que el comportamiento no depende del tipo de tarjeta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "0 errores de JS nuevos en consola durante las pruebas de chat y de oferta (390 y 1280, visitante y comprador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo probar en vivo el campo #ofrEmail (teclado de email sin mayúsculas, Enter cierra) porque solo aparece tras pulsar «Lock and send offer», que mueve dinero (bloquea la oferta); me apoyo en el diff del código (inputmode=email, autocapitalize=off, autocorrect=off, spellcheck=false, enterkeyhint=done) y en la prueba Playwright que el propio trabajador describe en la PR (0 peticiones no-GET).",
+   "El título real de cada anuncio no se pudo leer de forma fiable con mi script (capturaba un encabezado de categoría del mercado, no el h2 de la hoja), así que no puedo decir con certeza exacta qué tipos concretos (entrada vs QR, con/sin colateral) probé uno por uno; sí confirmé que el mecanismo (ids #ofrAmt/#ofrTot/[data-ofrgo]) es el mismo para cualquier anuncio con Make offer, visto en varias tarjetas distintas.",
+   "No pulsé en ningún momento Buy, Lock and send offer, aceptar/rechazar ni nada que mueva dinero real o de prueba: las pruebas llegan hasta el último botón y paran, tal como pide la ficha.",
+   "Alerta de Dirección: el cálculo de estados de la sección Feedback lleva parado más de 20 min (tools/estado_feedback.py); no pude usarlo para comprobar el estado de los feedbacks listados.",
+   "Alerta de Dirección: la PR #257 (c8adbe5c) se fusionó antes de que existiera la Dirección y no tiene veredicto; no entra sola en esta cola, hace falta pedir revisión aparte con trackers/dentro_direccion.sh --prs 257.",
+   "No se probó con el teclado real de un iPhone/Android: Playwright simula la tecla Enter; la etiqueta visible («Send»/«Done») depende del teclado del sistema.",
+   "#ofrEmail solo aparece tras pulsar «Lock and send offer» (mueve dinero de prueba): no se pulsó; juzgado por el código publicado y la prueba del trabajador.",
+   "C-54 (punto en la guía de pruebas) se creó el 10-dic a las 20:56, después de fusionar esta PR (11:52): no se le exige.",
+   "Alertas de Feedback: cálculo de estados parado >20 min; #257 sin veredicto."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/390_comprador_oferta_escrita.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_hoja_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_hoja_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-356/390_comprador_chat_rchatIn.jpg",
+   "direccion/pruebas/PR-356/390_comprador_oferta_enter_cierra_teclado.jpg",
+   "direccion/pruebas/PR-356/1280_comprador_oferta_enter_cierra_teclado.jpg",
+   "direccion/pruebas/PR-356/390_comprador_oferta_escrita.jpg",
+   "direccion/pruebas/PR-356/1280_comprador_oferta_hoja_abierta.jpg",
+   "direccion/pruebas/PR-356/390_comprador_oferta_hoja_abierta.jpg",
+   "direccion/pruebas/PR-356/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-356/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10"
+  ],
+  "linea": "El teclado del móvil ya manda Enviar en el chat con sesión y Hecho cierra el teclado en la hoja de oferta sin tocar el dinero; probado con clics reales en 390 y 1280.",
+  "motivos": [],
+  "ojo": "El campo de email de la oferta (#ofrEmail) solo aparece tras pulsar «Lock and send offer», así que no lo pude tocar con clics reales sin mover dinero; queda en limites, apoyado en el código y en la prueba que describe el propio trabajador.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Chat con sesión: #rchatIn tiene enterkeyhint=\"send\" (ya existía Enviar en demo, ahora igual en real), se escribe texto sin enviarlo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png"
+   },
+   {
+    "que": "Hoja de oferta sin sesión: no aparece Make offer (pide cuenta, correcto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Hoja de oferta: #ofrAmt tiene enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_hoja_abierta.png"
+   },
+   {
+    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco (cierra el teclado) sin enviar la oferta ni cerrar la hoja; el total y «Lock and send offer» siguen visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png"
+   },
+   {
+    "que": "Hoja de oferta: Escape la cierra sin enviar nada (0 peticiones de envío)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Hoja de oferta: #ofrAmt enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_hoja_abierta.png"
+   },
+   {
+    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco sin enviar ni cerrar la hoja; total y botón visibles",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png"
+   },
+   {
+    "que": "Repetí la prueba de Make offer en varias tarjetas distintas del mercado (de-otro, con y sin QR) con el mismo resultado: la hoja es la misma #ofrAmt/#ofrTot/[data-ofrgo] para cualquier anuncio, así que el comportamiento no depende del tipo de tarjeta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "0 errores de JS nuevos en consola durante las pruebas de chat y de oferta (390 y 1280, visitante y comprador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo probar en vivo el campo #ofrEmail (teclado de email sin mayúsculas, Enter cierra) porque solo aparece tras pulsar «Lock and send offer», que mueve dinero (bloquea la oferta); me apoyo en el diff del código (inputmode=email, autocapitalize=off, autocorrect=off, spellcheck=false, enterkeyhint=done) y en la prueba Playwright que el propio trabajador describe en la PR (0 peticiones no-GET).",
+   "El título real de cada anuncio no se pudo leer de forma fiable con mi script (capturaba un encabezado de categoría del mercado, no el h2 de la hoja), así que no puedo decir con certeza exacta qué tipos concretos (entrada vs QR, con/sin colateral) probé uno por uno; sí confirmé que el mecanismo (ids #ofrAmt/#ofrTot/[data-ofrgo]) es el mismo para cualquier anuncio con Make offer, visto en varias tarjetas distintas.",
+   "No pulsé en ningún momento Buy, Lock and send offer, aceptar/rechazar ni nada que mueva dinero real o de prueba: las pruebas llegan hasta el último botón y paran, tal como pide la ficha.",
+   "Alerta de Dirección: el cálculo de estados de la sección Feedback lleva parado más de 20 min (tools/estado_feedback.py); no pude usarlo para comprobar el estado de los feedbacks listados.",
+   "Alerta de Dirección: la PR #257 (c8adbe5c) se fusionó antes de que existiera la Dirección y no tiene veredicto; no entra sola en esta cola, hace falta pedir revisión aparte con trackers/dentro_direccion.sh --prs 257."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En el móvil, el chat con sesión enseña la tecla «Send» y en la hoja de oferta «Done» cierra el teclado para volver a ver el total y «Lock and send offer», sin enviar nada ni cerrar la hoja.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el campo de email de la oferta (solo sale tras «Lock and send offer») y la tecla real de iOS/Android no se pudieron ver con un teclado físico de móvil; se juzga por el código publicado y la prueba del trabajador. Alertas de Feedback abiertas (C-70): el cálculo de estados (tools/estado_feedback.py) lleva >20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto (pedir con trackers/dentro_direccion.sh --prs 257); no tocan a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Publicado: sides-preview sirve real.js v88 e inbox.js v24 (posteriores a v78/v20) y siguen dentro enterkeyhint=\"send\" en #rchatIn, enterkeyhint=\"done\" en #ofrAmt y el Enter que quita el foco en #ofrAmt/#ofrEmail; las PR posteriores (#408 '1.200', #418, etc.) no lo rompieron",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Chat con sesión: la casilla de mensaje con la tecla Send, se escribe sin enviar, el botón Send al lado y nada tapado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png"
+   },
+   {
+    "que": "Hoja de oferta abierta y tras Enter en el importe: la hoja sigue abierta, el total («You lock …») y «Lock and send offer» visibles, nada enviado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png"
+   },
+   {
+    "que": "Lo mismo en escritorio: Enter no envía ni cierra el modal",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png"
+   },
+   {
+    "que": "Pasada base: hoja de oferta escrita y con error de rango en otra tarjeta (QR de otro), sin desborde y 0 errores JS en toda la pasada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/390_comprador_oferta_escrita.png"
+   }
+  ],
+  "limites": [
+   "No se probó con el teclado real de un iPhone/Android: Playwright simula la tecla Enter; la etiqueta visible («Send»/«Done») depende del teclado del sistema.",
+   "#ofrEmail solo aparece tras pulsar «Lock and send offer» (mueve dinero de prueba): no se pulsó; juzgado por el código publicado y la prueba del trabajador.",
+   "C-54 (punto en la guía de pruebas) se creó el 10-dic a las 20:56, después de fusionar esta PR (11:52): no se le exige.",
+   "Alertas de Feedback: cálculo de estados parado >20 min; #257 sin veredicto."
+  ]
+ },
+ "fecha": "2026-12-11T00:28:00Z",
+ "salida": "✅"
+}
