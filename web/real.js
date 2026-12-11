@@ -281,12 +281,14 @@ async function pay(id) {
 async function faucet(ctx) {
   if (!NET.faucet) return toast(ERR.faucet_unavailable);
   if (BUSY) return; BUSY = true;
+  // 11-dic (Vacas): the button stayed live for the whole mint, with no sign anything was happening, and a 2nd tap did nothing → it locks with «Getting test USDC…»
+  const fbs = [...document.querySelectorAll("[data-faucet]")].map(b => [b, b.innerHTML]); fbs.forEach(([b]) => { b.disabled = true; b.innerHTML = '<i class="i-spin"></i> Getting test USDC…'; });
   try {
     if ($("payBox")) status("Minting 100 test USDC to your wallet…");
     const j = await call("/api/wallet", { method: "POST", body: { action: "faucet" }, auth: "need" });
     S.user.bal = j.usdc; save(); renderTop(); toast("<i class=i-ok></i> +100 test USDC");
   } catch (e) { toast(emsg(e)); }
-  finally { BUSY = false; }
+  finally { BUSY = false; fbs.forEach(([b, h]) => { b.disabled = false; b.innerHTML = h; }); }
   if (ctx.startsWith("buy:")) openBuy(ctx.slice(4), 1); else if (ctx === "acct") openAccount();
 }
 
@@ -403,6 +405,8 @@ async function issueFlow(o) {
 }
 async function disputeFlow(o, reason, detail) {
   if (BUSY) return; BUSY = true;
+  // 11-dic (Vacas): «Send request» stayed live during prepare + sign + submit and a 2nd tap did nothing → it locks with «Sending…» and comes back if it fails
+  const sb = document.querySelector("[data-rsgo]"); if (sb) { sb.disabled = true; sb.textContent = "Sending…"; }
   try {
     toast("Preparing the dispute…");
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "dispute", reason, detail }, auth: "need" });
@@ -410,7 +414,7 @@ async function disputeFlow(o, reason, detail) {
     if (j.tx) { toast("Approve in your Dentro wallet (freezes the escrow)…"); st = await submit(o.id, await signTx(j.tx, j.sign_with)); }
     closeM(); toast(st === "dispute" ? "Dentro joined the chat · money frozen" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); renderChats(o.id);
-  } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
+  } catch (e) { toast(emsg(e)); if (sb && sb.isConnected) { sb.disabled = false; sb.textContent = "Send request"; } } finally { BUSY = false; }
 }
 
 // ---------- chats: event rooms, side event rooms, order rooms (polling every 4 s while open) ----------
