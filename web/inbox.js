@@ -135,8 +135,10 @@ function go(link) {
   }
   location.hash = link;
 }
+// 12-dic (Vacas): while «Selling…» / «Declining…» runs, ✕, a tap outside, Escape and Android Back closed Notifications as if it stopped,
+// but the sale went on, and if it failed the reason was a toast over an empty screen. Now the sheet stays until it settles (real.js relLock).
 async function decide(id, accept) {
-  if (DEC) return; DEC = id; drawList();
+  if (DEC) return; DEC = id; drawList(); if (R.relLock) R.relLock(true);
   try {
     const j = await R.call("/api/listings?offer=decide", { method: "POST", auth: "need", body: { offer_id: id, accept } });
     CONF = null; DEC = null;
@@ -144,6 +146,7 @@ async function decide(id, accept) {
     if (accept && window.RealUI.sync) window.RealUI.sync();
     await pull(true); drawList();
   } catch (e) { toast(esc(MSG[e.message] || R.emsg(e))); DEC = null; CONF = null; drawList(); if (e.message === "offer_closed" || e.message === "offer_expired" || e.status === 404) pull(true); }
+  finally { if (R.relLock) R.relLock(false); }
 }
 // ---- making an offer (listing sheet) · 8-dic (Redox, feedback 280de1d2): like OpenSea. The offer's money is locked in the escrow
 // when you send it; if the seller accepts, it's a sale at once (ticket in My tickets); declined / 24 h without answer / withdrawn
