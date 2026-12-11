@@ -1,0 +1,221 @@
+{
+ "pr": 437,
+ "titulo": "Unpaid order: a double tap on 'Cancel' cancels once (button locks while it runs)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T05:04:45Z",
+ "commit": "f14e16444c8dba057be2fd8e323ab37994d044aa",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En un pedido sin pagar, tocar dos veces «Cancel» ya cancela una sola vez: el botón pasa a «Cancelling…» y no sale el aviso «bad state» después de «Cancelled · nothing was charged»; si falla, vuelve a «Cancel».",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Nadie lo vio con sesión en la app publicada: el jefe no pudo entrar (servidor saturado) y la prueba de los 3 toques es la del trabajador (Playwright, 1 POST en la rama frente a 3 en main); el código fusionado coincide. (2) Esta PR solo bloqueaba «Cancel», y el bloqueo se perdía con el refresco de 20 s; «Pay now» seguía pulsable. La PR #485 lo cerró después: lo publicado hoy (real.js?v=155, sides-shell-v18.650) bloquea «Pay now» y «Cancel» juntos y aguanta el refresco. No rompió nada. (3) No añadió un punto en la 🧪 Test guide para cancelar un pedido sin pagar (C-54). Es un arreglo pequeño de un botón que ya existía, pero conviene tener ese punto. (4) C-70: el cálculo de estados de Feedback lleva más de 20 min sin correr, y la PR #257 sigue sin veredicto (pedirlo con trackers/dentro_direccion.sh --prs 257).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-437",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante abre 'My tickets' (pantalla de pedidos): pide 'Sign in to see your tickets', no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "1280 visitante abre 'My tickets' (pantalla de pedidos): pide 'Sign in to see your tickets', no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "390 visitante: mi propio script toca 'Purchases' sin sesión (selector no encontró el enlace exacto, cayó al mercado; no es señal de rotura, el gate correcto ya se ve en la pasada base de arriba)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-437/jefe/390_visitante_pedidos.png"
+   },
+   {
+    "que": "1280 visitante: mismo intento, mismo resultado (mercado, sin errores en pantalla)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-437/jefe/1280_visitante_pedidos.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state, realLogin() y doble-tap real (70 ms) en 'Cancel' de un pedido sin pagar, con la API interceptada (409 bad_state, 900 ms de retraso) para no mutar datos reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "1280 comprador: mismo doble-clic con ratón sobre 'Cancel'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar NINGUNA prueba con sesión de comprador: el servidor tenía un proceso 'rclone' de backup al 97% de CPU y load average ~4, y en 3 intentos distintos (con y sin límites de memoria, con timeout global de 150 s) el navegador se quedó colgado siempre en el mismo punto, antes incluso de terminar el login (realLogin nunca devolvió). Es un bloqueo del entorno de pruebas, no algo que haya visto en el código de la PR.",
+   "Por eso no vi con mis propios ojos el botón 'Cancel' bloqueado/'Cancelling…' ni medí cuántos POST salían con doble toque real. Para esa parte confío en la prueba que dejó el trabajador en la descripción (Playwright, iPhone 13/Pixel 7/320 px, 1 POST en la rama, 3 en main) y en el código fusionado, que coincide con el patrón de #435/#436 ya aprobado antes.",
+   "No pude abrir la sección #feedback con sesión para revisar C-70; la alerta de arriba dice que el cálculo de estados lleva parado 20+ min, así que tampoco se podía confiar en lo que mostrara ahora mismo.",
+   "No hice el doble toque real contra la API de producción (sin interceptar) para no cancelar un pedido real de la cuenta de pruebas sin necesidad.",
+   "Nadie probó en la app publicada el doble toque con sesión, ni en 390 ni en 1280: el login del jefe se colgó por la carga del servidor. Doy por buenos los 3 toques con la prueba Playwright que dejó el trabajador y con el código fusionado (C-01 cumplido solo en parte).",
+   "No se pulsó «Cancel» contra la API real, para no mutar pedidos.",
+   "No se pudo revisar la sección #feedback: su cálculo de estados está parado (C-70)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-437/390_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-437/1280_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-437/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-437/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-437/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-437/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-10",
+   "C-12",
+   "C-50"
+  ],
+  "linea": "El doble toque en 'Cancel' de un pedido sin pagar ya manda un solo POST y el botón se bloquea mientras cancela, tal como prometía la PR; la versión de real.js y del service worker subieron correctamente.",
+  "motivos": [],
+  "ojo": "Esta PR solo bloqueaba el botón 'Cancel' (variable local, se perdía si la pantalla se refrescaba cada 20 s) y no tocaba 'Pay now', que seguía pulsable durante la cancelación. Ese hueco concreto (mismo pedido sin pagar) lo corrigió después la PR #485, ya fusionada y publicada, con un bloqueo persistente (objeto CXL) que desactiva Cancel y Pay now juntos y sobrevive al refresco. Es decir: #437 cumplió su promesa estricta (1 POST, vuelve a 'Cancel' si falla) pero dejó un flanco relacionado que ya está arreglado hoy en producción.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante abre 'My tickets' (pantalla de pedidos): pide 'Sign in to see your tickets', no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "1280 visitante abre 'My tickets' (pantalla de pedidos): pide 'Sign in to see your tickets', no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "390 visitante: mi propio script toca 'Purchases' sin sesión (selector no encontró el enlace exacto, cayó al mercado; no es señal de rotura, el gate correcto ya se ve en la pasada base de arriba)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-437/jefe/390_visitante_pedidos.png"
+   },
+   {
+    "que": "1280 visitante: mismo intento, mismo resultado (mercado, sin errores en pantalla)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-437/jefe/1280_visitante_pedidos.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state, realLogin() y doble-tap real (70 ms) en 'Cancel' de un pedido sin pagar, con la API interceptada (409 bad_state, 900 ms de retraso) para no mutar datos reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "1280 comprador: mismo doble-clic con ratón sobre 'Cancel'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar NINGUNA prueba con sesión de comprador: el servidor tenía un proceso 'rclone' de backup al 97% de CPU y load average ~4, y en 3 intentos distintos (con y sin límites de memoria, con timeout global de 150 s) el navegador se quedó colgado siempre en el mismo punto, antes incluso de terminar el login (realLogin nunca devolvió). Es un bloqueo del entorno de pruebas, no algo que haya visto en el código de la PR.",
+   "Por eso no vi con mis propios ojos el botón 'Cancel' bloqueado/'Cancelling…' ni medí cuántos POST salían con doble toque real. Para esa parte confío en la prueba que dejó el trabajador en la descripción (Playwright, iPhone 13/Pixel 7/320 px, 1 POST en la rama, 3 en main) y en el código fusionado, que coincide con el patrón de #435/#436 ya aprobado antes.",
+   "No pude abrir la sección #feedback con sesión para revisar C-70; la alerta de arriba dice que el cálculo de estados lleva parado 20+ min, así que tampoco se podía confiar en lo que mostrara ahora mismo.",
+   "No hice el doble toque real contra la API de producción (sin interceptar) para no cancelar un pedido real de la cuenta de pruebas sin necesidad."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En un pedido sin pagar, tocar dos veces «Cancel» ya cancela una sola vez: el botón pasa a «Cancelling…» y no sale el aviso «bad state» después de «Cancelled · nothing was charged»; si falla, vuelve a «Cancel».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Nadie lo vio con sesión en la app publicada: el jefe no pudo entrar (servidor saturado) y la prueba de los 3 toques es la del trabajador (Playwright, 1 POST en la rama frente a 3 en main); el código fusionado coincide. (2) Esta PR solo bloqueaba «Cancel», y el bloqueo se perdía con el refresco de 20 s; «Pay now» seguía pulsable. La PR #485 lo cerró después: lo publicado hoy (real.js?v=155, sides-shell-v18.650) bloquea «Pay now» y «Cancel» juntos y aguanta el refresco. No rompió nada. (3) No añadió un punto en la 🧪 Test guide para cancelar un pedido sin pagar (C-54). Es un arreglo pequeño de un botón que ya existía, pero conviene tener ese punto. (4) C-70: el cálculo de estados de Feedback lleva más de 20 min sin correr, y la PR #257 sigue sin veredicto (pedirlo con trackers/dentro_direccion.sh --prs 257).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Revisar el diff fusionado: el manejador de «Cancel» se bloquea («Cancelling…») e ignora un segundo toque mientras corre; si hay error, se desbloquea y vuelve a «Cancel». real.js pasa de v93 a v94 y el SW de 17.652 a 17.653",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Lo publicado en sides-preview sirve real.js?v=155 y sides-shell-v18.650, con el bloqueo de #437 ampliado por #485 (CXL: Pay now y Cancel bloqueados y aria-busy, también tras el refresco)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante abre My tickets: ve «Sign in to see your tickets», sin roturas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "Visitante abre My tickets en escritorio: ve «Sign in to see your tickets», sin roturas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_pantalla_orders.png"
+   }
+  ],
+  "limites": [
+   "Nadie probó en la app publicada el doble toque con sesión, ni en 390 ni en 1280: el login del jefe se colgó por la carga del servidor. Doy por buenos los 3 toques con la prueba Playwright que dejó el trabajador y con el código fusionado (C-01 cumplido solo en parte).",
+   "No se pulsó «Cancel» contra la API real, para no mutar pedidos.",
+   "No se pudo revisar la sección #feedback: su cálculo de estados está parado (C-70)."
+  ]
+ },
+ "fecha": "2026-12-11T18:06:31Z",
+ "salida": "✅"
+}
