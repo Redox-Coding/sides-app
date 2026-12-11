@@ -38,6 +38,9 @@ const fdtz = (t, l) => { const e = l && typeof ev === "function" ? ev(l.ev) : nu
 R.fdtz = fdtz; // 10-dic: real.js uses it for the seller's "You get … automatically on" line
 const afterWhat = l => l && l.kind === "qr" ? "24 h after the side event's day ends" : "24 h after the event";
 const canReport = (o, l) => o.state === "unlocked" && Date.now() < relOf(o, l) - 60e3;
+// 12-dic (Vacas): a sheet that waits for the network (full-screen QR) only opens if you're still where you tapped: same page, same sheet (or none)
+const here = () => { const h = location.hash, m = $("m"), f = m && m.classList.contains("on") ? $("mBody").firstElementChild : null; return () => location.hash === h && (m && m.classList.contains("on") ? $("mBody").firstElementChild : null) === f; };
+const WAIT = {}; // "qr:<id>" while it loads · a 2nd tap doesn't fetch again
 const DET = {}; // GET /api/orders?id= extras (opens, claims, lost) by order id
 const QM = {};  // QR images in memory
 const QO = {}, OT = {}, SHOWO = {}; // 3-dic: crop of the original QR (memory), "already asked the server for it", shown on screen
@@ -199,8 +202,10 @@ const _oq = window.openQR;
 window.openQR = async function (oid) {
   const o = S.orders.find(x => x.id === oid);
   if (!real(o) || !mine(o)) return _oq(oid);
+  if (WAIT["qr:" + oid]) return; const still = here();
   const l = S.listings.find(x => x.id === o.listing); let img = await qrLocal(oid);
-  if (!img && navigator.onLine) { toast("Loading your QR…"); try { await fetchDetail(oid, true); img = QM[oid]; } catch (e) { return toast("Couldn't load the QR · " + emsg(e)); } }
+  if (!img && navigator.onLine) { toast("Loading your QR…"); WAIT["qr:" + oid] = 1; try { await fetchDetail(oid, true); img = QM[oid]; } catch (e) { return still() && toast("Couldn't load the QR · " + emsg(e)); } finally { delete WAIT["qr:" + oid]; } }
+  if (!still()) return;
   if (!img) return toast("Your QR isn't saved on this phone yet · open it once with internet");
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><div style="text-align:center"><b style="font-size:18px">' + title(l) + '</b><div class="small mut">' + placeOf(l) + '</div><div class="qrbig" style="margin:16px 0"><img src="' + img + '" alt="Your ticket QR" style="background:#fff;padding:12px;border-radius:14px"></div><div class="small mut">' + (o.state === "released" ? "Event over · kept as your receipt" : "Turn your brightness up and show it at the door") + "</div></div>");
   logOpen(oid, "full");
