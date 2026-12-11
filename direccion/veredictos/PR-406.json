@@ -1,0 +1,279 @@
+{
+ "pr": 406,
+ "titulo": "Sell: Luma box no longer repeats its title as the field label",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T22:43:24Z",
+ "commit": "fb59eebb3e2ca4e9953a6f5f634e017fe6e2a7e4",
+ "ficheros": [
+  "web/index.html",
+  "web/luma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-02",
+  "C-20",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Al vender, la caja de Luma ya no dice dos veces «Luma link (optional)»: el título sale una vez y la casilla se llama «Paste the Luma page»; lo publicado lo trae y nada posterior lo ha roto.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie de la Dirección ha visto la caja en pantalla. Solo sale con cuenta y /home/node/.dentro-sesion/ está vacía, así que el ✅ se apoya en el código publicado (luma.js?v=12, líneas 99-100) y en la prueba Playwright del trabajador (2× → 1×). Cuando haya sesión, mirar la caja en 390 y 1280 (entrada y QR de side event). La PR no trae punto en la guía de pruebas ni enlace ?t= (C-54); en un cambio de una etiqueta no es motivo para devolver, pero hay que pedirlo. La explicación de la caja sigue siendo larga (C-20), aunque esta PR no iba de eso. No hay alertas de Feedback enlazadas a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-406",
+  "base": "/home/node/.dentro-direccion/pruebas/base-cf2e8f90ff53/hechos.json",
+  "jefe": [
+   {
+    "que": "app publicada: index sirve luma.js?v=12 (≥ v10 de la PR) y su código trae «Paste the Luma page», sin la etiqueta repetida",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "app publicada: ídem (sw.js v18.170 lista luma.js en SHELL)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Vender abre «Sell a ticket»; la caja de Luma (#sLuma) no se pinta sin cuenta, así que el cambio no se ve al visitante (ni antes ni ahora)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_caja.png"
+   },
+   {
+    "que": "ídem en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/1280_visitante_vender_caja.png"
+   },
+   {
+    "que": "último botón de Vender (Publicar) sin cuenta abre «Sign in to sell» y no rompe; sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_publicar_sin_sesion.png"
+   },
+   {
+    "que": "ídem en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/1280_visitante_vender_publicar_sin_sesion.png"
+   },
+   {
+    "que": "NO PROBADO: caja Luma con cuenta (título + etiqueta «Paste the Luma page», tocar etiqueta → foco, escribir, Check, Enter) en entrada y QR de side event; falta /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "NO PROBADO: ídem en escritorio (script j406.py listo en /home/node/.dentro-direccion/scripts-jefe-406/)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y la pasada base tampoco tuvo sesión. La caja #sLuma solo se pinta con S.real, así que no pude ver con clics reales ni el título, ni la etiqueta, ni tocar la etiqueta, ni Check/Enter, ni los estados (need, ok, perfil, no en Luma, cerrado) en 390 y 1280. C-01 no queda cumplido del todo.",
+   "Lo que sí comprobé en la app publicada: luma.js?v=12 trae «Paste the Luma page» y no la etiqueta repetida; el código actual (origin/main luma.js:99-100) mantiene el título «Luma link (optional)» una vez y el label for=\"sLumaUrl\" con el texto nuevo; versión de caché subida (v9→v10 en la PR, hoy v12; SW v18.170 con luma.js en SHELL).",
+   "Los tipos de tarjeta/hoja (entrada, QR, con/sin colateral, vendida, con oferta) no son afectados por esta PR: solo toca la caja de Vender; las PR posteriores (chat, ofertas, campana, colateral…) no tocan luma.js salvo un guardia contra doble Check por Enter, que no cambia el texto.",
+   "El dinero no interviene: no se pulsó nada que publique o mueva fondos; Publicar sin cuenta solo abre «Sign in to sell».",
+   "No pude ver capturas del trabajador ni el log de probar_luma/probar_flujos; no verifiqué sus pruebas de «2× → 1×».",
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía y la caja #sLuma solo se pinta con cuenta, así que nadie la ha visto con clics reales (C-01 no se cumple del todo). Lo apruebo porque el cambio es una sola etiqueta, el código publicado lo confirma y la PR trae prueba Playwright del trabajador.",
+   "No he visto las capturas ni los logs del trabajador (probar_luma, probar_flujos).",
+   "Las tarjetas y hojas del mercado no cambian con esta PR; las PR posteriores no tocan este texto de luma.js.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_caja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-406/jefe/1280_visitante_vender_caja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_publicar_sin_sesion.png",
+   "/home/node/.dentro-direccion/pruebas/base-cf2e8f90ff53/390_visitante_pantalla_sell.png",
+   "/home/node/.dentro-direccion/pruebas/base-cf2e8f90ff53/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-cf2e8f90ff53/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-cf2e8f90ff53/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-cf2e8f90ff53/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-406/390_visitante_vender_caja.jpg",
+   "direccion/pruebas/PR-406/1280_visitante_vender_caja.jpg",
+   "direccion/pruebas/PR-406/390_visitante_vender_publicar_sin_sesion.jpg",
+   "direccion/pruebas/PR-406/390_visitante_pantalla_sell.jpg",
+   "direccion/pruebas/PR-406/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-406/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-406/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-406/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-20",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "En Vender, la caja de Luma ya solo dice «Luma link (optional)» una vez y el campo se llama «Paste the Luma page»; lo publicado lo trae y ningún cambio posterior lo ha tocado ni roto.",
+  "motivos": [],
+  "ojo": "Ojo: lo visible solo se ve con cuenta y la sesión de pruebas no existe (carpeta vacía), así que NO he visto la caja en pantalla: lo apoyo en el código publicado y en la prueba del trabajador. Sin guía de pruebas (C-54) ni enlace ?t= en la PR, aunque el cambio es de una palabra. La explicación de la caja sigue siendo larga (C-20), pero no era lo que pedía esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "app publicada: index sirve luma.js?v=12 (≥ v10 de la PR) y su código trae «Paste the Luma page», sin la etiqueta repetida",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "app publicada: ídem (sw.js v18.170 lista luma.js en SHELL)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la pestaña Vender abre «Sell a ticket»; la caja de Luma (#sLuma) no se pinta sin cuenta, así que el cambio no se ve al visitante (ni antes ni ahora)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_caja.png"
+   },
+   {
+    "que": "ídem en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/1280_visitante_vender_caja.png"
+   },
+   {
+    "que": "último botón de Vender (Publicar) sin cuenta abre «Sign in to sell» y no rompe; sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_publicar_sin_sesion.png"
+   },
+   {
+    "que": "ídem en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/1280_visitante_vender_publicar_sin_sesion.png"
+   },
+   {
+    "que": "NO PROBADO: caja Luma con cuenta (título + etiqueta «Paste the Luma page», tocar etiqueta → foco, escribir, Check, Enter) en entrada y QR de side event; falta /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "NO PROBADO: ídem en escritorio (script j406.py listo en /home/node/.dentro-direccion/scripts-jefe-406/)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y la pasada base tampoco tuvo sesión. La caja #sLuma solo se pinta con S.real, así que no pude ver con clics reales ni el título, ni la etiqueta, ni tocar la etiqueta, ni Check/Enter, ni los estados (need, ok, perfil, no en Luma, cerrado) en 390 y 1280. C-01 no queda cumplido del todo.",
+   "Lo que sí comprobé en la app publicada: luma.js?v=12 trae «Paste the Luma page» y no la etiqueta repetida; el código actual (origin/main luma.js:99-100) mantiene el título «Luma link (optional)» una vez y el label for=\"sLumaUrl\" con el texto nuevo; versión de caché subida (v9→v10 en la PR, hoy v12; SW v18.170 con luma.js en SHELL).",
+   "Los tipos de tarjeta/hoja (entrada, QR, con/sin colateral, vendida, con oferta) no son afectados por esta PR: solo toca la caja de Vender; las PR posteriores (chat, ofertas, campana, colateral…) no tocan luma.js salvo un guardia contra doble Check por Enter, que no cambia el texto.",
+   "El dinero no interviene: no se pulsó nada que publique o mueva fondos; Publicar sin cuenta solo abre «Sign in to sell».",
+   "No pude ver capturas del trabajador ni el log de probar_luma/probar_flujos; no verifiqué sus pruebas de «2× → 1×»."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-20",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Al vender, la caja de Luma ya no dice dos veces «Luma link (optional)»: el título sale una vez y la casilla se llama «Paste the Luma page»; lo publicado lo trae y nada posterior lo ha roto.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie de la Dirección ha visto la caja en pantalla. Solo sale con cuenta y /home/node/.dentro-sesion/ está vacía, así que el ✅ se apoya en el código publicado (luma.js?v=12, líneas 99-100) y en la prueba Playwright del trabajador (2× → 1×). Cuando haya sesión, mirar la caja en 390 y 1280 (entrada y QR de side event). La PR no trae punto en la guía de pruebas ni enlace ?t= (C-54); en un cambio de una etiqueta no es motivo para devolver, pero hay que pedirlo. La explicación de la caja sigue siendo larga (C-20), aunque esta PR no iba de eso. No hay alertas de Feedback enlazadas a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "sides-preview sirve index con luma.js?v=12 (la PR lo subió a v10) y ese luma.js trae «Luma link (optional)» solo en el título <b> y el label for=\"sLumaUrl\" con «Paste the Luma page»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "diff de fb59eeb: solo cambia el texto del label, sube luma.js v9→v10 y el SW v17.497→v17.517; hoy el SW publicado es v18.170 y luma.js está en SHELL",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "captura del jefe: Vender sin cuenta (QR de side event, ETHDenver) se ve bien y sin caja de Luma, igual que antes de la PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_caja.png"
+   },
+   {
+    "que": "captura del jefe: ídem en escritorio, sin roturas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/1280_visitante_vender_caja.png"
+   },
+   {
+    "que": "captura del jefe: pulsar Publicar sin cuenta abre la hoja «Sign in to sell» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-406/jefe/390_visitante_vender_publicar_sin_sesion.png"
+   },
+   {
+    "que": "pasada base: la pantalla Vender (entrada principal, TOKEN2049) se ve sin desbordes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-cf2e8f90ff53/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "NO PROBADO: la caja de Luma con cuenta (título una vez, label nuevo, tocar el label → foco en la casilla) en entrada y en QR de side event",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía y la caja #sLuma solo se pinta con cuenta, así que nadie la ha visto con clics reales (C-01 no se cumple del todo). Lo apruebo porque el cambio es una sola etiqueta, el código publicado lo confirma y la PR trae prueba Playwright del trabajador.",
+   "No he visto las capturas ni los logs del trabajador (probar_luma, probar_flujos).",
+   "Las tarjetas y hojas del mercado no cambian con esta PR; las PR posteriores no tocan este texto de luma.js.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-11T11:35:08Z",
+ "salida": "✅"
+}
