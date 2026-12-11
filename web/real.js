@@ -645,9 +645,22 @@ window.renderSell = function () {
   if (!S.real || !S.user) { const n = $("sNoteWrap"); if (n) n.remove(); return; }
   if (!$("sNoteWrap")) $("sPayTo").insertAdjacentHTML("beforebegin", '<div id="sNoteWrap"><label for="sNote">Note for buyers (optional)</label><textarea id="sNote" maxlength="280" placeholder="e.g. Luma approval for 1 person · name check at the door"></textarea></div>');
   $("sPayTo").innerHTML = '<i class=i-wallet></i> <span>You get paid to your Dentro wallet <span class="m small">' + esc(short(S.user.wallet || "—")) + "</span>" + (NET.test ? " · in free test money" : " · in USDC on Solana") + "</span>";
-  $("sGo").textContent = "Publish";
+  $("sGo").textContent = PUBLK ? "Publishing…" : "Publish";
   if (NET.sampleQr && !$("qrSample") && $("qrBox")) $("qrBox").insertAdjacentHTML("afterend", '<div id="qrSampleWrap" style="margin-top:8px"><button type="button" class="btn sec" id="qrSample" style="width:100%"><i class=i-qr></i> Use a sample QR (test app)</button><div class="small mut" style="margin-top:4px">Test app only: a valid sample Luma check-in QR for the chosen side event, so you can try the whole flow (publish, buy, My tickets, Show original QR).</div></div>');
+  if (PUBLK) pubLock(true); // the form can be rebuilt mid-publish (event change, sync)
 };
+// 11-dic (Vacas): while «Publishing…» runs, price, note, event, side event, kind and QR lock (aria-busy): the POST already carries them,
+// so what's changed now wouldn't be sent (the toast still said Published), and typing a price re-enabled the button mid-publish (priceCheck)
+const PUBRO = ["sPrice", "sNote", "sLumaUrl", "sRetMail"], PUBDIS = ["sEvent", "sSide", "sTier", "sCur", "sPlat", "qrFile", "sTkFile", "qrSample"];
+let PUBLK = false;
+function pubLock(v) {
+  PUBLK = v;
+  PUBRO.forEach(id => { const f = $(id); if (!f) return; f.readOnly = v; if (v) f.setAttribute("aria-busy", "true"); else f.removeAttribute("aria-busy"); });
+  PUBDIS.forEach(id => { const f = $(id); if (!f) return; if (v) { if (!f.disabled) { f.disabled = true; f.dataset.pblk = "1"; } f.setAttribute("aria-busy", "true"); } else if (f.dataset.pblk) { f.disabled = false; delete f.dataset.pblk; f.removeAttribute("aria-busy"); } });
+  ["sKind", "sFlow", "qrBox"].forEach(id => { const g = $(id); if (!g) return; if (v) g.setAttribute("aria-busy", "true"); else g.removeAttribute("aria-busy"); g.style.pointerEvents = v ? "none" : ""; });
+  const b = $("sGo"); if (b && v) { b.disabled = true; b.textContent = "Publishing…"; }
+}
+document.addEventListener("click", e => { if (PUBLK && e.target.closest && e.target.closest("#sKind,#sFlow,#qrBox,[data-qrdel],[data-qrrep]")) { e.preventDefault(); e.stopPropagation(); } }, true);
 // test app only: fill the QR with a sample from the server (POST /api/listings?sample_qr=1, refused on the main app)
 async function useSampleQr() {
   if (!NET.sampleQr || BUSY) return;
@@ -676,7 +689,7 @@ R.publish = async () => {
   const note = ($("sNote") && $("sNote").value || "").trim(); if (note.length > 280) return toast(ERR.bad_note);
   const body = { client_id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), event_id: evid, kind: sKind, price: p, note };
   if (cur) body.currency = cur;
-  BUSY = true; const btn = $("sGo"); btn.disabled = true; btn.textContent = "Publishing…";
+  BUSY = true; const btn = $("sGo"); pubLock(true);
   try {
     if (sKind === "qr") {
       if (!qrData) throw new Error("Upload your QR"); body.side_id = $("sSide").value; body.qr = await shrink(qrData);
@@ -694,7 +707,7 @@ R.publish = async () => {
     else if (j.review) { toast("<i class=i-info></i> Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)"); location.hash = "#orders"; }
     else { toast("<i class=i-ok></i> Published · Luma QR verified · live for everyone"); S.ev = evid; S.kind = "all"; save(); location.hash = "#market"; }
   } catch (e) { if (/^qr_/.test(e.message)) { QV.st = "bad"; QV.msg = qrErr(e); QV.key = qrKey(); paintVerdict(); } toast(qrErr(e)); }
-  finally { BUSY = false; btn.disabled = false; btn.textContent = "Publish"; }
+  finally { BUSY = false; pubLock(false); btn.disabled = false; btn.textContent = "Publish"; }
 };
 const _openCustody = openCustody;
 const CSIM = {}, CSEEN = {}, CBUSY = {}; // CBUSY: custody check in flight · CSIM: test-app sample email being processed · CSEEN: last custody state seen (toast on change)
