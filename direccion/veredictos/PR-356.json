@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "experiencia",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-10T10:52:58Z",
  "commit": "27695f5b2bee03be3b1418208b405b699dc81b33",
  "ficheros": [
@@ -15,7 +15,7 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
@@ -24,113 +24,143 @@
   "C-01",
   "C-05",
   "C-10",
+  "C-12",
   "C-40",
   "C-50",
   "C-52"
  ],
- "linea": "En el móvil, el chat con sesión enseña la tecla «Send» y en la hoja de oferta «Done» cierra el teclado para volver a ver el total y «Lock and send offer», sin enviar nada ni cerrar la hoja.",
+ "linea": "En el móvil, el chat con sesión enseña la tecla «Send»; en la hoja «Make an offer», «Done» cierra el teclado y vuelven a verse el total y el botón, sin enviar nada; el email del ticket abre el teclado de email sin mayúsculas. Lo publicado hoy lo sigue haciendo.",
  "motivos": [],
- "ojo": "🎬 Ojo: el campo de email de la oferta (solo sale tras «Lock and send offer») y la tecla real de iOS/Android no se pudieron ver con un teclado físico de móvil; se juzga por el código publicado y la prueba del trabajador. Alertas de Feedback abiertas (C-70): el cálculo de estados (tools/estado_feedback.py) lleva >20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto (pedir con trackers/dentro_direccion.sh --prs 257); no tocan a esta PR.",
- "criterio_nuevo": "",
+ "ojo": "🎬 Ojo: no se probó con sesión (no hay estado_comprador.json): la hoja real de oferta y el chat con sesión se juzgan por el código servido (real.js v88, inbox.js v24, SW v17.600: #rchatIn enterkeyhint=send, #ofrAmt enterkeyhint=done, #ofrEmail inputmode=email/autocapitalize=off, Enter→blur sin enviar) y por una simulación con campos inyectados. Detalles menores para una próxima PR: el manejador Enter de inbox.js no mira e.isComposing (el del chat sí) y en escritorio Enter en el importe deja el foco en <body>. No hay punto en la 🧪 Test guide (C-54), regla del mismo 10-dic, probablemente posterior a la fusión. Ninguna PR posterior (#407-#418, incluida #408 '1.200') rompió lo prometido.",
+ "criterio_nuevo": "💡 Las PR que tocan campos que solo existen con sesión (hoja de oferta, chat, entradas) se revisan con estado_comprador.json; sin sesión, como mucho se aprueba con «Ojo» y solo si el cambio es de atributos y se ve en el código servido.",
  "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-356",
+  "base": "/home/node/.dentro-direccion/pruebas/base-5b25ecce416f/hechos.json",
   "jefe": [
    {
-    "que": "Chat con sesión: #rchatIn tiene enterkeyhint=\"send\" (ya existía Enviar en demo, ahora igual en real), se escribe texto sin enviarlo",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png"
-   },
-   {
-    "que": "Hoja de oferta sin sesión: no aparece Make offer (pide cuenta, correcto)",
+    "que": "Código PUBLICADO (real.js v88, inbox.js v24, SW v17.600) conserva lo que prometía la PR: #rchatIn enterkeyhint=send, #ofrAmt enterkeyhint=done, #ofrEmail inputmode=email/autocapitalize=off/autocorrect=off/spellcheck=false/enterkeyhint=done y el manejador Enter→blur sin enviar; ningún PR posterior lo rompió",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "Hoja de oferta: #ofrAmt tiene enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "que": "hoja qr_sin-colateral_de-otro (ethdenver27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_hoja_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco (cierra el teclado) sin enviar la oferta ni cerrar la hoja; el total y «Lock and send offer» siguen visibles",
+    "que": "hoja entrada_sin-colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Hoja de oferta: Escape la cierra sin enviar nada (0 peticiones de envío)",
+    "que": "hoja entrada_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_qr_colateral_de-otro_make-offer-sin-sesion.png"
+   },
+   {
+    "que": "SIMULADO en la app publicada (campos inyectados con los ids ofrAmt/ofrEmail): Enter quita el foco (cierra el teclado) y otro campo lo conserva",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_simulacion_enter_campos.png"
+   },
+   {
+    "que": "JS/consola y peticiones no-GET durante toda la prueba · errs=[] nonget=[]",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "Hoja de oferta: #ofrAmt enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "que": "hoja qr_sin-colateral_de-otro (ethdenver27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_hoja_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco sin enviar ni cerrar la hoja; total y botón visibles",
+    "que": "hoja entrada_sin-colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Repetí la prueba de Make offer en varias tarjetas distintas del mercado (de-otro, con y sin QR) con el mismo resultado: la hoja es la misma #ofrAmt/#ofrTot/[data-ofrgo] para cualquier anuncio, así que el comportamiento no depende del tipo de tarjeta",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "hoja entrada_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "0 errores de JS nuevos en consola durante las pruebas de chat y de oferta (390 y 1280, visitante y comprador)",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "hoja qr_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_qr_colateral_de-otro_make-offer-sin-sesion.png"
+   },
+   {
+    "que": "SIMULADO en la app publicada (campos inyectados con los ids ofrAmt/ofrEmail): Enter quita el foco (cierra el teclado) y otro campo lo conserva",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_simulacion_enter_campos.png"
+   },
+   {
+    "que": "JS/consola y peticiones no-GET durante toda la prueba · errs=[] nonget=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    }
   ],
   "limites": [
-   "No se pudo probar en vivo el campo #ofrEmail (teclado de email sin mayúsculas, Enter cierra) porque solo aparece tras pulsar «Lock and send offer», que mueve dinero (bloquea la oferta); me apoyo en el diff del código (inputmode=email, autocapitalize=off, autocorrect=off, spellcheck=false, enterkeyhint=done) y en la prueba Playwright que el propio trabajador describe en la PR (0 peticiones no-GET).",
-   "El título real de cada anuncio no se pudo leer de forma fiable con mi script (capturaba un encabezado de categoría del mercado, no el h2 de la hoja), así que no puedo decir con certeza exacta qué tipos concretos (entrada vs QR, con/sin colateral) probé uno por uno; sí confirmé que el mecanismo (ids #ofrAmt/#ofrTot/[data-ofrgo]) es el mismo para cualquier anuncio con Make offer, visto en varias tarjetas distintas.",
-   "No pulsé en ningún momento Buy, Lock and send offer, aceptar/rechazar ni nada que mueva dinero real o de prueba: las pruebas llegan hasta el último botón y paran, tal como pide la ficha.",
-   "Alerta de Dirección: el cálculo de estados de la sección Feedback lleva parado más de 20 min (tools/estado_feedback.py); no pude usarlo para comprobar el estado de los feedbacks listados.",
-   "Alerta de Dirección: la PR #257 (c8adbe5c) se fusionó antes de que existiera la Dirección y no tiene veredicto; no entra sola en esta cola, hace falta pedir revisión aparte con trackers/dentro_direccion.sh --prs 257.",
-   "No se probó con el teclado real de un iPhone/Android: Playwright simula la tecla Enter; la etiqueta visible («Send»/«Done») depende del teclado del sistema.",
-   "#ofrEmail solo aparece tras pulsar «Lock and send offer» (mueve dinero de prueba): no se pulsó; juzgado por el código publicado y la prueba del trabajador.",
-   "C-54 (punto en la guía de pruebas) se creó el 10-dic a las 20:56, después de fusionar esta PR (11:52): no se le exige.",
-   "Alertas de Feedback: cálculo de estados parado >20 min; #257 sin veredicto."
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). No se pudo abrir la hoja real «Make an offer» (#ofrAmt, #ofrEmail) ni el chat con sesión (#rchatIn), ni ver el teclado del móvil de verdad; esas partes se juzgan por el código publicado y por la simulación (campos inyectados con los mismos ids en la app publicada, 390 táctil y 1280 ratón: Enter quita el foco en ofrAmt/ofrEmail y otro campo lo conserva, 0 peticiones no-GET).",
+   "El campo ofrEmail solo sale si el servidor responde ticket_email_needed: no se pudo provocar sin enviar una oferta.",
+   "Un teclado virtual real (iOS/Android, tecla «Hecho»/«Enviar») no se puede ver en Chromium headless; solo se verificó el atributo y el evento Enter.",
+   "Tarjetas publicadas hoy: solo entrada y QR, con y sin colateral, de otro y a la venta. No hay vendida, propia ni con oferta en el mercado publicado; en vendidas/propias no sale Make offer.",
+   "Sección #feedback con sesión no revisada (sin sesión); la PR no enlaza ningún feedback.",
+   "Nada que mueva dinero se pulsó; la propiedad «nunca envía solo» se juzga por el código (preventDefault + blur, sin llamada a sendOffer) y por 0 peticiones no-GET en la simulación.",
+   "Sin sesión de pruebas: no se abrió la hoja real «Make an offer» ni el chat con sesión; juzgado por código servido y simulación.",
+   "#ofrEmail solo aparece si el servidor responde ticket_email_needed; no se puede provocar sin enviar una oferta (mueve dinero de prueba).",
+   "El teclado virtual real de iOS/Android no se ve en Chromium headless; solo se comprueban atributos y evento Enter.",
+   "La PR no enlaza feedback; sección #feedback con sesión no revisada."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/390_comprador_oferta_escrita.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_hoja_abierta.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_hoja_abierta.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_simulacion_enter_campos.png",
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_simulacion_enter_campos.png",
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_make-offer-sin-sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_make-offer-sin-sesion.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-356/390_comprador_chat_rchatIn.jpg",
-   "direccion/pruebas/PR-356/390_comprador_oferta_enter_cierra_teclado.jpg",
-   "direccion/pruebas/PR-356/1280_comprador_oferta_enter_cierra_teclado.jpg",
-   "direccion/pruebas/PR-356/390_comprador_oferta_escrita.jpg",
-   "direccion/pruebas/PR-356/1280_comprador_oferta_hoja_abierta.jpg",
-   "direccion/pruebas/PR-356/390_comprador_oferta_hoja_abierta.jpg",
-   "direccion/pruebas/PR-356/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-356/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+   "direccion/pruebas/PR-356/390_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.jpg",
+   "direccion/pruebas/PR-356/390_visitante_simulacion_enter_campos.jpg",
+   "direccion/pruebas/PR-356/1280_visitante_simulacion_enter_campos.jpg",
+   "direccion/pruebas/PR-356/390_visitante_hoja_qr_sin-colateral_de-otro_make-offer-sin-sesion.jpg",
+   "direccion/pruebas/PR-356/1280_visitante_hoja_entrada_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-356/1280_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.jpg",
+   "direccion/pruebas/PR-356/1280_visitante_hoja_entrada_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-356/1280_visitante_hoja_entrada_sin-colateral_de-otro_make-offer-sin-sesion.jpg"
   ]
  },
  "jefe": {
@@ -138,84 +168,116 @@
   "criterios": [
    "C-01",
    "C-05",
-   "C-10"
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50"
   ],
-  "linea": "El teclado del móvil ya manda Enviar en el chat con sesión y Hecho cierra el teclado en la hoja de oferta sin tocar el dinero; probado con clics reales en 390 y 1280.",
+  "linea": "En el móvil el chat con sesión enseña «Enviar» y, en la hoja de oferta, «Hecho» cierra el teclado sin enviar nada; lo publicado hoy lo sigue haciendo.",
   "motivos": [],
-  "ojo": "El campo de email de la oferta (#ofrEmail) solo aparece tras pulsar «Lock and send offer», así que no lo pude tocar con clics reales sin mover dinero; queda en limites, apoyado en el código y en la prueba que describe el propio trabajador.",
-  "criterio_nuevo": "",
+  "ojo": "Solo se probó como visitante (no hay estado_comprador.json): el campo real #ofrAmt/#ofrEmail y el chat #rchatIn no se pudieron tocar con sesión; la prueba del Enter→cerrar teclado fue una simulación con campos inyectados en la app publicada, más la lectura del código servido. Dos detalles menores: el nuevo manejador de inbox.js no tiene el guard !e.isComposing que sí tiene el del chat (real.js), y en escritorio Enter en el importe deja el foco en <body> dentro de la hoja (un usuario de teclado pierde su sitio). Además la PR no añade punto a la Test guide (C-54; puede ser anterior a esa regla del 10-dic).",
+  "criterio_nuevo": "💡 Si una PR toca un campo que solo existe con sesión (hoja de oferta, chat), el revisor necesita estado_comprador.json en la máquina; sin él la prueba real de clics queda a medias. Considerar abrir esa sesión antes de revisar este tipo de PR.",
   "feedback": [],
   "pruebas": [
    {
-    "que": "Chat con sesión: #rchatIn tiene enterkeyhint=\"send\" (ya existía Enviar en demo, ahora igual en real), se escribe texto sin enviarlo",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png"
-   },
-   {
-    "que": "Hoja de oferta sin sesión: no aparece Make offer (pide cuenta, correcto)",
+    "que": "Código PUBLICADO (real.js v88, inbox.js v24, SW v17.600) conserva lo que prometía la PR: #rchatIn enterkeyhint=send, #ofrAmt enterkeyhint=done, #ofrEmail inputmode=email/autocapitalize=off/autocorrect=off/spellcheck=false/enterkeyhint=done y el manejador Enter→blur sin enviar; ningún PR posterior lo rompió",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "Hoja de oferta: #ofrAmt tiene enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "que": "hoja qr_sin-colateral_de-otro (ethdenver27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_hoja_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco (cierra el teclado) sin enviar la oferta ni cerrar la hoja; el total y «Lock and send offer» siguen visibles",
+    "que": "hoja entrada_sin-colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Hoja de oferta: Escape la cierra sin enviar nada (0 peticiones de envío)",
+    "que": "hoja entrada_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.png"
+   },
+   {
+    "que": "hoja qr_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_qr_colateral_de-otro_make-offer-sin-sesion.png"
+   },
+   {
+    "que": "SIMULADO en la app publicada (campos inyectados con los ids ofrAmt/ofrEmail): Enter quita el foco (cierra el teclado) y otro campo lo conserva",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_simulacion_enter_campos.png"
+   },
+   {
+    "que": "JS/consola y peticiones no-GET durante toda la prueba · errs=[] nonget=[]",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "Hoja de oferta: #ofrAmt enterkeyhint=\"done\", se abre al pulsar Make offer",
+    "que": "hoja qr_sin-colateral_de-otro (ethdenver27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_hoja_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Hoja de oferta: Enter en #ofrAmt quita el foco sin enviar ni cerrar la hoja; total y botón visibles",
+    "que": "hoja entrada_sin-colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Repetí la prueba de Make offer en varias tarjetas distintas del mercado (de-otro, con y sin QR) con el mismo resultado: la hoja es la misma #ofrAmt/#ofrTot/[data-ofrgo] para cualquier anuncio, así que el comportamiento no depende del tipo de tarjeta",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "hoja entrada_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "0 errores de JS nuevos en consola durante las pruebas de chat y de oferta (390 y 1280, visitante y comprador)",
-    "tamano": "390",
-    "sesion": "comprador",
+    "que": "hoja qr_colateral_de-otro (token27): tocar Make offer sin sesión pide login y no abre el campo de oferta · «Sign in to make an offer Your offer goes to the seller under your name and its money waits in the Dentro escrow until th» ofrAmt=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_hoja_qr_colateral_de-otro_make-offer-sin-sesion.png"
+   },
+   {
+    "que": "SIMULADO en la app publicada (campos inyectados con los ids ofrAmt/ofrEmail): Enter quita el foco (cierra el teclado) y otro campo lo conserva",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_simulacion_enter_campos.png"
+   },
+   {
+    "que": "JS/consola y peticiones no-GET durante toda la prueba · errs=[] nonget=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    }
   ],
   "limites": [
-   "No se pudo probar en vivo el campo #ofrEmail (teclado de email sin mayúsculas, Enter cierra) porque solo aparece tras pulsar «Lock and send offer», que mueve dinero (bloquea la oferta); me apoyo en el diff del código (inputmode=email, autocapitalize=off, autocorrect=off, spellcheck=false, enterkeyhint=done) y en la prueba Playwright que el propio trabajador describe en la PR (0 peticiones no-GET).",
-   "El título real de cada anuncio no se pudo leer de forma fiable con mi script (capturaba un encabezado de categoría del mercado, no el h2 de la hoja), así que no puedo decir con certeza exacta qué tipos concretos (entrada vs QR, con/sin colateral) probé uno por uno; sí confirmé que el mecanismo (ids #ofrAmt/#ofrTot/[data-ofrgo]) es el mismo para cualquier anuncio con Make offer, visto en varias tarjetas distintas.",
-   "No pulsé en ningún momento Buy, Lock and send offer, aceptar/rechazar ni nada que mueva dinero real o de prueba: las pruebas llegan hasta el último botón y paran, tal como pide la ficha.",
-   "Alerta de Dirección: el cálculo de estados de la sección Feedback lleva parado más de 20 min (tools/estado_feedback.py); no pude usarlo para comprobar el estado de los feedbacks listados.",
-   "Alerta de Dirección: la PR #257 (c8adbe5c) se fusionó antes de que existiera la Dirección y no tiene veredicto; no entra sola en esta cola, hace falta pedir revisión aparte con trackers/dentro_direccion.sh --prs 257."
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). No se pudo abrir la hoja real «Make an offer» (#ofrAmt, #ofrEmail) ni el chat con sesión (#rchatIn), ni ver el teclado del móvil de verdad; esas partes se juzgan por el código publicado y por la simulación (campos inyectados con los mismos ids en la app publicada, 390 táctil y 1280 ratón: Enter quita el foco en ofrAmt/ofrEmail y otro campo lo conserva, 0 peticiones no-GET).",
+   "El campo ofrEmail solo sale si el servidor responde ticket_email_needed: no se pudo provocar sin enviar una oferta.",
+   "Un teclado virtual real (iOS/Android, tecla «Hecho»/«Enviar») no se puede ver en Chromium headless; solo se verificó el atributo y el evento Enter.",
+   "Tarjetas publicadas hoy: solo entrada y QR, con y sin colateral, de otro y a la venta. No hay vendida, propia ni con oferta en el mercado publicado; en vendidas/propias no sale Make offer.",
+   "Sección #feedback con sesión no revisada (sin sesión); la PR no enlaza ningún feedback.",
+   "Nada que mueva dinero se pulsó; la propiedad «nunca envía solo» se juzga por el código (preventDefault + blur, sin llamada a sendOffer) y por 0 peticiones no-GET en la simulación."
   ]
  },
  "ceo": {
@@ -224,59 +286,53 @@
    "C-01",
    "C-05",
    "C-10",
+   "C-12",
    "C-40",
    "C-50",
    "C-52"
   ],
-  "linea": "En el móvil, el chat con sesión enseña la tecla «Send» y en la hoja de oferta «Done» cierra el teclado para volver a ver el total y «Lock and send offer», sin enviar nada ni cerrar la hoja.",
+  "linea": "En el móvil, el chat con sesión enseña la tecla «Send»; en la hoja «Make an offer», «Done» cierra el teclado y vuelven a verse el total y el botón, sin enviar nada; el email del ticket abre el teclado de email sin mayúsculas. Lo publicado hoy lo sigue haciendo.",
   "motivos": [],
-  "ojo": "🎬 Ojo: el campo de email de la oferta (solo sale tras «Lock and send offer») y la tecla real de iOS/Android no se pudieron ver con un teclado físico de móvil; se juzga por el código publicado y la prueba del trabajador. Alertas de Feedback abiertas (C-70): el cálculo de estados (tools/estado_feedback.py) lleva >20 min parado y la PR #257 (c8adbe5c) sigue sin veredicto (pedir con trackers/dentro_direccion.sh --prs 257); no tocan a esta PR.",
-  "criterio_nuevo": "",
+  "ojo": "🎬 Ojo: no se probó con sesión (no hay estado_comprador.json): la hoja real de oferta y el chat con sesión se juzgan por el código servido (real.js v88, inbox.js v24, SW v17.600: #rchatIn enterkeyhint=send, #ofrAmt enterkeyhint=done, #ofrEmail inputmode=email/autocapitalize=off, Enter→blur sin enviar) y por una simulación con campos inyectados. Detalles menores para una próxima PR: el manejador Enter de inbox.js no mira e.isComposing (el del chat sí) y en escritorio Enter en el importe deja el foco en <body>. No hay punto en la 🧪 Test guide (C-54), regla del mismo 10-dic, probablemente posterior a la fusión. Ninguna PR posterior (#407-#418, incluida #408 '1.200') rompió lo prometido.",
+  "criterio_nuevo": "💡 Las PR que tocan campos que solo existen con sesión (hoja de oferta, chat, entradas) se revisan con estado_comprador.json; sin sesión, como mucho se aprueba con «Ojo» y solo si el cambio es de atributos y se ve en el código servido.",
   "feedback": [],
   "pruebas": [
    {
-    "que": "Publicado: sides-preview sirve real.js v88 e inbox.js v24 (posteriores a v78/v20) y siguen dentro enterkeyhint=\"send\" en #rchatIn, enterkeyhint=\"done\" en #ofrAmt y el Enter que quita el foco en #ofrAmt/#ofrEmail; las PR posteriores (#408 '1.200', #418, etc.) no lo rompieron",
+    "que": "Código publicado (index.html → real.js?v=88, inbox.js?v=24; sw sides-shell-v17.600) conserva enterkeyhint=send en #rchatIn, enterkeyhint=done en #ofrAmt, atributos de email en #ofrEmail y el manejador Enter→preventDefault+blur sin llamar a sendOffer",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "Chat con sesión: la casilla de mensaje con la tecla Send, se escribe sin enviar, el botón Send al lado y nada tapado",
+    "que": "Make offer sin sesión en hoja de entrada con colateral de otro: pide «Sign in to make an offer» y no abre campo de oferta (captura vista)",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_chat_rchatIn.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_hoja_entrada_colateral_de-otro_make-offer-sin-sesion.png"
    },
    {
-    "que": "Hoja de oferta abierta y tras Enter en el importe: la hoja sigue abierta, el total («You lock …») y «Lock and send offer» visibles, nada enviado",
+    "que": "Simulación con campos inyectados ofrAmt/ofrEmail en la app publicada: Enter quita el foco y otro campo lo conserva, 0 peticiones no-GET, 0 errores JS (captura vista)",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/390_comprador_oferta_enter_cierra_teclado.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/390_visitante_simulacion_enter_campos.png"
    },
    {
-    "que": "Lo mismo en escritorio: Enter no envía ni cierra el modal",
+    "que": "Lo mismo en escritorio (veredicto del jefe)",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-356/jefe/1280_comprador_oferta_enter_cierra_teclado.png"
-   },
-   {
-    "que": "Pasada base: hoja de oferta escrita y con error de rango en otra tarjeta (QR de otro), sin desborde y 0 errores JS en toda la pasada",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-1005c6d0071b/390_comprador_oferta_escrita.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-356/jefe/1280_visitante_simulacion_enter_campos.png"
    }
   ],
   "limites": [
-   "No se probó con el teclado real de un iPhone/Android: Playwright simula la tecla Enter; la etiqueta visible («Send»/«Done») depende del teclado del sistema.",
-   "#ofrEmail solo aparece tras pulsar «Lock and send offer» (mueve dinero de prueba): no se pulsó; juzgado por el código publicado y la prueba del trabajador.",
-   "C-54 (punto en la guía de pruebas) se creó el 10-dic a las 20:56, después de fusionar esta PR (11:52): no se le exige.",
-   "Alertas de Feedback: cálculo de estados parado >20 min; #257 sin veredicto."
+   "Sin sesión de pruebas: no se abrió la hoja real «Make an offer» ni el chat con sesión; juzgado por código servido y simulación.",
+   "#ofrEmail solo aparece si el servidor responde ticket_email_needed; no se puede provocar sin enviar una oferta (mueve dinero de prueba).",
+   "El teclado virtual real de iOS/Android no se ve en Chromium headless; solo se comprueban atributos y evento Enter.",
+   "La PR no enlaza feedback; sección #feedback con sesión no revisada."
   ]
  },
- "fecha": "2026-12-11T00:28:00Z",
+ "fecha": "2026-12-11T00:35:35Z",
  "salida": "✅"
 }
