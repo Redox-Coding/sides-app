@@ -41,10 +41,21 @@ const priceNow = () => { const p = +(($("sPrice") || {}).value || 0); if (!(p > 
 const sugg = pct => Math.round(priceNow() * pct) / 100;
 const okAmt = (a, p) => a >= MINC && a <= p + 1e-9; // 5 USDC .. the ticket price (the server and the program check it too)
 function lumaTransfer() { const L = window.DentroLuma && window.DentroLuma.state && window.DentroLuma.state(); return !(typeof sKind !== "undefined" && sKind === "qr") && !!L && L.st === "ok" && L.flow === "platform"; }
+// 11-dic (Vacas): what's wrong with the collateral the seller asked for, or "" · R.publish stops on it instead of publishing without collateral
+function collBad() {
+  if (!ST.on || lumaTransfer() || noRate()) return "";
+  const p = priceNow(); if (!p) return "";
+  if (p < MINC) return "Collateral needs a ticket price of at least " + MINC + " USDC · raise the price or untick collateral";
+  if (ST.pct) return "";
+  const v = String(ST.amt).trim(); if (v === "") return "Enter the collateral amount, or untick collateral";
+  if (/[.,]\d{3,}$/.test(v)) return "Use at most 2 decimals";
+  if (!Number.isFinite(+v)) return "Type a number, like " + MINC;
+  return okAmt(+v, p) ? "" : "Between " + MINC + " and " + money(p) + " " + UNIT + " (the ticket price).";
+}
 window.DentroCollPaint = () => paint();
 function amount() { if (!ST.on || lumaTransfer()) return 0; const p = priceNow(), a = Math.round((ST.pct ? sugg(ST.pct) : +ST.amt) * 100) / 100; return okAmt(a, p) ? a : 0; }
 function boxH() {
-  const a = amount(), p = priceNow();
+  const a = amount(), p = priceNow(), bad = ST.amt !== "" || ST.tried ? collBad() : "";
   let h = '<label class="ck"><input type="checkbox" id="sCollOn"' + (ST.on ? " checked" : "") + '> 🛡️ Add collateral <span class="small mut" style="font-weight:400">(optional)</span></label>'
     + '<div class="small mut" style="margin-top:4px">Lock some ' + UNIT + " from your Dentro wallet so buyers can trust your ticket is real. Never required.</div>";
   if (!ST.on) return h;
@@ -53,8 +64,8 @@ function boxH() {
   if (ST.pct && p && sugg(ST.pct) < MINC) ST.pct = [50, 100].find(x => sugg(x) >= MINC) || 100;
   h += '<div class="opts" role="group" aria-label="Collateral amount">' + [25, 50, 100].map(x => { const off = p && sugg(x) < MINC; return '<button type="button" class="btn sec' + (ST.pct === x ? " on" : "") + '" data-collpct="' + x + '" aria-pressed="' + (ST.pct === x) + '"' + (off ? ' disabled title="Less than ' + MINC + ' USDC"' : "") + ">" + x + "%" + (p ? '<br><span class="small">' + money(sugg(x)) + "</span>" : "") + "</button>"; }).join("")
     + '<button type="button" class="btn sec' + (!ST.pct ? " on" : "") + '" data-collpct="0" aria-pressed="' + !ST.pct + '">Other</button></div>';
-  if (!ST.pct) h += '<label for="sCollAmt" class="small">Amount (' + UNIT + ', ' + MINC + ' to ' + (p ? money(p) : "the ticket price") + ')</label><input id="sCollAmt" type="text" inputmode="decimal" min="' + MINC + '" max="' + (p ? Math.round(p * 100) / 100 : 10000) + '" step="0.01" value="' + esc(String(ST.amt)) + '" placeholder="' + MINC + ' to ' + (p ? money(p) : "price") + '">'
-    + (ST.amt !== "" && p && !okAmt(+ST.amt, p) ? '<div class="small" role="alert" id="sCollBad" style="color:var(--warn,#f59e0b)">Between ' + MINC + " and " + money(p) + " " + UNIT + " (the ticket price).</div>" : "");
+  if (!ST.pct) h += '<label for="sCollAmt" class="small">Amount (' + UNIT + ', ' + MINC + ' to ' + (p ? money(p) : "the ticket price") + ')</label><input id="sCollAmt" type="text" inputmode="decimal" min="' + MINC + '" max="' + (p ? Math.round(p * 100) / 100 : 10000) + '" step="0.01" value="' + esc(String(ST.amt)) + '" placeholder="' + MINC + ' to ' + (p ? money(p) : "price") + '"' + (bad ? ' aria-invalid="true" aria-describedby="sCollBad"' : "") + ">"
+    + (bad ? '<div class="small" role="alert" id="sCollBad" style="color:var(--warn,#f59e0b)">' + esc(bad) + "</div>" : "");
   h += '<ul class="small"><li><b>' + (a ? money(a) + " " + UNIT : "This amount") + "</b> stays locked on-chain in Dentro's escrow program, not in a Dentro wallet.</li>"
     + "<li>It comes back to you when the sale completes with no problem, or if you remove the listing.</li>"
     + "<li>If Dentro decides the ticket was fake or didn't work, the buyer gets " + (TOB >= 100 ? "it" : TOB + "% of it") + " on top of their refund" + (TOB < 100 ? " and the rest comes back to you" : "") + ".</li>"
@@ -72,7 +83,7 @@ function paint() {
 }
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
-document.addEventListener("change", e => { if (!e.target) return; if (e.target.id === "sCollOn") { ST.on = e.target.checked; paint(); } else if (e.target.id === "sCur" && ST.on) paint(); }); // the currency changes the price in USDC: suggested amounts, 5 USDC floor and the max follow it
+document.addEventListener("change", e => { if (!e.target) return; if (e.target.id === "sCollOn") { ST.on = e.target.checked; ST.tried = false; paint(); } else if (e.target.id === "sCur" && ST.on) paint(); }); // the currency changes the price in USDC: suggested amounts, 5 USDC floor and the max follow it
 document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") { ST.amt = e.target.value; const f = e.target, pos = f.selectionStart; clearTimeout(ST.t); ST.t = setTimeout(() => { paint(); const g = $("sCollAmt"); if (g && document.activeElement !== g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (_) {} } }, 400); } else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-collpct],[data-colladd],[data-collback]"); if (!t) return;
@@ -81,6 +92,14 @@ document.addEventListener("click", e => {
   if (t.dataset.colladd) return addLater(t.dataset.colladd);
   if (t.dataset.collback) return takeBack(t.dataset.collback, t);
 }, true);
+
+const pub0 = R.publish;
+R.publish = async function () {
+  const er = collBad(); if (!er) return pub0.apply(this, arguments);
+  ST.tried = true;
+  paint(); const i = $("sCollAmt") || $("sCollOn"); if (i) { i.scrollIntoView({ block: "center" }); i.focus({ preventScroll: true }); }
+  toast(er);
+};
 
 async function lock(lid, amt) {
   toast("Locking " + money(amt) + " " + UNIT + " of collateral · approve in your Dentro wallet…");
