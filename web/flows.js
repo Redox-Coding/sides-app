@@ -221,11 +221,17 @@ async function adminTab(L) {
       + '<div class="acts">' + (t.status === "failed" ? '<button class="btn sec" data-flact="transfer_retry:' + t.id + '">Retry</button>' : "") + '<button class="btn" data-flact="transfer_done:' + t.id + '">Done</button>' + (t.status !== "failed" ? '<button class="btn sec" data-flact="transfer_failed:' + t.id + '">Couldn\'t</button>' : "") + "</div></div>").join("") + "</div>"
       : emptyH("ok", "No transfers waiting", ""));
 }
+const FLB = {};
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-flact]"); if (!b) return;
   e.preventDefault(); const [a, id] = b.dataset.flact.split(":"), body = { action: a, task_id: +id };
   if (a === "transfer_failed") { const r = prompt("What went wrong? (admins only)", "no Transfer button on the ticket"); if (r === null) return; body.reason = r.slice(0, 300); }
-  b.disabled = true;
-  try { await call("/api/admin", { method: "POST", body, auth: "need" }); toast("<i class=i-ok></i> Saved"); renderAdmin(null); } catch (er) { toast(emsg(er)); b.disabled = false; }
+  // 11-dic (Vacas): lock Retry/Done/Failed of this task together and say "Saving…", so Done + Failed can't both be sent
+  if (FLB[id]) return; FLB[id] = 1;
+  const row = [...(b.closest(".acts") || b.parentNode).querySelectorAll("button")].filter(x => !x.disabled), label = b.textContent;
+  row.forEach(x => { x.disabled = true; }); b.setAttribute("aria-busy", "true"); b.textContent = "Saving…";
+  try { await call("/api/admin", { method: "POST", body, auth: "need" }); toast("<i class=i-ok></i> Saved"); renderAdmin(null); }
+  catch (er) { toast(emsg(er)); row.forEach(x => { x.disabled = false; }); b.removeAttribute("aria-busy"); b.textContent = label; }
+  finally { delete FLB[id]; }
 });
 })();

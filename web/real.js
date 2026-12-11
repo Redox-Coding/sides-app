@@ -888,8 +888,8 @@ document.addEventListener("input", e => {
 });
 const ADB = {}; // 11-dic (Vacas): admin action in flight → a double tap on Done/Approve/Remove sent 2-3 POSTs (error toast after "Done")
 async function adminAct(spec) {
-  if (ADB[spec]) return;
   const [a, id, extra] = spec.split(":");
+  if (ADB[spec] || ADB[id]) return;
   const body = { action: a };
   if (a === "remove_listing" || a === "custody_held" || a === "approve_listing") body.listing_id = id;
   else if (a === "reject_listing") { body.listing_id = id; const r = prompt("Why is this QR rejected? (admins only)", "not a valid ticket for this side event"); if (r === null) return; body.reason = r.slice(0, 200); }
@@ -897,10 +897,12 @@ async function adminAct(spec) {
   else if (a === "block" || a === "unblock") { body.profile_id = id; if (a === "block") { const r = prompt("Reason for blocking (shown to admins only)", "spam / scam"); if (r === null) return; body.reason = r.slice(0, 200); } }
   else if (a === "report") { body.id = id; body.status = extra; }
   const bs = [...document.querySelectorAll("[data-radact]")].filter(x => x.dataset.radact === spec), lb = bs.map(x => x.textContent);
-  ADB[spec] = 1; bs.forEach(x => { x.disabled = true; x.textContent = "Working…"; });
+  // 11-dic (Vacas): lock the whole row too, so Approve + Reject (or Done + Dismiss) of the same item can't both be sent
+  const sib = [...new Set(bs.flatMap(x => [...(x.closest(".acts") || x.parentNode).querySelectorAll("button")]))].filter(x => !bs.includes(x) && !x.disabled);
+  ADB[spec] = ADB[id] = 1; bs.forEach(x => { x.disabled = true; x.setAttribute("aria-busy", "true"); x.textContent = "Working…"; }); sib.forEach(x => { x.disabled = true; });
   try { await call("/api/admin", { method: "POST", body, auth: "need" }); toast("<i class=i-ok></i> Done"); renderAdmin(null); }
-  catch (e) { toast(emsg(e)); bs.forEach((x, i) => { x.disabled = false; x.textContent = lb[i]; }); }
-  finally { delete ADB[spec]; }
+  catch (e) { toast(emsg(e)); bs.forEach((x, i) => { x.disabled = false; x.removeAttribute("aria-busy"); x.textContent = lb[i]; }); sib.forEach(x => { x.disabled = false; }); }
+  finally { delete ADB[spec]; delete ADB[id]; }
 }
 
 // ---------- clicks ----------
