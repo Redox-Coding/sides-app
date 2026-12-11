@@ -48,7 +48,17 @@ function stepsH(l, where) {
   return '<div class="tfh">Sell on Luma · ticket first</div><ol>' + li(1, "Send your ticket to Dentro", s1) + li(2, "Dentro recognises it", s2) + li(3, "Price and publish", s3) + "</ol>"
     + (l && st < 3 ? '<div class="small mut" style="margin-top:8px">Changed your mind? <button class="lnk" data-rrml="' + esc(l.id) + '">Cancel this ticket</button>' + (where === "sell" ? ' · <button class="lnk" data-tfnew="1">Start another ticket</button>' : "") + "</div>" : "");
 }
+// while «Getting your address…» runs, event, kind, ticket type and Luma email lock (aria-busy): the POST already carries them,
+// so what's changed now wouldn't be sent, and another event would hide the address just created
+const LKD = ["sEvent", "sTier", "sPlat"], LKR = ["sRetMail"];
+function lockAddr(v) {
+  LKD.forEach(id => { const f = $(id); if (!f) return; if (v) { if (!f.disabled) { f.disabled = true; f.dataset.tflk = "1"; } f.setAttribute("aria-busy", "true"); } else if (f.dataset.tflk) { f.disabled = false; delete f.dataset.tflk; f.removeAttribute("aria-busy"); } });
+  LKR.forEach(id => { const f = $(id); if (!f) return; f.readOnly = v; if (v) f.setAttribute("aria-busy", "true"); else f.removeAttribute("aria-busy"); });
+  ["sKind", "sFlow"].forEach(id => { const g = $(id); if (!g) return; if (v) g.setAttribute("aria-busy", "true"); else g.removeAttribute("aria-busy"); g.style.pointerEvents = v ? "none" : ""; });
+}
+document.addEventListener("click", e => { if (TF.busy && e.target.closest && e.target.closest("#sKind,#sFlow")) { e.preventDefault(); e.stopPropagation(); } }, true);
 function paint() {
+  if (TF.busy) lockAddr(true); // the flows/Luma blocks can be rebuilt mid-request
   const card = $("sGo") && $("sGo").closest(".card"); if (!card) return;
   let box = $("sFirst");
   const active = on();
@@ -76,14 +86,14 @@ async function getAddress() {
   const evid = evNow(); if (ev(evid).sideOnly) return toast(R.ERR.tickets_not_sold_for_this_event || "Tickets aren't sold for this event");
   let ex; try { ex = window.DentroFlows ? await DentroFlows.sellExtra() : {}; } catch (er) { const m = $("sRetMail"); if (m) { m.focus(); m.setAttribute("aria-invalid", "true"); } return toast(esc(er.message)); }
   const body = Object.assign({ client_id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), event_id: evid, kind: "transfer", tier: $("sTier").value, draft: true }, ex, window.DentroLuma ? DentroLuma.extra() : {});
-  TF.busy = true; paint();
+  TF.busy = true; lockAddr(true); paint();
   try {
     const j = await call("/api/listings", { method: "POST", body, auth: "need" });
     TF.fresh = false; await R.sync();
     const l = (S.listings || []).find(x => x.id === j.listing.id); if (l && !l.cmail && j.listing.custody_email) l.cmail = j.listing.custody_email;
     toast("<i class=i-ok></i> Your Dentro address is ready · send the ticket there from Luma");
   } catch (er) { toast(emsg(er)); }
-  finally { TF.busy = false; paint(); }
+  finally { TF.busy = false; lockAddr(false); paint(); }
 }
 async function sim(id) {
   if (TF.sim) return; TF.sim = true; paint();
