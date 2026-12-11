@@ -1,0 +1,204 @@
+{
+ "pr": 436,
+ "titulo": "Rating & waitlist: a double tap sends once (button locks while sending)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T04:59:32Z",
+ "commit": "af9593d6c5db824e1b1a8f10c6e7844b14a34150",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-10",
+  "C-12",
+  "C-50"
+ ],
+ "linea": "Un doble toque en «Send rating» o «Notify me» ya manda una sola vez: el botón pasa a «Sending…»/«Saving…» mientras envía y, si falla, vuelve a su texto para reintentar; hoy la app publicada lo lleva y además bloquea el otro pulgar y los chips Email/Telegram.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: con sesión real nadie lo ha visto con el dedo en la app publicada; el login de comprador no entra en headless (falla igual en la pasada base, 390 y 1280), así que el doble toque con sesión solo está probado en la sesión simulada del trabajador (main falla, rama pasa) y en el código publicado (real.js?v=155 trae rateLock y WANTB). Lo hueco de esta PR (tocar el otro pulgar o un chip mientras envía duplicaba) lo cerró una PR posterior. La PR no añade punto en la 🧪 Test guide (C-54) para probar el doble toque. Alertas de #feedback abiertas (C-70): estado_feedback.py parado más de 20 min y #257 (c8adbe5c) sin veredicto; no tocan a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante sin sesión abre la hoja de un side event (Map) y pulsa «Notify me» -> aparece «Sign in to get alerts» con «Sign in or create an account», no se dispara ningún POST ni se rompe nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/390_visitante_hoja_qr_notify-me-signin.png"
+   },
+   {
+    "que": "Visitante sin sesión abre la hoja de un side event (Map) y pulsa «Notify me» -> aparece «Sign in to get alerts» con «Sign in or create an account», no se dispara ningún POST ni se rompe nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/1280_visitante_hoja_qr_notify-me-signin.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y ejecutar realLogin() para después probar el doble tap en Send rating y Notify me con sesión real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Cargar storage_state de comprador y ejecutar realLogin() para después probar el doble tap en Send rating y Notify me con sesión real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales el bloqueo de «Send rating» ni de «Notify me» CON sesión de comprador: realLogin() con el storage_state de /home/molt/.local/share/sides-privado/flujo/estado_comprador.json no resolvió en 15 s en Chromium headless (probado en 390 y 1280, varias veces), así que esa parte de C-01 queda sin prueba de clic directa. Me apoyo en la revisión del diff (af9593d6, coincide exactamente con la descripción) y en que reutiliza el mismo patrón ya aprobado en #435 para «Send report».",
+   "Por el mismo límite de sesión no pude recorrer un pedido propio completado (para Send rating) ni un side event QR en lista de espera real (para Notify me con datos guardados); el checklist «todos los tipos de tarjeta» no aplica entero aquí porque estos dos botones solo existen en esos dos estados concretos, no en entrada/QR con o sin colateral/de otro/vendida en general.",
+   "Alerta de la sección Feedback (C-70): el cálculo de estados no corre hace más de 20 min (tools/estado_feedback.py), así que no pude confiar en que #feedback refleje el estado más reciente.",
+   "Alerta de la sección Feedback (C-70): hay PR fusionadas antes de que existiera la Dirección sin veredicto (#257, c8adbe5c) que siguen pendientes de revisión aparte; no las juzgo aquí.",
+   "Sin sesión de comprador en headless (falla en la pasada base y en el jefe, 390 y 1280): no se pudo valorar un pedido ni apuntarse a una lista de espera con clics reales en la app publicada.",
+   "No hay feedback enlazado; juzgado contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/390_visitante_hoja_qr_notify-me-signin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/1280_visitante_hoja_qr_notify-me-signin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-436/390_visitante_hoja_qr_notify-me-signin.jpg",
+   "direccion/pruebas/PR-436/1280_visitante_hoja_qr_notify-me-signin.jpg",
+   "direccion/pruebas/PR-436/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-436/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-436/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-436/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-10",
+   "C-12"
+  ],
+  "linea": "El doble tap en «Send rating» y «Notify me» ya no manda 2-3 veces: el botón se bloquea con «Sending…»/«Saving…» y se reactiva solo si falla; lo confirmé en el diff (coincide exactamente con lo descrito, mismo patrón ya aprobado en #435) y en vivo para la parte de visitante sin sesión.",
+  "motivos": [],
+  "ojo": "Esta PR solo bloqueaba el botón que se pulsa dos veces. Tocar el OTRO pulgar mientras «Send rating» enviaba, o tocar el chip Email/Telegram mientras «Notify me» guardaba, todavía podía duplicar el envío (el redibujado sacaba un botón nuevo sin bloquear). Eso lo arregló una PR posterior (rateLock + WANTB), ya visible hoy en la app publicada: no hace falta tocar nada de esta PR, es solo contexto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante sin sesión abre la hoja de un side event (Map) y pulsa «Notify me» -> aparece «Sign in to get alerts» con «Sign in or create an account», no se dispara ningún POST ni se rompe nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/390_visitante_hoja_qr_notify-me-signin.png"
+   },
+   {
+    "que": "Visitante sin sesión abre la hoja de un side event (Map) y pulsa «Notify me» -> aparece «Sign in to get alerts» con «Sign in or create an account», no se dispara ningún POST ni se rompe nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/1280_visitante_hoja_qr_notify-me-signin.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y ejecutar realLogin() para después probar el doble tap en Send rating y Notify me con sesión real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Cargar storage_state de comprador y ejecutar realLogin() para después probar el doble tap en Send rating y Notify me con sesión real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales el bloqueo de «Send rating» ni de «Notify me» CON sesión de comprador: realLogin() con el storage_state de /home/molt/.local/share/sides-privado/flujo/estado_comprador.json no resolvió en 15 s en Chromium headless (probado en 390 y 1280, varias veces), así que esa parte de C-01 queda sin prueba de clic directa. Me apoyo en la revisión del diff (af9593d6, coincide exactamente con la descripción) y en que reutiliza el mismo patrón ya aprobado en #435 para «Send report».",
+   "Por el mismo límite de sesión no pude recorrer un pedido propio completado (para Send rating) ni un side event QR en lista de espera real (para Notify me con datos guardados); el checklist «todos los tipos de tarjeta» no aplica entero aquí porque estos dos botones solo existen en esos dos estados concretos, no en entrada/QR con o sin colateral/de otro/vendida en general.",
+   "Alerta de la sección Feedback (C-70): el cálculo de estados no corre hace más de 20 min (tools/estado_feedback.py), así que no pude confiar en que #feedback refleje el estado más reciente.",
+   "Alerta de la sección Feedback (C-70): hay PR fusionadas antes de que existiera la Dirección sin veredicto (#257, c8adbe5c) que siguen pendientes de revisión aparte; no las juzgo aquí."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-10",
+   "C-12",
+   "C-50"
+  ],
+  "linea": "Un doble toque en «Send rating» o «Notify me» ya manda una sola vez: el botón pasa a «Sending…»/«Saving…» mientras envía y, si falla, vuelve a su texto para reintentar; hoy la app publicada lo lleva y además bloquea el otro pulgar y los chips Email/Telegram.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: con sesión real nadie lo ha visto con el dedo en la app publicada; el login de comprador no entra en headless (falla igual en la pasada base, 390 y 1280), así que el doble toque con sesión solo está probado en la sesión simulada del trabajador (main falla, rama pasa) y en el código publicado (real.js?v=155 trae rateLock y WANTB). Lo hueco de esta PR (tocar el otro pulgar o un chip mientras envía duplicaba) lo cerró una PR posterior. La PR no añade punto en la 🧪 Test guide (C-54) para probar el doble toque. Alertas de #feedback abiertas (C-70): estado_feedback.py parado más de 20 min y #257 (c8adbe5c) sin veredicto; no tocan a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante abre un side event en Map y pulsa «Notify me»: sale «Sign in to get alerts» con su botón, sin envío ni error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/390_visitante_hoja_qr_notify-me-signin.png"
+   },
+   {
+    "que": "Lo mismo en escritorio: hoja centrada, legible, nada cortado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-436/jefe/1280_visitante_hoja_qr_notify-me-signin.png"
+   },
+   {
+    "que": "Pasada base: hojas QR con y sin colateral se abren y cierran bien, 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Pasada base: hoja QR con colateral en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Entrar como comprador para probar el doble toque en Send rating y Notify me (se queda en la pantalla de Privy)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_comprador_mercado.png"
+   },
+   {
+    "que": "La app publicada sirve el código con el bloqueo (real.js?v=155: rateLock en Send rating y WANTB en Notify me)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador en headless (falla en la pasada base y en el jefe, 390 y 1280): no se pudo valorar un pedido ni apuntarse a una lista de espera con clics reales en la app publicada.",
+   "No hay feedback enlazado; juzgado contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-11T17:50:27Z",
+ "salida": "✅"
+}
