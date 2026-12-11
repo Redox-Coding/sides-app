@@ -1,0 +1,297 @@
+{
+ "pr": 385,
+ "titulo": "Display name: only «2–32 characters»; a forbidden character turns it red, disables Save and says which (feedback 88e8d976)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T19:46:58Z",
+ "commit": "9c44d60cc2339dbba70223a800b1c7d07a2c4354",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "88e8d976"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-02",
+  "C-01",
+  "C-50"
+ ],
+ "linea": "En tu cuenta, bajo «Display name» ya solo pone «2–32 characters · n/32»; si escribes < > & \" ' o ` el nombre se pone en rojo, Save se apaga y debajo sale qué carácter no vale. Al quitarlo, todo vuelve a la normalidad.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el punto «Set your name» de la 🧪 Test guide (añadida en #395, después de esta PR) no dice que se pruebe un carácter prohibido (rojo, Save apagado y mensaje); conviene añadirlo en la próxima PR que toque el nombre. Alertas de Feedback abiertas que no tocan esta PR: el cálculo de estados lleva más de 20 min sin correr (tools/estado_feedback.py) y la PR #257 (c8adbe5c) sigue sin veredicto (C-70).",
+ "criterio_nuevo": "",
+ "feedback": [
+  {
+   "id": "88e8d976",
+   "aplicado": true,
+   "nota": "En la hoja de cuenta publicada (real.js?v=97, que incluye esta PR) la pista solo dice «2–32 characters · 8/32», sin «no < > & or quotes». Al escribir «Redox<test» el campo se pone rojo, Save queda gris y apagado, y debajo sale «“<” isn't allowed in names». Al cambiarlo por «Redox Test» todo vuelve a la normalidad. Se ve así en 390 y en 1280, con sesión. Ninguna PR posterior lo ha roto."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png"
+   },
+   {
+    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png"
+   },
+   {
+    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_caracter_prohibido.png"
+   },
+   {
+    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_nombre_valido.png"
+   },
+   {
+    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+   }
+  ],
+  "limites": [
+   "El campo de nombre solo existe en la hoja de cuenta con sesión real (S.real && S.user); sin sesión, 'Mi cuenta' abre un panel distinto sin este campo, así que no aplica probar 'visitante' aquí — confirmado leyendo el propio código (_openAccount se usa si no hay S.real/S.user).",
+   "No pulsé 'Save' en ningún momento (no se guardó ningún nombre nuevo ni se tocó el perfil real de la cuenta de pruebas), tal y como pide la regla de no mover nada; dejé el campo igual que estaba (Lucia QA) antes de cerrar con Escape.",
+   "No revisé el binario del contrato ni nada de escrow: esta PR no toca dinero ni el programa de Solana, solo el texto y validación del nombre visible en la cuenta.",
+   "El campo del nombre solo existe con sesión; sin sesión la cuenta abre otro panel, así que el visitante no aplica.",
+   "No se pulsó Save para no cambiar el perfil de la cuenta de pruebas. El error que devuelve el servidor al guardar reutiliza el mismo mensaje (revisado en el código, no clicado).",
+   "La pasada base no recorre la hoja de cuenta. No registra errores de JS; sus fallos (hoja y tarjeta de QR con colateral interrumpidas) no tienen que ver con esta PR.",
+   "La prueba de los caracteres > & \" ' ` uno a uno la hizo el jefe con su script. De esa prueba solo vi la captura con «<»."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-385/390_comprador_cuenta_abierta.jpg",
+   "direccion/pruebas/PR-385/390_comprador_caracter_prohibido.jpg",
+   "direccion/pruebas/PR-385/390_comprador_nombre_valido.jpg",
+   "direccion/pruebas/PR-385/1280_comprador_cuenta_abierta.jpg",
+   "direccion/pruebas/PR-385/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-385/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-385/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-385/1280_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-01"
+  ],
+  "linea": "La pista de \"Display name\" ya solo dice \"2–32 characters\"; si escribes < > & \" ' ` el campo se pone rojo, el botón Save se bloquea y abajo sale qué carácter no vale — probado con clics reales en móvil y escritorio, con sesión.",
+  "motivos": [],
+  "ojo": "Fuera de esta PR: la Dirección tiene sin veredicto la PR #257 (c8adbe5c, anterior a que existiera este proceso) y el cálculo de estados de Feedback lleva >20 min sin correr; ninguno de los dos toca el campo de nombre que revisé aquí.",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "88e8d976",
+    "aplicado": true,
+    "nota": "La hoja de cuenta (signed-in) ya no dice \"no < > & or quotes\": solo \"2–32 characters · n/32\". Al escribir <, >, &, \", ' o ` el campo se pone rojo, aria-invalid=true, el botón Save queda disabled y debajo aparece \"“X” isn't allowed in names\" con el carácter exacto. Quitarlo restaura todo a normal. Verificado en 390 táctil y 1280 ratón, con sesión de comprador, en el código publicado (real.js?v=85) y con mi propio script de Playwright."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png"
+   },
+   {
+    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png"
+   },
+   {
+    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_caracter_prohibido.png"
+   },
+   {
+    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_nombre_valido.png"
+   },
+   {
+    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+   }
+  ],
+  "limites": [
+   "El campo de nombre solo existe en la hoja de cuenta con sesión real (S.real && S.user); sin sesión, 'Mi cuenta' abre un panel distinto sin este campo, así que no aplica probar 'visitante' aquí — confirmado leyendo el propio código (_openAccount se usa si no hay S.real/S.user).",
+   "No pulsé 'Save' en ningún momento (no se guardó ningún nombre nuevo ni se tocó el perfil real de la cuenta de pruebas), tal y como pide la regla de no mover nada; dejé el campo igual que estaba (Lucia QA) antes de cerrar con Escape.",
+   "No revisé el binario del contrato ni nada de escrow: esta PR no toca dinero ni el programa de Solana, solo el texto y validación del nombre visible en la cuenta."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-01",
+   "C-50"
+  ],
+  "linea": "En tu cuenta, bajo «Display name» ya solo pone «2–32 characters · n/32»; si escribes < > & \" ' o ` el nombre se pone en rojo, Save se apaga y debajo sale qué carácter no vale. Al quitarlo, todo vuelve a la normalidad.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el punto «Set your name» de la 🧪 Test guide (añadida en #395, después de esta PR) no dice que se pruebe un carácter prohibido (rojo, Save apagado y mensaje); conviene añadirlo en la próxima PR que toque el nombre. Alertas de Feedback abiertas que no tocan esta PR: el cálculo de estados lleva más de 20 min sin correr (tools/estado_feedback.py) y la PR #257 (c8adbe5c) sigue sin veredicto (C-70).",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "88e8d976",
+    "aplicado": true,
+    "nota": "En la hoja de cuenta publicada (real.js?v=97, que incluye esta PR) la pista solo dice «2–32 characters · 8/32», sin «no < > & or quotes». Al escribir «Redox<test» el campo se pone rojo, Save queda gris y apagado, y debajo sale «“<” isn't allowed in names». Al cambiarlo por «Redox Test» todo vuelve a la normalidad. Se ve así en 390 y en 1280, con sesión. Ninguna PR posterior lo ha roto."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "abrir la hoja de cuenta con sesión y leer la pista (captura del jefe revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "nombre «Redox<test»: rojo, Save apagado y «“<” isn't allowed in names» debajo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png"
+   },
+   {
+    "que": "corregir a «Redox Test»: vuelve a la normalidad y Save se puede pulsar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png"
+   },
+   {
+    "que": "abrir la hoja de cuenta con sesión y leer la pista",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+   },
+   {
+    "que": "nombre «Redox<test»: rojo, Save apagado y mensaje con el carácter",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_caracter_prohibido.png"
+   },
+   {
+    "que": "corregir a «Redox Test»: vuelve a la normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_nombre_valido.png"
+   },
+   {
+    "que": "comparar con la captura de Redox: el texto «no < > & or quotes» marcado con la flecha ya no aparece",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/feedback/capturas/2026-12-10_88e8d976-b0fc-451b-9ceb-ee9df2bec1ac.png"
+   },
+   {
+    "que": "comprobar que sides-preview sirve el código de la PR (index.html carga real.js?v=97 y sw sides-shell-v17)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El campo del nombre solo existe con sesión; sin sesión la cuenta abre otro panel, así que el visitante no aplica.",
+   "No se pulsó Save para no cambiar el perfil de la cuenta de pruebas. El error que devuelve el servidor al guardar reutiliza el mismo mensaje (revisado en el código, no clicado).",
+   "La pasada base no recorre la hoja de cuenta. No registra errores de JS; sus fallos (hoja y tarjeta de QR con colateral interrumpidas) no tienen que ver con esta PR.",
+   "La prueba de los caracteres > & \" ' ` uno a uno la hizo el jefe con su script. De esa prueba solo vi la captura con «<»."
+  ]
+ },
+ "fecha": "2026-12-11T05:30:41Z",
+ "salida": "✅"
+}
