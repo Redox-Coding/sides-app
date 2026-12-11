@@ -24,7 +24,7 @@ const SM = Object.fromEntries(ST.map(([k, e, t, c, sh]) => [k, { e, t, c, sh }])
 const KIND = { bug: "🐞 Bug", idea: "💡 Idea", text: "✏️ Text" };
 let D = null, FIL = "all", WHO = "all", ONLY = null, BUSY = false, ERR = "", OPEN = new Set(), LOADED_AT = 0;
 const css = document.createElement("style");
-css.textContent = ".tabbar.fb6{grid-template-columns:repeat(6,minmax(0,1fr))}"
+css.textContent = ".tabbar.fb6{grid-template-columns:repeat(6,minmax(0,1fr))}[data-s=feedback][hidden]{display:none!important}"
   // 11-dic (Vacas): at 320 px each of the 6 tabs is 53 px and "Feedback" (11 px) filled it edge to edge, touching the screen edge
   + "@media(max-width:359px){.tabbar.fb6 a{font-size:10px;letter-spacing:0}}"
   + "#fsBody{padding-bottom:24px}#fsBody .fsc{border:1px solid var(--bd,#2a2a33);border-radius:16px;padding:12px;margin-top:10px;background:var(--bg2,#18181d)}"
@@ -51,9 +51,17 @@ function ensure() {
     const ref = document.getElementById("s-u"); ref.parentNode.insertBefore(s, ref);
   }
   const tb = document.querySelector("nav.tabbar");
-  if (tb && !tb.querySelector('[data-s="feedback"]')) { tb.insertAdjacentHTML("beforeend", '<a href="#feedback" data-s="feedback"><i class="i-fb"></i><span>Feedback</span></a>'); tb.classList.add("fb6"); }
+  if (tb && !tb.querySelector('[data-s="feedback"]')) tb.insertAdjacentHTML("beforeend", '<a href="#feedback" data-s="feedback" hidden><i class="i-fb"></i><span>Feedback</span></a>');
   const ln = document.querySelector("nav.top .links");
-  if (ln && !ln.querySelector('[data-s="feedback"]')) ln.insertAdjacentHTML("beforeend", '<a href="#feedback" data-s="feedback"><i class="i-fb"></i>Feedback</a>');
+  if (ln && !ln.querySelector('[data-s="feedback"]')) ln.insertAdjacentHTML("beforeend", '<a href="#feedback" data-s="feedback" hidden><i class="i-fb"></i>Feedback</a>');
+  tabs();
+}
+// 11-dic (Vacas): the team tab only shows once signed in (a new visitor or a judge saw an internal «Feedback» tab next to Market…Chats);
+// /#feedback from Telegram still opens and asks to sign in
+function tabs() {
+  const s = signed();
+  document.querySelectorAll('nav.tabbar [data-s="feedback"], nav.top .links [data-s="feedback"]').forEach(a => { a.hidden = !s; });
+  const tb = document.querySelector("nav.tabbar"); if (tb) tb.classList.toggle("fb6", s);
 }
 const when = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 const ago = t => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return !isFinite(m) ? "" : m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
@@ -160,7 +168,7 @@ document.addEventListener("click", e => {
 }, true);
 addEventListener("hashchange", show);
 // the page re-draws once the session is known (link opened from Telegram before the account loaded); fresh data every 2 min
-let last = ""; setInterval(() => { if (!on()) return; const k = String(signed()); if (k !== last) { last = k; draw(); } if (D && !BUSY && Date.now() - LOADED_AT > 120000 && document.visibilityState === "visible") load(); }, 1000);
+let last = ""; setInterval(() => { tabs(); if (!on()) return; const k = String(signed()); if (k !== last) { last = k; draw(); } if (D && !BUSY && Date.now() - LOADED_AT > 120000 && document.visibilityState === "visible") load(); }, 1000);
 // Admin › Feedback keeps a way here
 new MutationObserver(() => { const L = document.querySelector(".fbadm"); if (L && !L.querySelector("[data-fsgo]")) L.insertAdjacentHTML("afterbegin", '<button class="btn sec" data-fsgo="1" style="margin-top:10px;min-height:44px">📋 Feedback section (status of each one)</button>'); }).observe(document.body, { childList: true, subtree: true });
 if (window.SidesGuide) SidesGuide.add({ id: "fb-status", g: "feedback", t: "Feedback section", who: "any account", need: ["signin"], what: "Open the Feedback tab: every feedback the team sent, newest first (also from Telegram: /#feedback).", ok: "Each one with its thumbnail, who and when, a one-line summary, its status (📥 ⏳ 🔧 🧪 ✅ 🔁 ❓ 🚫) and owner, PRs, CEO verdict, history and Try it ▸; filters by status and person; alerts on top if something got lost.", go: [{ h: "#feedback" }] });
