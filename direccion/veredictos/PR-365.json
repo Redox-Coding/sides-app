@@ -1,0 +1,545 @@
+{
+ "pr": 365,
+ "titulo": "Installed on iPhone: the test-app bar no longer sits under the clock / Dynamic Island, no empty gap above the logo (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "visual",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T13:36:16Z",
+ "commit": "ca17b721e04f56d7e73ad2cef7f4ab1465b3fb86",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🎨 Visual y marca",
+ "criterios": [
+  "C-41",
+  "C-01",
+  "C-40"
+ ],
+ "linea": "La barra de prueba ya queda bajo el reloj del iPhone sin hueco, pero a cambio la app de pruebas ha perdido el fondo con brillo (queda plano y negro) en móvil y escritorio.",
+ "motivos": [
+  "Regresión visible en 390 y 1280, con y sin notch (también con --sat 0): la regla nueva `body:has(>#betaBar)::before{content:\"\";position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--bg);z-index:25}` (web/index.html línea ~398) pisa el `body:before` que ya pintaba el fondo (aurora: radial-gradient con --evc del evento, z-index:-2, animación `aur` en ≥900 px; reglas en ~699-723). En la app publicada, getComputedStyle(body,'::before') con #betaBar da background-image:none, height:0px, z-index:25; sin la barra da radial-gradient(...) y z-index:-2. Como la barra se muestra siempre en la app de pruebas, el fondo con el color del evento y el brillo violeta/azul ha desaparecido: se ve plano (capturas 390_visitante_fondo_con_barra.png vs _fondo_sin_barra.png y 1280_… igual). Choca con C-41 «La web no es plana» y con lo que decía la PR («en navegador normal no cambia nada»).",
+  "Qué cambiar: no reutilizar body::before. Pon la tira de la zona segura en otro sitio libre (p. ej. `html::after` o un elemento propio) con `height:var(--sat)`, `background:#0b0b10`/el color real del fondo, z-index:25 y pointer-events:none, o bien aplica la tira solo con `@supports(padding:env(safe-area-inset-top))`/`@media(display-mode:standalone)`. Verifica después con getComputedStyle(body,'::before').backgroundImage ≠ none con la barra presente, en 390 y 1280, y compara capturas con/sin #betaBar.",
+  "La tabla de la PR no habría cazado esto: solo midió posiciones (barra, nav, logo, primera tarjeta) y no el fondo; la afirmación «sat 0: idéntico a main» es falsa a nivel visual (C-01). Al corregirlo, añadir en la PR una captura de fondo con la barra puesta."
+ ],
+ "ojo": "Lo prometido sí funciona con --sat simulado a 47 px: texto de la barra a y=52 (antes 5), hueco barra→nav 0 px, nav pegada a y=47 al hacer scroll con la tira detrás, sin desborde horizontal ni cambios en 390/1280, hojas (entrada y QR, con y sin colateral) por encima de la tira, botones Buy/Make offer de 48 px. Ninguna PR posterior (#407-#428) tocó ni arregló esa regla: sigue igual en origin/main. Sin versión ?v= relevante: el cambio va en index.html y sw v17.280.",
+ "criterio_nuevo": "💡 Antes de usar ::before/::after de body o html para un elemento nuevo, comprobar que no existe ya (grep) y que el fondo existente sigue pintándose con getComputedStyle; las PR visuales deben incluir captura del fondo con la barra de prueba puesta.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-365",
+  "base": "/home/node/.dentro-direccion/pruebas/base-d886a5865f1c/hechos.json",
+  "jefe": [
+   {
+    "que": "fondo aurora (body::before) con #betaBar: bg=none z=25 h=0px | sin barra: bg=radial-gradient(120% 90% at 50 z=-2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_fondo_con_barra.png"
+   },
+   {
+    "que": "sat47 scroll0: texto barra y=52 (≥47 = bajo el reloj), hueco barra→nav=0px, nav top=74",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_arriba.png"
+   },
+   {
+    "que": "sat47 scroll700: nav top=47 (esperado 47), scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_scroll700.png"
+   },
+   {
+    "que": "hoja qr-sin-col-venta-otro con sat47 abierta con clic real: h2=Solana Builders Breakfast sin desborde=True; elemento en y=5: DIV",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_qr-sin-col-venta-otro.png"
+   },
+   {
+    "que": "pantalla sell sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla map sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_guide.png"
+   },
+   {
+    "que": "fondo aurora (body::before) con #betaBar: bg=none z=25 h=0px | sin barra: bg=radial-gradient(120% 90% at 50 z=-2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_fondo_con_barra.png"
+   },
+   {
+    "que": "sat47 scroll0: texto barra y=52 (≥47 = bajo el reloj), hueco barra→nav=0px, nav top=74",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_arriba.png"
+   },
+   {
+    "que": "sat47 scroll700: nav top=47 (esperado 47), scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_scroll700.png"
+   },
+   {
+    "que": "hoja qr-sin-col-venta-otro con sat47 abierta con clic real: h2=Solana Builders Breakfast sin desborde=True; elemento en y=5: sstrip",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_qr-sin-col-venta-otro.png"
+   },
+   {
+    "que": "pantalla sell sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla map sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_guide.png"
+   },
+   {
+    "que": "tarjeta qr-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-sin-colateral-a-la-venta (clic real, sat47): Solana Builders Breakfast, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-a-la-venta (clic real, sat47): General Admission, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-con-colateral-a-la-venta (clic real, sat47): VIP, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta qr-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_qr-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-con-colateral-a-la-venta (clic real, sat47): Stablecoin Summit Afterparty, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_qr-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta qr-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-sin-colateral-a-la-venta (clic real, sat47): Solana Builders Breakfast, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-a-la-venta (clic real, sat47): General Admission, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-con-colateral-a-la-venta (clic real, sat47): VIP, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta qr-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_qr-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-con-colateral-a-la-venta (clic real, sat47): Stablecoin Summit Afterparty, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_qr-con-colateral-a-la-venta.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que 390/1280 «comprador» no se pudo probar; tarjetas propias y vendidas solo se ven con sesión (el visitante no tiene ninguna). C-01: eso queda sin probar. El cambio es CSS global y no depende de la sesión, el fallo del fondo se reproduce igual sin sesión.",
+   "No hay iPhone ni notch real: el safe-area se simula forzando --sat:47px (Chromium no lo tiene); no se ha visto la app instalada con black-translucent ni el comportamiento de rebote/overscroll de iOS.",
+   "No se probó orientación horizontal ni 320 px por separado.",
+   "No se pulsó nada que mueva dinero; las hojas se abren y se cierran sin tocar Buy/Make offer.",
+   "Errores de consola/página capturados: [\"390_comprador EXC Error reading storage state from /home/node/.dentro-sesion/estado_comprador.json:\\n[Errno 2] No such file or directory: '/home/node/.dentro-sesion/estado_comprador.json'\", \"1280_comprador EXC Error reading storage state from /home/node/.dentro-sesion/estado_comprador.json:\\n[Errno 2] No such file or directory: '/home/node/.dentro-sesion/estado_comprador.json'\"]"
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_fondo_con_barra.png",
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_arriba.png",
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_scroll700.png",
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_qr-sin-col-venta-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_fondo_con_barra.png",
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_entrada-con-colateral-a-la-venta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_entrada-sin-colateral-a-la-venta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_qr-con-colateral-a-la-venta.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-365/390_visitante_fondo_con_barra.jpg",
+   "direccion/pruebas/PR-365/390_visitante_sat47_arriba.jpg",
+   "direccion/pruebas/PR-365/390_visitante_sat47_scroll700.jpg",
+   "direccion/pruebas/PR-365/390_visitante_sat47_hoja_qr-sin-col-venta-otro.jpg",
+   "direccion/pruebas/PR-365/1280_visitante_fondo_con_barra.jpg",
+   "direccion/pruebas/PR-365/1280_visitante_sat47_hoja_entrada-con-colateral-a-la-venta.jpg",
+   "direccion/pruebas/PR-365/1280_visitante_sat47_hoja_entrada-sin-colateral-a-la-venta.jpg",
+   "direccion/pruebas/PR-365/1280_visitante_sat47_hoja_qr-con-colateral-a-la-venta.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-41",
+   "C-01",
+   "C-40"
+  ],
+  "linea": "La barra de prueba ya queda bajo el reloj del iPhone sin hueco, pero a cambio la app de pruebas ha perdido el fondo con brillo (queda plano y negro) en móvil y escritorio.",
+  "motivos": [
+   "Regresión visible en 390 y 1280, con y sin notch (también con --sat 0): la regla nueva `body:has(>#betaBar)::before{content:\"\";position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--bg);z-index:25}` (web/index.html línea ~398) pisa el `body:before` que ya pintaba el fondo (aurora: radial-gradient con --evc del evento, z-index:-2, animación `aur` en ≥900 px; reglas en ~699-723). En la app publicada, getComputedStyle(body,'::before') con #betaBar da background-image:none, height:0px, z-index:25; sin la barra da radial-gradient(...) y z-index:-2. Como la barra se muestra siempre en la app de pruebas, el fondo con el color del evento y el brillo violeta/azul ha desaparecido: se ve plano (capturas 390_visitante_fondo_con_barra.png vs _fondo_sin_barra.png y 1280_… igual). Choca con C-41 «La web no es plana» y con lo que decía la PR («en navegador normal no cambia nada»).",
+   "Qué cambiar: no reutilizar body::before. Pon la tira de la zona segura en otro sitio libre (p. ej. `html::after` o un elemento propio) con `height:var(--sat)`, `background:#0b0b10`/el color real del fondo, z-index:25 y pointer-events:none, o bien aplica la tira solo con `@supports(padding:env(safe-area-inset-top))`/`@media(display-mode:standalone)`. Verifica después con getComputedStyle(body,'::before').backgroundImage ≠ none con la barra presente, en 390 y 1280, y compara capturas con/sin #betaBar.",
+   "La tabla de la PR no habría cazado esto: solo midió posiciones (barra, nav, logo, primera tarjeta) y no el fondo; la afirmación «sat 0: idéntico a main» es falsa a nivel visual (C-01). Al corregirlo, añadir en la PR una captura de fondo con la barra puesta."
+  ],
+  "ojo": "Lo prometido sí funciona con --sat simulado a 47 px: texto de la barra a y=52 (antes 5), hueco barra→nav 0 px, nav pegada a y=47 al hacer scroll con la tira detrás, sin desborde horizontal ni cambios en 390/1280, hojas (entrada y QR, con y sin colateral) por encima de la tira, botones Buy/Make offer de 48 px. Ninguna PR posterior (#407-#428) tocó ni arregló esa regla: sigue igual en origin/main. Sin versión ?v= relevante: el cambio va en index.html y sw v17.280.",
+  "criterio_nuevo": "💡 Antes de usar ::before/::after de body o html para un elemento nuevo, comprobar que no existe ya (grep) y que el fondo existente sigue pintándose con getComputedStyle; las PR visuales deben incluir captura del fondo con la barra de prueba puesta.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "fondo aurora (body::before) con #betaBar: bg=none z=25 h=0px | sin barra: bg=radial-gradient(120% 90% at 50 z=-2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_fondo_con_barra.png"
+   },
+   {
+    "que": "sat47 scroll0: texto barra y=52 (≥47 = bajo el reloj), hueco barra→nav=0px, nav top=74",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_arriba.png"
+   },
+   {
+    "que": "sat47 scroll700: nav top=47 (esperado 47), scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_scroll700.png"
+   },
+   {
+    "que": "hoja qr-sin-col-venta-otro con sat47 abierta con clic real: h2=Solana Builders Breakfast sin desborde=True; elemento en y=5: DIV",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_qr-sin-col-venta-otro.png"
+   },
+   {
+    "que": "pantalla sell sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla map sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide sat47: barra bajo reloj y=52, hueco=0, scrollWidth=390/390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_pantalla_guide.png"
+   },
+   {
+    "que": "fondo aurora (body::before) con #betaBar: bg=none z=25 h=0px | sin barra: bg=radial-gradient(120% 90% at 50 z=-2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_fondo_con_barra.png"
+   },
+   {
+    "que": "sat47 scroll0: texto barra y=52 (≥47 = bajo el reloj), hueco barra→nav=0px, nav top=74",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_arriba.png"
+   },
+   {
+    "que": "sat47 scroll700: nav top=47 (esperado 47), scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_scroll700.png"
+   },
+   {
+    "que": "hoja qr-sin-col-venta-otro con sat47 abierta con clic real: h2=Solana Builders Breakfast sin desborde=True; elemento en y=5: sstrip",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_qr-sin-col-venta-otro.png"
+   },
+   {
+    "que": "pantalla sell sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla map sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide sat47: barra bajo reloj y=52, hueco=0, scrollWidth=1280/1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_pantalla_guide.png"
+   },
+   {
+    "que": "tarjeta qr-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-sin-colateral-a-la-venta (clic real, sat47): Solana Builders Breakfast, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-a-la-venta (clic real, sat47): General Admission, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-con-colateral-a-la-venta (clic real, sat47): VIP, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta qr-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_tarjeta_qr-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-con-colateral-a-la-venta (clic real, sat47): Stablecoin Summit Afterparty, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/390_visitante_sat47_hoja_qr-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta qr-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-sin-colateral-a-la-venta (clic real, sat47): Solana Builders Breakfast, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_qr-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-sin-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-a-la-venta (clic real, sat47): General Admission, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_entrada-sin-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta entrada-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja entrada-con-colateral-a-la-venta (clic real, sat47): VIP, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_entrada-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "tarjeta qr-con-colateral-a-la-venta con sat47 (scroll): nav top=47, sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_tarjeta_qr-con-colateral-a-la-venta.png"
+   },
+   {
+    "que": "hoja qr-con-colateral-a-la-venta (clic real, sat47): Stablecoin Summit Afterparty, botones [['Buy', 48], ['Make offer', 48]], sin desborde=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-365/jefe/1280_visitante_sat47_hoja_qr-con-colateral-a-la-venta.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que 390/1280 «comprador» no se pudo probar; tarjetas propias y vendidas solo se ven con sesión (el visitante no tiene ninguna). C-01: eso queda sin probar. El cambio es CSS global y no depende de la sesión, el fallo del fondo se reproduce igual sin sesión.",
+   "No hay iPhone ni notch real: el safe-area se simula forzando --sat:47px (Chromium no lo tiene); no se ha visto la app instalada con black-translucent ni el comportamiento de rebote/overscroll de iOS.",
+   "No se probó orientación horizontal ni 320 px por separado.",
+   "No se pulsó nada que mueva dinero; las hojas se abren y se cierran sin tocar Buy/Make offer.",
+   "Errores de consola/página capturados: [\"390_comprador EXC Error reading storage state from /home/node/.dentro-sesion/estado_comprador.json:\\n[Errno 2] No such file or directory: '/home/node/.dentro-sesion/estado_comprador.json'\", \"1280_comprador EXC Error reading storage state from /home/node/.dentro-sesion/estado_comprador.json:\\n[Errno 2] No such file or directory: '/home/node/.dentro-sesion/estado_comprador.json'\"]"
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-11T02:05:00Z",
+ "salida": "🔁"
+}
