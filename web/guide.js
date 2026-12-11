@@ -41,6 +41,7 @@ const P = [
   { id: "price-rule", g: "price", t: "Price under an offer is refused", who: "signed", need: ["signin", "mylisting"], what: "With an offer pending on your listing, try a price at or below the offer.", ok: "Refused with the reason (accept the offer instead).", go: [{ open: "mine" }, { click: "#mBody [data-lpopen]" }] },
   // ---------- offers ----------
   { id: "offer-make", g: "offers", t: "Make an offer", who: "signed", need: ["signin", "bal:10"], what: "This opens a listing and taps Make offer.", ok: "\"Offer between $X and $Y\" before you type; Lock and send offer locks offer + 2.5 % (no network charge unless accepted).", go: [{ open: "cheap" }, { click: "#mBody [data-ofr]" }] },
+  { id: "offer-mail", g: "offers", t: "Offer: a wrong ticket email", who: "signed", need: ["signin", "bal:10"], what: "This opens an entry delivered by Dentro (Luma transfer) and taps Make offer. Tap Lock and send offer; when it asks for the email, type ana@gmail and tap again; then fix it to ana@gmail.com.", ok: "Empty: \"Add the email where you want the ticket\". ana@gmail: \"That email doesn't look right\" next to the button and nothing is sent. As you type the fix, the red line goes away.", go: [{ open: "dentro" }, { click: "#mBody [data-ofr]" }] },
   { id: "offer-withdraw", g: "offers", t: "Withdraw my offer", who: "signed", need: ["signin", "myoffer"], what: "This opens the listing where your offer is waiting.", ok: "\"Offer $X · Withdraw\" next to Buy; it asks first and the whole amount comes back.", go: [{ open: "myoffer" }, { hl: "#mBody .ofrb" }] },
   { id: "offer-receive", g: "offers", t: "Accept or decline an offer", who: "signed", need: ["signin", "mylisting"], what: "Keep your listing live; a simulated buyer sends offers now and then. Open 🔔.", ok: "One line per offer; Accept asks \"Sell for $X?\" (sold at once), Decline gives them their money back.", go: [{ click: "#bellBtn" }] },
   { id: "offer-bell", g: "offers", t: "The bell 🔔", who: "signed", need: ["signin"], what: "Tap 🔔 at the top.", ok: "Offers, sales and messages, one short line each; tapping one opens it.", go: [{ click: "#bellBtn" }] },
@@ -132,6 +133,7 @@ const F = {
   fixed: () => F.fixedOnly() || L().find(buyable),
   cheap: () => L().filter(l => buyable(l) && l.kind === "qr" && !FIXED_NOTE.test(l.note || "")).sort((a, b) => a.price - b.price)[0] || F.fixed(),
   coll: () => L().find(l => buyable(l) && (l.coll || l.collateral || l.bond)),
+  dentro: () => L().filter(l => buyable(l) && l.kind === "transfer" && l.flow === "platform").sort((a, b) => a.price - b.price)[0],
   mine: () => L().filter(l => live(l) && l.real && l.seller === ME_()).sort((a, b) => (b.note === MY_NOTE) - (a.note === MY_NOTE))[0],
   myoffer: () => { const m = window.DentroOffers && DentroOffers.mine ? DentroOffers.mine() : []; const o = m.find(x => x.listing && L().some(l => l.id === x.listing)); return o ? L().find(l => l.id === o.listing) : null; },
 };
