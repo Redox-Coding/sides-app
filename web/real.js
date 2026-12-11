@@ -493,16 +493,20 @@ window.renderChats = function (id) {
   requestAnimationFrame(() => { const i = $("rchatIn"); if (i) i.scrollIntoView({ block: "nearest" }); }); // phone sideways: keep the reply box in view
   startPoll(room);
 };
-// 9-dic (QA humana M6): a double tap on Send sent the message twice. One send at a time; the box empties on the first tap and
-// gets the text back if it fails.
+// 9-dic (QA humana M6): a double tap on Send sent the message twice. One send at a time.
+// 11-dic (Vacas): the box emptied and went disabled while sending → on a phone the keyboard closed, the text vanished and nothing said
+// it was on its way. Now the text stays (read-only, keyboard stays up), Send says «Sending…» (aria-busy) and the box empties when it's sent.
+// Send is aria-disabled, not disabled: a tap on a disabled button moves the focus to <main> and drops the keyboard; SENDING blocks the 2nd send.
 let SENDING = false;
 async function sendMsg(room) {
   const i = $("rchatIn"); const v = (i.value || "").trim(); if (!v || SENDING) return;
   if (v.length > 1000) return toast(ERR.bad_body);
-  SENDING = true; i.value = ""; i.disabled = true; const sb = document.querySelector("[data-rsend]"); if (sb) sb.disabled = true;
-  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need" }); if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
-  catch (e) { if (!i.value) i.value = v; toast(emsg(e)); } finally { SENDING = false; i.disabled = false; if (sb) sb.disabled = false; i.focus(); }
+  SENDING = true; i.readOnly = true; i.setAttribute("aria-busy", "true"); const sb = document.querySelector("[data-rsend]"); if (sb) { sb.setAttribute("aria-disabled", "true"); sb.setAttribute("aria-busy", "true"); sb.textContent = "Sending…"; }
+  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need" }); if (i.value.trim() === v) i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
+  catch (e) { toast(emsg(e)); } finally { SENDING = false; i.readOnly = false; i.removeAttribute("aria-busy"); if (sb) { sb.removeAttribute("aria-disabled"); sb.removeAttribute("aria-busy"); sb.textContent = "Send"; } i.focus(); }
 }
+// 11-dic: tapping Send moved the focus off the box → the phone keyboard dropped after every message. Keep the focus in the box.
+document.addEventListener("mousedown", e => { if (e.target && e.target.closest && e.target.closest("[data-rsend]")) e.preventDefault(); });
 // 10-dic: !e.isComposing so the Enter that confirms a Japanese/Korean/Chinese word doesn't send half a message; Enter in Display name / admin message = tap Save / Send
 document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "rchatIn") { e.preventDefault(); const b = document.querySelector("[data-rsend]"); if (b) sendMsg(b.dataset.rsend); } else if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "radQ") { e.preventDefault(); const b = document.querySelector("[data-radsearch]"); if (b) b.click(); } else if (e.key === "Enter" && !e.isComposing && e.target && (e.target.id === "rName" || e.target.id === "radSay")) { e.preventDefault(); const b = document.querySelector(e.target.id === "rName" ? "[data-rname]" : "[data-radsay]"); if (b) b.click(); } });
 
