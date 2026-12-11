@@ -241,11 +241,16 @@ R.afterTicket = async (o, l, box) => {
 // Admin › Custody: look at an uploaded file waiting for review
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-cfile]"); if (!b) return;
-  e.preventDefault(); b.disabled = true;
+  e.preventDefault(); if (b.disabled) return;
+  // 12-dic (Vacas): leaving while it loaded (another admin tab, Back, another section) made «Uploaded ticket» pop up over wherever you went,
+  // and the button only greyed out → it says «Loading…» and the sheet opens only if you're still on the same screen, with no other sheet open
+  const h0 = location.hash, m0 = $("m").classList.contains("on"), lbl = b.textContent; b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Loading…";
+  const still = () => b.isConnected && location.hash === h0 && $("m").classList.contains("on") === m0;
   try {
     const j = await call("/api/admin?view=custody_file&id=" + encodeURIComponent(b.dataset.cfile), { auth: "need" });
+    if (!still()) return;
     const fh = (j.files || []).map(f => /^image\//.test(f.mime) ? '<img alt="Uploaded ticket" style="max-width:100%;border-radius:10px;margin:6px 0" src="' + esc(f.data) + '">' : '<a class="btn sec" download="ticket" href="' + esc(f.data) + '">Download ' + esc(f.mime.split("/")[1]) + "</a>").join("");
     showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Uploaded ticket</h2><div class="small mut">Reason: ' + esc(j.reason || "—") + (j.profile ? " · " + esc(j.profile.platform_name) + " · " + esc(j.profile.code_desc || "") : "") + (j.code && j.code.url ? " · QR link host: " + esc(j.code.url) : "") + "</div>" + (fh || '<div class="small">No file found</div>'));
-  } catch (er) { toast(R.emsg(er)); } finally { b.disabled = false; }
+  } catch (er) { if (still()) toast(R.emsg(er)); } finally { b.disabled = false; b.removeAttribute("aria-busy"); b.textContent = lbl; }
 });
 })();
