@@ -700,10 +700,12 @@ function mountButton() {
 const STATE = s => { const t = String(s || "").toLowerCase(); return /^aplicado|applied/.test(t) ? ["ok", "✅ Applied"] : /^duda|🙋|question/.test(t) ? ["q", "🙋 Question for you"] : /🔁/.test(t) ? ["re", "🔁 Being redone"] : ["p", "⏳ Pending"]; };
 const KIND = { bug: "🐞 Bug", idea: "💡 Idea", text: "✏️ Text" };
 function shortState(s) { const m = /PR #(\d+)/.exec(String(s || "")); return m ? "PR #" + m[1] : ""; }
+let MINE_N = 0;
 async function mine() {
   if (document.getElementById("fbRoot")) close();
   if (typeof showM !== "function") return;
-  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut">Loading…</div>');
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut" data-fbmload="' + (++MINE_N) + '">Loading…</div>');
+  const tok = String(MINE_N), here = () => { const b = document.getElementById("mBody"), m = document.getElementById("m"); return b && b.querySelector('[data-fbmload="' + tok + '"]') && (!m || m.classList.contains("on")) ? b : null; }; // closed it or opened another sheet while loading → leave that one alone
   let ids = []; try { ids = JSON.parse(localStorage.getItem("sides_fb_sent") || "[]"); } catch (_) {}
   try {
     const j = await api("/api/social?feedback=1&mine=1" + (ids.length ? "&ids=" + ids.slice(0, 50).join(",") : ""), {});
@@ -715,8 +717,8 @@ async function mine() {
         + (f.state && c !== "p" ? '<div class="small" style="margin-top:4px;overflow-wrap:anywhere">' + esc(String(f.state).slice(0, 220)) + "</div>" : "")
         + (f.point && window.SidesGuide ? '<button class="btn sec" style="margin-top:8px" data-gpgo="go:' + esc(f.point) + '">Try it ▸</button>' : "") + "</div>"; }).join("")
       : '<div class="small mut" style="margin-top:10px">Nothing sent from this account or this phone yet.</div>';
-    const b = document.getElementById("mBody"); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut">What you sent with the golden bubble and what the team did with it.</div>' + h;
-  } catch (e) { const b = document.getElementById("mBody"); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small" style="color:var(--neg)">Couldn\'t load it · ' + esc(e.message) + "</div>"; }
+    const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut">What you sent with the golden bubble and what the team did with it.</div>' + h;
+  } catch (e) { const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small" style="color:var(--neg)">Couldn\'t load it · ' + esc(e.message) + "</div>"; }
 }
 
 // ---------- Admin > Feedback ----------
