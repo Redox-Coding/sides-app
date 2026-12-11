@@ -1,0 +1,1399 @@
+{
+ "pr": 393,
+ "titulo": "Sell: a ticket transferred to Dentro on Luma needs no collateral (part of feedback 230ba61b)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T19:53:23Z",
+ "commit": "8fffbe8981a982b10783008e579ad7caa43e28d0",
+ "ficheros": [
+  "api/_collateral.js",
+  "web/collateral.js",
+  "web/index.html",
+  "web/luma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "230ba61b"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-03",
+  "C-04",
+  "C-50"
+ ],
+ "linea": "Al vender una entrada de un evento con transferencia por Luma (DAS NYC, Breakpoint) ya no se pide colateral: sale «No collateral needed · Dentro receives this ticket on Luma…»; en entradas subidas y QR de side events la casilla opcional sigue igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: 1) En Sell de DAS NYC el bloque de Luma sigue diciendo «after publishing you transfer the ticket to Dentro on Luma…» y bajo el correo «After publishing you transfer the ticket there…», pero desde #413 el orden es enviar primero y publicar después: hay que cambiar ese texto (toca 230ba61b; es del flujo de #413, no de esta PR). 2) Los anuncios de ejemplo de DAS NYC (25 USDC) y Breakpoint (40 USDC) siguen enseñando «🛡️ The seller locked … as collateral» en tarjeta y hoja: datos de ejemplo previos, pero chocan con «no necesitan colateral»; quitarles el colateral o cambiar el ejemplo. 3) Sin punto propio en la 🧪 Test guide (C-54): añadir a sell-luma-first «en el paso 3 sale No collateral needed, sin casilla». 4) Lo de Sell, hoja propia y Sales solo se vio con sesión simulada y el rechazo collateral_not_needed de la API no se ejerció: falta una pasada con sesión real (C-01).",
+ "criterio_nuevo": "",
+ "feedback": [
+  {
+   "id": "230ba61b",
+   "aplicado": true,
+   "nota": "Parte declarada por esta PR cumplida: en Sell de DAS NYC y Breakpoint (Luma transfer on) sale la nota «No collateral needed…» y no hay casilla ni importes (390 y 1280); HK Web3, ETHConf, ETH Prague y QR de side event conservan la casilla opcional; tu anuncio Luma sin colateral no ofrece «Add collateral». La otra parte (transferir primero, identificar y luego detalles) llegó con #413/#414/#415, pero queda el texto viejo «after publishing you transfer…» en Sell y los ejemplos de DAS/Breakpoint con colateral."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-393",
+  "base": "/home/node/.dentro-direccion/pruebas/base-1f110fa98bca/hechos.json",
+  "jefe": [
+   {
+    "que": "tarjeta das_sin (transfer, colateral=None, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_das_sin.png"
+   },
+   {
+    "que": "hoja das_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_das_sin.png"
+   },
+   {
+    "que": "tarjeta das_col (transfer, colateral=25, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_das_col.png"
+   },
+   {
+    "que": "hoja das_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_das_col.png"
+   },
+   {
+    "que": "tarjeta bp_col (transfer, colateral=40, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_bp_col.png"
+   },
+   {
+    "que": "hoja bp_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_bp_col.png"
+   },
+   {
+    "que": "tarjeta hk_sin (transfer, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_hk_sin.png"
+   },
+   {
+    "que": "hoja hk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_hk_sin.png"
+   },
+   {
+    "que": "tarjeta ethconf_col (transfer, colateral=25, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_ethconf_col.png"
+   },
+   {
+    "que": "hoja ethconf_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_ethconf_col.png"
+   },
+   {
+    "que": "tarjeta qr_col (qr, colateral=15, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_qr_col.png"
+   },
+   {
+    "que": "hoja qr_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_qr_col.png"
+   },
+   {
+    "que": "tarjeta qr_sin (qr, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_qr_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_qr_sin.png"
+   },
+   {
+    "que": "tarjeta tk_sin (transfer, colateral=None, luma-transfer=None): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_tk_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_tk_sin.png"
+   },
+   {
+    "que": "Sell sin sesión: ningún evento/tipo muestra caja de colateral ni nota (se necesita sesión; no hay regresión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_sell_dasnyc27.png"
+   },
+   {
+    "que": "[SIM local] Sell dasnyc27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell breakpoint27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_breakpoint27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell hkweb3fest27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hkweb3fest27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethprague27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_ethprague27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethconf27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_ethconf27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethdenver27 · qr: espera caja (nota=False, caja=True, luma-st=need/None)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_ethdenver27_qr.png"
+   },
+   {
+    "que": "[SIM local] HK Web3 (transfer off): marcar «Add collateral» muestra los importes (25/50/100 %) y sigue sin nota",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hk_colateral_marcado.png"
+   },
+   {
+    "que": "[SIM local] con la casilla marcada en HK, cambiar a DAS NYC deja solo la nota (sin importes ni casilla)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hk_a_das_con_casilla_marcada.png"
+   },
+   {
+    "que": "[SIM local] volver a HK: la caja reaparece (¿recuerda marcada? checked=False)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "[SIM local] Sales (vendedor) con anuncios propios: sin «Add collateral» suelto en la lista y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sales_lista.png"
+   },
+   {
+    "que": "[SIM local] Sell dasnyc27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_dasnyc27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell breakpoint27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_breakpoint27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell hkweb3fest27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_hkweb3fest27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethprague27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_ethprague27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethconf27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_ethconf27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethdenver27 · qr: espera caja (nota=False, caja=True, luma-st=need/None)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_ethdenver27_qr.png"
+   },
+   {
+    "que": "[SIM local] HK Web3 (transfer off): marcar «Add collateral» muestra los importes (25/50/100 %) y sigue sin nota",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_hk_colateral_marcado.png"
+   },
+   {
+    "que": "[SIM local] con la casilla marcada en HK, cambiar a DAS NYC deja solo la nota (sin importes ni casilla)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_hk_a_das_con_casilla_marcada.png"
+   },
+   {
+    "que": "[SIM local] volver a HK: la caja reaparece (¿recuerda marcada? checked=False)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "[SIM local] Sales (vendedor) con anuncios propios: sin «Add collateral» suelto en la lista y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sales_lista.png"
+   },
+   {
+    "que": "hoja das_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_das_sin.png"
+   },
+   {
+    "que": "hoja das_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_das_col.png"
+   },
+   {
+    "que": "hoja bp_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_bp_col.png"
+   },
+   {
+    "que": "hoja hk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_hk_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_qr_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_tk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_sin (openListing): espera sin nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_das_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_col (openListing): espera colateral + Take it back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_das_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio bp_col (openListing): espera colateral + Take it back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_bp_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio hk_sin (openListing): espera Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_hk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio qr_sin (openListing): espera Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_qr_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio tk_sin (openListing): espera Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_tk_sin.png"
+   },
+   {
+    "que": "hoja das_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_das_sin.png"
+   },
+   {
+    "que": "hoja das_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_das_col.png"
+   },
+   {
+    "que": "hoja bp_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_bp_col.png"
+   },
+   {
+    "que": "hoja hk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_hk_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_qr_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_tk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_sin (openListing): espera sin nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_das_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_col (openListing): espera colateral + Take it back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_das_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio bp_col (openListing): espera colateral + Take it back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_bp_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio hk_sin (openListing): espera Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_hk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio qr_sin (openListing): espera Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_qr_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio tk_sin (openListing): espera Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_tk_sin.png"
+   },
+   {
+    "que": "[SIM local] Sell DAS NYC (Luma transfer ON) en el flujo publicado «ticket first»: precio y colateral ocultos en el paso 1; nota «No collateral needed» lista en el DOM para el paso 3; HK Web3 (upload): precio y caja visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_arriba.png"
+   },
+   {
+    "que": "[SIM local] Sell DAS NYC (Luma transfer ON) en el flujo publicado «ticket first»: precio y colateral ocultos en el paso 1; nota «No collateral needed» lista en el DOM para el paso 3; HK Web3 (upload): precio y caja visibles",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_dasnyc27_arriba.png"
+   },
+   {
+    "que": "tarjeta das_sin (transfer, colateral=None, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_das_sin.png"
+   },
+   {
+    "que": "hoja das_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_das_sin.png"
+   },
+   {
+    "que": "hoja das_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta das_col (transfer, colateral=25, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_das_col.png"
+   },
+   {
+    "que": "hoja das_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_das_col.png"
+   },
+   {
+    "que": "hoja das_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta bp_col (transfer, colateral=40, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_bp_col.png"
+   },
+   {
+    "que": "hoja bp_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_bp_col.png"
+   },
+   {
+    "que": "hoja bp_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta hk_sin (transfer, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_hk_sin.png"
+   },
+   {
+    "que": "hoja hk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_hk_sin.png"
+   },
+   {
+    "que": "hoja hk_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta ethconf_col (transfer, colateral=25, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_ethconf_col.png"
+   },
+   {
+    "que": "hoja ethconf_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_ethconf_col.png"
+   },
+   {
+    "que": "hoja ethconf_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta qr_col (qr, colateral=15, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_qr_col.png"
+   },
+   {
+    "que": "hoja qr_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_qr_col.png"
+   },
+   {
+    "que": "hoja qr_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta qr_sin (qr, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_qr_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_qr_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta tk_sin (transfer, colateral=None, luma-transfer=None): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_tk_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_tk_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Sell sin sesión: ningún evento/tipo muestra caja de colateral ni nota (se necesita sesión; no hay regresión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_sell_dasnyc27.png"
+   }
+  ],
+  "limites": [
+   "No hay storage_state /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): ninguna prueba con «comprador» es sesión real; usé sesión simulada en memoria (S.real/S.user) y bloqueé escrituras. Lo que solo se ve con sesión (nota/caja en Sell, hoja propia, Sales) queda sin ✅ pleno (C-01).",
+   "No probé el paso 3 del flujo ticket-first con un borrador real (crea listing y recibe el correo de custodia) ni la nota ya con el precio visible; solo vi que el DOM la tiene y que el paso 1 oculta precio y colateral.",
+   "No ejercí la API (collateral_not_needed, collateral_exists, prepare/approve del colateral): mueve dinero de prueba y exige sesión; solo revisé el diff de api/_collateral.js (kind=transfer y luma_transfer/lumaFor).",
+   "No probé Sales con un anuncio propio real de Luma-transfer ni la caja de colateral hasta publicar: no publiqué nada.",
+   "Consola: solo «Error checking Cross-Origin-Opener-Policy: Failed to fetch» (ruido de Privy/entorno), sin pageerror de la app. La primera pasada de mi script falló en 1280 (parte de tarjetas/hojas de visitante, fallo de mi script) y la repetí entera en 1280: 25/25 ok. Las X de hoja que mi primera pasada daba como «falla» eran un selector mío; repetidas con clic real en mi_script_b.json: ok en 390 y 1280.",
+   "No hay sesión real guardada: lo de Sell, hoja propia y Sales se vio con la sesión simulada del jefe (sale además el aviso «Session ended · sign in again» de la simulación).",
+   "No se ejercieron prepare/collateral_not_needed de la API ni se publicó nada: mueve dinero de prueba; solo revisado en el diff (api/_collateral.js comprueba kind=transfer y luma_transfer/lumaFor).",
+   "No se vio el paso 3 del flujo de enviar primero con un borrador real; el jefe comprobó que la nota está en el DOM y que el paso 1 oculta precio y colateral."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_transfer.png",
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hkweb3fest27_transfer.png",
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_arriba.png",
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_das_col.png",
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_hoja_propia_bp_col.png",
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_hoja_propia_das_col.png",
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_hoja_propia_das_sin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_hoja_propia_hk_sin.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-393/390_SIM_sell_dasnyc27_transfer.jpg",
+   "direccion/pruebas/PR-393/390_SIM_sell_hkweb3fest27_transfer.jpg",
+   "direccion/pruebas/PR-393/390_SIM_sell_dasnyc27_arriba.jpg",
+   "direccion/pruebas/PR-393/390_visitante_hoja_das_col.jpg",
+   "direccion/pruebas/PR-393/1280_SIM_hoja_propia_bp_col.jpg",
+   "direccion/pruebas/PR-393/1280_SIM_hoja_propia_das_col.jpg",
+   "direccion/pruebas/PR-393/1280_SIM_hoja_propia_das_sin.jpg",
+   "direccion/pruebas/PR-393/1280_SIM_hoja_propia_hk_sin.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-04",
+   "C-50"
+  ],
+  "linea": "Al vender una entrada que se transfiere a Dentro por Luma ya no se ofrece colateral; en las entradas subidas y en los QR sigue siendo opcional.",
+  "motivos": [],
+  "ojo": "1) Sin sesión real (no existe /home/node/.dentro-sesion/estado_comprador.json) lo de Sell se probó con sesión SIMULADA en el navegador (S.real/S.user en memoria) contra la API publicada: no cuenta como ✅ pleno de C-01. 2) Texto viejo en luma.js: en Sell de DAS NYC/Breakpoint sigue «after publishing you transfer the ticket to Dentro on Luma; it goes on sale once Dentro has accepted it» (y «After publishing you transfer the ticket there…» bajo el correo), pero el flujo publicado desde #413 es ticket-first (enviar primero, publicar después): se contradice y toca el feedback 230ba61b. 3) Los anuncios de ejemplo de DAS NYC (25 USDC) y Breakpoint (40 USDC) siguen mostrando 🛡️ Collateral en tarjeta y hoja, y en su hoja propia «Take it back»: son datos de ejemplo previos, pero chocan con «no necesitan colateral». 4) La PR no añade punto en la guía de pruebas (web/guide.js: sell-luma-first no menciona la nota de sin colateral); C-54 es del mismo día 10-dic. 5) El rechazo de la API (collateral_not_needed) no se pudo ejercer (mueve dinero de prueba y exige sesión); solo revisado en el diff.",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "230ba61b",
+    "aplicado": true,
+    "nota": "Parte pedida por esta PR («las entradas transferidas por Luma no necesitan colateral») cumplida y declarada parcial en la PR: DAS NYC y Breakpoint (Luma ON) → nota «No collateral needed…» sin caja ni importes, 390 y 1280; HK Web3, ETHConf, ETH Prague (transfer OFF) y QR de side event → caja opcional intacta; cambiar de HK con la casilla marcada a DAS deja solo la nota; la hoja propia sin colateral de DAS no ofrece «Add collateral» y las de upload/QR sí. Después #413 (ticket-first) oculta precio y colateral hasta el paso 3 y no rompe la nota; #448 (collBad) respeta lumaTransfer(). Pero queda texto viejo «after publishing you transfer the ticket» en luma.js (ver ojo 2). El paso «sesión real, de punta a punta» no se pudo repetir (límites)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "tarjeta das_sin (transfer, colateral=None, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_das_sin.png"
+   },
+   {
+    "que": "hoja das_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_das_sin.png"
+   },
+   {
+    "que": "tarjeta das_col (transfer, colateral=25, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_das_col.png"
+   },
+   {
+    "que": "hoja das_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_das_col.png"
+   },
+   {
+    "que": "tarjeta bp_col (transfer, colateral=40, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_bp_col.png"
+   },
+   {
+    "que": "hoja bp_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_bp_col.png"
+   },
+   {
+    "que": "tarjeta hk_sin (transfer, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_hk_sin.png"
+   },
+   {
+    "que": "hoja hk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_hk_sin.png"
+   },
+   {
+    "que": "tarjeta ethconf_col (transfer, colateral=25, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_ethconf_col.png"
+   },
+   {
+    "que": "hoja ethconf_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_ethconf_col.png"
+   },
+   {
+    "que": "tarjeta qr_col (qr, colateral=15, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_qr_col.png"
+   },
+   {
+    "que": "hoja qr_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_qr_col.png"
+   },
+   {
+    "que": "tarjeta qr_sin (qr, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_qr_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_qr_sin.png"
+   },
+   {
+    "que": "tarjeta tk_sin (transfer, colateral=None, luma-transfer=None): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_tarjeta_tk_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_tk_sin.png"
+   },
+   {
+    "que": "Sell sin sesión: ningún evento/tipo muestra caja de colateral ni nota (se necesita sesión; no hay regresión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_sell_dasnyc27.png"
+   },
+   {
+    "que": "[SIM local] Sell dasnyc27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell breakpoint27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_breakpoint27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell hkweb3fest27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hkweb3fest27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethprague27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_ethprague27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethconf27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_ethconf27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethdenver27 · qr: espera caja (nota=False, caja=True, luma-st=need/None)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_ethdenver27_qr.png"
+   },
+   {
+    "que": "[SIM local] HK Web3 (transfer off): marcar «Add collateral» muestra los importes (25/50/100 %) y sigue sin nota",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hk_colateral_marcado.png"
+   },
+   {
+    "que": "[SIM local] con la casilla marcada en HK, cambiar a DAS NYC deja solo la nota (sin importes ni casilla)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hk_a_das_con_casilla_marcada.png"
+   },
+   {
+    "que": "[SIM local] volver a HK: la caja reaparece (¿recuerda marcada? checked=False)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "[SIM local] Sales (vendedor) con anuncios propios: sin «Add collateral» suelto en la lista y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sales_lista.png"
+   },
+   {
+    "que": "[SIM local] Sell dasnyc27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_dasnyc27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell breakpoint27 · transfer: espera nota (nota=True, caja=False, luma-st=ok/platform)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_breakpoint27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell hkweb3fest27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_hkweb3fest27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethprague27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_ethprague27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethconf27 · transfer: espera caja (nota=False, caja=True, luma-st=ok/upload)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_ethconf27_transfer.png"
+   },
+   {
+    "que": "[SIM local] Sell ethdenver27 · qr: espera caja (nota=False, caja=True, luma-st=need/None)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_ethdenver27_qr.png"
+   },
+   {
+    "que": "[SIM local] HK Web3 (transfer off): marcar «Add collateral» muestra los importes (25/50/100 %) y sigue sin nota",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_hk_colateral_marcado.png"
+   },
+   {
+    "que": "[SIM local] con la casilla marcada en HK, cambiar a DAS NYC deja solo la nota (sin importes ni casilla)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_hk_a_das_con_casilla_marcada.png"
+   },
+   {
+    "que": "[SIM local] volver a HK: la caja reaparece (¿recuerda marcada? checked=False)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "[SIM local] Sales (vendedor) con anuncios propios: sin «Add collateral» suelto en la lista y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sales_lista.png"
+   },
+   {
+    "que": "hoja das_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_das_sin.png"
+   },
+   {
+    "que": "hoja das_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_das_col.png"
+   },
+   {
+    "que": "hoja bp_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_bp_col.png"
+   },
+   {
+    "que": "hoja hk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_hk_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_qr_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_X_hoja_tk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_sin (openListing): espera sin nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_das_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_col (openListing): espera colateral + Take it back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_das_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio bp_col (openListing): espera colateral + Take it back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_bp_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio hk_sin (openListing): espera Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_hk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio qr_sin (openListing): espera Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_qr_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio tk_sin (openListing): espera Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_propia_openListing_tk_sin.png"
+   },
+   {
+    "que": "hoja das_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_das_sin.png"
+   },
+   {
+    "que": "hoja das_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_das_col.png"
+   },
+   {
+    "que": "hoja bp_col: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_bp_col.png"
+   },
+   {
+    "que": "hoja hk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_hk_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_qr_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: se abre con clic y la X visible la cierra (clic real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_X_hoja_tk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_sin (openListing): espera sin nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_das_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio das_col (openListing): espera colateral + Take it back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_das_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio bp_col (openListing): espera colateral + Take it back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_bp_col.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio hk_sin (openListing): espera Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_hk_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio qr_sin (openListing): espera Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_qr_sin.png"
+   },
+   {
+    "que": "[SIM local] hoja de TU anuncio tk_sin (openListing): espera Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_propia_openListing_tk_sin.png"
+   },
+   {
+    "que": "[SIM local] Sell DAS NYC (Luma transfer ON) en el flujo publicado «ticket first»: precio y colateral ocultos en el paso 1; nota «No collateral needed» lista en el DOM para el paso 3; HK Web3 (upload): precio y caja visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_arriba.png"
+   },
+   {
+    "que": "[SIM local] Sell DAS NYC (Luma transfer ON) en el flujo publicado «ticket first»: precio y colateral ocultos en el paso 1; nota «No collateral needed» lista en el DOM para el paso 3; HK Web3 (upload): precio y caja visibles",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_SIM_sell_dasnyc27_arriba.png"
+   },
+   {
+    "que": "tarjeta das_sin (transfer, colateral=None, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_das_sin.png"
+   },
+   {
+    "que": "hoja das_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_das_sin.png"
+   },
+   {
+    "que": "hoja das_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta das_col (transfer, colateral=25, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_das_col.png"
+   },
+   {
+    "que": "hoja das_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_das_col.png"
+   },
+   {
+    "que": "hoja das_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta bp_col (transfer, colateral=40, luma-transfer=True): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_bp_col.png"
+   },
+   {
+    "que": "hoja bp_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_bp_col.png"
+   },
+   {
+    "que": "hoja bp_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta hk_sin (transfer, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_hk_sin.png"
+   },
+   {
+    "que": "hoja hk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_hk_sin.png"
+   },
+   {
+    "que": "hoja hk_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta ethconf_col (transfer, colateral=25, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_ethconf_col.png"
+   },
+   {
+    "que": "hoja ethconf_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_ethconf_col.png"
+   },
+   {
+    "que": "hoja ethconf_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta qr_col (qr, colateral=15, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_qr_col.png"
+   },
+   {
+    "que": "hoja qr_col: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_qr_col.png"
+   },
+   {
+    "que": "hoja qr_col: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta qr_sin (qr, colateral=None, luma-transfer=False): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_qr_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_qr_sin.png"
+   },
+   {
+    "que": "hoja qr_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta tk_sin (transfer, colateral=None, luma-transfer=None): línea de colateral coherente y sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_tarjeta_tk_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: texto de colateral solo si lo tiene, sin «Add collateral», sin «You pay», Buy visible, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_hoja_tk_sin.png"
+   },
+   {
+    "que": "hoja tk_sin: la X cierra (#m button.x[data-close])",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Sell sin sesión: ningún evento/tipo muestra caja de colateral ni nota (se necesita sesión; no hay regresión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/1280_visitante_sell_dasnyc27.png"
+   }
+  ],
+  "limites": [
+   "No hay storage_state /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): ninguna prueba con «comprador» es sesión real; usé sesión simulada en memoria (S.real/S.user) y bloqueé escrituras. Lo que solo se ve con sesión (nota/caja en Sell, hoja propia, Sales) queda sin ✅ pleno (C-01).",
+   "No probé el paso 3 del flujo ticket-first con un borrador real (crea listing y recibe el correo de custodia) ni la nota ya con el precio visible; solo vi que el DOM la tiene y que el paso 1 oculta precio y colateral.",
+   "No ejercí la API (collateral_not_needed, collateral_exists, prepare/approve del colateral): mueve dinero de prueba y exige sesión; solo revisé el diff de api/_collateral.js (kind=transfer y luma_transfer/lumaFor).",
+   "No probé Sales con un anuncio propio real de Luma-transfer ni la caja de colateral hasta publicar: no publiqué nada.",
+   "Consola: solo «Error checking Cross-Origin-Opener-Policy: Failed to fetch» (ruido de Privy/entorno), sin pageerror de la app. La primera pasada de mi script falló en 1280 (parte de tarjetas/hojas de visitante, fallo de mi script) y la repetí entera en 1280: 25/25 ok. Las X de hoja que mi primera pasada daba como «falla» eran un selector mío; repetidas con clic real en mi_script_b.json: ok en 390 y 1280."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-04",
+   "C-50"
+  ],
+  "linea": "Al vender una entrada de un evento con transferencia por Luma (DAS NYC, Breakpoint) ya no se pide colateral: sale «No collateral needed · Dentro receives this ticket on Luma…»; en entradas subidas y QR de side events la casilla opcional sigue igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: 1) En Sell de DAS NYC el bloque de Luma sigue diciendo «after publishing you transfer the ticket to Dentro on Luma…» y bajo el correo «After publishing you transfer the ticket there…», pero desde #413 el orden es enviar primero y publicar después: hay que cambiar ese texto (toca 230ba61b; es del flujo de #413, no de esta PR). 2) Los anuncios de ejemplo de DAS NYC (25 USDC) y Breakpoint (40 USDC) siguen enseñando «🛡️ The seller locked … as collateral» en tarjeta y hoja: datos de ejemplo previos, pero chocan con «no necesitan colateral»; quitarles el colateral o cambiar el ejemplo. 3) Sin punto propio en la 🧪 Test guide (C-54): añadir a sell-luma-first «en el paso 3 sale No collateral needed, sin casilla». 4) Lo de Sell, hoja propia y Sales solo se vio con sesión simulada y el rechazo collateral_not_needed de la API no se ejerció: falta una pasada con sesión real (C-01).",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "230ba61b",
+    "aplicado": true,
+    "nota": "Parte declarada por esta PR cumplida: en Sell de DAS NYC y Breakpoint (Luma transfer on) sale la nota «No collateral needed…» y no hay casilla ni importes (390 y 1280); HK Web3, ETHConf, ETH Prague y QR de side event conservan la casilla opcional; tu anuncio Luma sin colateral no ofrece «Add collateral». La otra parte (transferir primero, identificar y luego detalles) llegó con #413/#414/#415, pero queda el texto viejo «after publishing you transfer…» en Sell y los ejemplos de DAS/Breakpoint con colateral."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Sell DAS NYC (Luma transfer on): nota «No collateral needed», sin casilla",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_transfer.png"
+   },
+   {
+    "que": "Sell HK Web3 (subida): casilla «Add collateral (optional)» intacta, sin nota",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_hkweb3fest27_transfer.png"
+   },
+   {
+    "que": "Sell DAS NYC arriba: bloque de Luma con texto viejo «after publishing you transfer…» frente al flujo publicado de enviar primero",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_SIM_sell_dasnyc27_arriba.png"
+   },
+   {
+    "que": "Hoja del anuncio de ejemplo DAS NYC: sigue «The seller locked 25 test USDC as collateral»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-393/jefe/390_visitante_hoja_das_col.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real guardada: lo de Sell, hoja propia y Sales se vio con la sesión simulada del jefe (sale además el aviso «Session ended · sign in again» de la simulación).",
+   "No se ejercieron prepare/collateral_not_needed de la API ni se publicó nada: mueve dinero de prueba; solo revisado en el diff (api/_collateral.js comprueba kind=transfer y luma_transfer/lumaFor).",
+   "No se vio el paso 3 del flujo de enviar primero con un borrador real; el jefe comprobó que la nota está en el DOM y que el paso 1 oculta precio y colateral."
+  ]
+ },
+ "fecha": "2026-12-11T08:08:54Z",
+ "salida": "✅"
+}
