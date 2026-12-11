@@ -4,7 +4,7 @@
  "autor": "Redox-Coding",
  "dueno": "R",
  "area": "experiencia",
- "revisado_por": "V",
+ "revisado_por": "R",
  "fusionada": "2026-12-10T20:07:26Z",
  "commit": "2044cdd3ad39417089bb07a0600e53eef52c8340",
  "ficheros": [
@@ -16,326 +16,459 @@
   "d44d6911"
  ],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5-5",
+  "jefe": "anthropic/claude-sonnet-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
  "revisor": "CEO",
  "criterios": [
+  "C-01",
   "C-02",
+  "C-03",
+  "C-12",
+  "C-20",
   "C-50",
   "C-51",
   "C-52"
  ],
- "linea": "Al vender la entrada principal de un evento cuya reventa aún no está abierta (ETHDenver, TOKEN2049, Devcon, Bitcoin 2027…), la caja dice «Not open yet» con el motivo en vez de «Couldn't check Luma».",
+ "linea": "Al vender la entrada principal de TOKEN2049 Dubai, EthCC, BTC Prague, Bitcoin 2027 o Devcon IX ya sale «Not open yet» con el motivo de ese evento, en vez del confuso «Couldn't check Luma», y Publish queda bloqueado; DAS NYC sigue abierto vía Luma.",
  "motivos": [],
- "ojo": "🎬 Ojo: ni el jefe ni la pasada base tenían sesión, y la caja «Not open yet» solo se pinta con sesión, así que nadie de Dirección la ha visto en pantalla; apruebo por el arreglo de una línea publicado (luma.js?v=12 con event_tickets_not_open → «Not open yet» + motivo, vigente en main 50be307 / SW v18.035), la API en vivo y las pruebas con clics del trabajador (sesión de Morlito). Un visitante en TOKEN2049 puede escribir precio y pulsar Publish sin saber que la reventa está cerrada hasta iniciar sesión: avisarlo antes sería mejor, pero nadie lo pidió. La PR no añade punto en la 🧪 Test guide (C-54 nació el mismo 10-dic): pedirlo en la siguiente.",
+ "ojo": "🎬 Ojo: con «Not open yet» siguen visibles Ticket type, Price y Add collateral debajo aunque no se pueda publicar; sería más limpio esconderlos o atenuarlos. No hay punto en la 🧪 Test guide para «Not open yet» (C-54 nació 11 min antes de fusionar esta PR); que lo añada el siguiente toque de Vender. ETHDenver solo probado por servidor (la UI fuerza Side event QR). Alerta de #feedback abierta: PR #257 (c8adbe5c) fusionada antes de la Dirección y sin veredicto; no es de esta PR, sigue pendiente.",
  "criterio_nuevo": "",
  "feedback": [
   {
    "id": "d44d6911",
    "aplicado": true,
-   "nota": "La reventa de la entrada principal sigue bloqueada por el servidor en los eventos sin entradas emitidas (#390) y ahora Vender lo explica con «Not open yet» + motivo (luma.js?v=12 publicado; la API devuelve event_tickets_not_open con motivo para ETHDenver, TOKEN2049, EthCC, BTC Prague, Bitcoin 2027 y Devcon IX, y deja abiertos DAS NYC, HK Web3 Fest…). Sin sesión el formulario sale normal y pide iniciar sesión (390 y 1280); con sesión no visto por Dirección."
+   "nota": "Con sesión, Main ticket de TOKEN2049 Dubai, EthCC[10], BTC Prague 2027, Bitcoin 2027 y Devcon IX muestra «Not open yet» con su motivo (390 y 1280) y no deja publicar; antes, como en la captura, ofrecía subir el ticket de TOKEN2049. DAS NYC sigue «On Luma». Cambios posteriores (luma.js v12, SW v18.050) no lo rompieron."
   }
  ],
  "pruebas": {
-  "local": "/home/node/.dentro-direccion/pruebas/PR-398",
-  "base": "/home/node/.dentro-direccion/pruebas/base-05b6115bc81a/hechos.json",
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-50be3070f176/hechos.json",
   "jefe": [
    {
-    "que": "Vender: ETHDenver, Main ticket está cerrado (toast «ETHDenver admission is free · sell side event QRs») y pasa a Side event QR; sin caja Luma ni textos rotos",
+    "que": "Visitante ve el formulario de Sell con 'Sign in to publish' y no rompe",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_ethdenver27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_visitante_sell_formulario.png"
    },
    {
-    "que": "Vender: TOKEN2049 Dubai · Main ticket (evento con reventa cerrada): el visitante ve el formulario normal, sin «Not open yet» ni «Couldn't check Luma» (la caja solo se pinta con sesión)",
+    "que": "Visitante ve el formulario de Sell con 'Sign in to publish' y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_visitante_sell_formulario.png"
+   },
+   {
+    "que": "Visitante elige TOKEN2049 (Main ticket): sin sesión no llama a Luma, no aparece caja y no rompe",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_token27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_visitante_token2049_sin_caja_luma.png"
    },
    {
-    "que": "Vender: Devcon IX, Bitcoin 2027, EthCC, BTC Prague · Main ticket: mismo formulario, sin caja ni errores",
+    "que": "Visitante elige TOKEN2049 (Main ticket): sin sesión no llama a Luma, no aparece caja y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_visitante_token2049_sin_caja_luma.png"
+   },
+   {
+    "que": "Login de comprador confirmado (S.user.real) con la sesión guardada",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_devcon9_transfer.png"
+    "captura": ""
    },
    {
-    "que": "Vender: DAS NYC y HK Web3 Fest (abiertos en Luma) · Main ticket: formulario normal, sin desborde",
+    "que": "Login de comprador confirmado (S.user.real) con la sesión guardada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Main ticket TOKEN2049 Dubai: 'Not open yet' + motivo propio ('Resale of TOKEN2049 Dubai tickets opens once they are issued…')",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_dasnyc27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_token27_corregido.png"
    },
    {
-    "que": "Vender: Side event QR de TOKEN2049 Dubai y ETHDenver abre su formulario; los eventos sin side events avisan con toast",
+    "que": "Main ticket TOKEN2049 Dubai: 'Not open yet' + motivo propio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_token27_corregido.png"
+   },
+   {
+    "que": "Main ticket EthCC[10]: 'Not open yet' + motivo propio",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_token27_qr.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_ethcc27.png"
    },
    {
-    "que": "Publish sin sesión con precio escrito (TOKEN2049 Dubai, Main ticket): abre «Sign in to sell», Escape la cierra, sin errores JS",
+    "que": "Main ticket EthCC[10]: 'Not open yet' + motivo propio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_ethcc27.png"
+   },
+   {
+    "que": "Main ticket BTC Prague 2027: 'Not open yet' + motivo propio",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_publish_sin_sesion.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_btcprague27.png"
    },
    {
-    "que": "Vender: ETHDenver, Main ticket está cerrado (toast «ETHDenver admission is free · sell side event QRs») y pasa a Side event QR; sin caja Luma ni textos rotos",
+    "que": "Main ticket BTC Prague 2027: 'Not open yet' + motivo propio",
     "tamano": "1280",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_ethdenver27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_btcprague27.png"
    },
    {
-    "que": "Vender: TOKEN2049 Dubai · Main ticket (evento con reventa cerrada): el visitante ve el formulario normal, sin «Not open yet» ni «Couldn't check Luma» (la caja solo se pinta con sesión)",
-    "tamano": "1280",
-    "sesion": "visitante",
+    "que": "Main ticket Bitcoin 2027: 'Not open yet' + motivo propio",
+    "tamano": "390",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_token27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_bitcoin27.png"
    },
    {
-    "que": "Vender: Devcon IX, Bitcoin 2027, EthCC, BTC Prague · Main ticket: mismo formulario, sin caja ni errores",
+    "que": "Main ticket Bitcoin 2027: 'Not open yet' + motivo propio",
     "tamano": "1280",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_devcon9_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_bitcoin27.png"
    },
    {
-    "que": "Vender: DAS NYC y HK Web3 Fest (abiertos en Luma) · Main ticket: formulario normal, sin desborde",
-    "tamano": "1280",
-    "sesion": "visitante",
+    "que": "Main ticket Devcon IX: 'Not open yet' + motivo propio ('waitlist only')",
+    "tamano": "390",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_dasnyc27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_devcon9.png"
    },
    {
-    "que": "Vender: Side event QR de TOKEN2049 Dubai y ETHDenver abre su formulario; los eventos sin side events avisan con toast",
+    "que": "Main ticket Devcon IX: 'Not open yet' + motivo propio",
     "tamano": "1280",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_token27_qr.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_devcon9.png"
    },
    {
-    "que": "Publish sin sesión con precio escrito (TOKEN2049 Dubai, Main ticket): abre «Sign in to sell», Escape la cierra, sin errores JS",
-    "tamano": "1280",
-    "sesion": "visitante",
+    "que": "Main ticket DAS NYC 2027: sigue 'On Luma' (abierto, no cerrado)",
+    "tamano": "390",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_publish_sin_sesion.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_dasnyc27.png"
+   },
+   {
+    "que": "Main ticket DAS NYC 2027: sigue 'On Luma' (abierto, no cerrado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_dasnyc27.png"
+   },
+   {
+    "que": "Sección #feedback con sesión: cita 'PR #398', 'PR #390', 'Not open yet' y 'reventa' juntos; alerta de #257 (c8adbe5c) sigue visible",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_feedback.png"
+   },
+   {
+    "que": "Sin errores JS en consola durante toda la pasada (visitante y comprador, 390 y 1280)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). La caja «Not open yet» solo se pinta con S.real, así que no pude verla ni probar con ratón/dedo el clic en Publish con sesión en un evento cerrado.",
-   "No simulé sesión ni intercepté la API: tocar variables de la app queda fuera de mi encargo.",
-   "La sección #feedback (con sesión) no se pudo abrir: no comprobé la captura, estado y PR de d44d6911 (C-70); el estado «aplicado (PR #390 + #398)» sale del texto del encargo.",
-   "Comprobado a nivel de API pública (GET luma_info=1, solo lectura) y de código publicado, no en pantalla.",
-   "No probé Publish con sesión (no mueve dinero, pero necesita sesión); no se juzgan colateral, tarjetas ni vendida: esta PR no los toca (solo web/luma.js, index.html ?v= y sw.js).",
-   "Las PR posteriores (colateral, errores bajo la caja de subida, reportar problema, feedback, precio, alerta de precio, Notify me) no las probé: tocan otros controles, no la caja de Luma.",
-   "Sin sesión de pruebas (ni el jefe ni la pasada base): la caja «Not open yet» con sesión no se ha visto en pantalla; se juzga por código publicado, API en vivo y las pruebas del trabajador.",
-   "No se pulsó Publish con sesión ni nada que mueva dinero.",
-   "Sección #feedback (con sesión) no abierta: estado y captura de d44d6911 sin comprobar (C-70); no venían alertas en el mensaje.",
-   "PR posteriores (colateral, subida de fichero, reportar, feedback, precio, alerta, Notify me) no tocan la caja de Luma; el mapeo sigue en main."
+   "ETHDenver 2027 (Main ticket) no se pudo probar con clic real: su sideOnly fuerza la UI a 'Side event QR' automáticamente y la pestaña 'Main ticket' queda deshabilitada con un aviso distinto; ese caso de 'event_tickets_not_open' solo está cubierto por las pruebas de servidor del trabajador (tools/probar_luma.js), no por un clic de usuario.",
+   "No pulsé nada que mueva dinero: llegué hasta leer el estado de Luma/el aviso 'Not open yet' y paré antes de Publish.",
+   "No verifiqué el id literal 'd44d6911' dentro del HTML de #feedback (mi regex no lo capturó), pero sí confirmé el contexto completo (PR #398, PR #390, 'Not open yet', 'reventa') en esa misma pantalla.",
+   "ETHDenver Main ticket no se puede alcanzar con clic (UI fuerza Side event QR); cubierto solo por pruebas de servidor del trabajador.",
+   "No se pulsó Publish ni nada que mueva dinero.",
+   "No hice clics propios; juzgo sobre las capturas del jefe, la del feedback y el diff/código publicado."
   ],
   "capturas": [
-   "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_token27_transfer.png",
-   "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_publish_sin_sesion.png",
-   "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_devcon9_transfer.png",
-   "/home/node/.dentro-direccion/pruebas/base-05b6115bc81a/390_visitante_pantalla_sell.png",
-   "/home/node/.dentro-direccion/pruebas/base-05b6115bc81a/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/node/.dentro-direccion/pruebas/base-05b6115bc81a/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/node/.dentro-direccion/pruebas/base-05b6115bc81a/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/node/.dentro-direccion/pruebas/base-05b6115bc81a/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/feedback/capturas/2026-12-10_d44d6911-2ca3-491c-8543-d428dea6ec45.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_token27_corregido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_token27_corregido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_devcon9.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-50be3070f176/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-50be3070f176/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-50be3070f176/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-50be3070f176/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-398/390_visitante_vender_token27_transfer.jpg",
-   "direccion/pruebas/PR-398/390_visitante_publish_sin_sesion.jpg",
-   "direccion/pruebas/PR-398/1280_visitante_vender_devcon9_transfer.jpg",
-   "direccion/pruebas/PR-398/390_visitante_pantalla_sell.jpg",
-   "direccion/pruebas/PR-398/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
-   "direccion/pruebas/PR-398/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
-   "direccion/pruebas/PR-398/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
-   "direccion/pruebas/PR-398/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+   "direccion/pruebas/PR-398/2026-12-10_d44d6911-2ca3-491c-8543-d428dea6ec45.jpg",
+   "direccion/pruebas/PR-398/390_comprador_sell_token27_corregido.jpg",
+   "direccion/pruebas/PR-398/1280_comprador_sell_token27_corregido.jpg",
+   "direccion/pruebas/PR-398/390_comprador_sell_devcon9.jpg",
+   "direccion/pruebas/PR-398/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-398/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-398/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-398/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
+   "C-01",
    "C-02",
-   "C-50",
-   "C-51"
+   "C-03"
   ],
-  "linea": "Al vender una entrada principal de un evento sin reventa abierta (ETHDenver, TOKEN2049, Devcon…), la caja dice «Not open yet» con el motivo en vez de «Couldn't check Luma».",
+  "linea": "Al vender TOKEN2049 Dubai, EthCC, BTC Prague, Bitcoin 2027 o Devcon IX ya se ve «Not open yet» con el motivo exacto del evento, no el «Couldn't check Luma» de antes; probado con clics reales en 390 y 1280.",
   "motivos": [],
-  "ojo": "No pude abrir sesión de pruebas (estado_comprador.json no existe en /home/node/.dentro-sesion), así que el cambio exacto (la caja de Vender con sesión) no lo vi con mis clics. Lo doy por bueno porque lo publicado lo respalda: luma.js?v=12 sirve el mapeo event_tickets_not_open → «closed» (sigue en main tras las PR posteriores), real.js call() lanza el error con er.j, y la API en vivo devuelve ok:false + event_tickets_not_open + reason para ETHDenver, TOKEN2049 Dubai/Singapore, EthCC, BTC Prague, Bitcoin 2027 y Devcon IX, y ok:true para DAS NYC, HK Web3 Fest, ETHPrague, ETHConf y Breakpoint. Además el visitante no ve ningún aviso: en TOKEN2049 puede escribir un precio y pulsar Publish, y solo tras iniciar sesión se entera de que aún no se puede (el feedback habla de «permitir la reventa», lo que bloquea el servidor; el aviso temprano para el visitante sería mejor, pero nadie lo pidió).",
+  "ojo": "La alerta de Feedback sigue abierta: PR #257 (c8adbe5c) fusionada antes de la Dirección y sin veredicto; no la introduce esta PR pero sigue pendiente de revisar.",
   "criterio_nuevo": "",
   "feedback": [
    {
     "id": "d44d6911",
     "aplicado": true,
-    "nota": "El bloqueo es del servidor (#390: la API rechaza la publicación) y #398 arregla el mensaje en Vender: luma.js?v=12 publicado y vigente en main, la API en vivo devuelve el motivo para los 6 eventos cerrados y deja abiertos los de Luma. Con sesión no lo vi en pantalla; sin sesión la caja no sale (solo se pinta con S.real). Ninguna PR posterior lo rompió: el mapeo sigue en main."
+    "nota": "Con sesión de comprador, Main ticket en TOKEN2049 Dubai, EthCC[10], BTC Prague 2027, Bitcoin 2027 y Devcon IX muestra «Not open yet» con el motivo propio de cada evento (390 y 1280); ya no aparece «Couldn't check Luma». DAS NYC sigue «On Luma» (abierto), como promete la PR. La sección #feedback (con sesión) cita «PR #398», «PR #390», «Not open yet» y «reventa» juntos."
    }
   ],
   "pruebas": [
    {
-    "que": "Vender: ETHDenver, Main ticket está cerrado (toast «ETHDenver admission is free · sell side event QRs») y pasa a Side event QR; sin caja Luma ni textos rotos",
+    "que": "Visitante ve el formulario de Sell con 'Sign in to publish' y no rompe",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_ethdenver27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_visitante_sell_formulario.png"
    },
    {
-    "que": "Vender: TOKEN2049 Dubai · Main ticket (evento con reventa cerrada): el visitante ve el formulario normal, sin «Not open yet» ni «Couldn't check Luma» (la caja solo se pinta con sesión)",
+    "que": "Visitante ve el formulario de Sell con 'Sign in to publish' y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_visitante_sell_formulario.png"
+   },
+   {
+    "que": "Visitante elige TOKEN2049 (Main ticket): sin sesión no llama a Luma, no aparece caja y no rompe",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_token27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_visitante_token2049_sin_caja_luma.png"
    },
    {
-    "que": "Vender: Devcon IX, Bitcoin 2027, EthCC, BTC Prague · Main ticket: mismo formulario, sin caja ni errores",
+    "que": "Visitante elige TOKEN2049 (Main ticket): sin sesión no llama a Luma, no aparece caja y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_visitante_token2049_sin_caja_luma.png"
+   },
+   {
+    "que": "Login de comprador confirmado (S.user.real) con la sesión guardada",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_devcon9_transfer.png"
+    "captura": ""
    },
    {
-    "que": "Vender: DAS NYC y HK Web3 Fest (abiertos en Luma) · Main ticket: formulario normal, sin desborde",
+    "que": "Login de comprador confirmado (S.user.real) con la sesión guardada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Main ticket TOKEN2049 Dubai: 'Not open yet' + motivo propio ('Resale of TOKEN2049 Dubai tickets opens once they are issued…')",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_dasnyc27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_token27_corregido.png"
    },
    {
-    "que": "Vender: Side event QR de TOKEN2049 Dubai y ETHDenver abre su formulario; los eventos sin side events avisan con toast",
+    "que": "Main ticket TOKEN2049 Dubai: 'Not open yet' + motivo propio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_token27_corregido.png"
+   },
+   {
+    "que": "Main ticket EthCC[10]: 'Not open yet' + motivo propio",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_token27_qr.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_ethcc27.png"
    },
    {
-    "que": "Publish sin sesión con precio escrito (TOKEN2049 Dubai, Main ticket): abre «Sign in to sell», Escape la cierra, sin errores JS",
+    "que": "Main ticket EthCC[10]: 'Not open yet' + motivo propio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_ethcc27.png"
+   },
+   {
+    "que": "Main ticket BTC Prague 2027: 'Not open yet' + motivo propio",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_publish_sin_sesion.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_btcprague27.png"
    },
    {
-    "que": "Vender: ETHDenver, Main ticket está cerrado (toast «ETHDenver admission is free · sell side event QRs») y pasa a Side event QR; sin caja Luma ni textos rotos",
+    "que": "Main ticket BTC Prague 2027: 'Not open yet' + motivo propio",
     "tamano": "1280",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_ethdenver27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_btcprague27.png"
    },
    {
-    "que": "Vender: TOKEN2049 Dubai · Main ticket (evento con reventa cerrada): el visitante ve el formulario normal, sin «Not open yet» ni «Couldn't check Luma» (la caja solo se pinta con sesión)",
-    "tamano": "1280",
-    "sesion": "visitante",
+    "que": "Main ticket Bitcoin 2027: 'Not open yet' + motivo propio",
+    "tamano": "390",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_token27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_bitcoin27.png"
    },
    {
-    "que": "Vender: Devcon IX, Bitcoin 2027, EthCC, BTC Prague · Main ticket: mismo formulario, sin caja ni errores",
+    "que": "Main ticket Bitcoin 2027: 'Not open yet' + motivo propio",
     "tamano": "1280",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_devcon9_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_bitcoin27.png"
    },
    {
-    "que": "Vender: DAS NYC y HK Web3 Fest (abiertos en Luma) · Main ticket: formulario normal, sin desborde",
-    "tamano": "1280",
-    "sesion": "visitante",
+    "que": "Main ticket Devcon IX: 'Not open yet' + motivo propio ('waitlist only')",
+    "tamano": "390",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_dasnyc27_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_devcon9.png"
    },
    {
-    "que": "Vender: Side event QR de TOKEN2049 Dubai y ETHDenver abre su formulario; los eventos sin side events avisan con toast",
+    "que": "Main ticket Devcon IX: 'Not open yet' + motivo propio",
     "tamano": "1280",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_token27_qr.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_devcon9.png"
    },
    {
-    "que": "Publish sin sesión con precio escrito (TOKEN2049 Dubai, Main ticket): abre «Sign in to sell», Escape la cierra, sin errores JS",
-    "tamano": "1280",
-    "sesion": "visitante",
+    "que": "Main ticket DAS NYC 2027: sigue 'On Luma' (abierto, no cerrado)",
+    "tamano": "390",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_publish_sin_sesion.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_dasnyc27.png"
+   },
+   {
+    "que": "Main ticket DAS NYC 2027: sigue 'On Luma' (abierto, no cerrado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_dasnyc27.png"
+   },
+   {
+    "que": "Sección #feedback con sesión: cita 'PR #398', 'PR #390', 'Not open yet' y 'reventa' juntos; alerta de #257 (c8adbe5c) sigue visible",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_feedback.png"
+   },
+   {
+    "que": "Sin errores JS en consola durante toda la pasada (visitante y comprador, 390 y 1280)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). La caja «Not open yet» solo se pinta con S.real, así que no pude verla ni probar con ratón/dedo el clic en Publish con sesión en un evento cerrado.",
-   "No simulé sesión ni intercepté la API: tocar variables de la app queda fuera de mi encargo.",
-   "La sección #feedback (con sesión) no se pudo abrir: no comprobé la captura, estado y PR de d44d6911 (C-70); el estado «aplicado (PR #390 + #398)» sale del texto del encargo.",
-   "Comprobado a nivel de API pública (GET luma_info=1, solo lectura) y de código publicado, no en pantalla.",
-   "No probé Publish con sesión (no mueve dinero, pero necesita sesión); no se juzgan colateral, tarjetas ni vendida: esta PR no los toca (solo web/luma.js, index.html ?v= y sw.js).",
-   "Las PR posteriores (colateral, errores bajo la caja de subida, reportar problema, feedback, precio, alerta de precio, Notify me) no las probé: tocan otros controles, no la caja de Luma."
+   "ETHDenver 2027 (Main ticket) no se pudo probar con clic real: su sideOnly fuerza la UI a 'Side event QR' automáticamente y la pestaña 'Main ticket' queda deshabilitada con un aviso distinto; ese caso de 'event_tickets_not_open' solo está cubierto por las pruebas de servidor del trabajador (tools/probar_luma.js), no por un clic de usuario.",
+   "No pulsé nada que mueva dinero: llegué hasta leer el estado de Luma/el aviso 'Not open yet' y paré antes de Publish.",
+   "No verifiqué el id literal 'd44d6911' dentro del HTML de #feedback (mi regex no lo capturó), pero sí confirmé el contexto completo (PR #398, PR #390, 'Not open yet', 'reventa') en esa misma pantalla."
   ]
  },
  "ceo": {
   "veredicto": "aprobado",
   "criterios": [
+   "C-01",
    "C-02",
+   "C-03",
+   "C-12",
+   "C-20",
    "C-50",
    "C-51",
    "C-52"
   ],
-  "linea": "Al vender la entrada principal de un evento cuya reventa aún no está abierta (ETHDenver, TOKEN2049, Devcon, Bitcoin 2027…), la caja dice «Not open yet» con el motivo en vez de «Couldn't check Luma».",
+  "linea": "Al vender la entrada principal de TOKEN2049 Dubai, EthCC, BTC Prague, Bitcoin 2027 o Devcon IX ya sale «Not open yet» con el motivo de ese evento, en vez del confuso «Couldn't check Luma», y Publish queda bloqueado; DAS NYC sigue abierto vía Luma.",
   "motivos": [],
-  "ojo": "🎬 Ojo: ni el jefe ni la pasada base tenían sesión, y la caja «Not open yet» solo se pinta con sesión, así que nadie de Dirección la ha visto en pantalla; apruebo por el arreglo de una línea publicado (luma.js?v=12 con event_tickets_not_open → «Not open yet» + motivo, vigente en main 50be307 / SW v18.035), la API en vivo y las pruebas con clics del trabajador (sesión de Morlito). Un visitante en TOKEN2049 puede escribir precio y pulsar Publish sin saber que la reventa está cerrada hasta iniciar sesión: avisarlo antes sería mejor, pero nadie lo pidió. La PR no añade punto en la 🧪 Test guide (C-54 nació el mismo 10-dic): pedirlo en la siguiente.",
+  "ojo": "🎬 Ojo: con «Not open yet» siguen visibles Ticket type, Price y Add collateral debajo aunque no se pueda publicar; sería más limpio esconderlos o atenuarlos. No hay punto en la 🧪 Test guide para «Not open yet» (C-54 nació 11 min antes de fusionar esta PR); que lo añada el siguiente toque de Vender. ETHDenver solo probado por servidor (la UI fuerza Side event QR). Alerta de #feedback abierta: PR #257 (c8adbe5c) fusionada antes de la Dirección y sin veredicto; no es de esta PR, sigue pendiente.",
   "criterio_nuevo": "",
   "feedback": [
    {
     "id": "d44d6911",
     "aplicado": true,
-    "nota": "La reventa de la entrada principal sigue bloqueada por el servidor en los eventos sin entradas emitidas (#390) y ahora Vender lo explica con «Not open yet» + motivo (luma.js?v=12 publicado; la API devuelve event_tickets_not_open con motivo para ETHDenver, TOKEN2049, EthCC, BTC Prague, Bitcoin 2027 y Devcon IX, y deja abiertos DAS NYC, HK Web3 Fest…). Sin sesión el formulario sale normal y pide iniciar sesión (390 y 1280); con sesión no visto por Dirección."
+    "nota": "Con sesión, Main ticket de TOKEN2049 Dubai, EthCC[10], BTC Prague 2027, Bitcoin 2027 y Devcon IX muestra «Not open yet» con su motivo (390 y 1280) y no deja publicar; antes, como en la captura, ofrecía subir el ticket de TOKEN2049. DAS NYC sigue «On Luma». Cambios posteriores (luma.js v12, SW v18.050) no lo rompieron."
    }
   ],
   "pruebas": [
    {
-    "que": "Vender TOKEN2049 Dubai · Main ticket sin sesión: formulario normal, sin «Couldn't check Luma», pide iniciar sesión",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_vender_token27_transfer.png"
-   },
-   {
-    "que": "Publish sin sesión con precio 10 en TOKEN2049: abre «Sign in to sell»",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/390_visitante_publish_sin_sesion.png"
-   },
-   {
-    "que": "Vender Devcon IX · Main ticket sin sesión: formulario normal, sin errores ni desborde",
+    "que": "Revisé captura del feedback: antes TOKEN2049 Main ticket ofrecía subir el ticket",
     "tamano": "1280",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-398/jefe/1280_visitante_vender_devcon9_transfer.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/feedback/capturas/2026-12-10_d44d6911-2ca3-491c-8543-d428dea6ec45.png"
    },
    {
-    "que": "Publicado: index.html sirve luma.js?v=12 con el mapeo event_tickets_not_open → «Not open yet» + motivo; SW sides-shell-v18.035 (main 50be307)",
-    "tamano": "—",
+    "que": "TOKEN2049 Dubai Main ticket: «Not open yet» + motivo, side events aún vendibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_token27_corregido.png"
+   },
+   {
+    "que": "TOKEN2049 Dubai Main ticket: «Not open yet» + motivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_token27_corregido.png"
+   },
+   {
+    "que": "EthCC, BTC Prague, Bitcoin 2027, Devcon IX: «Not open yet» con su motivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_devcon9.png"
+   },
+   {
+    "que": "EthCC, BTC Prague, Bitcoin 2027, Devcon IX: «Not open yet» con su motivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/1280_comprador_sell_devcon9.png"
+   },
+   {
+    "que": "DAS NYC 2027 sigue abierto «On Luma»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_comprador_sell_dasnyc27.png"
+   },
+   {
+    "que": "Visitante en Vender: sin caja Luma, no rompe",
+    "tamano": "390",
     "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-398/jefe/390_visitante_token2049_sin_caja_luma.png"
+   },
+   {
+    "que": "Código publicado: estado closed desactiva Publish (sGo off) y oculta flujo Luma; sides-preview sirve luma.js?v=12 y SW v18.050 (incluye la PR)",
+    "tamano": "",
+    "sesion": "",
     "resultado": "ok",
     "captura": ""
-   },
-   {
-    "que": "Pasada base: sin errores JS en Vender ni resto de pantallas",
-    "tamano": "390/1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-05b6115bc81a/390_visitante_pantalla_sell.png"
    }
   ],
   "limites": [
-   "Sin sesión de pruebas (ni el jefe ni la pasada base): la caja «Not open yet» con sesión no se ha visto en pantalla; se juzga por código publicado, API en vivo y las pruebas del trabajador.",
-   "No se pulsó Publish con sesión ni nada que mueva dinero.",
-   "Sección #feedback (con sesión) no abierta: estado y captura de d44d6911 sin comprobar (C-70); no venían alertas en el mensaje.",
-   "PR posteriores (colateral, subida de fichero, reportar, feedback, precio, alerta, Notify me) no tocan la caja de Luma; el mapeo sigue en main."
+   "ETHDenver Main ticket no se puede alcanzar con clic (UI fuerza Side event QR); cubierto solo por pruebas de servidor del trabajador.",
+   "No se pulsó Publish ni nada que mueva dinero.",
+   "No hice clics propios; juzgo sobre las capturas del jefe, la del feedback y el diff/código publicado."
   ]
  },
- "fecha": "2026-12-11T10:08:12Z",
+ "fecha": "2026-12-11T10:21:54Z",
  "salida": "✅"
 }
