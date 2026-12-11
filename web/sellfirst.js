@@ -130,7 +130,9 @@ R.publish = async () => {
   try {
     await call("/api/listings?id=" + encodeURIComponent(l.id), { method: "PATCH", body: { publish: true, price: p, currency: cr || null, note }, auth: "need" });
     if ($("sNote")) $("sNote").value = ""; $("sPrice").value = ""; await R.sync();
-    toast("<i class=i-ok></i> Published · your ticket is live on the market"); S.ev = l.ev; S.kind = "all"; try { save(); } catch (_) {} location.hash = "#market";
+    toast("<i class=i-ok></i> Published · your ticket is live on the market"); S.ev = l.ev; S.kind = "all"; try { save(); } catch (_) {}
+    // if the seller left Sell while «Publishing…» ran (another tab, Back), they stay where they went
+    if (/^#sell/.test(location.hash)) location.hash = "#market";
   } catch (er) { toast(emsg(er)); }
   finally { lk(false); paint(); }
 };
