@@ -326,7 +326,7 @@ R.adminCase = async x => {
   const dec = [...B.querySelectorAll("h2")].find(x => x.textContent === "Decision"); // evidence first, then the decision buttons
   const ph = '<div id="tkAdm"><div class="small mut" style="margin-top:12px"><i class="i-spin"></i> Loading evidence and QR log…</div></div>';
   if (dec) dec.insertAdjacentHTML("beforebegin", ph); else B.insertAdjacentHTML("beforeend", ph);
-  let c; try { c = (await call("/api/admin?view=case&id=" + x.id, { auth: "need" })).case; } catch (e) { const z = $("tkAdm"); if (z) z.innerHTML = '<div class="small" style="color:var(--neg)">Couldn\'t load the evidence · ' + esc(emsg(e)) + "</div>"; return; }
+  let c; try { c = (await call("/api/admin?view=case&id=" + x.id, { auth: "need" })).case; } catch (e) { const z = $("tkAdm"); if (z && location.hash === "#admin/" + x.id) z.innerHTML = '<div class="small" style="color:var(--neg)">Couldn\'t load the evidence · ' + esc(emsg(e)) + "</div>"; return; }
   const z = $("tkAdm"); if (!z || location.hash !== "#admin/" + x.id) return;
   const t = s => s ? fdt(Date.parse(s)) : "—", end = Date.parse(c.event_end || ""), rel = ms => ms >= 48 * H ? Math.round(ms / 864e5) + " days" : ms >= H ? Math.round(ms / H) + " h" : Math.round(ms / 6e4) + " min";
   let h = "";

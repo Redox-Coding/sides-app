@@ -919,7 +919,10 @@ async function adminTab() {
 }
 async function adminDispute(id) {
   const B = $("admBody");
-  if (!AD.data.disputes) { try { AD.data.disputes = (await call("/api/admin?view=disputes", { auth: "need" })).disputes; } catch (e) { B.innerHTML = '<a href="#admin" class="back"><i class=i-left></i>Queue</a>' + emptyH("alert", "Couldn't load this case", esc(emsg(e)) + " · check your connection and try again.", '<button class="btn sec" data-radcase="' + esc(id) + '">Try again</button>'); return; } }
+  // 12-dic (Vacas): opening a case without the queue cached says «Loading…»; if you go back to the queue (or another case) meanwhile, this one doesn't paint over it
+  if (!AD.data.disputes) { const here = () => location.hash === "#admin/" + id;
+    B.innerHTML = '<a href="#admin" class="back"><i class=i-left></i>Queue</a><div class="small mut" style="margin-top:14px" aria-busy="true"><i class="i-spin"></i> Loading this case…</div>';
+    try { const j = await call("/api/admin?view=disputes", { auth: "need" }); AD.data.disputes = j.disputes; if (!here()) return; } catch (e) { if (!here()) return; B.innerHTML = '<a href="#admin" class="back"><i class=i-left></i>Queue</a>' + emptyH("alert", "Couldn't load this case", esc(emsg(e)) + " · check your connection and try again.", '<button class="btn sec" data-radcase="' + esc(id) + '">Try again</button>'); return; } }
   const x = AD.data.disputes.find(d => d.id === id); if (!x) { B.innerHTML = '<a href="#admin" class="back"><i class=i-left></i>Queue</a>' + emptyH("ok", "Case not in the queue", "It was resolved or closed already.", '<a class="btn sec" href="#admin">Back to the queue</a>'); return; }
   const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), p = +x.price_usdc, sm = semOf(at);
   let h = '<a href="#admin" class="back"><i class=i-left></i>Queue</a><h1 style="margin:14px 0 2px">' + esc(x.item) + '</h1><div class="small mut">' + usd(p) + " + fees · " + esc(x.dispute_reason || "No dispute opened yet") + "</div>";
