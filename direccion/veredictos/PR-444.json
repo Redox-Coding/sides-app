@@ -1,0 +1,253 @@
+{
+ "pr": 444,
+ "titulo": "Change price: '1.500' no longer saves $1.50 and '25.5555' isn't rounded quietly (same checks as Sell)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T06:12:55Z",
+ "commit": "4544e448096e8b6cb38a790b692c7caedd567795",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-54"
+ ],
+ "linea": "El arreglo parece correcto (en «Change price», '1.500' y '25.5555' deberían bloquearse con el mismo aviso que en Vender), pero nadie lo ha visto funcionar con clics en la app publicada y con sesión.",
+ "motivos": [
+  "C-01/C-05: no hay prueba con clics reales en sides-preview con sesión. El jefe no pudo entrar (sesión de comprador caducada) y la prueba del trabajador (lpchk1211.cjs) se hizo en local sobre la rama. Qué hacer: renovar la sesión de pruebas y pasar lpchk1211.cjs contra https://sides-preview.vercel.app/ en un anuncio propio, en 390 táctil y 1280. Hay que escribir '1.500' (debe salir «Did you mean 1,500?» sin guardar), '25.5555' («Use at most 2 decimals» sin guardar) y '30' (debe guardar). Adjuntar las capturas de la hoja con el mensaje en rojo.",
+  "C-54: el punto «price-change» de la Test guide (web/guide.js) sigue diciendo solo «Type a new price and save». Añade qué probar y qué debe pasar: '1.500' pregunta «Did you mean 1,500?» y '25.5555' pide 2 decimales, sin guardar en ninguno de los dos casos. Pon en la PR el enlace https://sides-preview.vercel.app/?t=price-change."
+ ],
+ "ojo": "🎬 Ojo: la app publicada sirve lprice.js?v=12, igual que main. La validación de esta PR sigue intacta tras las PR posteriores (#446, #456, #480, #487, #499), que solo cambiaron el bloqueo del botón mientras guarda y la limpieza del aviso al volver a escribir; no la rompieron. Siguen abiertas dos alertas de #feedback (C-70) que no tocan esta PR: el cálculo de estados lleva más de 20 min parado (tools/estado_feedback.py) y la PR #257 está sin veredicto.",
+ "criterio_nuevo": "💡 Si la sesión de pruebas está caducada, el jefe devuelve o deja la PR «sin revisar» en lugar de aprobar por lectura de código. Renovar estado_comprador.json debería ser un paso previo y automático de cada pasada.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d741bdd05f04/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante abre un anuncio ajeno (Solana Builders Breakfast, QR sin colateral) y comprueba que NO aparece el botón 'Change price' (no es su anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/390_visitante_hoja_sin_change_price.png"
+   },
+   {
+    "que": "Visitante abre un anuncio ajeno (mismo caso) en escritorio: NO aparece 'Change price'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/1280_visitante_hoja_sin_change_price.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y entrar (realLogin + esperar S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/check_login_wait.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y entrar (realLogin + esperar S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Lectura de código: lprice.js (PR #444) llama a amtErr(i), la misma función de app.js que ya bloquea '1.500' ('Did you mean 1,500?') y más de 2 decimales ('Use at most 2 decimals') en el formulario de Vender",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Diff 4544e44 vs origin/main en web/lprice.js: la línea de validación (er || !(v>=1), aria-invalid, focus) sigue igual tras las 5 PR posteriores que tocaron el fichero",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Errores de consola nuevos durante la navegación de visitante (390/1280)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo entrar con el storage_state de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json): el token de Privy guardado expiró ('token is missing or no longer valid'), así que no hice clic real en 'Change price' de un anuncio propio con sesión, en ningún tamaño ni tipo de tarjeta (entrada/QR, con/sin colateral).",
+   "Por lo mismo no pude comprobar con clics el caso de control '30' (debe dejar guardar) ni el mensaje exacto en pantalla al escribir '1.500' y '25.5555' dentro de la hoja real; me apoyo en la lectura de código y en los logs de prueba que el trabajador adjuntó en la PR (lpchk1211.cjs, PASS ×3 en iPhone 13 / Pixel 7 / 320 px).",
+   "No probé la casilla de precio en anuncios con colateral, vendidos ni con oferta pendiente (necesitan sesión y un anuncio propio de ese tipo); la lógica de amtErr no distingue tipo de anuncio, pero no quedó verificado con clics.",
+   "Nadie (ni el jefe ni yo) ha hecho clic en «Change price» de un anuncio propio con sesión en la app publicada: la sesión de comprador guardada está caducada (401).",
+   "No se ha visto en pantalla el aviso rojo para '1.500' ni para '25.5555', ni que '30' se guarde, en 390 ni en 1280.",
+   "No se han probado anuncios propios con colateral ni con oferta pendiente.",
+   "La prueba del trabajador (PASS ×3) se hizo en local sobre la rama, no en sides-preview."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/check_login_wait.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/390_visitante_hoja_sin_change_price.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/1280_visitante_hoja_sin_change_price.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/1280_comprador_hoja_mi_anuncio_eur_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/1280_comprador_hoja_mi_anuncio_qr_con_colateral_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/1280_comprador_hoja_mi_anuncio_qr_eur_local_abierta.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-444/check_login_wait.jpg",
+   "direccion/pruebas/PR-444/390_visitante_hoja_sin_change_price.jpg",
+   "direccion/pruebas/PR-444/1280_visitante_hoja_sin_change_price.jpg",
+   "direccion/pruebas/PR-444/1280_comprador_hoja_mi_anuncio_eur_abierta.jpg",
+   "direccion/pruebas/PR-444/1280_comprador_hoja_mi_anuncio_qr_con_colateral_abierta.jpg",
+   "direccion/pruebas/PR-444/1280_comprador_hoja_mi_anuncio_qr_eur_local_abierta.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-51"
+  ],
+  "linea": "Al cambiar el precio de tu propio anuncio, escribir '1.500' o '25.5555' ahora bloquea con el mismo aviso que en Vender ('Did you mean 1,500?' / 'Use at most 2 decimals') en vez de guardar $1.50 o redondear en silencio.",
+  "motivos": [],
+  "ojo": "No pude probar el formulario 'Change price' con clics reales dentro de la hoja (con sesión) porque el token guardado de comprador expiró ('token is missing or no longer valid', 401 en /api/me); el veredicto se apoya en la lectura del código (lprice.js reutiliza exactamente amtErr/decErr de app.js, la misma validación ya probada en Vender) y en que esa línea sigue intacta en origin/main tras las PR posteriores (#446, #456, #480, #487, #499), que solo tocaron el bloqueo del botón mientras guarda, no la validación del precio. Recomiendo renovar /home/molt/.local/share/sides-privado/flujo/estado_comprador.json para que el próximo jefe pueda hacer el clic real. También sigue abierta la alerta de #feedback: el cálculo de estados lleva >20 min parado (tools/estado_feedback.py) y la PR #257 fusionada antes de la Dirección sigue sin veredicto; ninguna de las dos toca esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante abre un anuncio ajeno (Solana Builders Breakfast, QR sin colateral) y comprueba que NO aparece el botón 'Change price' (no es su anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/390_visitante_hoja_sin_change_price.png"
+   },
+   {
+    "que": "Visitante abre un anuncio ajeno (mismo caso) en escritorio: NO aparece 'Change price'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/1280_visitante_hoja_sin_change_price.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y entrar (realLogin + esperar S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/check_login_wait.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y entrar (realLogin + esperar S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Lectura de código: lprice.js (PR #444) llama a amtErr(i), la misma función de app.js que ya bloquea '1.500' ('Did you mean 1,500?') y más de 2 decimales ('Use at most 2 decimals') en el formulario de Vender",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Diff 4544e44 vs origin/main en web/lprice.js: la línea de validación (er || !(v>=1), aria-invalid, focus) sigue igual tras las 5 PR posteriores que tocaron el fichero",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Errores de consola nuevos durante la navegación de visitante (390/1280)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo entrar con el storage_state de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json): el token de Privy guardado expiró ('token is missing or no longer valid'), así que no hice clic real en 'Change price' de un anuncio propio con sesión, en ningún tamaño ni tipo de tarjeta (entrada/QR, con/sin colateral).",
+   "Por lo mismo no pude comprobar con clics el caso de control '30' (debe dejar guardar) ni el mensaje exacto en pantalla al escribir '1.500' y '25.5555' dentro de la hoja real; me apoyo en la lectura de código y en los logs de prueba que el trabajador adjuntó en la PR (lpchk1211.cjs, PASS ×3 en iPhone 13 / Pixel 7 / 320 px).",
+   "No probé la casilla de precio en anuncios con colateral, vendidos ni con oferta pendiente (necesitan sesión y un anuncio propio de ese tipo); la lógica de amtErr no distingue tipo de anuncio, pero no quedó verificado con clics."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-54"
+  ],
+  "linea": "El arreglo parece correcto (en «Change price», '1.500' y '25.5555' deberían bloquearse con el mismo aviso que en Vender), pero nadie lo ha visto funcionar con clics en la app publicada y con sesión.",
+  "motivos": [
+   "C-01/C-05: no hay prueba con clics reales en sides-preview con sesión. El jefe no pudo entrar (sesión de comprador caducada) y la prueba del trabajador (lpchk1211.cjs) se hizo en local sobre la rama. Qué hacer: renovar la sesión de pruebas y pasar lpchk1211.cjs contra https://sides-preview.vercel.app/ en un anuncio propio, en 390 táctil y 1280. Hay que escribir '1.500' (debe salir «Did you mean 1,500?» sin guardar), '25.5555' («Use at most 2 decimals» sin guardar) y '30' (debe guardar). Adjuntar las capturas de la hoja con el mensaje en rojo.",
+   "C-54: el punto «price-change» de la Test guide (web/guide.js) sigue diciendo solo «Type a new price and save». Añade qué probar y qué debe pasar: '1.500' pregunta «Did you mean 1,500?» y '25.5555' pide 2 decimales, sin guardar en ninguno de los dos casos. Pon en la PR el enlace https://sides-preview.vercel.app/?t=price-change."
+  ],
+  "ojo": "🎬 Ojo: la app publicada sirve lprice.js?v=12, igual que main. La validación de esta PR sigue intacta tras las PR posteriores (#446, #456, #480, #487, #499), que solo cambiaron el bloqueo del botón mientras guarda y la limpieza del aviso al volver a escribir; no la rompieron. Siguen abiertas dos alertas de #feedback (C-70) que no tocan esta PR: el cálculo de estados lleva más de 20 min parado (tools/estado_feedback.py) y la PR #257 está sin veredicto.",
+  "criterio_nuevo": "💡 Si la sesión de pruebas está caducada, el jefe devuelve o deja la PR «sin revisar» en lugar de aprobar por lectura de código. Renovar estado_comprador.json debería ser un paso previo y automático de cada pasada.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Revisar la captura del jefe al entrar con la sesión de comprador: se queda en «Sign in to Dentro», sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/check_login_wait.png"
+   },
+   {
+    "que": "Visitante abre un anuncio ajeno (Solana Builders Breakfast, QR): no aparece «Change price», solo Buy, Make offer, guardar y compartir",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/390_visitante_hoja_sin_change_price.png"
+   },
+   {
+    "que": "El mismo caso en escritorio: la hoja centrada no muestra «Change price»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-444/jefe/1280_visitante_hoja_sin_change_price.png"
+   },
+   {
+    "que": "La app publicada sirve lprice.js?v=12, igual que origin/main, y ese fichero contiene la llamada a amtErr con aria-invalid y foco (C-50, C-52)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Lectura de amtErr/decErr en app.js de main: '1.500' da «Did you mean 1,500? Type it without the point: 1500», '25.5555' da «Use at most 2 decimals» y '30' pasa. Es lectura de código, no un clic",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Intento de evaluar amtErr dentro de la app publicada con Playwright: la carga de sides-preview superó los 30 s y no se pudo completar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Nadie (ni el jefe ni yo) ha hecho clic en «Change price» de un anuncio propio con sesión en la app publicada: la sesión de comprador guardada está caducada (401).",
+   "No se ha visto en pantalla el aviso rojo para '1.500' ni para '25.5555', ni que '30' se guarde, en 390 ni en 1280.",
+   "No se han probado anuncios propios con colateral ni con oferta pendiente.",
+   "La prueba del trabajador (PASS ×3) se hizo en local sobre la rama, no en sides-preview."
+  ]
+ },
+ "fecha": "2026-12-11T22:20:14Z",
+ "salida": "🔁"
+}
