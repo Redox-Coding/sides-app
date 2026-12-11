@@ -900,7 +900,8 @@ document.addEventListener("click", async e => {
   if (d.rbuy) return openBuy(d.rbuy, 1);
   if (d.rpay) return pay(d.rpay);
   if (d.faucet) return faucet(d.faucet);
-  if (d.rcancel) { try { await call("/api/orders?action=cancel", { method: "POST", body: { id: d.rcancel }, auth: "need" }); await R.sync(); location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { toast(emsg(er)); } return; }
+  // 11-dic: a double tap on Cancel sent 2 cancels (the 2nd answered bad_state → error toast after "Cancelled"). Locked while it runs.
+  if (d.rcancel) { if (t.disabled) return; const label = t.textContent; t.disabled = true; t.textContent = "Cancelling…"; try { await call("/api/orders?action=cancel", { method: "POST", body: { id: d.rcancel }, auth: "need" }); await R.sync(); location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { t.disabled = false; t.textContent = label; toast(emsg(er)); } return; }
   if (d.rroom) { closeM(); location.hash = "#chats/" + d.rroom; return; }
   if (d.rsend) return sendMsg(d.rsend);
   if (d.rdel) return; // 10-dic (feedback d77a125f, Redox): chat messages can't be deleted (they are the record of a deal); no Delete button
