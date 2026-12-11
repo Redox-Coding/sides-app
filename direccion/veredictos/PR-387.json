@@ -4,7 +4,7 @@
  "autor": "Redox-Coding",
  "dueno": "R",
  "area": "pagos",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-10T19:47:39Z",
  "commit": "9ad7a74ddf9eea17dff54e061e4cb55a079188f9",
  "ficheros": [
@@ -14,452 +14,754 @@
   "232b9268"
  ],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
  "revisor": "CEO",
  "criterios": [
-  "C-02",
-  "C-03",
   "C-22",
-  "C-30",
-  "C-51",
-  "C-52"
+  "C-02",
+  "C-03"
  ],
- "linea": "Al abrir cualquier anuncio ya solo ves el precio; la comisión del 2,5 % y el cargo de red de 0,05 $ aparecen al pulsar Buy, con el total antes de confirmar.",
+ "linea": "Al abrir un anuncio ya solo ves el precio; la comisión de Dentro y el cargo de red aparecen al pagar. Comprobado en entrada y QR, con y sin colateral, en móvil y escritorio.",
  "motivos": [],
- "ojo": "🎬 Ojo: la PR dice que sube el ?v= de app.js y el service worker, pero su commit solo toca app.js (C-50); hoy llega porque PRs posteriores subieron la versión, pero no hay que describir pasos que no están en la PR. Tampoco añade punto en la guía de pruebas (C-54). Alerta C-70 abierta y ajena a esta PR: #257 sigue sin veredicto (trackers/dentro_direccion.sh --prs 257).",
+ "ojo": "🎬 Ojo: (1) Ni el jefe ni la pasada base tenían sesión de comprador, así que el paso de pagar no se ha visto en pantalla. En el app.js publicado (v=272) openBuy sigue mostrando «Fees = Dentro fee 2.5% + network» y el total, así que el desglose está ahí. Falta que alguien lo vea con sesión, junto con los anuncios propios, vendidos o con oferta (C-01). (2) La descripción dice que subió app.js ?v= y el service worker, pero el commit 9ad7a74 solo cambia 2 líneas de web/app.js (C-50). Hoy el usuario lo ve porque PR posteriores subieron las versiones (v=272, sides-shell-v17.720). Hay que pedir al trabajador que no declare subidas de versión que no hizo. (3) Ninguna PR posterior ha vuelto a meter «At checkout» ni el desglose en la hoja: grep sobre el app.js publicado, 0 coincidencias.",
  "criterio_nuevo": "",
  "feedback": [
   {
    "id": "232b9268",
    "aplicado": true,
-   "nota": "Tarjetas y hojas de entrada y QR (con y sin colateral, propia y de otro; 390 y 1280, con y sin sesión) muestran solo el precio, sin «You pay» ni «At checkout». El desglose Price / Dentro fee 2.5% / Network charge / Total sale en el paso de pagar. El único «You pay» que queda es el aviso de saldo de prueba bajo Buy, no el desglose."
+   "nota": "En la app publicada, 390 y 1280 sin sesión, tarjeta y hoja de entrada y QR, con y sin colateral: solo se ve el precio grande, sin «At checkout», «Dentro fee», «network charge» ni «You pay». El desglose sigue en el paso de pagar (código publicado), pero no se ha visto en pantalla por falta de sesión."
   }
  ],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-387",
+  "base": "/home/node/.dentro-direccion/pruebas/base-6c4a450a5535/hechos.json",
   "jefe": [
    {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR just ",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
    },
    {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral propia (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_propia.png"
-   },
-   {
-    "que": "paso de pagar (Buy→Payment) QR sin colateral de otro: el desglose Price/Fee/Network/Total SÍ aparece aquí (parado antes de pulsar Pay)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_pago_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral propia (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_propia.png"
-   },
-   {
-    "que": "paso de pagar (Buy→Payment) QR sin colateral de otro: el desglose Price/Fee/Network/Total SÍ aparece aquí (parado antes de pulsar Pay)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_pago_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR 10h a",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | JUN 14 Main Pro Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held by De",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | Pro Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The seller ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | JUN 14 Main General Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held b",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | General Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The sel",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | APR 21 Main General Admission Dubai · Madinat Jumeirah Verified · held by Dentro 2d ago Di",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 $657 Veri",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | Three Day Pass Hong Kong Web3 Festival 2027 · HKCEC · Apr 19–21, 2027 $95 Verifi",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | APR 22 22:00 Stablecoin Summit AfterpartySample Circle · Downtown Dubai Guest-list QR 4d a",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00 · Downtown Dubai",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR just ",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
    },
    {
-    "que": "pasada base (hoy, tras esta PR): hoja de entrada con colateral, de otro (comprobar que NO aparece 'At checkout')",
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR 10h a",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | JUN 14 Main Pro Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held by De",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | Pro Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The seller ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | JUN 14 Main General Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held b",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | General Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The sel",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | APR 21 Main General Admission Dubai · Madinat Jumeirah Verified · held by Dentro 2d ago Di",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 $657 Veri",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | Three Day Pass Hong Kong Web3 Festival 2027 · HKCEC · Apr 19–21, 2027 $95 Verifi",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | APR 22 22:00 Stablecoin Summit AfterpartySample Circle · Downtown Dubai Guest-list QR 4d a",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00 · Downtown Dubai",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "abrir #feedback para comprobar 232b9268 (C-70): pide iniciar sesión, no se ve sin ella",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
-   },
-   {
-    "que": "pasada base (hoy, tras esta PR): hoja de QR con colateral, de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
-   },
-   {
-    "que": "pasada base (hoy, tras esta PR): hoja de entrada sin colateral, de otro, comprador (comprobar que NO aparece 'At checkout'; el 'You pay' detectado es el aviso de saldo de prueba, no el desglose)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_feedback.png"
    }
   ],
   "limites": [
-   "Hoy en el mercado publicado solo hay dos tipos vivos para tocar con mi propio script: QR sin colateral (de otro y propia). No hay anuncios de entrada (ticket principal), ni ningún tipo con colateral, ni ninguno vendido, así que no pude generar capturas propias de esos estados con clics reales ahora mismo.",
-   "Para esos tipos ausentes (entrada con/sin colateral, QR con colateral) me apoyé en las capturas de la pasada base de hoy mismo (ya después de que esta PR se fusionara), que sí los muestran y coinciden con lo que vi yo: solo precio, sin 'At checkout'.",
-   "No se probó el estado 'vendido' (sold) porque no hay ningún anuncio vendido visible en el mercado en este momento.",
-   "No se pulsó el botón final de pago ('Pay … with Face ID/Touch ID' ni el de depósito demo): se llegó hasta el paso de confirmación y se paró ahí, sin mover dinero de prueba.",
-   "El login con la sesión guardada de Lucia QA abre automáticamente la hoja de cuenta tras entrar; tuve que cerrarla antes de poder tocar las tarjetas del mercado (no es un fallo de esta PR, es el flujo normal de login).",
-   "Hoy en el mercado publicado solo hay dos tipos vivos para tocar con mi propio script: QR sin colateral (de otro y propia). No hay anuncios de entrada (ticket principal), ni ningún tipo con colateral, ni ninguno vendido, así que no pude generar capturas propias de esos estados con clics reales ahora mismo.",
-   "Para esos tipos ausentes (entrada con/sin colateral, QR con colateral) me apoyé en las capturas de la pasada base de hoy mismo (ya después de que esta PR se fusionara), que sí los muestran y coinciden con lo que vi yo: solo precio, sin 'At checkout'.",
-   "No se probó el estado 'vendido' (sold) porque no hay ningún anuncio vendido visible en el mercado en este momento.",
-   "No se pulsó el botón final de pago ('Pay … with Face ID/Touch ID' ni el de depósito demo): se llegó hasta el paso de confirmación y se paró ahí, sin mover dinero de prueba.",
-   "El login con la sesión guardada de Lucia QA abre automáticamente la hoja de cuenta tras entrar; tuve que cerrarla antes de poder tocar las tarjetas del mercado (no es un fallo de esta PR, es el flujo normal de login).",
-   "El CEO no pulsó nada que mueva dinero; juzgó con las capturas del jefe y de la pasada base de hoy, posterior a la PR."
+   "Falta /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hay prueba con sesión (C-01). Lo que solo se ve con sesión queda sin verificar: paso de pagar tras Buy (desglose Price/Dentro fee/red/Total), hoja con oferta propia o aceptada, anuncio propio, anuncio vendido y sección #feedback.",
+   "Sin sesión, el mercado solo ofrece anuncios de otro, a la venta y de ejemplo; no hay propios, vendidos ni reales que abrir. Para propia/vendida la hoja usa la misma línea de precio (diff de la PR: una sola rama), pero no la vi.",
+   "Sin sesión, pulsar Buy abre «Sign in to buy»; no se llegó al paso de pagar y no se pulsó nada que mueva dinero. No se probaron ofertas, retirar, aceptar ni caducar (ajeno a esta PR).",
+   "Las capturas _b_ son un segundo anuncio del mismo tipo; hay _tarjeta, _hoja y _pagar (hoja de login) por cada uno. No pude comprobar contra el commit exacto 9ad7a74 si el despliegue de ese día llevaba caché vieja; solo lo publicado hoy (app.js v=272, sw v17.700).",
+   "Playwright del sistema no arranca sin libatomic: se usó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (sin proxy, chromium con --no-proxy-server --disable-dev-shm-usage).",
+   "Sin sesión de comprador (ni en la pasada base ni en la del jefe): no se ha visto en pantalla el paso de pagar con el desglose, ni los anuncios propios, vendidos o con oferta, ni la sección #feedback. Eso se apoya en el código publicado y en las pruebas del trabajador.",
+   "No se ha pulsado nada que mueva dinero.",
+   "No llegaron alertas de la sección Feedback en el mensaje; no se han revisado."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_de-otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_propia.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_pago_qr_sin-colateral_de-otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_propia.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/base-6c4a450a5535/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-6c4a450a5535/390_visitante_tarjeta_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-387/390_visitante_hoja_qr_sin-colateral_de-otro.jpg",
-   "direccion/pruebas/PR-387/390_comprador_hoja_qr_sin-colateral_de-otro.jpg",
-   "direccion/pruebas/PR-387/390_comprador_hoja_qr_sin-colateral_propia.jpg",
-   "direccion/pruebas/PR-387/390_comprador_pago_qr_sin-colateral_de-otro.jpg",
-   "direccion/pruebas/PR-387/1280_comprador_hoja_qr_sin-colateral_de-otro.jpg",
-   "direccion/pruebas/PR-387/1280_comprador_hoja_qr_sin-colateral_propia.jpg",
-   "direccion/pruebas/PR-387/1280_visitante_hoja_qr_sin-colateral_de-otro.jpg"
+   "direccion/pruebas/PR-387/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.jpg",
+   "direccion/pruebas/PR-387/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.jpg",
+   "direccion/pruebas/PR-387/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-387/390_visitante_tarjeta_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-387/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_hoja.jpg",
+   "direccion/pruebas/PR-387/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.jpg",
+   "direccion/pruebas/PR-387/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.jpg",
+   "direccion/pruebas/PR-387/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_tarjeta.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
-   "C-02",
-   "C-03",
    "C-22",
-   "C-30",
-   "C-51",
-   "C-52"
+   "C-02",
+   "C-03"
   ],
-  "linea": "La hoja del anuncio ahora enseña solo el precio en entrada y QR, con y sin colateral, propia y de otro; la comisión del 2,5% y el cargo de red 0,05 $ solo aparecen al pulsar Buy, con su doble confirmación antes de pagar.",
+  "linea": "La hoja del anuncio ya solo enseña el precio (sin «At checkout», comisión ni cargo de red), en entrada y QR, con y sin colateral; el desglose queda para pagar.",
   "motivos": [],
-  "ojo": "La PR dice en su descripción «Bumps app.js ?v= and the service worker», pero el commit fusionado 9ad7a74 solo toca web/app.js (2 inserciones, 2 borrados); no hay cambio de versión en index.html ni en el service worker en ESE commit. No bloqueó la entrega porque PRs posteriores sí subieron la versión y la app publicada ya sirve el cambio, pero el trabajador no debería describir un paso que no hizo en esa misma PR.",
+  "ojo": "Sin sesión de comprador (el fichero estado_comprador.json no existe) no pude ver el paso de pagar publicado (sin sesión «Buy» solo pide «Sign in to buy»), ni anuncios propios/vendidos/con oferta, ni la sección Feedback: eso se apoya en el código (misma rama h+= para todos; el desglose Price/Fees/Total sigue en openBuy y Dentro fee/network en real.js) y en las pruebas del trabajador, no en clics míos. Además el commit 9ad7a74 solo toca web/app.js: app.js ?v= (251→251) y sw.js (v17.482) NO se subieron aunque la PR dice que sí (C-50); hoy ya van en v=272 / v17.700 por PR posteriores, así que el usuario lo ve, pero la descripción era inexacta. Hoy ninguna PR posterior reintroduce el texto (grep en origin/main sin «At checkout»); la guía (buy-open) ya dice «No «You pay» breakdown here».",
   "criterio_nuevo": "",
   "feedback": [
    {
     "id": "232b9268",
     "aplicado": true,
-    "nota": "Probado en vivo (visitante y comprador, 390 táctil y 1280, QR sin colateral de-otro y propia): la hoja ya no dice «At checkout: + 2.5% Dentro fee…»; solo precio. Al pulsar Buy, el paso de pagar SÍ muestra Price / Dentro fee 2.5% / Network charge / Total. El cambio vive en una única función compartida (openListing) que sirve TODOS los tipos de anuncio, y las capturas de la pasada base de hoy (mismo día, después de esta PR) confirman lo mismo para entrada con/sin colateral y QR con colateral, los tipos que hoy no están publicados para probarlos yo mismo con clics."
+    "nota": "En la app publicada, 390 táctil y 1280 con ratón, sin sesión, 7 anuncios distintos (entrada y QR, con y sin colateral, de otro, ejemplo; 2 por tipo en 390 y 1280): tarjeta y hoja muestran solo el precio y no aparece «At checkout», «Dentro fee», «network charge», «You pay» ni «in total». El desglose (Price, Fees, Total) está en el paso de pagar (código openBuy/real.js), no verificado en pantalla por falta de sesión."
    }
   ],
   "pruebas": [
    {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR just ",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
    },
    {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral propia (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_propia.png"
-   },
-   {
-    "que": "paso de pagar (Buy→Payment) QR sin colateral de otro: el desglose Price/Fee/Network/Total SÍ aparece aquí (parado antes de pulsar Pay)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_pago_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral propia (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_propia.png"
-   },
-   {
-    "que": "paso de pagar (Buy→Payment) QR sin colateral de otro: el desglose Price/Fee/Network/Total SÍ aparece aquí (parado antes de pulsar Pay)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_pago_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR 10h a",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | JUN 14 Main Pro Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held by De",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | Pro Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The seller ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | JUN 14 Main General Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held b",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | General Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The sel",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | APR 21 Main General Admission Dubai · Madinat Jumeirah Verified · held by Dentro 2d ago Di",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 $657 Veri",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | Three Day Pass Hong Kong Web3 Festival 2027 · HKCEC · Apr 19–21, 2027 $95 Verifi",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | APR 22 22:00 Stablecoin Summit AfterpartySample Circle · Downtown Dubai Guest-list QR 4d a",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00 · Downtown Dubai",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR just ",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=f4523e7e-693b-4096-910c-978fd074a3c8 | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
    },
    {
-    "que": "pasada base (hoy, tras esta PR): hoja de entrada con colateral, de otro (comprobar que NO aparece 'At checkout')",
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | MAR 21 09:00 Solana Builders BreakfastSample Superteam · Union Station Guest-list QR 10h a",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=False propia=False vendida=False real=False id=4121ba53-50a1-4e6e-bb2f-931b29f1b55c | Solana Builders Breakfast ETHDenver 2027 · Superteam · Mar 21 · 09:00 · Union Station ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | JUN 14 Main Pro Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held by De",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=af88abba-0cf7-4cbc-adc1-e9872fda23bc | Pro Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The seller ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | JUN 14 Main General Pass On Luma · ETHConf 2027 New York · Javits Center Verified · held b",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=True propia=False vendida=False real=False id=339862c3-0e3a-4442-8ecd-24ad8b8a4155 | General Pass ETHConf 2027 · New York · Javits Center · Jun 14–16, 2027 🛡️ The sel",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | APR 21 Main General Admission Dubai · Madinat Jumeirah Verified · held by Dentro 2d ago Di",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=3884b445-9ad3-4af3-8b85-c3d53192bb7e | General Admission TOKEN2049 Dubai · Madinat Jumeirah · Apr 21–22, 2027 $657 Veri",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: transfer coll=False propia=False vendida=False real=False id=e1762493-117f-4a3f-b62e-85d844b84f68 | Three Day Pass Hong Kong Web3 Festival 2027 · HKCEC · Apr 19–21, 2027 $95 Verifi",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_entrada_sin-colateral_de-otro_a-la-venta_ejemplo_b_pagar.png"
+   },
+   {
+    "que": "tarjeta sin comisión/«you pay»: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | APR 22 22:00 Stablecoin Summit AfterpartySample Circle · Downtown Dubai Guest-list QR 4d a",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_tarjeta.png"
+   },
+   {
+    "que": "hoja solo con precio, sin «At checkout»/comisión: qr coll=True propia=False vendida=False real=False id=76710ebe-6d69-4837-81d1-277ee329e339 | Stablecoin Summit Afterparty TOKEN2049 Dubai · Circle · Apr 22 · 22:00 · Downtown Dubai",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
+   },
+   {
+    "que": "tras Buy: sin sesión pide iniciar sesión (no hay paso de pagar que ver) | Sign in to buy  Buying keeps your money safe with Dentro until the event. You need a free account for that. It",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/1280_visitante_qr_colateral_de-otro_a-la-venta_ejemplo_pagar.png"
+   },
+   {
+    "que": "abrir #feedback para comprobar 232b9268 (C-70): pide iniciar sesión, no se ve sin ella",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
-   },
-   {
-    "que": "pasada base (hoy, tras esta PR): hoja de QR con colateral, de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
-   },
-   {
-    "que": "pasada base (hoy, tras esta PR): hoja de entrada sin colateral, de otro, comprador (comprobar que NO aparece 'At checkout'; el 'You pay' detectado es el aviso de saldo de prueba, no el desglose)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_feedback.png"
    }
   ],
   "limites": [
-   "Hoy en el mercado publicado solo hay dos tipos vivos para tocar con mi propio script: QR sin colateral (de otro y propia). No hay anuncios de entrada (ticket principal), ni ningún tipo con colateral, ni ninguno vendido, así que no pude generar capturas propias de esos estados con clics reales ahora mismo.",
-   "Para esos tipos ausentes (entrada con/sin colateral, QR con colateral) me apoyé en las capturas de la pasada base de hoy mismo (ya después de que esta PR se fusionara), que sí los muestran y coinciden con lo que vi yo: solo precio, sin 'At checkout'.",
-   "No se probó el estado 'vendido' (sold) porque no hay ningún anuncio vendido visible en el mercado en este momento.",
-   "No se pulsó el botón final de pago ('Pay … with Face ID/Touch ID' ni el de depósito demo): se llegó hasta el paso de confirmación y se paró ahí, sin mover dinero de prueba.",
-   "El login con la sesión guardada de Lucia QA abre automáticamente la hoja de cuenta tras entrar; tuve que cerrarla antes de poder tocar las tarjetas del mercado (no es un fallo de esta PR, es el flujo normal de login)."
+   "Falta /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hay prueba con sesión (C-01). Lo que solo se ve con sesión queda sin verificar: paso de pagar tras Buy (desglose Price/Dentro fee/red/Total), hoja con oferta propia o aceptada, anuncio propio, anuncio vendido y sección #feedback.",
+   "Sin sesión, el mercado solo ofrece anuncios de otro, a la venta y de ejemplo; no hay propios, vendidos ni reales que abrir. Para propia/vendida la hoja usa la misma línea de precio (diff de la PR: una sola rama), pero no la vi.",
+   "Sin sesión, pulsar Buy abre «Sign in to buy»; no se llegó al paso de pagar y no se pulsó nada que mueva dinero. No se probaron ofertas, retirar, aceptar ni caducar (ajeno a esta PR).",
+   "Las capturas _b_ son un segundo anuncio del mismo tipo; hay _tarjeta, _hoja y _pagar (hoja de login) por cada uno. No pude comprobar contra el commit exacto 9ad7a74 si el despliegue de ese día llevaba caché vieja; solo lo publicado hoy (app.js v=272, sw v17.700).",
+   "Playwright del sistema no arranca sin libatomic: se usó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (sin proxy, chromium con --no-proxy-server --disable-dev-shm-usage)."
   ]
  },
  "ceo": {
   "veredicto": "aprobado",
   "criterios": [
-   "C-02",
-   "C-03",
    "C-22",
-   "C-30",
-   "C-51",
-   "C-52"
+   "C-02",
+   "C-03"
   ],
-  "linea": "Al abrir cualquier anuncio ya solo ves el precio; la comisión del 2,5 % y el cargo de red de 0,05 $ aparecen al pulsar Buy, con el total antes de confirmar.",
+  "linea": "Al abrir un anuncio ya solo ves el precio; la comisión de Dentro y el cargo de red aparecen al pagar. Comprobado en entrada y QR, con y sin colateral, en móvil y escritorio.",
   "motivos": [],
-  "ojo": "🎬 Ojo: la PR dice que sube el ?v= de app.js y el service worker, pero su commit solo toca app.js (C-50); hoy llega porque PRs posteriores subieron la versión, pero no hay que describir pasos que no están en la PR. Tampoco añade punto en la guía de pruebas (C-54). Alerta C-70 abierta y ajena a esta PR: #257 sigue sin veredicto (trackers/dentro_direccion.sh --prs 257).",
+  "ojo": "🎬 Ojo: (1) Ni el jefe ni la pasada base tenían sesión de comprador, así que el paso de pagar no se ha visto en pantalla. En el app.js publicado (v=272) openBuy sigue mostrando «Fees = Dentro fee 2.5% + network» y el total, así que el desglose está ahí. Falta que alguien lo vea con sesión, junto con los anuncios propios, vendidos o con oferta (C-01). (2) La descripción dice que subió app.js ?v= y el service worker, pero el commit 9ad7a74 solo cambia 2 líneas de web/app.js (C-50). Hoy el usuario lo ve porque PR posteriores subieron las versiones (v=272, sides-shell-v17.720). Hay que pedir al trabajador que no declare subidas de versión que no hizo. (3) Ninguna PR posterior ha vuelto a meter «At checkout» ni el desglose en la hoja: grep sobre el app.js publicado, 0 coincidencias.",
   "criterio_nuevo": "",
   "feedback": [
    {
     "id": "232b9268",
     "aplicado": true,
-    "nota": "Tarjetas y hojas de entrada y QR (con y sin colateral, propia y de otro; 390 y 1280, con y sin sesión) muestran solo el precio, sin «You pay» ni «At checkout». El desglose Price / Dentro fee 2.5% / Network charge / Total sale en el paso de pagar. El único «You pay» que queda es el aviso de saldo de prueba bajo Buy, no el desglose."
+    "nota": "En la app publicada, 390 y 1280 sin sesión, tarjeta y hoja de entrada y QR, con y sin colateral: solo se ve el precio grande, sin «At checkout», «Dentro fee», «network charge» ni «You pay». El desglose sigue en el paso de pagar (código publicado), pero no se ha visto en pantalla por falta de sesión."
    }
   ],
   "pruebas": [
    {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
+    "que": "hoja QR sin colateral, de otro: solo «$38», sin línea de comisión ni cargo de red",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_qr_sin-colateral_de-otro_a-la-venta_ejemplo_hoja.png"
    },
    {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral propia (comprobar que NO aparece 'At checkout')",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_hoja_qr_sin-colateral_propia.png"
-   },
-   {
-    "que": "paso de pagar (Buy→Payment) QR sin colateral de otro: el desglose Price/Fee/Network/Total SÍ aparece aquí (parado antes de pulsar Pay)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/390_comprador_pago_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral de otro (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "abrir hoja QR sin colateral propia (comprobar que NO aparece 'At checkout')",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_hoja_qr_sin-colateral_propia.png"
-   },
-   {
-    "que": "paso de pagar (Buy→Payment) QR sin colateral de otro: el desglose Price/Fee/Network/Total SÍ aparece aquí (parado antes de pulsar Pay)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-387/jefe/1280_comprador_pago_qr_sin-colateral_de-otro.png"
-   },
-   {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "hoja entrada con colateral, de otro: aviso de colateral y «$333», sin «At checkout»",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-387/jefe/390_visitante_entrada_colateral_de-otro_a-la-venta_ejemplo_hoja.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": ""
-   },
-   {
-    "que": "errores de consola al abrir mercado y hojas",
+    "que": "pasada base: hoja QR con colateral, solo «$45»",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": ""
+    "captura": "/home/node/.dentro-direccion/pruebas/base-6c4a450a5535/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
    },
    {
-    "que": "errores de consola al abrir mercado y hojas",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": ""
-   },
-   {
-    "que": "pasada base (hoy, tras esta PR): hoja de entrada con colateral, de otro (comprobar que NO aparece 'At checkout')",
+    "que": "pasada base: tarjeta QR con colateral, solo «$45» y Buy",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/base-6c4a450a5535/390_visitante_tarjeta_qr_colateral_de-otro_a-la-venta_ejemplo.png"
    },
    {
-    "que": "pasada base (hoy, tras esta PR): hoja de QR con colateral, de otro (comprobar que NO aparece 'At checkout')",
+    "que": "pasada base hechos.json: 0 «At checkout», «Dentro fee» o «network charge» en tarjetas y hojas, sin errores JS; el único «You pay» es la guía, que dice «No You pay breakdown here»",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
-   },
-   {
-    "que": "pasada base (hoy, tras esta PR): hoja de entrada sin colateral, de otro, comprador (comprobar que NO aparece 'At checkout'; el 'You pay' detectado es el aviso de saldo de prueba, no el desglose)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png"
-   },
-   {
-    "que": "CEO: revisadas capturas de hoja QR propia y de otro, paso de pagar con desglose y hojas de entrada y QR con colateral (pasada base); búsqueda de «At checkout», «You pay $» y «Dentro fee» en hechos.json de la pasada base: 0 apariciones",
-    "tamano": "390+1280",
-    "sesion": "visitante+comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ec8ecd757029/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/base-6c4a450a5535/hechos.json"
    }
   ],
   "limites": [
-   "Hoy en el mercado publicado solo hay dos tipos vivos para tocar con mi propio script: QR sin colateral (de otro y propia). No hay anuncios de entrada (ticket principal), ni ningún tipo con colateral, ni ninguno vendido, así que no pude generar capturas propias de esos estados con clics reales ahora mismo.",
-   "Para esos tipos ausentes (entrada con/sin colateral, QR con colateral) me apoyé en las capturas de la pasada base de hoy mismo (ya después de que esta PR se fusionara), que sí los muestran y coinciden con lo que vi yo: solo precio, sin 'At checkout'.",
-   "No se probó el estado 'vendido' (sold) porque no hay ningún anuncio vendido visible en el mercado en este momento.",
-   "No se pulsó el botón final de pago ('Pay … with Face ID/Touch ID' ni el de depósito demo): se llegó hasta el paso de confirmación y se paró ahí, sin mover dinero de prueba.",
-   "El login con la sesión guardada de Lucia QA abre automáticamente la hoja de cuenta tras entrar; tuve que cerrarla antes de poder tocar las tarjetas del mercado (no es un fallo de esta PR, es el flujo normal de login).",
-   "El CEO no pulsó nada que mueva dinero; juzgó con las capturas del jefe y de la pasada base de hoy, posterior a la PR."
+   "Sin sesión de comprador (ni en la pasada base ni en la del jefe): no se ha visto en pantalla el paso de pagar con el desglose, ni los anuncios propios, vendidos o con oferta, ni la sección #feedback. Eso se apoya en el código publicado y en las pruebas del trabajador.",
+   "No se ha pulsado nada que mueva dinero.",
+   "No llegaron alertas de la sección Feedback en el mensaje; no se han revisado."
   ]
  },
- "fecha": "2026-12-11T06:03:27Z",
+ "fecha": "2026-12-11T06:11:16Z",
  "salida": "✅"
 }
