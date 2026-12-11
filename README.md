@@ -121,9 +121,13 @@ Test app (https://sides-preview.vercel.app) on an iPhone 13, 11 Dec 2026. Signed
 |---|---|---|
 | ![](docs/screenshots/dec11/tickets.png) | ![](docs/screenshots/dec11/ticket.png) | ![](docs/screenshots/dec11/wallet.png) |
 
-| Sell a side-event QR (Luma) | Map of side events | Demo video script |
+| Sell a side-event QR (Luma) | Map of side events | Make an offer: the money is locked in escrow |
 |---|---|---|
-| ![](docs/screenshots/dec11/sell.png) | ![](docs/screenshots/dec11/map.png) | [docs/demo-video-script.md](docs/demo-video-script.md) |
+| ![](docs/screenshots/dec11/sell.png) | ![](docs/screenshots/dec11/map.png) | ![](docs/screenshots/dec11/offer.png) |
+
+| Bell: your offers + offers on your tickets | Demo video script | |
+|---|---|---|
+| ![](docs/screenshots/dec11/offers.png) | [docs/demo-video-script.md](docs/demo-video-script.md) | |
 
 ## Attribution
 
