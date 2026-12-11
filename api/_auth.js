@@ -109,12 +109,22 @@ async function getProfile(did) {
 }
 // Auth + profile for write endpoints: verifies the token, fetches/creates the profile.
 // opts.allowBlocked: blocked users can still read their own data (orders, chats) but never write.
+// Bearer = Privy access token, or a Dentro wallet session "dw1..." (Sign In With Solana, api/_walletauth.js).
+async function verifyToken(token) {
+  const W = require("./_walletauth");
+  return W.isWalletToken(token) ? W.verifyWalletToken(token) : verifyPrivyToken(token);
+}
+// Wallet users: profile keyed by privy_did = "wallet:<base58 pubkey>" (free text column, like the simulator's "sim:..."),
+// solana_address = that pubkey (they sign the server-prepared transactions with it, as Phantom/Solflare users do).
+async function walletProfile(claims) {
+  return (await getProfile(claims.sub)) || upsertProfile(claims.sub, { email: null, solana_address: claims.wallet });
+}
 async function requireUser(req, opts) {
-  const claims = await verifyPrivyToken(bearer(req));
-  let p = await getProfile(claims.sub);
+  const claims = await verifyToken(bearer(req));
+  let p = claims.wallet ? await walletProfile(claims) : await getProfile(claims.sub);
   // New accounts: Privy may create the embedded wallet a few seconds after the first API call,
   // so a profile saved without a wallet is refreshed from Privy until the wallet appears.
-  if (!p || !p.solana_address) p = await upsertProfile(claims.sub, summarize(await privyUser(claims.sub)));
+  if (!claims.wallet && (!p || !p.solana_address)) p = await upsertProfile(claims.sub, summarize(await privyUser(claims.sub)));
   if (p && p.blocked_at && !(opts && opts.allowBlocked)) throw err("account_blocked", 403);
   return { claims, profile: p, admin: isAdmin(claims.sub) };
 }
@@ -184,5 +194,5 @@ async function statsFor(ids) {
   const m = {}; for (const r of rows || []) m[r.profile_id] = { u: +r.up || 0, d: +r.down || 0, sales: +r.sales || 0 };
   return m;
 }
-module.exports = { verifyPrivyToken, bearer, privyUser, summarize, sb, upsertProfile, getProfile, requireUser, optionalUser, isAdmin, fail, body, err, PUB_PROFILE,
+module.exports = { verifyPrivyToken, verifyToken, walletProfile, bearer, privyUser, summarize, sb, upsertProfile, getProfile, requireUser, optionalUser, isAdmin, fail, body, err, PUB_PROFILE,
   UUID, ID, text, q, ip, limit, guard, pubUser, statsFor };
