@@ -1,38 +1,39 @@
 # Dentro · 3-minute demo video script
 
-Long Tail hackathon (CoinGecko × Superteam) · Consumer Apps. Script by Chain Detective, recording and voice by the team.
-Target length: 2:50–3:00. Record on a real phone (screen recording) at https://sides-preview.vercel.app, voice-over added after.
+Long Tail hackathon (CoinGecko × Superteam) · Consumer Apps. Script by Chain Detective, updated 11 Dec to match `main`; recording and voice by the team.
+Target length: 2:50–3:00. Record on a phone (screen recording) in the **test app** at https://sides-preview.vercel.app (Solana devnet, free test USDC), voice-over added after.
+
+There is no Test/Real switch anymore (removed in #240): the test app is always devnet, and the main app keeps the escrow "Coming soon" until the program is audited. The video shows the test app and says so once.
 
 ## Before recording
 
 1. Phone in dark mode, brightness up, notifications off (Do Not Disturb).
-2. Sign in with a real account (email) that holds a few dollars of USDC and SOL on Solana mainnet.
-3. Have one listing ready to buy for about $1 (any side event), created from a second account.
-4. Payment mode: **Real · beta** (Account → Payment mode → Change).
-5. Have the swap transaction ready to open on Solscan afterwards (the app shows the link).
+2. Sign in with a test account (Sign in or create an account → email). Account → **Get 100 test USDC**.
+3. Have one listing ready to buy (any side event, priced in EUR), created from a second test account, with 🛡️ collateral.
+4. To show "Pay with another token", use Account → read-only wallet address with a few liquid tokens (no signing, nothing moves).
 
 ## Shot list
 
 | Time | On screen | Voice-over |
 |---|---|---|
-| 0:00–0:15 | Market: ETHDenver 2027, side events with prices in EUR/USD | "Every crypto event has dozens of side events. Free QRs get wasted, and people who need one can't find it. Dentro is a marketplace for those QRs and tickets, made for your phone." |
-| 0:15–0:35 | Open a listing priced in EUR: "€25 ≈ 27.16 USDC" + CoinGecko attribution | "Sellers price in their own currency: dollars, euros, dirhams or pounds. CoinGecko converts it live to USDC, and the escrow locks exactly that amount." |
-| 0:35–0:55 | Account → **Your tokens · Solana mainnet** card, switch USD → EUR | "Your account comes with a Solana wallet. Dentro shows what's in it, valued by CoinGecko in your currency, and tells you in plain words which tokens can pay." |
-| 0:55–1:25 | Buy → checkout: "You can pay with USDC, SOL", one token marked "Can't use · only $928 of liquidity" | "Here's the core of Pay with any token. Dentro reads your wallet, prices every token with CoinGecko, checks on-chain liquidity from GeckoTerminal, and only lets you pay with tokens that won't lose you money. If a token is too thin, it says why." |
-| 1:25–1:50 | Tap SOL → quote: you swap ~0.014 SOL, you get 1.03 USDC, worth (CoinGecko), price impact | "Tap a token and you get a Jupiter quote, checked against the CoinGecko price before anything happens: how much you swap, what you get, and the price impact." |
-| 1:50–2:15 | Approve in the wallet → "Swap confirmed" → open Solscan | "You approve it with your own wallet. Dentro simulates the swap on mainnet first and only sends the exact transaction it built. Here it is on Solscan: real tokens, swapped to USDC." |
-| 2:15–2:35 | Step 2: lock in escrow (labelled Test · devnet) → QR unlocked | "The payment then waits in an on-chain escrow. The seller is paid only when the buyer confirms the QR worked. For the beta the escrow runs on devnet until it's audited, and the app says so clearly." |
-| 2:35–2:50 | Order chat + "I got in" / "It didn't work" | "If something goes wrong, the buyer opens a dispute and the escrow freezes until Dentro decides." |
-| 2:50–3:00 | Logo + URL + "Price data by CoinGecko" | "Dentro. Pay for event tickets with any Solana token. Try it at sides-preview.vercel.app." |
+| 0:00–0:15 | Market: event bar, side events with prices in € and "≈ USDC", map with today's pins | "Every crypto week has hundreds of side events. Spots fill up in minutes, and every one ends with empty ones. Dentro is a mobile marketplace for those QRs and tickets." |
+| 0:15–0:35 | Sell: currency picker, "€25 ≈ 27.18 USDC", "Data by CoinGecko API"; upload the Luma QR (link optional) | "Sellers price in dollars, euros, dirhams or pounds, converted live with CoinGecko. Upload the QR or hand over the ticket; Dentro checks it against the event's rules and blocks duplicates." |
+| 0:35–0:55 | Listing sheet: price, seller ratings, 🛡️ Collateral, Buy and Make offer | "Sellers can lock USDC collateral in the same program. If Dentro decides a ticket was bad, the buyer gets half of it on top of the refund." |
+| 0:55–1:15 | Buy with test USDC → one approval → "Paid · money held by Dentro" | "Buy with just your email: your Solana wallet is created for you, no seed phrase. Your money doesn't go to the seller. It waits in an on-chain escrow." |
+| 1:15–1:30 | My tickets: QR full screen, then airplane mode → "You're offline", QR still there | "The ticket unlocks straight away and is saved on the phone, so it opens even offline at the door." |
+| 1:30–1:50 | Order timeline: Paid → Ticket unlocked → Event day → Seller paid; then ⚠️ Report a problem | "If it works, you do nothing: 24 hours after the event the escrow pays the seller. If not, report a problem and the money freezes until Dentro decides. No decision in 30 days, the buyer gets everything back." |
+| 1:50–2:05 | Make offer → amount → locked; seller's 🔔 with Accept / Decline | "Make an offer and your money is locked too, so sellers know it's real. Accept and it's sold; declined or no answer, it comes straight back." |
+| 2:05–2:40 | Checkout → "Pay with another token · preview": tokens valued by CoinGecko, "You can pay with…", one token too thin with the reason, a quote | "Here's how CoinGecko powers payments: Dentro reads the wallet, prices every token, checks liquidity and volume, and only offers tokens that won't lose you money. In the test app this is a live preview and nothing moves; the swap to USDC goes live in the main app with the audited escrow." |
+| 2:40–3:00 | Logo + URL + "Data by CoinGecko API" | "Dentro. Held safe until you're in. Try it at sides-preview.vercel.app." |
 
 ## Must show (judging criteria)
 
-- CoinGecko is visible: local-currency rates, token values, liquidity checks, attribution line.
-- Solana is visible: real mainnet swap link on Solscan, escrow on devnet labelled as test.
-- Plain language for non-crypto users: "You can pay with…", "Can't use · why".
-- Honest status: swap is real (mainnet, max $50 in beta), escrow is devnet.
+- CoinGecko is visible: local-currency prices, token values, liquidity checks, the "Data by CoinGecko API" line.
+- Solana is visible: email wallet, escrow and offers on devnet, labelled as the test app.
+- Plain language for non-crypto users: "You can pay with…", why a token can't pay, the 4-step order timeline.
+- Honest status: everything runs on devnet; the any-token swap is a preview in the test app; no real swap is shown.
 
 ## Don't
 
-- Don't show email inboxes, codes or wallet balances of personal wallets beyond the demo account.
-- Don't claim the escrow is on mainnet.
+- Don't show email inboxes, codes or wallet balances of personal wallets.
+- Don't claim a real swap, a mainnet escrow, Face ID or Apple Wallet.
