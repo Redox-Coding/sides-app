@@ -1,0 +1,831 @@
+{
+ "pr": 384,
+ "titulo": "Shared event link keeps its event with 0 listings (#383)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T17:40:59Z",
+ "commit": "4a4d1c870ff851cf7f78d151c7b56bfe18f4ee03",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js",
+  "web/visitor.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-02",
+  "C-03",
+  "C-10",
+  "C-50",
+  "C-51"
+ ],
+ "linea": "Un enlace compartido de un evento sin entradas ya abre ese evento y no salta a otro (BTC Prague 2027 en Market y en Map, en 390 y 1280); falta el punto en la guía de pruebas.",
+ "motivos": [
+  "C-54 (Redox 10-dic): la PR cambia algo que se puede probar (enlace ?e= a un evento con 0 entradas) y no añade ni actualiza ningún punto en web/guide.js ni pone en la descripción su enlace https://sides-preview.vercel.app/?t=<punto>. La guía publicada solo tiene mk-filters, mk-activity, mk-events, mk-pixel y mk-share (compartir un anuncio); ninguno cubre compartir un evento. Añadir un punto en el grupo Market (p. ej. mk-evshare: qué probar «Hero › Share › abrir el enlace en otro móvil con un evento sin entradas», debe pasar «abre ese evento, también con 0 entradas, y no salta a otro», con Go que lleve a la pantalla) y poner su enlace ?t= en la PR. Sin punto en la guía no hay ✅. Puede ir junto con el aviso de ?e= desconocido añadido después."
+ ],
+ "ojo": "Lo prometido se cumple en la app publicada y nada de lo posterior lo rompe. Dos detalles que no son de esta PR pero se ven en el mismo flujo: (1) En 390 con ?e=<id> la barra de eventos no centra la pestaña elegida: con ?e=devcon9 la pestaña «Devcon IX» queda fuera de pantalla (left 438 px) y con ?e=btcprague27 queda cortada a la derecha, aunque el título, el hero y la lista sí son del evento correcto; al tocar la pestaña a mano sí se centra (mk-events dice que el elegido «slides to the middle»); en 1280 queda más o menos centrada salvo los eventos del final. (2) El aviso nuevo de ?e= desconocido («This event isn't on Dentro anymore · showing the market») en 390 se dibuja encima del botón Sign in y de la barra de eventos mientras dura; es temporal y es de otro PR, pero tapa la cabecera. Sin sesión de comprador no se probó lo que solo se ve con sesión. El salto original de la primera visita (a un evento con más anuncios) no se pudo forzar en datos reales porque el evento por defecto (ETHDenver) ya tiene entradas; sí se verificó que una visita normal sigue sin ?e= y que ?e=token27 (con entradas) no cambia.",
+ "criterio_nuevo": "💡 Un enlace compartido que abre un evento (?e=) deja visible y centrada su pestaña en la barra de eventos en 390; comprobarlo con eventos del final de la lista (Devcon IX, TOKEN2049 Singapore).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-384",
+  "base": "/home/node/.dentro-direccion/pruebas/base-a025e5883559/hechos.json",
+  "jefe": [
+   {
+    "que": "?e=btcprague27 (sin_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"btcprague27\", \"q\": \"\", \"n\": 0, \"h\": \"BTC Prague 2027\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27.png"
+   },
+   {
+    "que": "?e=btcprague27: tocar Map sigue en ese evento · BTC Prague 2027 · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=btcprague27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=token27 (con_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"token27\", \"q\": \"\", \"n\": 16, \"h\": \"TOKEN2049 Dubai\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_con_entradas_token27.png"
+   },
+   {
+    "que": "?e=token27: tocar Map sigue en ese evento · TOKEN2049 Dubai · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Agents Hack Night' esperado='Agents Hack Night'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_sin-colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_sin-colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_sin-colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_colateral abre su hoja · h2='Stablecoin Summit Afterparty' esperado='Stablecoin Summit Afterparty'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27 (side_only) abre ese evento y quita e= de la URL · {\"ev\": \"ethdenver27\", \"q\": \"\", \"n\": 8, \"h\": \"ETHDenver 2027\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_side_only_ethdenver27.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar Map sigue en ese evento · ETHDenver 2027 · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Solana Builders Breakfast' esperado='Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27: hoja qr_sin-colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=breakpoint27 (una_entrada) abre ese evento y quita e= de la URL · {\"ev\": \"breakpoint27\", \"q\": \"\", \"n\": 1, \"h\": \"Solana Breakpoint 2027\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_una_entrada_breakpoint27.png"
+   },
+   {
+    "que": "?e=breakpoint27: tocar Map sigue en ese evento · Solana Breakpoint 2027 · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "?e=breakpoint27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "visita normal sin ?e= sigue con su salto a un evento con entradas · ev=ethdenver27 n=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_visita_normal.png"
+   },
+   {
+    "que": "?e= desconocido avisa y cae al mercado (cambio posterior #3xx) · This event isn't on Dentro anymore · showing the market",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_desconocido.png"
+   },
+   {
+    "que": "?e=btcprague27 y luego tocar otra pestaña de evento cambia de evento · ev=token27",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_luego_otra_pestana.png"
+   },
+   {
+    "que": "?e=btcprague27 (sin_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"btcprague27\", \"q\": \"\", \"n\": 0, \"h\": \"BTC Prague 2027\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27.png"
+   },
+   {
+    "que": "?e=btcprague27: tocar Map sigue en ese evento · BTC Prague 2027 · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=btcprague27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=token27 (con_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"token27\", \"q\": \"\", \"n\": 16, \"h\": \"TOKEN2049 Dubai\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_con_entradas_token27.png"
+   },
+   {
+    "que": "?e=token27: tocar Map sigue en ese evento · TOKEN2049 Dubai · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Agents Hack Night' esperado='Agents Hack Night'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_sin-colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_sin-colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_sin-colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_colateral abre su hoja · h2='Stablecoin Summit Afterparty' esperado='Stablecoin Summit Afterparty'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27 (side_only) abre ese evento y quita e= de la URL · {\"ev\": \"ethdenver27\", \"q\": \"\", \"n\": 8, \"h\": \"ETHDenver 2027\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_side_only_ethdenver27.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar Map sigue en ese evento · ETHDenver 2027 · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Solana Builders Breakfast' esperado='Solana Builders Breakfast'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27: hoja qr_sin-colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=breakpoint27 (una_entrada) abre ese evento y quita e= de la URL · {\"ev\": \"breakpoint27\", \"q\": \"\", \"n\": 1, \"h\": \"Solana Breakpoint 2027\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_una_entrada_breakpoint27.png"
+   },
+   {
+    "que": "?e=breakpoint27: tocar Map sigue en ese evento · Solana Breakpoint 2027 · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "?e=breakpoint27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "visita normal sin ?e= sigue con su salto a un evento con entradas · ev=ethdenver27 n=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_visita_normal.png"
+   },
+   {
+    "que": "?e= desconocido avisa y cae al mercado (cambio posterior #3xx) · This event isn't on Dentro anymore · showing the market",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_desconocido.png"
+   },
+   {
+    "que": "?e=btcprague27 y luego tocar otra pestaña de evento cambia de evento · ev=token27",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_luego_otra_pestana.png"
+   },
+   {
+    "que": "?e=devcon9: la pestaña del evento elegido queda visible en la barra de eventos (medido: left=438 px en pantalla de 390; con ?e=btcprague27 queda cortada, centro 277 vs 179)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_devcon9_pestana_fuera.png"
+   },
+   {
+    "que": "?e=ethprague27/ethconf27 en 1280: pestaña elegida centrada (centro 520 = centro de la barra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no hay estado_comprador.json), así que no se probó con sesión ni realLogin(); la PR solo toca el comportamiento del visitante (visitor.js solo actúa sin sesión; app.js ?e= vale para ambos pero no se vio con sesión).",
+   "El salto original de la primera visita «al evento con más anuncios» no se pudo reproducir en la app publicada: el evento por defecto (ETHDenver 2027) tiene 8 anuncios. Se probó el caso nuevo (?e=btcprague27, 0 entradas) y que una visita normal y un ?e= con entradas siguen igual.",
+   "No existe en la app un anuncio vendido, propio ni con oferta para el visitante, y la PR no toca tarjetas ni hojas; se abrieron las hojas de los 4 tipos publicados (entrada y QR, con y sin colateral, de otro) tras ?e= y se cerraron con toque/Escape: ok. Los estados propia/vendida/con oferta no se pudieron probar sin sesión.",
+   "No se probó dinero (comprar/ofertar/pagar); la PR no toca pay ni checkout, solo app.js (1 línea) y visitor.js (1 condición).",
+   "Descripción de la PR dice SW v17.463, pero el diff publicado sube sw.js de v17.480 a v17.481 (rebase); app.js?v=250 y visitor.js?v=16 sí suben en el diff. La app publicada hoy sirve app.js?v=272, visitor.js?v=16, sw v17.650 (ya incluye cambios posteriores), así que no se pudo comprobar el despliegue exacto del commit 4a4d1c8 (C-52); sí que su código sigue en origin/main (visitor.js línea 45, app.js línea 83).",
+   "Sin feedback enlazado, no se abrió #feedback (necesita sesión) ni se pudo comprobar C-70.",
+   "Errores JS: 0 en la pasada base y en mi script (390 y 1280)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27_mapa.png",
+   "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_con_entradas_token27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_devcon9_pestana_fuera.png",
+   "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-384/390_visitante_enlace_sin_entradas_btcprague27.jpg",
+   "direccion/pruebas/PR-384/390_visitante_enlace_sin_entradas_btcprague27_mapa.jpg",
+   "direccion/pruebas/PR-384/390_visitante_enlace_con_entradas_token27.jpg",
+   "direccion/pruebas/PR-384/390_visitante_enlace_devcon9_pestana_fuera.jpg",
+   "direccion/pruebas/PR-384/1280_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-384/1280_visitante_enlace_token27_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-384/1280_visitante_enlace_token27_hoja_entrada_sin-colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-02",
+   "C-03",
+   "C-10",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Un enlace compartido de un evento sin entradas ya abre ese evento y no salta a otro (BTC Prague 2027 en Market y en Map, en 390 y 1280); falta el punto en la guía de pruebas.",
+  "motivos": [
+   "C-54 (Redox 10-dic): la PR cambia algo que se puede probar (enlace ?e= a un evento con 0 entradas) y no añade ni actualiza ningún punto en web/guide.js ni pone en la descripción su enlace https://sides-preview.vercel.app/?t=<punto>. La guía publicada solo tiene mk-filters, mk-activity, mk-events, mk-pixel y mk-share (compartir un anuncio); ninguno cubre compartir un evento. Añadir un punto en el grupo Market (p. ej. mk-evshare: qué probar «Hero › Share › abrir el enlace en otro móvil con un evento sin entradas», debe pasar «abre ese evento, también con 0 entradas, y no salta a otro», con Go que lleve a la pantalla) y poner su enlace ?t= en la PR. Sin punto en la guía no hay ✅. Puede ir junto con el aviso de ?e= desconocido añadido después."
+  ],
+  "ojo": "Lo prometido se cumple en la app publicada y nada de lo posterior lo rompe. Dos detalles que no son de esta PR pero se ven en el mismo flujo: (1) En 390 con ?e=<id> la barra de eventos no centra la pestaña elegida: con ?e=devcon9 la pestaña «Devcon IX» queda fuera de pantalla (left 438 px) y con ?e=btcprague27 queda cortada a la derecha, aunque el título, el hero y la lista sí son del evento correcto; al tocar la pestaña a mano sí se centra (mk-events dice que el elegido «slides to the middle»); en 1280 queda más o menos centrada salvo los eventos del final. (2) El aviso nuevo de ?e= desconocido («This event isn't on Dentro anymore · showing the market») en 390 se dibuja encima del botón Sign in y de la barra de eventos mientras dura; es temporal y es de otro PR, pero tapa la cabecera. Sin sesión de comprador no se probó lo que solo se ve con sesión. El salto original de la primera visita (a un evento con más anuncios) no se pudo forzar en datos reales porque el evento por defecto (ETHDenver) ya tiene entradas; sí se verificó que una visita normal sigue sin ?e= y que ?e=token27 (con entradas) no cambia.",
+  "criterio_nuevo": "💡 Un enlace compartido que abre un evento (?e=) deja visible y centrada su pestaña en la barra de eventos en 390; comprobarlo con eventos del final de la lista (Devcon IX, TOKEN2049 Singapore).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "?e=btcprague27 (sin_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"btcprague27\", \"q\": \"\", \"n\": 0, \"h\": \"BTC Prague 2027\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27.png"
+   },
+   {
+    "que": "?e=btcprague27: tocar Map sigue en ese evento · BTC Prague 2027 · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=btcprague27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=token27 (con_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"token27\", \"q\": \"\", \"n\": 16, \"h\": \"TOKEN2049 Dubai\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_con_entradas_token27.png"
+   },
+   {
+    "que": "?e=token27: tocar Map sigue en ese evento · TOKEN2049 Dubai · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Agents Hack Night' esperado='Agents Hack Night'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_sin-colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_sin-colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_sin-colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_colateral abre su hoja · h2='Stablecoin Summit Afterparty' esperado='Stablecoin Summit Afterparty'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27 (side_only) abre ese evento y quita e= de la URL · {\"ev\": \"ethdenver27\", \"q\": \"\", \"n\": 8, \"h\": \"ETHDenver 2027\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_side_only_ethdenver27.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar Map sigue en ese evento · ETHDenver 2027 · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Solana Builders Breakfast' esperado='Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27: hoja qr_sin-colateral se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=breakpoint27 (una_entrada) abre ese evento y quita e= de la URL · {\"ev\": \"breakpoint27\", \"q\": \"\", \"n\": 1, \"h\": \"Solana Breakpoint 2027\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_una_entrada_breakpoint27.png"
+   },
+   {
+    "que": "?e=breakpoint27: tocar Map sigue en ese evento · Solana Breakpoint 2027 · side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "?e=breakpoint27: volver a Market con toque sigue en ese evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "visita normal sin ?e= sigue con su salto a un evento con entradas · ev=ethdenver27 n=8",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_visita_normal.png"
+   },
+   {
+    "que": "?e= desconocido avisa y cae al mercado (cambio posterior #3xx) · This event isn't on Dentro anymore · showing the market",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_desconocido.png"
+   },
+   {
+    "que": "?e=btcprague27 y luego tocar otra pestaña de evento cambia de evento · ev=token27",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_sin_entradas_luego_otra_pestana.png"
+   },
+   {
+    "que": "?e=btcprague27 (sin_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"btcprague27\", \"q\": \"\", \"n\": 0, \"h\": \"BTC Prague 2027\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27.png"
+   },
+   {
+    "que": "?e=btcprague27: tocar Map sigue en ese evento · BTC Prague 2027 · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=btcprague27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27_mapa.png"
+   },
+   {
+    "que": "?e=token27 (con_entradas) abre ese evento y quita e= de la URL · {\"ev\": \"token27\", \"q\": \"\", \"n\": 16, \"h\": \"TOKEN2049 Dubai\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_con_entradas_token27.png"
+   },
+   {
+    "que": "?e=token27: tocar Map sigue en ese evento · TOKEN2049 Dubai · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_con_entradas_token27_mapa.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Agents Hack Night' esperado='Agents Hack Night'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_sin-colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_sin-colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_sin-colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta entrada_colateral abre su hoja · h2='General Admission' esperado='General Admission'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja entrada_colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "?e=token27: tocar tarjeta qr_colateral abre su hoja · h2='Stablecoin Summit Afterparty' esperado='Stablecoin Summit Afterparty'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=token27: hoja qr_colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_token27_hoja_qr_colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27 (side_only) abre ese evento y quita e= de la URL · {\"ev\": \"ethdenver27\", \"q\": \"\", \"n\": 8, \"h\": \"ETHDenver 2027\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_side_only_ethdenver27.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar Map sigue en ese evento · ETHDenver 2027 · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_side_only_ethdenver27_mapa.png"
+   },
+   {
+    "que": "?e=ethdenver27: tocar tarjeta qr_sin-colateral abre su hoja · h2='Solana Builders Breakfast' esperado='Solana Builders Breakfast'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=ethdenver27: hoja qr_sin-colateral se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_ethdenver27_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "?e=breakpoint27 (una_entrada) abre ese evento y quita e= de la URL · {\"ev\": \"breakpoint27\", \"q\": \"\", \"n\": 1, \"h\": \"Solana Breakpoint 2027\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_una_entrada_breakpoint27.png"
+   },
+   {
+    "que": "?e=breakpoint27: tocar Map sigue en ese evento · Solana Breakpoint 2027 · side events",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "?e=breakpoint27: volver a Market con toque sigue en ese evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_una_entrada_breakpoint27_mapa.png"
+   },
+   {
+    "que": "visita normal sin ?e= sigue con su salto a un evento con entradas · ev=ethdenver27 n=8",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_visita_normal.png"
+   },
+   {
+    "que": "?e= desconocido avisa y cae al mercado (cambio posterior #3xx) · This event isn't on Dentro anymore · showing the market",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_desconocido.png"
+   },
+   {
+    "que": "?e=btcprague27 y luego tocar otra pestaña de evento cambia de evento · ev=token27",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_luego_otra_pestana.png"
+   },
+   {
+    "que": "?e=devcon9: la pestaña del evento elegido queda visible en la barra de eventos (medido: left=438 px en pantalla de 390; con ?e=btcprague27 queda cortada, centro 277 vs 179)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/390_visitante_enlace_devcon9_pestana_fuera.png"
+   },
+   {
+    "que": "?e=ethprague27/ethconf27 en 1280: pestaña elegida centrada (centro 520 = centro de la barra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-384/jefe/1280_visitante_enlace_sin_entradas_btcprague27.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no hay estado_comprador.json), así que no se probó con sesión ni realLogin(); la PR solo toca el comportamiento del visitante (visitor.js solo actúa sin sesión; app.js ?e= vale para ambos pero no se vio con sesión).",
+   "El salto original de la primera visita «al evento con más anuncios» no se pudo reproducir en la app publicada: el evento por defecto (ETHDenver 2027) tiene 8 anuncios. Se probó el caso nuevo (?e=btcprague27, 0 entradas) y que una visita normal y un ?e= con entradas siguen igual.",
+   "No existe en la app un anuncio vendido, propio ni con oferta para el visitante, y la PR no toca tarjetas ni hojas; se abrieron las hojas de los 4 tipos publicados (entrada y QR, con y sin colateral, de otro) tras ?e= y se cerraron con toque/Escape: ok. Los estados propia/vendida/con oferta no se pudieron probar sin sesión.",
+   "No se probó dinero (comprar/ofertar/pagar); la PR no toca pay ni checkout, solo app.js (1 línea) y visitor.js (1 condición).",
+   "Descripción de la PR dice SW v17.463, pero el diff publicado sube sw.js de v17.480 a v17.481 (rebase); app.js?v=250 y visitor.js?v=16 sí suben en el diff. La app publicada hoy sirve app.js?v=272, visitor.js?v=16, sw v17.650 (ya incluye cambios posteriores), así que no se pudo comprobar el despliegue exacto del commit 4a4d1c8 (C-52); sí que su código sigue en origin/main (visitor.js línea 45, app.js línea 83).",
+   "Sin feedback enlazado, no se abrió #feedback (necesita sesión) ni se pudo comprobar C-70.",
+   "Errores JS: 0 en la pasada base y en mi script (390 y 1280)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-11T04:42:22Z",
+ "salida": "🔁"
+}
