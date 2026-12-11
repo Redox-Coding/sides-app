@@ -322,11 +322,12 @@ window.openOrder = function (oid) {
   if (o.buyer === ME && !QRC[oid] && ["unlocked", "issue", "dispute", "released"].includes(o.state)) loadQr(oid);
   if (R.afterOrder) R.afterOrder(o, box); // v13 (tickets.js): seller evidence, money line
 };
+const CXL = {}; // 11-dic (Vacas): order id → cancel in flight; pendingView redraws Pay now + Cancel locked so the 20 s refresh can't bring them back mid-cancel
 function pendingView(o, l) {
   $("ordTitle").style.display = "none"; $("roleSeg").style.display = "none";
   $("ordList").innerHTML = '<div><a href="#orders" class="back"><i class=i-left></i>Purchases</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + ev(l.ev).name + " · " + usd(o.price) + " + fees</div>" + BETA // 11-dic: the list says "To pay $5.18"; a bare "$5" here read as if they didn't match
     + '<div class="lock"><i class=i-clock></i> <span>' + (o.confirming ? "Your payment is confirming on " + NET.name + "…" : "Payment not finished. The listing is held for you for a couple of minutes.") + "</span></div>"
-    + (o.confirming ? "" : '<div class="acts" style="margin-top:12px"><button class="btn" data-rbuy="' + esc(l.id) + '">Pay now</button><button class="btn sec" data-rcancel="' + esc(o.id) + '">Cancel</button></div>') + "</div>";
+    + (o.confirming ? "" : '<div class="acts" style="margin-top:12px"><button class="btn" data-rbuy="' + esc(l.id) + '"' + (CXL[o.id] ? ' disabled aria-busy="true"' : "") + '>Pay now</button><button class="btn sec" data-rcancel="' + esc(o.id) + '"' + (CXL[o.id] ? ' disabled aria-busy="true">Cancelling…' : ">Cancel") + "</button></div>") + "</div>";
   if (o.confirming) setTimeout(() => { if (location.hash === "#orders/" + o.id) R.sync(); }, 3000);
 }
 async function loadQr(oid) {
@@ -964,11 +965,16 @@ document.addEventListener("click", async e => {
       box.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">' + (ok(j.screenshot) ? '<figure style="margin:0;flex:1 1 180px"><img src="' + j.screenshot + '" alt="Seller screenshot" style="max-width:100%;border-radius:8px"><figcaption class="small mut">Seller screenshot</figcaption></figure>' : "") + (ok(j.clean) ? '<figure style="margin:0;flex:0 0 140px"><img src="' + j.clean + '" alt="Clean QR" style="width:140px;background:#fff;border-radius:8px"><figcaption class="small mut">What the buyer gets</figcaption></figure>' : "") + "</div>"; }
     catch (er) { box.innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(er)) + "</div>"; }
     return; }
-  if (d.rbuy) return openBuy(d.rbuy, 1);
+  if (d.rbuy) { if (t.disabled) return; return openBuy(d.rbuy, 1); }
   if (d.rpay) return pay(d.rpay);
   if (d.faucet) return faucet(d.faucet);
   // 11-dic: a double tap on Cancel sent 2 cancels (the 2nd answered bad_state → error toast after "Cancelled"). Locked while it runs.
-  if (d.rcancel) { if (t.disabled) return; const label = t.textContent; t.disabled = true; t.textContent = "Cancelling…"; try { await call("/api/orders?action=cancel", { method: "POST", body: { id: d.rcancel }, auth: "need" }); await R.sync(); location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { t.disabled = false; t.textContent = label; toast(emsg(er)); } return; }
+  // 11-dic (Vacas): while it runs Pay now locks too (it opened the payment of an order being cancelled) and both stay locked across the 20 s refresh (CXL)
+  if (d.rcancel) {
+    const id = d.rcancel; if (t.disabled || CXL[id]) return; CXL[id] = 1;
+    const lk = on => { const c = $("ordList").querySelector('[data-rcancel="' + CSS.escape(id) + '"]'), bs = c ? [...c.parentElement.querySelectorAll("button")] : []; bs.forEach(x => { x.disabled = on; if (on) x.setAttribute("aria-busy", "true"); else x.removeAttribute("aria-busy"); }); if (c) c.textContent = on ? "Cancelling…" : "Cancel"; };
+    lk(true);
+    try { await call("/api/orders?action=cancel", { method: "POST", body: { id }, auth: "need" }); await R.sync(); delete CXL[id]; location.hash = "#market"; toast("Cancelled · nothing was charged"); } catch (er) { delete CXL[id]; lk(false); toast(emsg(er)); } return; }
   if (d.rroom) { closeM(); location.hash = "#chats/" + d.rroom; return; }
   if (d.rsend) return sendMsg(d.rsend);
   if (d.rdel) return; // 10-dic (feedback d77a125f, Redox): chat messages can't be deleted (they are the record of a deal); no Delete button
