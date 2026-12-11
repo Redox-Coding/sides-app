@@ -216,6 +216,8 @@ async function sendOffer(id, btn) {
   const raw = String(($("ofrAmt") || {}).value || "").trim(), l = S.listings.find(x => x.id === id), a = r2(+raw), why = decHint(raw) || (l ? rangeErr(l, a) : (a >= 1 ? "" : "Type your offer")); if (why) return ofrErr(why);
   ofrErr("");
   const mail = $("ofrEmail"), body = { id, amount: a }; if (mail) body.ticket_email = mail.value.trim();
+  // 11-dic (Vacas): "ana@gmail" went to the server and came back as "Add the email…" although there was one -> check it here, like Buy (flows.js okMail)
+  if (mail) { const ok = /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(body.ticket_email); mail.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) { mail.focus(); return ofrErr(body.ticket_email ? "That email doesn't look right" : MSG.ticket_email_needed); } }
   btn.disabled = true; const label = btn.textContent;
   let oid = null;
   try {
@@ -233,7 +235,7 @@ async function sendOffer(id, btn) {
     await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) {
     btn.disabled = false; btn.textContent = label;
-    if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'; $("ofrEmail").focus(); }
+    if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="ofrErr">'; $("ofrEmail").focus(); }
     ofrErr(MSG[e.message] || R.emsg(e));
   }
 }
