@@ -1,0 +1,768 @@
+{
+ "pr": 368,
+ "titulo": "Docs: .env.example with network, escrow and feature switches",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T13:56:51Z",
+ "commit": "8dac508fb593fe120faa19f830aa72a26ba8f00a",
+ "ficheros": [
+  ".env.example"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-31",
+  "C-53"
+ ],
+ "linea": "Solo es un fichero de ejemplo y la app publicada no cambia, pero el ejemplo explica mal el interruptor de pagos y se deja fuera el de ofertas/campana.",
+ "motivos": [
+  ".env.example, línea «# Feature switches (1 = on…)» + «SIDES_ESCROW_ENABLED=»: según api/_net.js el escrow está ACTIVO si la variable está vacía o sin definir y solo se apaga con «0» (escrow = !!programId && !!rpc && SIDES_ESCROW_ENABLED !== \"0\"). El comentario «1 = on» hace creer que dejarla vacía apaga los pagos. Cambiar a «SIDES_ESCROW_ENABLED=   # unset = on · 0 = payments off (Coming soon)» y mover esa línea fuera del bloque «1 = on» (C-31: interruptor de pagos mal explicado).",
+  "Falta SIDES_INBOX en el bloque de interruptores. Es el que activa la campana y las ofertas con dinero bloqueado en el escrow (api/_net.js `inbox: env(\"SIDES_INBOX\") === \"1\"`; sin él no hay campana ni ofertas y la app principal no las tiene). Añadir «SIDES_INBOX=   # 1 = bell + offers with locked money (test app only; docs/ofertas.md)». La PR dice «network, escrow and feature switches» y deja fuera el más ligado al dinero (C-53: una PR, un propósito completo).",
+  "Menor, mismo fichero: faltan SIDES_NETWORK_LABEL y SIDES_OFFER_TTL_S (solo pruebas, 60 s–7 d), que el propio _net.js/_offers.js documentan; o decir en la cabecera que la lista no es exhaustiva."
+ ],
+ "ojo": "Los comentarios en línea tras valores vacíos (p. ej. «SIDES_PROGRAM_ID=   # …») los quita dotenv, pero un lector de .env que no quite comentarios (docker --env-file, algunos CI) dejaría el texto del comentario como valor de SIDES_PROGRAM_ID/SIDES_TREASURY/SIDES_USDC_MINT/SIDES_RPC; mejor poner el comentario en la línea de arriba. El patrón ya existía (SIDES_SWAP_SECRET), así que no bloquea por sí solo. Confirmado OK: sin secretos ni valores reales, SIDES_NETWORK_FEE_USDC=0.05 y caps 0 = defaults de código, SIDES_MAINNET_SWAP comentado y correcto (por defecto ON salvo «0», api/pay.js), los 5 docs enlazados existen, /.env.example no se sirve en sides-preview (404), no toca mainnet, programa ni código.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-368",
+  "base": "/home/node/.dentro-direccion/pruebas/base-d886a5865f1c/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga con 8 tarjetas y sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 2 tarjetas y sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 16 tarjetas y sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_entrada-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_qr-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 8 tarjetas y sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 2 tarjetas y sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 16 tarjetas y sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_entrada-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_qr-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que solo se probó como visitante (390 táctil y 1280). Lo que solo se ve con sesión no se da por bueno (C-01); aquí es irrelevante porque la PR no toca código ni web, pero queda dicho.",
+   "No se pudo abrir las capturas con view_image (ruta fuera de las permitidas): las comprobaciones son por DOM/texto (desborde, jerga, botones), no por inspección visual de los PNG.",
+   "Tarjetas de «propia», «vendida» y «con oferta»: no aparecen en el mercado del visitante; no probadas. Tipos probados: entrada con y sin colateral, QR con y sin colateral, de otro, a la venta.",
+   "No se pulsó Buy ni Make offer (dinero). La PR no tiene flujo de dinero; no hay pruebas de bloquear/aceptar/rechazar/retirar/caducar porque no cambia código.",
+   "Los 404/400 de consola de mi script vienen de mis propias sondas (fetch /.env.example y /api/pay?rates sin parámetros), no de la app.",
+   "Que los valores por defecto del ejemplo coincidan con los del despliegue real de Vercel no se puede comprobar desde fuera (las variables de Vercel no se leen)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_hoja_qr-sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_orders.png",
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_sell.png",
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_hoja_entrada-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_hoja_qr-sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_entrada-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_entrada-sin-colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-368/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-368/390_visitante_hoja_qr-sin-colateral.jpg",
+   "direccion/pruebas/PR-368/390_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-368/390_visitante_pantalla_sell.jpg",
+   "direccion/pruebas/PR-368/1280_visitante_ethconf27_hoja_entrada-colateral.jpg",
+   "direccion/pruebas/PR-368/1280_visitante_hoja_qr-sin-colateral.jpg",
+   "direccion/pruebas/PR-368/1280_visitante_token27_hoja_entrada-colateral.jpg",
+   "direccion/pruebas/PR-368/1280_visitante_token27_hoja_entrada-sin-colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-31",
+   "C-53"
+  ],
+  "linea": "Solo es un fichero de ejemplo y la app publicada no cambia, pero el ejemplo explica mal el interruptor de pagos y se deja fuera el de ofertas/campana.",
+  "motivos": [
+   ".env.example, línea «# Feature switches (1 = on…)» + «SIDES_ESCROW_ENABLED=»: según api/_net.js el escrow está ACTIVO si la variable está vacía o sin definir y solo se apaga con «0» (escrow = !!programId && !!rpc && SIDES_ESCROW_ENABLED !== \"0\"). El comentario «1 = on» hace creer que dejarla vacía apaga los pagos. Cambiar a «SIDES_ESCROW_ENABLED=   # unset = on · 0 = payments off (Coming soon)» y mover esa línea fuera del bloque «1 = on» (C-31: interruptor de pagos mal explicado).",
+   "Falta SIDES_INBOX en el bloque de interruptores. Es el que activa la campana y las ofertas con dinero bloqueado en el escrow (api/_net.js `inbox: env(\"SIDES_INBOX\") === \"1\"`; sin él no hay campana ni ofertas y la app principal no las tiene). Añadir «SIDES_INBOX=   # 1 = bell + offers with locked money (test app only; docs/ofertas.md)». La PR dice «network, escrow and feature switches» y deja fuera el más ligado al dinero (C-53: una PR, un propósito completo).",
+   "Menor, mismo fichero: faltan SIDES_NETWORK_LABEL y SIDES_OFFER_TTL_S (solo pruebas, 60 s–7 d), que el propio _net.js/_offers.js documentan; o decir en la cabecera que la lista no es exhaustiva."
+  ],
+  "ojo": "Los comentarios en línea tras valores vacíos (p. ej. «SIDES_PROGRAM_ID=   # …») los quita dotenv, pero un lector de .env que no quite comentarios (docker --env-file, algunos CI) dejaría el texto del comentario como valor de SIDES_PROGRAM_ID/SIDES_TREASURY/SIDES_USDC_MINT/SIDES_RPC; mejor poner el comentario en la línea de arriba. El patrón ya existía (SIDES_SWAP_SECRET), así que no bloquea por sí solo. Confirmado OK: sin secretos ni valores reales, SIDES_NETWORK_FEE_USDC=0.05 y caps 0 = defaults de código, SIDES_MAINNET_SWAP comentado y correcto (por defecto ON salvo «0», api/pay.js), los 5 docs enlazados existen, /.env.example no se sirve en sides-preview (404), no toca mainnet, programa ni código.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga con 8 tarjetas y sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 2 tarjetas y sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_ethconf27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 16 tarjetas y sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_entrada-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_hoja_qr-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/390_visitante_token27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 8 tarjetas y sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 2 tarjetas y sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_ethconf27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con 16 tarjetas y sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_mercado.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_qr-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-sin-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_entrada-sin-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja entrada-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_entrada-colateral.png"
+   },
+   {
+    "que": "tarjeta+hoja qr-colateral: abre sin variables ni jerga de entorno ; sin desborde; botones ['Buy', 'Make offer'] (no se pulsa ninguno de dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_hoja_qr-colateral.png"
+   },
+   {
+    "que": "pantalla orders: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla sell: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla map: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_map.png"
+   },
+   {
+    "que": "pantalla guide: sin jerga de entorno , sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-368/jefe/1280_visitante_token27_pantalla_guide.png"
+   },
+   {
+    "que": "/.env.example no se sirve públicamente (status 404, contiene variables=False)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que solo se probó como visitante (390 táctil y 1280). Lo que solo se ve con sesión no se da por bueno (C-01); aquí es irrelevante porque la PR no toca código ni web, pero queda dicho.",
+   "No se pudo abrir las capturas con view_image (ruta fuera de las permitidas): las comprobaciones son por DOM/texto (desborde, jerga, botones), no por inspección visual de los PNG.",
+   "Tarjetas de «propia», «vendida» y «con oferta»: no aparecen en el mercado del visitante; no probadas. Tipos probados: entrada con y sin colateral, QR con y sin colateral, de otro, a la venta.",
+   "No se pulsó Buy ni Make offer (dinero). La PR no tiene flujo de dinero; no hay pruebas de bloquear/aceptar/rechazar/retirar/caducar porque no cambia código.",
+   "Los 404/400 de consola de mi script vienen de mis propias sondas (fetch /.env.example y /api/pay?rates sin parámetros), no de la app.",
+   "Que los valores por defecto del ejemplo coincidan con los del despliegue real de Vercel no se puede comprobar desde fuera (las variables de Vercel no se leen)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-11T02:18:32Z",
+ "salida": "🔁"
+}
