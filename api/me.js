@@ -1,4 +1,7 @@
-// /api/me  (Authorization: Bearer <Privy access token>)
+// /api/me  (Authorization: Bearer <Privy access token | Dentro wallet session "dw1...">)
+// Wallet sign-in (Seeker app, Mobile Wallet Adapter; no Authorization header needed):
+//   POST {action:"wallet_challenge", address?} -> {message, fields, expires_at}  (SIWS text, valid 5 min)
+//   POST {action:"wallet_login", message|signedMessage, signature, address|publicKey?} -> {token, expires_at, profile, ...}
 // GET|POST -> verify token, sync profile from Privy (email + Solana wallet) into Supabase, return it.
 // PATCH {display_name} -> rename (2-32 chars, no < >).
 // GET ?inbox=1 -> your notifications (bell) · POST {action:"inbox_read", upto} -> mark them read (api/_inbox.js, SIDES_INBOX=1)
@@ -9,7 +12,17 @@ module.exports = async (req, res) => {
     if (req.method === "OPTIONS") return send(res, 204, {});
     if (!["GET", "POST", "PATCH"].includes(req.method)) return send(res, 405, { ok: false, error: "method_not_allowed" });
     await A.guard(req, "me", 30, 60);
-    const claims = await A.verifyPrivyToken(A.bearer(req));
+    const act = req.method === "POST" ? A.body(req).action : null;
+    if (act === "wallet_challenge" || act === "wallet_login") {
+      const W = require("./_walletauth"), b = A.body(req);
+      if (act === "wallet_challenge") return send(res, 200, Object.assign({ ok: true }, W.challenge(b.address)));
+      await A.limit("ip:" + A.ip(req) + ":wallet_login", 20, 600);
+      const s = W.login(b), claims = W.verifyWalletToken(s.token);
+      const profile = await A.walletProfile(claims);
+      if (profile && profile.blocked_at) throw A.err("account_blocked", 403);
+      return send(res, 200, { ok: true, token: s.token, token_type: "Bearer", expires_at: s.expires_at, address: s.address, profile, wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: false });
+    }
+    const claims = await A.verifyToken(A.bearer(req));
     if (req.method === "PATCH") {
       const dn = A.text(String(A.body(req).display_name || "").replace(/\s+/g, " "), 2, 32);
       if (dn === null || /[<>"'\x60&]/.test(dn)) return send(res, 400, { ok: false, error: "bad_display_name" });
@@ -25,6 +38,10 @@ module.exports = async (req, res) => {
     if (req.method === "POST" && A.body(req).action === "inbox_read") {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
       return send(res, 200, await require("./_inbox").markRead(profile, A.body(req).upto));
+    }
+    if (claims.wallet) {
+      const { profile } = await A.requireUser(req, { allowBlocked: true });
+      return send(res, 200, { ok: true, profile, wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at) });
     }
     const info = A.summarize(await A.privyUser(claims.sub));
     const profile = await A.upsertProfile(claims.sub, info);
