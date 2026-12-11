@@ -1,0 +1,204 @@
+{
+ "pr": 434,
+ "titulo": "Unpaid order detail: '$5 + fees' in the header so it squares with 'To pay $5.18'",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T04:16:27Z",
+ "commit": "a025e58835591659ff3ffc5fb363a08366551d61",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-22",
+  "C-20",
+  "C-50",
+  "C-52",
+  "C-01"
+ ],
+ "linea": "Al abrir un pedido sin pagar, la cabecera ya dice «ETHDenver 2027 · $5 + fees» en vez de un «$5» suelto, así que cuadra con el «To pay $5.18» de My tickets; mirar que se lea así en el móvil con sesión.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión (C-01). La sesión de prueba del comprador está caducada: falla tanto en la pasada base («comprador entra con sesión» falla en 390 y 1280; la captura se queda en el login de Privy) como en la prueba del jefe (401 «Unable to refresh tokens»). Lo apruebo porque es un cambio de texto de una línea sin ramas. Además, el real.js?v=155 publicado ahora mismo sigue generando «usd(o.price) + \" + fees\"» y la lista sigue diciendo «To pay $5.18»; ninguna PR posterior lo tocó. El trabajador también lo probó en 390 (iPhone 13, Pixel 7 y 320) con una sesión simulada. Hay que regenerar estado_comprador.json para que la próxima revisión con sesión no vuelva a quedar ciega. Alertas de Feedback (C-70), ninguna relacionada con esta PR: el cálculo de estados lleva más de 20 min sin correr, y la PR #257 sigue sin veredicto (trackers/dentro_direccion.sh --prs 257).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-434",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/hechos.json",
+  "jefe": [
+   {
+    "que": "Home del mercado carga sin errores de consola (sanity check de la app publicada antes de centrarme en el cambio de la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-434/jefe/390_visitante_home.png"
+   },
+   {
+    "que": "Home del mercado carga sin errores de consola (sanity check de la app publicada antes de centrarme en el cambio de la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-434/jefe/1280_visitante_home.png"
+   },
+   {
+    "que": "Cargar sesión comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para abrir #orders y ver el header del pedido sin pagar con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Cargar sesión comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para abrir #orders y ver el header del pedido sin pagar con clics reales",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json, de 2026-12-09) tiene el refresh token de Privy caducado: la consola muestra 401 y 'Unable to refresh tokens - token is missing or no longer valid', y realLogin() nunca resuelve S.user.real (probado con timeout de 6-8 s, sin éxito). Por tanto no pude hacer clics reales en 390 ni en 1280 sobre el detalle de un pedido sin pagar (con QR, con colateral, propio/ajeno) para ver el header '+ fees' en vivo con sesión.",
+   "Como verificación alternativa, descargué con curl el real.js que sirve ahora mismo https://sides-preview.vercel.app/ (v=155, posterior a esta PR por los cambios fusionados después) y confirmé línea a línea que la función pendingView sigue generando exactamente '... + usd(o.price) + \" + fees\" ...' con el comentario '11-dic: the list says \"To pay $5.18\"...' intacto: el cambio sigue publicado y ninguna PR posterior lo ha tocado ni revertido. No es un clic real, es lectura del bundle servido.",
+   "No se intentó regenerar la sesión de comprador (requeriría un login nuevo con código 2FA de Privy) por estar fuera del alcance de esta revisión de solo lectura.",
+   "No se probaron entrada/QR con y sin colateral, propia/de otro ni vendida para este header concreto por el mismo bloqueo de sesión; la función pendingView es genérica (usa title(l), ev(l.ev).name y o.price sin ramas por tipo), así que el cambio de una línea se aplica igual a todos los tipos, pero no lo vi confirmado con clics.",
+   "La sesión de comprador está caducada (Privy 401), así que nadie hizo clics reales en 390 ni en 1280 sobre el detalle de un pedido sin pagar. La verificación es leer el bundle publicado más el Playwright del trabajador con sesión simulada.",
+   "No se vio el estado «Your payment is confirming…» ni tipos distintos (entrada o QR, con o sin colateral). pendingView no tiene ramas por tipo, así que el texto es el mismo para todos."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-434/jefe/390_visitante_home.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-434/390_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-434/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-434/1280_comprador_mercado.jpg",
+   "direccion/pruebas/PR-434/390_visitante_home.jpg",
+   "direccion/pruebas/PR-434/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-434/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-434/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-434/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-22",
+   "C-20",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "El cambio es correcto y mínimo: el header del pedido sin pagar ahora dice \"$5 + fees\" en vez de solo \"$5\", cuadrando con \"To pay $5.18\" de My tickets; sigue publicado tal cual tras las PR posteriores.",
+  "motivos": [],
+  "ojo": "No pude abrir en vivo la pantalla real del pedido sin pagar: la sesión de prueba comprador (estado_comprador.json) tiene el token de Privy caducado (401 'Unable to refresh tokens'), así que realLogin() nunca resuelve S.user.real. Conviene regenerar esa sesión para que el jefe pueda capturar esta pantalla con clics reales en próximas revisiones.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Home del mercado carga sin errores de consola (sanity check de la app publicada antes de centrarme en el cambio de la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-434/jefe/390_visitante_home.png"
+   },
+   {
+    "que": "Home del mercado carga sin errores de consola (sanity check de la app publicada antes de centrarme en el cambio de la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-434/jefe/1280_visitante_home.png"
+   },
+   {
+    "que": "Cargar sesión comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para abrir #orders y ver el header del pedido sin pagar con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Cargar sesión comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para abrir #orders y ver el header del pedido sin pagar con clics reales",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json, de 2026-12-09) tiene el refresh token de Privy caducado: la consola muestra 401 y 'Unable to refresh tokens - token is missing or no longer valid', y realLogin() nunca resuelve S.user.real (probado con timeout de 6-8 s, sin éxito). Por tanto no pude hacer clics reales en 390 ni en 1280 sobre el detalle de un pedido sin pagar (con QR, con colateral, propio/ajeno) para ver el header '+ fees' en vivo con sesión.",
+   "Como verificación alternativa, descargué con curl el real.js que sirve ahora mismo https://sides-preview.vercel.app/ (v=155, posterior a esta PR por los cambios fusionados después) y confirmé línea a línea que la función pendingView sigue generando exactamente '... + usd(o.price) + \" + fees\" ...' con el comentario '11-dic: the list says \"To pay $5.18\"...' intacto: el cambio sigue publicado y ninguna PR posterior lo ha tocado ni revertido. No es un clic real, es lectura del bundle servido.",
+   "No se intentó regenerar la sesión de comprador (requeriría un login nuevo con código 2FA de Privy) por estar fuera del alcance de esta revisión de solo lectura.",
+   "No se probaron entrada/QR con y sin colateral, propia/de otro ni vendida para este header concreto por el mismo bloqueo de sesión; la función pendingView es genérica (usa title(l), ev(l.ev).name y o.price sin ramas por tipo), así que el cambio de una línea se aplica igual a todos los tipos, pero no lo vi confirmado con clics."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-22",
+   "C-20",
+   "C-50",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "Al abrir un pedido sin pagar, la cabecera ya dice «ETHDenver 2027 · $5 + fees» en vez de un «$5» suelto, así que cuadra con el «To pay $5.18» de My tickets; mirar que se lea así en el móvil con sesión.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión (C-01). La sesión de prueba del comprador está caducada: falla tanto en la pasada base («comprador entra con sesión» falla en 390 y 1280; la captura se queda en el login de Privy) como en la prueba del jefe (401 «Unable to refresh tokens»). Lo apruebo porque es un cambio de texto de una línea sin ramas. Además, el real.js?v=155 publicado ahora mismo sigue generando «usd(o.price) + \" + fees\"» y la lista sigue diciendo «To pay $5.18»; ninguna PR posterior lo tocó. El trabajador también lo probó en 390 (iPhone 13, Pixel 7 y 320) con una sesión simulada. Hay que regenerar estado_comprador.json para que la próxima revisión con sesión no vuelva a quedar ciega. Alertas de Feedback (C-70), ninguna relacionada con esta PR: el cálculo de estados lleva más de 20 min sin correr, y la PR #257 sigue sin veredicto (trackers/dentro_direccion.sh --prs 257).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Pasada base: pantalla My tickets sin sesión (el pedido sin pagar solo existe con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "Pasada base: entrar con la sesión de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/390_comprador_mercado.png"
+   },
+   {
+    "que": "Pasada base: entrar con la sesión de comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/1280_comprador_mercado.png"
+   },
+   {
+    "que": "Home publicada carga bien (captura del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-434/jefe/390_visitante_home.png"
+   },
+   {
+    "que": "Bundle servido en sides-preview (real.js?v=155): la cabecera del pedido sin pagar lleva «+ fees» y la lista sigue con «To pay $5.18»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión de comprador está caducada (Privy 401), así que nadie hizo clics reales en 390 ni en 1280 sobre el detalle de un pedido sin pagar. La verificación es leer el bundle publicado más el Playwright del trabajador con sesión simulada.",
+   "No se vio el estado «Your payment is confirming…» ni tipos distintos (entrada o QR, con o sin colateral). pendingView no tiene ramas por tipo, así que el texto es el mismo para todos."
+  ]
+ },
+ "fecha": "2026-12-11T17:02:27Z",
+ "salida": "✅"
+}
