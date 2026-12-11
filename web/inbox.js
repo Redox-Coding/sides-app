@@ -274,6 +274,6 @@ document.addEventListener("click", e => {
 // 9-dic (Vacas): pending offers other people made on one of my listings (their money is locked), so removing it can say so
 const pendingOn = id => ITEMS.filter(x => x.kind === "offer" && x.offer && x.offer.status === "pending" && x.offer.listing === id).map(x => x.offer);
 // Offer sheet: the phone keyboard's "Done" closes the keyboard so the total and the Send button show again; it never sends by itself
-document.addEventListener("keydown", e => { const t = e.target; if (e.key === "Enter" && t && (t.id === "ofrAmt" || t.id === "ofrEmail")) { e.preventDefault(); t.blur(); } });
+document.addEventListener("keydown", e => { const t = e.target; if (e.key === "Enter" && !e.isComposing && t && (t.id === "ofrAmt" || t.id === "ofrEmail")) { e.preventDefault(); t.blur(); } });
 window.SidesInbox = { pull, open: openInbox, pendingOn };
 })();
