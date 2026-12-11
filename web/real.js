@@ -912,8 +912,10 @@ document.addEventListener("click", async e => {
     // 9-dic (Vacas): buyers' offers on it have their money locked → say they get cancelled and refunded; refresh the bell after (no stale Accept)
     const IB = window.SidesInbox, ofs = IB && IB.pendingOn ? IB.pendingOn(d.rrml) : [], best = ofs.length ? Math.max.apply(null, ofs.map(o => +o.amount || 0)) : 0;
     const ofTxt = ofs.length ? "\n\n" + (ofs.length === 1 ? "There's 1 pending offer" : "There are " + ofs.length + " pending offers") + " on it (best $" + best.toFixed(2).replace(/\.00$/, "") + "). " + (ofs.length === 1 ? "It's" : "They're") + " cancelled and " + (ofs.length === 1 ? "the buyer gets" : "the buyers get") + " their money back." : "";
+    if (t.disabled) return; // 11-dic (Vacas): a second tap while the first DELETE runs → error toast after "Listing removed"
     if (!confirm("Remove this listing from the market?" + ofTxt)) return;
-    try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); if (IB && IB.pull) IB.pull(true); toast((j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed") + (ofs.length ? " · " + (ofs.length === 1 ? "offer" : ofs.length + " offers") + " cancelled, money back to the " + (ofs.length === 1 ? "buyer" : "buyers") : "")); } catch (er) { toast(emsg(er)); } return; }
+    const label = t.textContent; t.disabled = true; t.textContent = "Removing…";
+    try { const j = await call("/api/listings?id=" + encodeURIComponent(d.rrml), { method: "DELETE", auth: "need" }); closeM(); await R.sync(); if (IB && IB.pull) IB.pull(true); toast((j.returned ? "<i class=i-undo></i> Listing removed · your ticket is back in Sales › Returned to you" : "Listing removed") + (ofs.length ? " · " + (ofs.length === 1 ? "offer" : ofs.length + " offers") + " cancelled, money back to the " + (ofs.length === 1 ? "buyer" : "buyers") : "")); } catch (er) { t.disabled = false; t.textContent = label; toast(emsg(er)); } return; }
   if (d.rcust) {
     const id = d.rcust, again = () => { if ($("m").classList.contains("on") && $("mBody").dataset.l === id) openCustody(id); };
     try {
@@ -935,13 +937,13 @@ document.addEventListener("click", async e => {
     return;
   }
   if (d.rname) { const v = ($("rName").value || "").trim().replace(/\s+/g, " "), why = nameErr(v); if (why) { nameMsg(why, true); return; } try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); nameMsg("<i class=i-ok></i> Name saved", false); toast("Name saved"); } catch (er) { nameMsg(er.message === "bad_display_name" ? esc(nameErr(v) || "2–32 characters") : esc(emsg(er)), true); } return; }
-  if (d.runwant) { const [e1, s1] = d.runwant.split(":"); try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); delete S.want[s1]; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("Removed from the list"); } catch (er) { toast(emsg(er)); } return; }
+  if (d.runwant) { if (t.disabled) return; const [e1, s1] = d.runwant.split(":"); t.disabled = true; t.textContent = "Leaving…"; try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); delete S.want[s1]; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("Removed from the list"); } catch (er) { t.disabled = false; t.textContent = "Leave the list"; toast(emsg(er)); } return; }
   if (d.radtab) { AD.tab = d.radtab; renderAdmin(null); return; }
   if (d.radcase) { renderAdmin(d.radcase); return; }
   if (d.radm) { AD.mode = null; AD.pct = 50; location.hash = "#admin/" + d.radm; return; }
   if (d.radact) return adminAct(d.radact);
   if (d.radsearch) { AD.q = ($("radQ").value || "").trim(); adminTab(); return; }
-  if (d.radsay) { const v = ($("radSay").value || "").trim(); if (!v) return; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; adminDispute(d.radsay); } catch (er) { toast(emsg(er)); } return; }
+  if (d.radsay) { if (t.disabled) return; const v = ($("radSay").value || "").trim(); if (!v) return; t.disabled = true; t.textContent = "Sending…"; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; adminDispute(d.radsay); } catch (er) { t.disabled = false; t.textContent = "Send"; toast(emsg(er)); } return; }
   if (d.radmode) { AD.mode = d.radmode; adminDispute(location.hash.split("/")[1]); return; }
   if (d.radgo) { const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; const label = t.textContent; t.disabled = true; t.textContent = "Sending to " + NET.name + "…";
     // The chain can take longer than the page is willing to stare at "Sending". After 22 s, look the case up:
