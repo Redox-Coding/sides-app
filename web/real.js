@@ -1039,7 +1039,7 @@ document.addEventListener("click", async e => {
   if (d.radm) { AD.mode = null; AD.pct = 50; location.hash = "#admin/" + d.radm; return; }
   if (d.radact) return adminAct(d.radact);
   if (d.radsearch) { AD.q = ($("radQ").value || "").trim(); adminTab(); return; }
-  if (d.radsay) { if (t.disabled) return; const v = ($("radSay").value || "").trim(); if (!v) return; t.disabled = true; t.textContent = "Sending…"; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; adminDispute(d.radsay); } catch (er) { t.disabled = false; t.textContent = "Send"; toast(emsg(er)); } return; }
+  if (d.radsay) { if (t.disabled) return; const v = ($("radSay").value || "").trim(); if (!v) return; t.disabled = true; t.textContent = "Sending…"; try { await call("/api/admin", { method: "POST", body: { action: "say", order_id: d.radsay, body: v }, auth: "need" }); AD.data.disputes = null; if (location.hash === "#admin/" + d.radsay) adminDispute(d.radsay); else if (location.hash === "#admin") renderAdmin(null); } catch (er) { t.disabled = false; t.textContent = "Send"; toast(emsg(er)); } return; }
   if (d.radmode) { if (AD.res) return; AD.mode = d.radmode; adminDispute(location.hash.split("/")[1]); return; }
   if (d.radgo) { if (AD.res) return; const pct = AD.mode === "buyer" ? 0 : AD.mode === "seller" ? 100 : AD.pct; if (!confirm("Resolve on-chain: " + pct + "% to the seller? This can't be undone.")) return; const label = t.textContent;
     // 11-dic (Vacas): while the decision was on its way, tapping To buyer/To seller/Split redrew the panel with a NEW live "Resolve" button
@@ -1049,7 +1049,8 @@ document.addEventListener("click", async e => {
     // The chain can take longer than the page is willing to stare at "Sending". After 22 s, look the case up:
     // if it already left the queue, say so; if not, put the button back so it never sits on Sending with no answer.
     let settled = false;
-    const done = (msg) => { if (settled) return; settled = true; AD.res = null; toast(msg); AD.data.disputes = null; AD.mode = null; location.hash = "#admin"; };
+    // 12-dic (Vacas): if you left the case while it was sending (another tab, Back), the end sent you to #admin anyway (and the queue you went back to kept the old case)
+    const done = (msg) => { if (settled) return; settled = true; AD.res = null; toast(msg); AD.data.disputes = null; AD.mode = null; if (location.hash === "#admin/" + d.radgo) location.hash = "#admin"; else if (location.hash === "#admin") renderAdmin(null); };
     const giveUp = async (why) => {
       if (settled) return;
       try { const list = (await call("/api/admin?view=disputes", { auth: "need" })).disputes || []; if (!list.some(x => x.id === d.radgo)) return done("<i class=i-ok></i> Resolved"); }
