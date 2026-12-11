@@ -93,7 +93,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-collpct],[data-colladd],[data-collback]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
   if (t.dataset.collpct !== undefined) { ST.pct = +t.dataset.collpct; paint(); if (!ST.pct && $("sCollAmt")) $("sCollAmt").focus(); return; }
-  if (t.dataset.colladd) return addLater(t.dataset.colladd);
+  if (t.dataset.colladd) return addLater(t.dataset.colladd, t);
   if (t.dataset.collback) return takeBack(t.dataset.collback, t);
 }, true);
 
@@ -120,7 +120,10 @@ async function afterPublish(listing) {
   catch (e) { toast("Published, but the collateral wasn't locked · " + collErr(e) + " · you can add it from Sales"); }
   finally { ST.on = false; ST.pct = 50; ST.amt = ""; }
 }
-async function addLater(lid) {
+// 11-dic (Vacas): the button stayed live while prepare + sign + submit ran, so a second tap opened another prompt and could lock collateral twice → one lock at a time
+let ADDING = false;
+async function addLater(lid, btn) {
+  if (ADDING || (btn && btn.disabled)) return;
   const l = S.listings.find(x => x.id === lid); if (!l) return;
   if (!(+l.price >= MINC)) return toast(R.ERR.collateral_price_too_low);
   const sg = [25, 50, 100].map(x => Math.round(l.price * x) / 100).filter(x => x >= MINC);
@@ -132,8 +135,10 @@ async function addLater(lid) {
     why = s === "" ? "Enter an amount, like " + MINC : amtBad(s.replace(",", "."), +l.price); if (!why) break; // "12,5" is fine here
   }
   const a = Math.round(+s.replace(",", ".") * 100) / 100;
+  const label = btn ? btn.textContent : ""; ADDING = true; if (btn) { btn.disabled = true; btn.textContent = "Locking…"; }
   try { const r = await lock(lid, a); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
-  catch (e) { toast(collErr(e)); }
+  catch (e) { toast(collErr(e)); if (btn) { btn.disabled = false; btn.textContent = label; } }
+  finally { ADDING = false; }
 }
 async function takeBack(lid, btn) {
   if (!confirm("Take your collateral back? Your listing stays for sale without the 🛡️ badge.")) return;
