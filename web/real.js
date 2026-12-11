@@ -1079,8 +1079,9 @@ R.click = (d, t, e) => {
   if (d.rsgo) { const o = S.orders.find(x => x.id === d.rsgo); if (!o || !o.real) return false; if (RS === null) return true; disputeFlow(o, REASONS[RS], ($("rsTxt").value || "").trim().slice(0, 1000)); return true; }
   if (d.rate) { const o = S.orders.find(x => x.id === CURO); if (!o || !o.real || !TH) return !!(o && o.real);
     // 11-dic: a double tap sent 2 ratings and the 2nd answered «You already rated this order». The button locks while it sends.
+    // 12-dic (Vacas): if you left the order during «Sending…» (another tab, Back), openOrder() at the end pulled you back to it → only redraw if you're still there
     const rb = $("rateGo"); if (rb && rb.dataset.busy) return true; if (rb) { rb.dataset.busy = 1; rb.textContent = "Sending…"; } rateLock(rb, true);
-    const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { rateLock(rb, false); o.rated = th; TH = null; save(); R.sync(); openOrder(o.id); toast("Thanks for rating"); }).catch(er => { toast(emsg(er)); rateLock(rb, false); if (rb) { delete rb.dataset.busy; rb.disabled = false; rb.textContent = "Send rating"; } }); return true; }
+    const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { rateLock(rb, false); o.rated = th; TH = null; save(); R.sync(); if (location.hash === "#orders/" + o.id) openOrder(o.id); toast("Thanks for rating"); }).catch(er => { toast(emsg(er)); rateLock(rb, false); if (rb) { delete rb.dataset.busy; rb.disabled = false; rb.textContent = "Send rating"; } }); return true; }
   if (d.wantgo) { const [e1, s1] = $("mBody").dataset.s.split("|"); const tg = NT.tg ? ($("ntTg").value || "").trim() : "";
     // 11-dic: «ab» or «ana!» only showed a toast «Enter your Telegram @» → now the field says what is wrong, like the email fields.
     if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { tgBad(tg); return true; }
