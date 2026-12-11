@@ -68,6 +68,7 @@ async function refresh(force) {
   apply(); paint();
 }
 async function check() {
+  if (ST.busy) return; // 11-dic: Enter (Go) while it checks sent a 2nd POST luma_link
   const i = $("sLumaUrl"), url = (i && i.value || "").trim(); if (!url) { ST.linkErr = R.ERR.luma_link_needed; return paint(); }
   const k = ST.key, [e, kind, sd] = k.split("|"); ST.busy = true; ST.linkErr = ""; ST.typed = url; paint();
   try {
