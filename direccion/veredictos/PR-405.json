@@ -4,7 +4,7 @@
  "autor": "Redox-Coding",
  "dueno": "R",
  "area": "tecnico",
- "revisado_por": "V",
+ "revisado_por": "R",
  "fusionada": "2026-12-10T22:38:36Z",
  "commit": "f4c5ba142c387287d42ce57d3064068a18d835f9",
  "ficheros": [
@@ -15,418 +15,307 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5-5",
+  "jefe": "anthropic/claude-sonnet-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
- "veredicto": "aprobado",
- "revisor": "CEO",
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
  "criterios": [
+  "C-01",
   "C-50",
   "C-51",
-  "C-52",
-  "C-54",
-  "C-70",
-  "C-40",
-  "C-01"
+  "C-52"
  ],
- "linea": "Ya existe la sección Feedback del equipo en la app de pruebas: sin sesión pide entrar y no enseña nada (390 y 1280), la pestaña queda oculta para visitantes y el mercado, las hojas y el resto de pantallas siguen igual y sin errores; falta verla con una cuenta.",
- "motivos": [],
- "ojo": "🎬 Ojo: (1) Lo principal de la PR (lista con captura, estado y responsable, contadores y filtros, alertas «que no se pierda nada», detalles y Try it ▸) nadie lo ha visto todavía con clics reales, porque no hay sesión de pruebas (/home/node/.dentro-sesion vacía). Este ✅ es técnico, no de producto (C-01). Que Mano, Morlito o Redox abran https://sides-preview.vercel.app/#feedback con su cuenta y comprueben que cada feedback sale con su captura, su estado y su responsable (C-70). (2) Tal como se fusionó, la PR enseñaba la pestaña interna Feedback a cualquier visitante. Lo arreglaron después #427 (la oculta sin sesión) y #417 (la etiqueta a 320 px); hoy está oculta en 390 y 1280. (3) Si la consulta de perfiles que añadió api/_feedback.js (team=1) falla, se ve el user_name guardado en vez del nombre actual. Sin sesión no se pudo comprobar. (4) Con visitante, ?t=fb-status deja el mercado sin hoja y sin mensaje. Es menor: el Go de la guía lleva a #feedback, que sí pide entrar. (5) No me llegaron alertas de la sección Feedback en el mensaje, así que no las he podido revisar.",
+ "linea": "La sección Feedback funciona bien hoy (filtros, contadores, detalle, auditoría, versiones subidas, sin errores de consola), pero el commit que se fusionó el 10-dic a las 22:38 dejó la pestaña «Feedback» (pensada solo para el equipo) visible para cualquier visitante sin sesión, algo que PR #427 tuvo que arreglar 3 horas después; #417 arregló además que el texto de la pestaña se saliera del borde en móviles estrechos (320 px).",
+ "motivos": [
+  "C-01/C-02: la descripción de la PR dice «cualquiera con sesión la ve; sin sesión pide entrar», pero el código fusionado (f4c5ba1, web/fbstatus.js) añadía el enlace <a data-s=\"feedback\"> SIN el atributo hidden ni comprobación de signed(): cualquier visitante sin sesión veía la pestaña interna del equipo junto a Market/Map/Sell/Tickets/Chats (confirmado por el propio mensaje de PR #427: «new visitors saw an internal tab next to Market…Chats»). Esto indica que no se probó bien el caso sin sesión antes de fusionar (C-01).",
+  "Mobile (técnico/visual, 320 px): con 6 pestañas la etiqueta «Feedback» (10-11 px) llegaba borde a borde de la pantalla; lo arregló PR #417 con un media query para <360 px. No se detectó en la prueba del trabajador."
+ ],
+ "ojo": "Las 2 alertas que muestra hoy la propia sección Feedback (auditoría sin correr hace >20 min; PR #257 fuera de la cola de Dirección) son reales y actuales, pero no las causó esta PR: son el estado correcto de otros sistemas (tools/estado_feedback.py parado, backlog de PRs pre-Dirección). Señalo para que la Dirección no las confunda con un fallo de #405.",
  "criterio_nuevo": "",
  "feedback": [],
  "pruebas": {
-  "local": "/home/node/.dentro-direccion/pruebas/PR-405",
-  "base": "/home/node/.dentro-direccion/pruebas/base-71372f0036c0/hechos.json",
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3096a8c38ed8/hechos.json",
   "jefe": [
    {
-    "que": "mercado carga (8 s en frío, SW activo) y sirve fbstatus.js?v=4 / SW v18.130 con fbstatus.js en el SHELL y en la caché",
+    "que": "pestaña Feedback oculta sin sesión (estado ACTUAL, tras #427)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_mercado.png"
+    "captura": "/tmp/crop_390_top.png"
    },
    {
-    "que": "pestaña Feedback oculta para quien no ha entrado (barra de abajo en 390, barra de arriba en 1280)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_tabs_visitante.png"
-   },
-   {
-    "que": "abrir #feedback sin sesión: pide entrar, botón Sign in de 44 px, sin datos del equipo, sin desborde",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_feedback_hash_sin_sesion.png"
-   },
-   {
-    "que": "pulsar Sign in dentro de #feedback abre la hoja de entrada (sin entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_feedback_pulsar_entrar.png"
-   },
-   {
-    "que": "#feedback-status redirige a #feedback; el punto «Feedback section» está en la guía; ?t=fb-status sin errores",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_guia.png"
-   },
-   {
-    "que": "pantallas que la PR no tocaba (mapa, vender, entradas, mercado) siguen abriendo",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_pantalla_map.png"
-   },
-   {
-    "que": "hoja de un QR de side event (de otro, a la venta): abre, Buy y Make offer de 48 px, sin desborde",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_hoja_QR-sincol.png"
-   },
-   {
-    "que": "Make offer sin sesión: pide entrar, no envía nada",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_oferta_QR-sincol.png"
-   },
-   {
-    "que": "errores JS/consola en toda la pasada (SW activo)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_mercado.png"
-   },
-   {
-    "que": "mercado carga (8 s en frío, SW activo) y sirve fbstatus.js?v=4 / SW v18.130 con fbstatus.js en el SHELL y en la caché",
+    "que": "enlace Feedback oculto en barra superior sin sesión (estado ACTUAL)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_mercado.png"
+    "captura": "/tmp/crop_1280_top.png"
    },
    {
-    "que": "pestaña Feedback oculta para quien no ha entrado (barra de abajo en 390, barra de arriba en 1280)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_tabs_visitante.png"
-   },
-   {
-    "que": "abrir #feedback sin sesión: pide entrar, botón Sign in de 44 px, sin datos del equipo, sin desborde",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_feedback_hash_sin_sesion.png"
-   },
-   {
-    "que": "pulsar Sign in dentro de #feedback abre la hoja de entrada (sin entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_feedback_pulsar_entrar.png"
-   },
-   {
-    "que": "#feedback-status redirige a #feedback; el punto «Feedback section» está en la guía; ?t=fb-status sin errores",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_guia.png"
-   },
-   {
-    "que": "pantallas que la PR no tocaba (mapa, vender, entradas, mercado) siguen abriendo",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_pantalla_map.png"
-   },
-   {
-    "que": "hoja de un QR de side event (de otro, a la venta): abre, Buy y Make offer de 48 px, sin desborde",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_hoja_QR-sincol.png"
-   },
-   {
-    "que": "Make offer sin sesión: pide entrar, no envía nada",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_oferta_QR-sincol.png"
-   },
-   {
-    "que": "errores JS/consola en toda la pasada (SW activo)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_mercado.png"
-   }
-  ],
-  "limites": [
-   "Sin sesión de pruebas (no existe /home/node/.dentro-sesion/estado_comprador.json): no se pudo ver la lista, filtros, contadores, alertas, detalles, capturas a tamaño completo ni «Try it ▸» con clics reales; tampoco la respuesta autenticada de GET /api/feedback?team=1 (sin sesión da 401 sign_in_required, comprobado).",
-   "Mi script solo recorrió tipos de tarjeta de entrada sin colateral y QR sin colateral (la clasificación por texto no detectó el resto); los 4 tipos publicados (entrada y QR, con y sin colateral, de otro, a la venta) los cubre la pasada base: hojas abren su anuncio y se cierran, sin errores. Entrada/QR propia, vendida y con oferta no están publicados en el mercado de visitante. La PR no toca tarjetas ni hojas: solo se comprobó que no hay regresión.",
-   "Lo publicado hoy es v4 de fbstatus.js y SW v18.130 (la PR dejó v2/17.496); no se puede aislar visualmente la versión de la PR, se juzga lo que hay publicado.",
-   "Lo que mueve dinero (comprar, ofertar, aceptar) no se pulsó; la PR no toca dinero.",
-   "Sin sesión de pruebas: no se vio con clics reales la lista, los contadores, los filtros, las alertas, los detalles, las capturas a tamaño completo ni Try it ▸; tampoco la respuesta autenticada de GET /api/feedback?team=1 (sin sesión da 401).",
-   "Lo publicado incluye PR posteriores (fbstatus.js v4, SW v18.150), así que no se puede aislar la versión v2 de esta PR: se juzga lo que hay publicado.",
-   "La PR no enlaza ningún feedback concreto: se juzga contra su descripción.",
-   "No se pulsó nada que mueva dinero; la PR no toca dinero."
-  ],
-  "capturas": [
-   "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_feedback_hash_sin_sesion.png",
-   "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_feedback_hash_sin_sesion.png",
-   "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_tabs_visitante.png",
-   "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_guia.png",
-   "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_hoja_QR-sincol.png",
-   "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_hoja_QR-sincol.png",
-   "/home/node/.dentro-direccion/pruebas/base-71372f0036c0/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
-   "/home/node/.dentro-direccion/pruebas/base-71372f0036c0/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
-  ],
-  "subidas": [
-   "direccion/pruebas/PR-405/390_visitante_feedback_hash_sin_sesion.jpg",
-   "direccion/pruebas/PR-405/1280_visitante_feedback_hash_sin_sesion.jpg",
-   "direccion/pruebas/PR-405/390_visitante_tabs_visitante.jpg",
-   "direccion/pruebas/PR-405/390_visitante_guia.jpg",
-   "direccion/pruebas/PR-405/1280_visitante_hoja_QR-sincol.jpg",
-   "direccion/pruebas/PR-405/390_visitante_hoja_QR-sincol.jpg",
-   "direccion/pruebas/PR-405/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
-   "direccion/pruebas/PR-405/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
-  ]
- },
- "jefe": {
-  "veredicto": "aprobado",
-  "criterios": [
-   "C-50",
-   "C-51",
-   "C-52",
-   "C-54",
-   "C-70",
-   "C-01"
-  ],
-  "linea": "La sección Feedback del equipo ya está publicada (pestaña solo con sesión, y #feedback sin sesión pide entrar sin enseñar nada); el mercado, las hojas y el resto de pantallas siguen funcionando sin errores.",
-  "motivos": [],
-  "ojo": "🎬 Ojo: (1) SIN SESIÓN DE PRUEBAS: /home/node/.dentro-sesion/ está vacía, así que la lista, los contadores/filtros, las alertas, los detalles, las capturas completas y «Try it ▸» NO se vieron con clics reales; se juzgan por el código publicado y la descripción (C-01: no hay ✅ de producto, solo técnico). Pide a Mano/Morlito o al CEO que abran https://sides-preview.vercel.app/#feedback con una cuenta y comprueben que sale cada feedback con su captura y estado (C-70). (2) Tal como se fusionó, la PR mostraba la pestaña interna Feedback a cualquier visitante (6 pestañas); #427 la oculta sin sesión y #417 arregló la etiqueta a 320 px: comprobado que hoy está oculta en 390 y 1280. (3) La PR añadió profile_id a la consulta team=1 de api/_feedback.js para mostrar el nombre actual; con sesión no se pudo comprobar que la consulta de perfiles responde (si fallara, cae al user_name guardado). (4) ?t=fb-status con visitante deja el mercado sin hoja ni mensaje (la guía lleva a #feedback con su Go, que sí pide entrar).",
-  "criterio_nuevo": "",
-  "feedback": [],
-  "pruebas": [
-   {
-    "que": "mercado carga (8 s en frío, SW activo) y sirve fbstatus.js?v=4 / SW v18.130 con fbstatus.js en el SHELL y en la caché",
+    "que": "abrir #feedback sin sesión pide entrar",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_mercado.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_visitante_feedback_pide_login.png"
    },
    {
-    "que": "pestaña Feedback oculta para quien no ha entrado (barra de abajo en 390, barra de arriba en 1280)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_tabs_visitante.png"
-   },
-   {
-    "que": "abrir #feedback sin sesión: pide entrar, botón Sign in de 44 px, sin datos del equipo, sin desborde",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_feedback_hash_sin_sesion.png"
-   },
-   {
-    "que": "pulsar Sign in dentro de #feedback abre la hoja de entrada (sin entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_feedback_pulsar_entrar.png"
-   },
-   {
-    "que": "#feedback-status redirige a #feedback; el punto «Feedback section» está en la guía; ?t=fb-status sin errores",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_guia.png"
-   },
-   {
-    "que": "pantallas que la PR no tocaba (mapa, vender, entradas, mercado) siguen abriendo",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_pantalla_map.png"
-   },
-   {
-    "que": "hoja de un QR de side event (de otro, a la venta): abre, Buy y Make offer de 48 px, sin desborde",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_hoja_QR-sincol.png"
-   },
-   {
-    "que": "Make offer sin sesión: pide entrar, no envía nada",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_oferta_QR-sincol.png"
-   },
-   {
-    "que": "errores JS/consola en toda la pasada (SW activo)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_mercado.png"
-   },
-   {
-    "que": "mercado carga (8 s en frío, SW activo) y sirve fbstatus.js?v=4 / SW v18.130 con fbstatus.js en el SHELL y en la caché",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_mercado.png"
-   },
-   {
-    "que": "pestaña Feedback oculta para quien no ha entrado (barra de abajo en 390, barra de arriba en 1280)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_tabs_visitante.png"
-   },
-   {
-    "que": "abrir #feedback sin sesión: pide entrar, botón Sign in de 44 px, sin datos del equipo, sin desborde",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_feedback_hash_sin_sesion.png"
-   },
-   {
-    "que": "pulsar Sign in dentro de #feedback abre la hoja de entrada (sin entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_feedback_pulsar_entrar.png"
-   },
-   {
-    "que": "#feedback-status redirige a #feedback; el punto «Feedback section» está en la guía; ?t=fb-status sin errores",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_guia.png"
-   },
-   {
-    "que": "pantallas que la PR no tocaba (mapa, vender, entradas, mercado) siguen abriendo",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_pantalla_map.png"
-   },
-   {
-    "que": "hoja de un QR de side event (de otro, a la venta): abre, Buy y Make offer de 48 px, sin desborde",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_hoja_QR-sincol.png"
-   },
-   {
-    "que": "Make offer sin sesión: pide entrar, no envía nada",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_oferta_QR-sincol.png"
-   },
-   {
-    "que": "errores JS/consola en toda la pasada (SW activo)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_mercado.png"
-   }
-  ],
-  "limites": [
-   "Sin sesión de pruebas (no existe /home/node/.dentro-sesion/estado_comprador.json): no se pudo ver la lista, filtros, contadores, alertas, detalles, capturas a tamaño completo ni «Try it ▸» con clics reales; tampoco la respuesta autenticada de GET /api/feedback?team=1 (sin sesión da 401 sign_in_required, comprobado).",
-   "Mi script solo recorrió tipos de tarjeta de entrada sin colateral y QR sin colateral (la clasificación por texto no detectó el resto); los 4 tipos publicados (entrada y QR, con y sin colateral, de otro, a la venta) los cubre la pasada base: hojas abren su anuncio y se cierran, sin errores. Entrada/QR propia, vendida y con oferta no están publicados en el mercado de visitante. La PR no toca tarjetas ni hojas: solo se comprobó que no hay regresión.",
-   "Lo publicado hoy es v4 de fbstatus.js y SW v18.130 (la PR dejó v2/17.496); no se puede aislar visualmente la versión de la PR, se juzga lo que hay publicado.",
-   "Lo que mueve dinero (comprar, ofertar, aceptar) no se pulsó; la PR no toca dinero."
-  ]
- },
- "ceo": {
-  "veredicto": "aprobado",
-  "criterios": [
-   "C-50",
-   "C-51",
-   "C-52",
-   "C-54",
-   "C-70",
-   "C-40",
-   "C-01"
-  ],
-  "linea": "Ya existe la sección Feedback del equipo en la app de pruebas: sin sesión pide entrar y no enseña nada (390 y 1280), la pestaña queda oculta para visitantes y el mercado, las hojas y el resto de pantallas siguen igual y sin errores; falta verla con una cuenta.",
-  "motivos": [],
-  "ojo": "🎬 Ojo: (1) Lo principal de la PR (lista con captura, estado y responsable, contadores y filtros, alertas «que no se pierda nada», detalles y Try it ▸) nadie lo ha visto todavía con clics reales, porque no hay sesión de pruebas (/home/node/.dentro-sesion vacía). Este ✅ es técnico, no de producto (C-01). Que Mano, Morlito o Redox abran https://sides-preview.vercel.app/#feedback con su cuenta y comprueben que cada feedback sale con su captura, su estado y su responsable (C-70). (2) Tal como se fusionó, la PR enseñaba la pestaña interna Feedback a cualquier visitante. Lo arreglaron después #427 (la oculta sin sesión) y #417 (la etiqueta a 320 px); hoy está oculta en 390 y 1280. (3) Si la consulta de perfiles que añadió api/_feedback.js (team=1) falla, se ve el user_name guardado en vez del nombre actual. Sin sesión no se pudo comprobar. (4) Con visitante, ?t=fb-status deja el mercado sin hoja y sin mensaje. Es menor: el Go de la guía lleva a #feedback, que sí pide entrar. (5) No me llegaron alertas de la sección Feedback en el mensaje, así que no las he podido revisar.",
-  "criterio_nuevo": "",
-  "feedback": [],
-  "pruebas": [
-   {
-    "que": "abrir #feedback sin sesión: título, explicación, «Sign in on the test app…» y botón Sign in; no se ve ningún dato del equipo ni nada desbordado",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_feedback_hash_sin_sesion.png"
-   },
-   {
-    "que": "lo mismo en escritorio: se ve bien y no sale ninguna pestaña Feedback en la barra de arriba",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/1280_visitante_feedback_hash_sin_sesion.png"
-   },
-   {
-    "que": "barra de abajo del visitante con 5 pestañas (Market, Map, Sell, Tickets, Chats), sin la de Feedback",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_tabs_visitante.png"
-   },
-   {
-    "que": "Test guide con el bloque «Feedback» en los chips (C-54)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_guia.png"
-   },
-   {
-    "que": "?t=fb-status con visitante: abre el mercado sin hoja y sin mensaje (menor)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-405/jefe/390_visitante_t_fb-status.png"
-   },
-   {
-    "que": "pasada base, hoja del QR con colateral de otro a la venta: abre bien, Buy y Make offer juntos, sin regresión",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-71372f0036c0/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
-   },
-   {
-    "que": "lo publicado sirve sides-shell-v18.150, con fbstatus.js en el SHELL, e index.html con fbstatus.js?v=4; la PR había subido v1→v2 y v17.495→v17.496 (C-50, C-52)",
+    "que": "#feedback-status sigue abriendo en #feedback (compatibilidad #397)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "errores JS en la pasada base: ninguno (errores_js vacío)",
+    "que": "lista de feedback, contadores (9 botones: All + 8 estados)",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-71372f0036c0/390_visitante_mercado.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_contadores.png"
+   },
+   {
+    "que": "caja de auditoría «nada se pierde» con alertas reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_auditoria.png"
+   },
+   {
+    "que": "filtrar por persona (6 personas detectadas)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_filtro_persona.png"
+   },
+   {
+    "que": "filtrar por estado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_filtro_estado.png"
+   },
+   {
+    "que": "abrir detalle: texto completo, línea de Estado, veredicto, historial",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_detalle_abierto.png"
+   },
+   {
+    "que": "miniatura y captura a tamaño completo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_captura_completa.png"
+   },
+   {
+    "que": "alerta de auditoría filtra al pulsarla",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_alerta_filtrada.png"
+   },
+   {
+    "que": "enlace de guía ?t=fb-status abre en #feedback (C-54)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_guia_tfb-status.png"
+   },
+   {
+    "que": "regresión: mercado, mapa, vender, entradas siguen abriendo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "repetido en escritorio: lista, contadores, auditoría, filtros, detalle, regresión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/1280_comprador_feedback_lista.png"
+   },
+   {
+    "que": "sin errores nuevos en consola (4 sesiones: 390/1280 × visitante/comprador)",
+    "tamano": "390/1280",
+    "sesion": "visitante/comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "servido == commit actual de origin/main (sw.js V=sides-shell-v18.170)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "Sin sesión de pruebas: no se vio con clics reales la lista, los contadores, los filtros, las alertas, los detalles, las capturas a tamaño completo ni Try it ▸; tampoco la respuesta autenticada de GET /api/feedback?team=1 (sin sesión da 401).",
-   "Lo publicado incluye PR posteriores (fbstatus.js v4, SW v18.150), así que no se puede aislar la versión v2 de esta PR: se juzga lo que hay publicado.",
-   "La PR no enlaza ningún feedback concreto: se juzga contra su descripción.",
-   "No se pulsó nada que mueva dinero; la PR no toca dinero."
+   "No pude reproducir la pestaña visible a visitantes TAL COMO quedó en el commit f4c5ba1 fusionado, porque sides-preview ya sirve el código parcheado por #427/#417; la conclusión sobre ese fallo se apoya en el diff de git (f4c5ba1 vs 18b3d5c) y en el propio mensaje de commit de #427, no en una captura en vivo del estado roto.",
+   "El clic en «Try it ▸» desde el detalle de un feedback concreto no lo pude verificar con un punto de guía real: el primer feedback de la lista (QA automática PR-396) no tenía punto de guía asociado, así que el botón que pulsé fue el de la captura, no el de Try it; no hay feedback con guía asociada disponible ahora mismo para probar ese enlace de punta a punta.",
+   "No tengo visibilidad de admin/servidor para comprobar si el cambio de api/_feedback.js (nombre actual del perfil en vez de user_name congelado) funciona con un caso real de alguien que se haya renombrado; no se puede verificar solo con clics.",
+   "No se tocó nada que mueva dinero: se llegó hasta el botón Try it y las miniaturas, sin pulsar comprar, ofertar, aceptar ni rechazar."
+  ],
+  "capturas": [
+   "/tmp/crop_390_top.png",
+   "/tmp/crop_1280_top.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_visitante_feedback_pide_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_contadores.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3096a8c38ed8/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3096a8c38ed8/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3096a8c38ed8/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3096a8c38ed8/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-405/crop_390_top.jpg",
+   "direccion/pruebas/PR-405/crop_1280_top.jpg",
+   "direccion/pruebas/PR-405/390_visitante_feedback_pide_login.jpg",
+   "direccion/pruebas/PR-405/390_comprador_feedback_contadores.jpg",
+   "direccion/pruebas/PR-405/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-405/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-405/1280_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-405/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg"
   ]
  },
- "fecha": "2026-12-11T11:22:36Z",
- "salida": "✅"
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "La sección Feedback funciona bien hoy (filtros, contadores, detalle, auditoría, versiones subidas, sin errores de consola), pero el commit que se fusionó el 10-dic a las 22:38 dejó la pestaña «Feedback» (pensada solo para el equipo) visible para cualquier visitante sin sesión, algo que PR #427 tuvo que arreglar 3 horas después; #417 arregló además que el texto de la pestaña se saliera del borde en móviles estrechos (320 px).",
+  "motivos": [
+   "C-01/C-02: la descripción de la PR dice «cualquiera con sesión la ve; sin sesión pide entrar», pero el código fusionado (f4c5ba1, web/fbstatus.js) añadía el enlace <a data-s=\"feedback\"> SIN el atributo hidden ni comprobación de signed(): cualquier visitante sin sesión veía la pestaña interna del equipo junto a Market/Map/Sell/Tickets/Chats (confirmado por el propio mensaje de PR #427: «new visitors saw an internal tab next to Market…Chats»). Esto indica que no se probó bien el caso sin sesión antes de fusionar (C-01).",
+   "Mobile (técnico/visual, 320 px): con 6 pestañas la etiqueta «Feedback» (10-11 px) llegaba borde a borde de la pantalla; lo arregló PR #417 con un media query para <360 px. No se detectó en la prueba del trabajador."
+  ],
+  "ojo": "Las 2 alertas que muestra hoy la propia sección Feedback (auditoría sin correr hace >20 min; PR #257 fuera de la cola de Dirección) son reales y actuales, pero no las causó esta PR: son el estado correcto de otros sistemas (tools/estado_feedback.py parado, backlog de PRs pre-Dirección). Señalo para que la Dirección no las confunda con un fallo de #405.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "pestaña Feedback oculta sin sesión (estado ACTUAL, tras #427)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/tmp/crop_390_top.png"
+   },
+   {
+    "que": "enlace Feedback oculto en barra superior sin sesión (estado ACTUAL)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/tmp/crop_1280_top.png"
+   },
+   {
+    "que": "abrir #feedback sin sesión pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_visitante_feedback_pide_login.png"
+   },
+   {
+    "que": "#feedback-status sigue abriendo en #feedback (compatibilidad #397)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "lista de feedback, contadores (9 botones: All + 8 estados)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_contadores.png"
+   },
+   {
+    "que": "caja de auditoría «nada se pierde» con alertas reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_auditoria.png"
+   },
+   {
+    "que": "filtrar por persona (6 personas detectadas)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_filtro_persona.png"
+   },
+   {
+    "que": "filtrar por estado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_filtro_estado.png"
+   },
+   {
+    "que": "abrir detalle: texto completo, línea de Estado, veredicto, historial",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_detalle_abierto.png"
+   },
+   {
+    "que": "miniatura y captura a tamaño completo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_captura_completa.png"
+   },
+   {
+    "que": "alerta de auditoría filtra al pulsarla",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_feedback_alerta_filtrada.png"
+   },
+   {
+    "que": "enlace de guía ?t=fb-status abre en #feedback (C-54)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/390_comprador_guia_tfb-status.png"
+   },
+   {
+    "que": "regresión: mercado, mapa, vender, entradas siguen abriendo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "repetido en escritorio: lista, contadores, auditoría, filtros, detalle, regresión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-405/jefe/1280_comprador_feedback_lista.png"
+   },
+   {
+    "que": "sin errores nuevos en consola (4 sesiones: 390/1280 × visitante/comprador)",
+    "tamano": "390/1280",
+    "sesion": "visitante/comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "servido == commit actual de origin/main (sw.js V=sides-shell-v18.170)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude reproducir la pestaña visible a visitantes TAL COMO quedó en el commit f4c5ba1 fusionado, porque sides-preview ya sirve el código parcheado por #427/#417; la conclusión sobre ese fallo se apoya en el diff de git (f4c5ba1 vs 18b3d5c) y en el propio mensaje de commit de #427, no en una captura en vivo del estado roto.",
+   "El clic en «Try it ▸» desde el detalle de un feedback concreto no lo pude verificar con un punto de guía real: el primer feedback de la lista (QA automática PR-396) no tenía punto de guía asociado, así que el botón que pulsé fue el de la captura, no el de Try it; no hay feedback con guía asociada disponible ahora mismo para probar ese enlace de punta a punta.",
+   "No tengo visibilidad de admin/servidor para comprobar si el cambio de api/_feedback.js (nombre actual del perfil en vez de user_name congelado) funciona con un caso real de alguien que se haya renombrado; no se puede verificar solo con clics.",
+   "No se tocó nada que mueva dinero: se llegó hasta el botón Try it y las miniaturas, sin pulsar comprar, ofertar, aceptar ni rechazar."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-11T11:34:34Z",
+ "salida": "🔁"
 }
