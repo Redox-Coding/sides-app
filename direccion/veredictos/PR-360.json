@@ -1,0 +1,276 @@
+{
+ "pr": 360,
+ "titulo": "Perf: config.js and /api/config no longer block the first paint (moved from <head> to right before app.js) (#41)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-10T12:01:52Z",
+ "commit": "627c6c679372b1c349d77eca4db77b4bd7f91689",
+ "ficheros": [
+  "web/index.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-01"
+ ],
+ "linea": "Al abrir Dentro, la pantalla inicial (cabecera, pestañas y «Loading the rest of Dentro…») sale antes, sin esperar a la configuración del servidor; mercado, hojas y login siguen funcionando igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no subió ?v= ni sides-shell-vX, pero solo tocó index.html y el service worker sirve las navegaciones desde la red (no hay ?v= en index.html), así que el usuario con la app instalada ya ve el cambio; la regla de C-50 se cumple en su fin. Las cifras de primera pintura son del trabajador, nadie de la Dirección las repitió. La pasada base de hoy dejó interrumpidas la pasada 1280 con sesión y una tarjeta QR con colateral en 390 (límite del script, 0 errores JS). Alerta Feedback abierta: #257 (c8adbe5c) fusionada antes de la Dirección y sin veredicto, pide revisión con trackers/dentro_direccion.sh --prs 257.",
+ "criterio_nuevo": "💡 C-50: precisar que index.html no lleva ?v= (las navegaciones se piden a la red); una PR que solo toca index.html no necesita subir versiones si no cambia ningún otro fichero de web/.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0a25f2aa1bd1/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga sin sesión, sin errores de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga sin sesión, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "realLogin() entra y la hoja de perfil muestra wallet/saldo, sin errores de consola",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "realLogin() entra y la hoja de perfil muestra wallet/saldo, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "diff del commit: config.js y /api/config movidos de <head> a justo antes de app.js, mismo orden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "lo publicado en sides-preview hoy sigue con config.js/api/config justo antes de app.js (app.js?v=257), pese a los PR posteriores que tocaron index.html",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js: las navegaciones son network-first con fallback a caché (no SHELL con ?v= para index.html), confirma que no hacía falta subir versión de caché",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Mi script no llegó a abrir una hoja de tarjeta concreta (QR/entrada, con/sin colateral, propia/de otro, vendida): el selector genérico por '$' chocó con el aviso 'Signed in' y el icono de perfil tras el login, y en visitante no encontró una tarjeta clicable de forma fiable en el tiempo disponible. No es un fallo de la app (0 errores de consola en todos los casos), es límite de mi script.",
+   "Para esos tipos de tarjeta y hoja ya detallados, me apoyo en la pasada base (hechos.json) del mismo día, que sí los abrió todos sin error.",
+   "No comprobé tiempos de first paint con medición real (DevTools/Performance): confío en las cifras que aporta el trabajador en la descripción de la PR, no las repetí yo mismo.",
+   "No medí la primera pintura yo mismo; me apoyo en las cifras de la PR (iPhone 13 con /api/config lento: de ~4,5 s a ~1,5 s).",
+   "La pasada base dejó interrumpida la pasada 1280 con sesión (hojas) y una tarjeta QR con colateral en 390; el resto de tipos se abrió sin error.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_visitante_hoja_generica.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_visitante_hoja_generica.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0a25f2aa1bd1/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0a25f2aa1bd1/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-360/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-360/1280_visitante_mercado.jpg",
+   "direccion/pruebas/PR-360/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-360/1280_comprador_mercado.jpg",
+   "direccion/pruebas/PR-360/1280_visitante_hoja_generica.jpg",
+   "direccion/pruebas/PR-360/390_visitante_hoja_generica.jpg",
+   "direccion/pruebas/PR-360/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
+   "direccion/pruebas/PR-360/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "El cambio hace justo lo que promete: config.js y /api/config ya no bloquean la primera pintura, y sigue así hoy pese a los PR posteriores.",
+  "motivos": [],
+  "ojo": "Es un cambio invisible (solo reordena scripts): no añade nada probable por un usuario, así que no hacía falta punto nuevo en la guía de pruebas (C-54).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga sin sesión, sin errores de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga sin sesión, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "realLogin() entra y la hoja de perfil muestra wallet/saldo, sin errores de consola",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "realLogin() entra y la hoja de perfil muestra wallet/saldo, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "diff del commit: config.js y /api/config movidos de <head> a justo antes de app.js, mismo orden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "lo publicado en sides-preview hoy sigue con config.js/api/config justo antes de app.js (app.js?v=257), pese a los PR posteriores que tocaron index.html",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js: las navegaciones son network-first con fallback a caché (no SHELL con ?v= para index.html), confirma que no hacía falta subir versión de caché",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Mi script no llegó a abrir una hoja de tarjeta concreta (QR/entrada, con/sin colateral, propia/de otro, vendida): el selector genérico por '$' chocó con el aviso 'Signed in' y el icono de perfil tras el login, y en visitante no encontró una tarjeta clicable de forma fiable en el tiempo disponible. No es un fallo de la app (0 errores de consola en todos los casos), es límite de mi script.",
+   "Para esos tipos de tarjeta y hoja ya detallados, me apoyo en la pasada base (hechos.json) del mismo día, que sí los abrió todos sin error.",
+   "No comprobé tiempos de first paint con medición real (DevTools/Performance): confío en las cifras que aporta el trabajador en la descripción de la PR, no las repetí yo mismo."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "Al abrir Dentro, la pantalla inicial (cabecera, pestañas y «Loading the rest of Dentro…») sale antes, sin esperar a la configuración del servidor; mercado, hojas y login siguen funcionando igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no subió ?v= ni sides-shell-vX, pero solo tocó index.html y el service worker sirve las navegaciones desde la red (no hay ?v= en index.html), así que el usuario con la app instalada ya ve el cambio; la regla de C-50 se cumple en su fin. Las cifras de primera pintura son del trabajador, nadie de la Dirección las repitió. La pasada base de hoy dejó interrumpidas la pasada 1280 con sesión y una tarjeta QR con colateral en 390 (límite del script, 0 errores JS). Alerta Feedback abierta: #257 (c8adbe5c) fusionada antes de la Dirección y sin veredicto, pide revisión con trackers/dentro_direccion.sh --prs 257.",
+  "criterio_nuevo": "💡 C-50: precisar que index.html no lleva ?v= (las navegaciones se piden a la red); una PR que solo toca index.html no necesita subir versiones si no cambia ningún otro fichero de web/.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "diff: config.js y /api/config pasan de <head> a justo antes de app.js, mismo orden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sides-preview hoy: config.js y /api/config siguen después de </head>, antes de app.js?v=257; sw.js sides-shell-v17.616 con navegaciones network-first",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga sin sesión (captura del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga sin sesión (captura del jefe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "login real y hoja de perfil con wallet y saldo test USDC (config de Privy/red llega bien)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "login real y hoja de perfil con wallet y saldo test USDC",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-360/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "hoja de QR con colateral de otro, con sesión: abre, Buy y Make offer visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0a25f2aa1bd1/390_comprador_hoja_qr_colateral_de-otro_a-la-venta_real.png"
+   },
+   {
+    "que": "hoja de entrada con colateral de ejemplo, sin sesión: abre bien",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0a25f2aa1bd1/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "mapa (pantalla no tocada) sigue abriendo con todos los side events",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0a25f2aa1bd1/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pasada base: 0 errores JS con y sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No medí la primera pintura yo mismo; me apoyo en las cifras de la PR (iPhone 13 con /api/config lento: de ~4,5 s a ~1,5 s).",
+   "La pasada base dejó interrumpida la pasada 1280 con sesión (hojas) y una tarjeta QR con colateral en 390; el resto de tipos se abrió sin error.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-11T01:02:37Z",
+ "salida": "✅"
+}
