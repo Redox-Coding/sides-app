@@ -42,8 +42,11 @@ function apply() {
 if (window.RealUI && RealUI.sync) { const _sync = RealUI.sync; RealUI.sync = function () { const p = _sync.apply(this, arguments); Promise.resolve(p).then(apply, apply); return p; }; }
 setInterval(() => { if (Object.keys(OV).length) apply(); }, 1500);
 async function save(id, btn) {
-  const l = L(id), v = +($("lpIn") && $("lpIn").value), m = $("lpMsg");
-  if (!(v >= 1)) { if (m) { m.textContent = ERR.bad_price; m.style.color = "var(--neg)"; } return; }
+  const l = L(id), i = $("lpIn"), v = +(i && i.value.trim()), m = $("lpMsg");
+  // 11-dic: same checks as the sell price, so "1.500" asks "Did you mean 1,500?" instead of saving 1.50, and "25.555" isn't rounded quietly
+  const er = i && typeof amtErr === "function" ? amtErr(i) : "";
+  if (er || !(v >= 1)) { if (m) { m.textContent = er || ERR.bad_price; m.style.color = "var(--neg)"; } if (i) { i.setAttribute("aria-invalid", "true"); i.focus(); } return; }
+  if (i) i.removeAttribute("aria-invalid");
   const now = l.cur ? l.fiat : l.price; if (Math.abs(v - now) < 0.005) { if (m) { m.textContent = "That's the current price"; m.style.color = "var(--neg)"; } return; }
   btn.disabled = true; btn.textContent = "Saving…";
   try {
