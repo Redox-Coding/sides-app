@@ -70,7 +70,7 @@ async function refresh(force) {
 async function check() {
   if (ST.busy) return; // 11-dic: Enter (Go) while it checks sent a 2nd POST luma_link
   const i = $("sLumaUrl"), url = (i && i.value || "").trim(); if (!url) { ST.linkErr = R.ERR.luma_link_needed; return paint(); }
-  const k = ST.key, [e, kind, sd] = k.split("|"); ST.busy = true; ST.linkErr = ""; ST.typed = url; paint();
+  const k = ST.key, [e, kind, sd] = k.split("|"); ST.busy = true; ST.linkErr = ""; ST.typed = url; paint(); // 11-dic (Vacas): while «Checking…» runs the link is readOnly (aria-busy): a link typed now was never checked, yet the error (or the linked event) of the old one showed under it
   try {
     const j = await call("/api/listings?luma_link=1", { method: "POST", body: { event_id: e, kind, side_id: sd || undefined, url }, auth: "need" });
     if (ST.key !== k) return; ST.linked = j.luma; ST.info = j.luma; ST.flow = j.flow; ST.st = "ok";
@@ -97,7 +97,7 @@ function boxH() {
   if (ST.st === "profile") return profH(ST.prof, kind);
   if (ST.st === "error") return '<div class="hd"><i class="i-info"></i><div><b>Couldn\'t check Luma</b><div class="small mut">' + esc(R.ERR[ST.err] || R.ERR.luma_unreachable) + '</div></div></div><button class="btn sec" data-lumare="1">Try again</button>';
   if (ST.st === "need") return '<div class="hd"><i class="i-link"></i><div><b>Luma link (optional)</b><div class="small mut">' + (kind === "qr" ? "You can publish without it: Dentro reads the event from your Luma QR. " : "You can publish without it: just upload your ticket below. ") + "Pasting this " + (kind === "qr" ? "side event" : "event") + "'s Luma page helps Dentro check the city, the date and how its tickets work.</div></div></div>"
-    + '<label for="sLumaUrl" class="small">Paste the Luma page</label><div class="row"><input id="sLumaUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="lu.ma/… or luma.com/…" value="' + esc(ST.typed || "") + '"><button class="btn sec" data-lumachk="1"' + (ST.busy ? " disabled" : "") + ">" + (ST.busy ? "Checking…" : "Check") + "</button></div>"
+    + '<label for="sLumaUrl" class="small">Paste the Luma page</label><div class="row"><input id="sLumaUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="lu.ma/… or luma.com/…" value="' + esc(ST.typed || "") + '"' + (ST.busy ? ' readonly aria-busy="true"' : "") + '><button class="btn sec" data-lumachk="1"' + (ST.busy ? ' disabled aria-busy="true"' : "") + ">" + (ST.busy ? "Checking…" : "Check") + "</button></div>"
     + (ST.linkErr ? '<div class="small" role="alert" style="color:var(--warn,#f59e0b)">' + esc(ST.linkErr) + "</div>" : "");
   const nm = i.name ? esc(i.name) : i.sample ? "Sample Luma event (test app)" : "Luma event";
   const lk = i.url ? ' · <a href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer">open on Luma</a>' : "";
