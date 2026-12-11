@@ -7,7 +7,7 @@ const N = window.SIDES_NET || {};
 if (!N.inbox || !window.RealUI) return;
 const R = window.RealUI, esc = R.esc;
 const on = () => !!(S.real && S.user);
-let OPEN = new Set(), CONF = null, DEC = null, MY = [], ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
+let OPEN = new Set(), WD = new Set(), CONF = null, DEC = null, MY = [], ITEMS = [], UNREAD = 0, LAST = +(localStorage.getItem("sides_inbox_last") || 0), TIMER = null, BUSY = false;
 const ICON = { offer: "💬", offer_accepted: "✅", offer_declined: "✖️", offer_expired: "↩️", sold: "🎉", chat: "✉️", info: "⚠️" };
 const ago = t => { const s = Math.max(0, (Date.now() - Date.parse(t)) / 1000); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + " min" : s < 86400 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d"; };
 const css = document.createElement("style");
@@ -105,7 +105,7 @@ function myH(o) {
   return '<div class="ibx"><span class="ic" aria-hidden="true"><i class=i-lock></i></span><div class="tx">' +
     (l && !l.sold ? '<a href="#" data-ibgo="l:' + esc(o.listing) + '" style="color:inherit;text-decoration:none"><b>' + esc(name) + "</b></a>" : "<b>" + esc(name) + "</b>") +
     '<div class="small mut" style="white-space:normal">Your offer ' + money(o.amount) + " · " + money(o.locked || o.amount) + " locked" + (o.expires_at ? " · back to you in " + left(o.expires_at) + " if no answer" : "") + "</div>" +
-    '<div class="acts"><button class="btn sec" data-ofrx="' + esc(o.id) + '">Withdraw · get ' + money(o.locked || o.amount) + " back</button></div></div></div>";
+    '<div class="acts"><button class="btn sec" data-ofrx="' + esc(o.id) + '"' + ' data-wd0="Withdraw · get ' + money(o.locked || o.amount) + ' back"' + (WD.has(o.id) ? ' disabled aria-busy="true">Giving your money back…' : ">Withdraw · get " + money(o.locked || o.amount) + " back") + "</button></div></div></div>";
 }
 function drawList() {
   const el = $("ibxList"); if (!el) return;
@@ -247,15 +247,19 @@ async function sendOffer(id, btn) {
 async function withdrawOffer(id, btn) {
   const o = MY.find(x => x.id === id);
   if (o && !confirm("Withdraw your " + money(o.amount) + " offer? " + money(o.locked || o.amount) + " comes back to your wallet now.")) return;
-  const label0 = btn.textContent; btn.disabled = true; btn.textContent = "Giving your money back…";
+  // 11-dic (Vacas): every Withdraw button of this offer (listing row + box, or the bell list that the 6 s refresh redraws) stays
+  // locked while it runs -> a 2nd tap can't send a 2nd withdraw and come back as "already answered"
+  if (WD.has(id)) return; WD.add(id);
+  const bs = () => document.querySelectorAll('[data-ofrx="' + CSS.escape(id) + '"]'), lk = on => bs().forEach(b => { if (!b.dataset.wd0) b.dataset.wd0 = b.textContent; b.disabled = on; b.setAttribute("aria-busy", on ? "true" : "false"); b.textContent = on ? "Giving your money back…" : b.dataset.wd0; });
+  lk(true);
   try {
     const j = await R.call("/api/listings?offer=withdraw", { method: "POST", auth: "need", body: { offer_id: id } });
-    toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
+    WD.delete(id); toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
     MY = MY.filter(x => x.id !== id);
     if ($("ibxList")) drawList(); else closeM(); // from the bell: stay in the list; from the listing: close it
     await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) {
-    btn.disabled = false; btn.textContent = label0; // 9-dic M5: the button always comes back
+    WD.delete(id); lk(false); // 9-dic M5: the button always comes back
     const gone = e.message === "offer_closed" || e.message === "offer_expired" || e.status === 404;
     toast(esc(gone ? "That offer was already answered · check your wallet, the money is back if it wasn't accepted" : MSG[e.message] || R.emsg(e)));
     if (gone) { const prev = MY; MY = MY.filter(x => x.id !== id); if ($("ibxList")) drawList(); else liveSheet(prev); pull(true); if (R.balSoon) R.balSoon(); }
@@ -275,7 +279,7 @@ document.addEventListener("click", e => {
   if (d.ibyes) return decide(d.ibyes, d.acc === "1");
   if (d.ofr) return openOffer(d.ofr);
   if (d.ofrgo) return sendOffer(d.ofrgo, t);
-  if (d.ofrx) return withdrawOffer(d.ofrx, t);
+  if (d.ofrx) return WD.has(d.ofrx) ? undefined : withdrawOffer(d.ofrx, t);
 }, true);
 // 9-dic (Vacas): pending offers other people made on one of my listings (their money is locked), so removing it can say so
 const pendingOn = id => ITEMS.filter(x => x.kind === "offer" && x.offer && x.offer.status === "pending" && x.offer.listing === id).map(x => x.offer);
