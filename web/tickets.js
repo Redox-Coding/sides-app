@@ -244,17 +244,24 @@ async function reportGo(oid) {
 function openEvidence(oid) {
   RP = { r: null, photo: null, oid };
   const o = S.orders.find(x => x.id === oid);
-  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + (o && !mine(o) ? "Your side of the story" : "Add evidence") + '</h2><div class="small mut">Only Dentro sees photos. ' + (o && !mine(o) ? "For example: a screenshot of the event page showing the ticket is valid and not checked in, or that it's in your name and the host allows transfers." : "For example: a photo of the scanner screen.") + '</div><label for="tkEv">What should Dentro know?</label><textarea id="tkEv" maxlength="1000"></textarea>' + photoInput("tkEvPh") + '<button class="btn" style="width:100%;margin-top:14px" data-tkevgo="' + esc(oid) + '">Send to Dentro</button>');
+  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + (o && !mine(o) ? "Your side of the story" : "Add evidence") + '</h2><div class="small mut">Only Dentro sees photos. ' + (o && !mine(o) ? "For example: a screenshot of the event page showing the ticket is valid and not checked in, or that it's in your name and the host allows transfers." : "For example: a photo of the scanner screen.") + '</div><label for="tkEv">What should Dentro know?</label><textarea id="tkEv" maxlength="1000" aria-describedby="tkEvErr"></textarea><div id="tkEvErr" class="small" role="alert" style="color:#f87171;margin-top:6px;white-space:normal"></div>' + photoInput("tkEvPh") + '<button class="btn" style="width:100%;margin-top:14px" data-tkevgo="' + esc(oid) + '">Send to Dentro</button>');
 }
+function evBad(t) {
+  const i = $("tkEv"), e = $("tkEvErr");
+  if (e) e.textContent = t || ""; else if (t) toast(t);
+  if (i) { if (t) { i.setAttribute("aria-invalid", "true"); i.focus(); } else i.removeAttribute("aria-invalid"); }
+}
+document.addEventListener("input", e => { if (e.target && e.target.id === "tkEv" && e.target.getAttribute("aria-invalid") === "true") evBad(""); });
 async function evidenceGo(oid) {
-  const body = ($("tkEv").value || "").trim(); if (!body && !RP.photo) return toast("Write something or add a photo");
+  // 11-dic (Vacas): sending it empty only flashed a toast and left the box unmarked -> say it under the box (role=alert), mark it and keep the cursor there, like the email fields (#449).
+  const body = ($("tkEv").value || "").trim(); if (!body && !RP.photo) { evBad("Write what happened or add a photo"); return; }
   const btn = document.querySelector("[data-tkevgo]"); if (btn) btn.disabled = true;
   try { await call("/api/orders?action=evidence", { method: "POST", body: { id: oid, body, photo: RP.photo || undefined }, auth: "need" }); closeM(); delete DET[oid]; toast("<i class=i-ok></i> Sent to Dentro"); openOrder(oid); }
   catch (e) { toast(emsg(e)); if (btn) btn.disabled = false; }
 }
 document.addEventListener("change", async e => {
   const t = e.target; if (!t || (t.id !== "tkPh" && t.id !== "tkEvPh") || !t.files || !t.files[0]) return;
-  try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; } catch (_) { RP.photo = null; toast(R.ERR.bad_photo); }
+  try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; if (t.id === "tkEvPh") evBad(""); } catch (_) { RP.photo = null; toast(R.ERR.bad_photo); }
 });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
