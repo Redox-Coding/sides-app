@@ -620,7 +620,7 @@ window.renderSell = function () {
 // test app only: fill the QR with a sample from the server (POST /api/listings?sample_qr=1, refused on the main app)
 async function useSampleQr() {
   if (!NET.sampleQr || BUSY) return;
-  const b = $("qrSample"); if (b) b.disabled = true;
+  const b = $("qrSample"), lb = b && b.innerHTML; if (b) { b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Getting a sample QR…"; } // 11-dic (Vacas): it only greyed out
   const get = () => call("/api/listings?sample_qr=1", { method: "POST", body: Object.assign({ event_id: $("sEvent").value, side_id: $("sSide").value }, window.DentroLuma ? DentroLuma.sampleExtra() : {}), auth: "need" });
   try {
     let j;
@@ -633,7 +633,7 @@ async function useSampleQr() {
     }
     qrData = j.qr; renderQrBox();
   } catch (e) { toast(emsg(e)); }
-  finally { if (b) b.disabled = false; }
+  finally { if (b && b.isConnected) { b.disabled = false; b.removeAttribute("aria-busy"); b.innerHTML = lb; } }
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#qrSample")) { e.preventDefault(); e.stopPropagation(); useSampleQr(); } });
 R.publish = async () => {
