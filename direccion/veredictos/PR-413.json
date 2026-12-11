@@ -1,0 +1,350 @@
+{
+ "pr": 413,
+ "titulo": "Sell: Luma tickets first — own Dentro address, Dentro recognises it, then price and publish",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-10T22:45:27Z",
+ "commit": "8bf9b8a162bf07cd091a83f6681857fb987e5149",
+ "ficheros": [
+  "api/_offers.js",
+  "api/listings.js",
+  "api/orders.js",
+  "supabase/schema_v25_sell_ticket_first.sql",
+  "web/app.js",
+  "web/guide.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sellfirst.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [
+  "230ba61b"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-03"
+ ],
+ "linea": "El orden nuevo (tu dirección de Dentro → Dentro la reconoce → precio) solo existe con sesión y nadie lo ha visto funcionar en la app publicada; sin sesión y en «How selling works» Dentro sigue diciendo «primero el precio».",
+ "motivos": [
+  "C-01: no hay ninguna prueba con sesión en la app publicada de los pasos 1-2-3 (Get my Dentro address, copiar, «I've sent it · sample transfer», paso verde, precio, Publish, Cancel this ticket / Start another ticket) ni del borrador «no price yet» en My listings y su hoja de 3 pasos, ni en 390 ni en 1280. La PR promete «E2E on the published app with the test accounts follows» y no lo trae. Qué cambiar: añadir a la PR capturas de cada paso con la cuenta de pruebas en 390 y 1280 (incluido «needs review» y el borrador en My listings), o dejar lista la sesión de pruebas para que la Dirección lo clique.",
+  "C-02/C-03: el feedback pide «pedir la transferencia del ticket primero … y pasar a los detalles del anuncio», pero un vendedor sin sesión que abre Sell en un evento Luma con transferencia (Digital Asset Summit NYC 2027, 390 y 1280) ve el formulario viejo: Ticket type → Price → Listing price, sin ninguna mención a la dirección de Dentro (sellfirst.js on() exige S.user). Qué cambiar: en esos eventos, sin sesión mostrar ya el paso 1 («Send your ticket · Get my Dentro address») con el bloqueo «Sign in to sell», sin precio a la vista.",
+  "C-03: el panel «How selling works» (1280, con y sin sesión) sigue diciendo «1 Pick the event and your price · 2 Hand it over safely: upload your QR screenshot or send the ticket», justo al lado del nuevo flujo que pone el precio al final. Qué cambiar: para entradas de Luma con transferencia, que el orden del panel sea enviar la entrada a tu dirección → Dentro la reconoce → precio y publicar (o un texto que valga para ambos casos)."
+ ],
+ "ojo": "🎬 Ojo: textos de los pasos largos (paso 1 ~40 palabras con 3 instrucciones; pasos 2 y 3 con dos frases): acortar al reenviar (C-20). Las tarjetas de ejemplo HK Web3 / ETHConf (Luma, transfer off) siguen con «Collateral 25 USDC»: correcto para esa ruta, no es la nueva. Lo fusionado después (#470/#469/#471 y el «Checking…» de «I've already sent it») no toca sellfirst.js y no rompe esta PR en lo visible sin sesión. Servidor (borrador fuera del mercado, Activity, compras y ofertas) bien por código; schema_v25 solo en la DB de pruebas. No me llegaron alertas de #feedback (C-70); 230ba61b no comprobado en esa sección (pide sesión).",
+ "criterio_nuevo": "💡 Si un flujo solo se ve con sesión, la PR trae capturas de cada paso con la cuenta de pruebas en 390 y 1280 (o la sesión de pruebas debe existir); sin ellas no hay ✅. Y si una PR cambia el orden de un flujo, el panel/guía explicativa de esa pantalla se actualiza en la misma PR.",
+ "feedback": [
+  {
+   "id": "230ba61b",
+   "aplicado": false,
+   "nota": "Parte de servidor y colateral (#393) bien por código; pero en la app publicada sin sesión, en un evento Luma con transferencia, sigue saliendo primero el precio y «How selling works» dice «Pick the event and your price» como paso 1; los pasos 1-2-3 con sesión no tienen ninguna captura ni prueba en la app publicada."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-413",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f5e41a044375/hechos.json",
+  "jefe": [
+   {
+    "que": "Publicado: sellfirst.js v3 (incluye #414/#415) cargado, sw sides-shell-v18.270, sin errores JS ni peticiones de escritura",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_inicio.png"
+   },
+   {
+    "que": "Sell sin sesión en los 12 eventos (main ticket y side QR): se ve el formulario de siempre, sin borradores ni pasos; no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27.png"
+   },
+   {
+    "que": "Tocar Publish sin sesión (ethdenver27 QR, token27 QR, dasnyc27 entrada) abre «Sign in to sell»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27_tap_publish.png"
+   },
+   {
+    "que": "Test guide: existe el punto «Sell a Luma ticket: ticket first» y su Go ▸ abre «Sign in to Dentro» (el punto exige cuenta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_guia_go_sell-luma-first.png"
+   },
+   {
+    "que": "Mercado y Mis tickets sin sesión: ningún borrador ni «no price yet» visible (S.listings sin draft)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Pasos 1-2-3 (Get my Dentro address, copiar, «I've sent it · sample», precio, Publish) y borrador en My listings",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Publicado: sellfirst.js v3 (incluye #414/#415) cargado, sw sides-shell-v18.270, sin errores JS ni peticiones de escritura",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_inicio.png"
+   },
+   {
+    "que": "Sell sin sesión en los 12 eventos (main ticket y side QR): se ve el formulario de siempre, sin borradores ni pasos; no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_dasnyc27.png"
+   },
+   {
+    "que": "Tocar Publish sin sesión (ethdenver27 QR, token27 QR, dasnyc27 entrada) abre «Sign in to sell»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_dasnyc27_tap_publish.png"
+   },
+   {
+    "que": "Test guide: existe el punto «Sell a Luma ticket: ticket first» y su Go ▸ abre «Sign in to Dentro» (el punto exige cuenta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_guia_go_sell-luma-first.png"
+   },
+   {
+    "que": "Mercado y Mis tickets sin sesión: ningún borrador ni «no price yet» visible (S.listings sin draft)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Pasos 1-2-3 (Get my Dentro address, copiar, «I've sent it · sample», precio, Publish) y borrador en My listings — NO PROBADO: no hay sesión de pruebas (/home/node/.dentro-sesion vacío)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (/home/node/.dentro-sesion vacío; la pasada base solo trae visitante): no probé con clics reales Get my Dentro address, copiar, «I've sent it · sample transfer», Publish, Cancel this ticket / Start another ticket, ni el borrador en My listings y su hoja de 3 pasos, en ningún tamaño.",
+   "Todo lo que mueve dinero o crea anuncios (POST/PATCH a la API) quedó bloqueado en mi script; el cobro/entrega por Luma lo juzgo solo con lo que dice la PR/feedback.",
+   "Con sesión tampoco pude ver el comportamiento propio/de otro/vendida con el borrador ni la hoja del anuncio de otro; solo tarjetas y hojas de visitante de la pasada base (sin cambios por esta PR).",
+   "La sección #feedback requiere sesión: no pude comprobar la entrada de 230ba61b ni sus alertas ⚠️ (C-70).",
+   "Mi comprobación de Go ▸ en la guía como visitante terminó en «Sign in to Dentro» (correcto para who:signed); no pude comprobar que con sesión resalte #sEvent.",
+   "Sin sesión de pruebas (/home/node/.dentro-sesion vacío; la pasada base solo trae visitante): no pude ver los pasos con sesión, el borrador en My listings ni #feedback.",
+   "No pulsé nada que cree anuncios o mueva dinero; el cobro y la entrega por Luma solo constan en la descripción de la PR y en el estado del feedback."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_dasnyc27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27_tap_publish.png",
+   "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_guia_punto_sell-luma-first.png",
+   "/home/node/.dentro-direccion/pruebas/base-f5e41a044375/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f5e41a044375/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f5e41a044375/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f5e41a044375/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-413/390_visitante_vender_dasnyc27.jpg",
+   "direccion/pruebas/PR-413/1280_visitante_vender_dasnyc27.jpg",
+   "direccion/pruebas/PR-413/390_visitante_vender_dasnyc27_tap_publish.jpg",
+   "direccion/pruebas/PR-413/390_visitante_guia_punto_sell-luma-first.jpg",
+   "direccion/pruebas/PR-413/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-413/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-413/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-413/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-13",
+   "C-54"
+  ],
+  "linea": "Vender una entrada de Luma ya empieza por «Get my Dentro address» (tu dirección única), luego Dentro la reconoce y solo después pones precio y publicas; los borradores no salen en el mercado.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no he podido ver con sesión los pasos 1-2-3 ni el borrador en My listings (sin sesión de pruebas, C-01): lo doy por bueno solo por el código publicado (sellfirst.js v3, api/listings.js, orders.js, _offers.js, app.js vis) y por la prueba E2E en devnet que cita el feedback 230ba61b. Un visitante en un evento Luma sigue viendo precio antes de iniciar sesión (el orden nuevo solo aparece al entrar). Textos de los pasos largos para C-20 (paso 1 ~40 palabras, paso 2 y 3 dos frases): acortar. Las tarjetas de ejemplo de HK Web3 / ETHConf (Luma, transfer:false) siguen con «Collateral 25 USDC»: son anteriores a #393, no es la ruta nueva. Nada de lo fusionado después (#470/#469/#471…) toca sellfirst.js; solo real.js/guide.js, y R.publish y mapL siguen con draft en main.",
+  "criterio_nuevo": "💡 Si un flujo solo se ve con sesión, el trabajador debe dejar capturas de cada paso en la PR (o la sesión de pruebas debe existir) para que el jefe pueda dar ✅ sin pedir fe.",
+  "feedback": [
+   {
+    "id": "230ba61b",
+    "aplicado": true,
+    "nota": "Por código y descripción: orden 1 enviar a tu dirección única t-<code>@ (borrador por anuncio, atada a quien la pidió), 2 Dentro la reconoce, 3 precio y Publish; Luma sin colateral viene de #393; borrador excluido de mercado/Activity/compra/ofertas. Visitante (390 y 1280): sin rastro de borradores y Publish pide Sign in. Con sesión NO verificado por mí (no hay estado de sesión)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Publicado: sellfirst.js v3 (incluye #414/#415) cargado, sw sides-shell-v18.270, sin errores JS ni peticiones de escritura",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_inicio.png"
+   },
+   {
+    "que": "Sell sin sesión en los 12 eventos (main ticket y side QR): se ve el formulario de siempre, sin borradores ni pasos; no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27.png"
+   },
+   {
+    "que": "Tocar Publish sin sesión (ethdenver27 QR, token27 QR, dasnyc27 entrada) abre «Sign in to sell»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27_tap_publish.png"
+   },
+   {
+    "que": "Test guide: existe el punto «Sell a Luma ticket: ticket first» y su Go ▸ abre «Sign in to Dentro» (el punto exige cuenta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_guia_go_sell-luma-first.png"
+   },
+   {
+    "que": "Mercado y Mis tickets sin sesión: ningún borrador ni «no price yet» visible (S.listings sin draft)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Pasos 1-2-3 (Get my Dentro address, copiar, «I've sent it · sample», precio, Publish) y borrador en My listings",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Publicado: sellfirst.js v3 (incluye #414/#415) cargado, sw sides-shell-v18.270, sin errores JS ni peticiones de escritura",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_inicio.png"
+   },
+   {
+    "que": "Sell sin sesión en los 12 eventos (main ticket y side QR): se ve el formulario de siempre, sin borradores ni pasos; no se rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_dasnyc27.png"
+   },
+   {
+    "que": "Tocar Publish sin sesión (ethdenver27 QR, token27 QR, dasnyc27 entrada) abre «Sign in to sell»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_dasnyc27_tap_publish.png"
+   },
+   {
+    "que": "Test guide: existe el punto «Sell a Luma ticket: ticket first» y su Go ▸ abre «Sign in to Dentro» (el punto exige cuenta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_guia_go_sell-luma-first.png"
+   },
+   {
+    "que": "Mercado y Mis tickets sin sesión: ningún borrador ni «no price yet» visible (S.listings sin draft)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Pasos 1-2-3 (Get my Dentro address, copiar, «I've sent it · sample», precio, Publish) y borrador en My listings — NO PROBADO: no hay sesión de pruebas (/home/node/.dentro-sesion vacío)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (/home/node/.dentro-sesion vacío; la pasada base solo trae visitante): no probé con clics reales Get my Dentro address, copiar, «I've sent it · sample transfer», Publish, Cancel this ticket / Start another ticket, ni el borrador en My listings y su hoja de 3 pasos, en ningún tamaño.",
+   "Todo lo que mueve dinero o crea anuncios (POST/PATCH a la API) quedó bloqueado en mi script; el cobro/entrega por Luma lo juzgo solo con lo que dice la PR/feedback.",
+   "Con sesión tampoco pude ver el comportamiento propio/de otro/vendida con el borrador ni la hoja del anuncio de otro; solo tarjetas y hojas de visitante de la pasada base (sin cambios por esta PR).",
+   "La sección #feedback requiere sesión: no pude comprobar la entrada de 230ba61b ni sus alertas ⚠️ (C-70).",
+   "Mi comprobación de Go ▸ en la guía como visitante terminó en «Sign in to Dentro» (correcto para who:signed); no pude comprobar que con sesión resalte #sEvent."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03"
+  ],
+  "linea": "El orden nuevo (tu dirección de Dentro → Dentro la reconoce → precio) solo existe con sesión y nadie lo ha visto funcionar en la app publicada; sin sesión y en «How selling works» Dentro sigue diciendo «primero el precio».",
+  "motivos": [
+   "C-01: no hay ninguna prueba con sesión en la app publicada de los pasos 1-2-3 (Get my Dentro address, copiar, «I've sent it · sample transfer», paso verde, precio, Publish, Cancel this ticket / Start another ticket) ni del borrador «no price yet» en My listings y su hoja de 3 pasos, ni en 390 ni en 1280. La PR promete «E2E on the published app with the test accounts follows» y no lo trae. Qué cambiar: añadir a la PR capturas de cada paso con la cuenta de pruebas en 390 y 1280 (incluido «needs review» y el borrador en My listings), o dejar lista la sesión de pruebas para que la Dirección lo clique.",
+   "C-02/C-03: el feedback pide «pedir la transferencia del ticket primero … y pasar a los detalles del anuncio», pero un vendedor sin sesión que abre Sell en un evento Luma con transferencia (Digital Asset Summit NYC 2027, 390 y 1280) ve el formulario viejo: Ticket type → Price → Listing price, sin ninguna mención a la dirección de Dentro (sellfirst.js on() exige S.user). Qué cambiar: en esos eventos, sin sesión mostrar ya el paso 1 («Send your ticket · Get my Dentro address») con el bloqueo «Sign in to sell», sin precio a la vista.",
+   "C-03: el panel «How selling works» (1280, con y sin sesión) sigue diciendo «1 Pick the event and your price · 2 Hand it over safely: upload your QR screenshot or send the ticket», justo al lado del nuevo flujo que pone el precio al final. Qué cambiar: para entradas de Luma con transferencia, que el orden del panel sea enviar la entrada a tu dirección → Dentro la reconoce → precio y publicar (o un texto que valga para ambos casos)."
+  ],
+  "ojo": "🎬 Ojo: textos de los pasos largos (paso 1 ~40 palabras con 3 instrucciones; pasos 2 y 3 con dos frases): acortar al reenviar (C-20). Las tarjetas de ejemplo HK Web3 / ETHConf (Luma, transfer off) siguen con «Collateral 25 USDC»: correcto para esa ruta, no es la nueva. Lo fusionado después (#470/#469/#471 y el «Checking…» de «I've already sent it») no toca sellfirst.js y no rompe esta PR en lo visible sin sesión. Servidor (borrador fuera del mercado, Activity, compras y ofertas) bien por código; schema_v25 solo en la DB de pruebas. No me llegaron alertas de #feedback (C-70); 230ba61b no comprobado en esa sección (pide sesión).",
+  "criterio_nuevo": "💡 Si un flujo solo se ve con sesión, la PR trae capturas de cada paso con la cuenta de pruebas en 390 y 1280 (o la sesión de pruebas debe existir); sin ellas no hay ✅. Y si una PR cambia el orden de un flujo, el panel/guía explicativa de esa pantalla se actualiza en la misma PR.",
+  "feedback": [
+   {
+    "id": "230ba61b",
+    "aplicado": false,
+    "nota": "Parte de servidor y colateral (#393) bien por código; pero en la app publicada sin sesión, en un evento Luma con transferencia, sigue saliendo primero el precio y «How selling works» dice «Pick the event and your price» como paso 1; los pasos 1-2-3 con sesión no tienen ninguna captura ni prueba en la app publicada."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "Sell sin sesión en Digital Asset Summit NYC 2027 (Luma transfer on): formulario viejo con Ticket type y Price, sin dirección de Dentro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27.png"
+   },
+   {
+    "que": "Mismo evento en escritorio: precio primero y «How selling works» con «1 Pick the event and your price»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/1280_visitante_vender_dasnyc27.png"
+   },
+   {
+    "que": "Tocar Publish sin sesión abre «Sign in to sell» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_vender_dasnyc27_tap_publish.png"
+   },
+   {
+    "que": "Test guide: punto «Sell a Luma ticket: ticket first» con qué debe pasar y Go ▸ (C-54)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-413/jefe/390_visitante_guia_punto_sell-luma-first.png"
+   },
+   {
+    "que": "Pasos 1-2-3 y borrador en My listings con sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (/home/node/.dentro-sesion vacío; la pasada base solo trae visitante): no pude ver los pasos con sesión, el borrador en My listings ni #feedback.",
+   "No pulsé nada que cree anuncios o mueva dinero; el cobro y la entrega por Luma solo constan en la descripción de la PR y en el estado del feedback."
+  ]
+ },
+ "fecha": "2026-12-11T12:54:41Z",
+ "salida": "🔁"
+}
