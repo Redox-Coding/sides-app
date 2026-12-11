@@ -1,0 +1,234 @@
+{
+ "pr": 441,
+ "titulo": "Account: a double tap on 'Save' (display name) sends one PATCH (button locks while it saves)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T05:42:26Z",
+ "commit": "003087344a2e33823e648bba17e53522f1955849",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En Account, tocar dos o tres veces «Save» del nombre (o Enter + toque) ya guarda una sola vez: el botón pasa a «Saving…» mientras guarda, sale un solo «Name saved» y, si falla, vuelve a «Save» para reintentar.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Nadie lo ha visto con el dedo en la app publicada con sesión (C-01): la sesión de prueba del comprador está caducada y se queda en «Sign in to Dentro» de Privy, tanto en la pasada base (390 y 1280) como en la del jefe, igual que en #433-#440. Se aprueba por la prueba del trabajador (3 toques → 1 PATCH en la rama frente a 3 en main, y vuelta a «Save» con error 503, en iPhone 13 / Pixel 7 / 320) y porque lo publicado (real.js v164) lleva ese bloqueo. Hay que refrescar estado_comprador.json: ya son nueve PR seguidas sin prueba con sesión. (2) Después, #500 cambió el bloqueo por nameLock() y además impide cerrar la hoja (✕, tocar fuera, Escape, Back de Android) mientras sale «Saving…»; no rompe lo que prometía #441, lo completa. (3) Sin sesión no cambia nada: el icono de Account abre «Sign in to Dentro» (390 y 1280). (4) La guía de pruebas ya tenía el punto «Set your name» (?t=name); la PR no lo enlaza, pero existe. Alertas de Feedback abiertas (C-70): el cálculo de estados lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto; ninguna afecta a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f2e4445add58/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: pulsar el icono de Account no abre la hoja de Save name, abre 'Sign in to Dentro'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_visitante_account_sin_sesion.png"
+   },
+   {
+    "que": "visitante: pulsar el icono de Account no abre la hoja de Save name, abre 'Sign in to Dentro'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/1280_visitante_account_sin_sesion.png"
+   },
+   {
+    "que": "comprador: intento de iniciar sesión con storage_state + realLogin() para clicar el doble toque en Save",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_comprador_sesion_no_entro.png"
+   },
+   {
+    "que": "comprador: intento de iniciar sesión con storage_state + realLogin() para clicar el doble toque en Save",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/1280_comprador_sesion_no_entro.png"
+   },
+   {
+    "que": "lectura del commit fusionado 0030873: confirma guard 'if (t.disabled) return;' + t.disabled=true + texto 'Saving…' durante el PATCH, y vuelta a 'Save' habilitado si falla (web/real.js línea del handler data-rname)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comparación real.js?v=164 servido por sides-preview.vercel.app contra origin/main HEAD: coincide byte a byte con el commit 0dd9757 (incluye #441 y, después, #500 que añadió el bloqueo de cierre durante Saving)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude clicar en vivo el doble toque en Save con sesión de comprador real: el storage_state de /home/molt/.local/share/sides-privado/flujo/estado_comprador.json tiene la sesión de Privy caducada (401 en auth.privy.io/api/v1/sessions) y esta build no tiene login demo sin Privy. El comportamiento del botón (1 solo PATCH, bloqueo 'Saving…', vuelta a 'Save' si falla) queda confirmado por el diff del commit fusionado y porque el código servido en producción es exactamente ese commit, pero no por un clic mío con sesión.",
+   "No comprobé la sección #feedback con sesión por el mismo motivo (sesión caducada); me apoyo en las alertas que ya trae el encargo: el cálculo de estados de feedback no corre hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección — ninguna de las dos toca a esta PR #441.",
+   "No se pudo tocar «Save» con sesión en la app publicada: la sesión de prueba del comprador está caducada (Privy 401); el doble toque solo está probado con la sesión simulada del trabajador y por el código publicado.",
+   "No se pudo mirar la sección #feedback con sesión; no hay feedback enlazado a esta PR. Alertas abiertas: estado_feedback.py parado más de 20 min y #257 sin veredicto."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_visitante_account_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/1280_visitante_account_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_comprador_sesion_no_entro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f2e4445add58/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/1280_comprador_sesion_no_entro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f2e4445add58/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f2e4445add58/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-441/390_visitante_account_sin_sesion.jpg",
+   "direccion/pruebas/PR-441/1280_visitante_account_sin_sesion.jpg",
+   "direccion/pruebas/PR-441/390_comprador_sesion_no_entro.jpg",
+   "direccion/pruebas/PR-441/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-441/1280_comprador_sesion_no_entro.jpg",
+   "direccion/pruebas/PR-441/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-441/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-52"
+  ],
+  "linea": "El doble toque en 'Save' del nombre ya manda un solo PATCH: el botón se bloquea en 'Saving…' y solo vuelve a 'Save' si falla; lo publicado en sides-preview (real.js v164) es exactamente ese código.",
+  "motivos": [],
+  "ojo": "No pude repetir el clic con sesión real de comprador: el storage_state guardado (estado_comprador.json) tiene la sesión de Privy caducada (auth.privy.io/api/v1/sessions devuelve 401) y esta build no ofrece botón de cuenta demo, así que realLogin() se queda esperando sin nunca entrar. Habría que refrescar ese fichero de sesión para que el jefe pueda clicar el flujo de comprador en pruebas futuras. Además: PR #500 (fusionada después) añadió el bloqueo de ✕/fuera/Escape/Back mientras 'Saving…' corre (mismo candado que 'Pay the seller?'); eso no lo prometía esta PR, pero está hecho y no rompe lo que #441 sí prometía.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: pulsar el icono de Account no abre la hoja de Save name, abre 'Sign in to Dentro'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_visitante_account_sin_sesion.png"
+   },
+   {
+    "que": "visitante: pulsar el icono de Account no abre la hoja de Save name, abre 'Sign in to Dentro'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/1280_visitante_account_sin_sesion.png"
+   },
+   {
+    "que": "comprador: intento de iniciar sesión con storage_state + realLogin() para clicar el doble toque en Save",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_comprador_sesion_no_entro.png"
+   },
+   {
+    "que": "comprador: intento de iniciar sesión con storage_state + realLogin() para clicar el doble toque en Save",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/1280_comprador_sesion_no_entro.png"
+   },
+   {
+    "que": "lectura del commit fusionado 0030873: confirma guard 'if (t.disabled) return;' + t.disabled=true + texto 'Saving…' durante el PATCH, y vuelta a 'Save' habilitado si falla (web/real.js línea del handler data-rname)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comparación real.js?v=164 servido por sides-preview.vercel.app contra origin/main HEAD: coincide byte a byte con el commit 0dd9757 (incluye #441 y, después, #500 que añadió el bloqueo de cierre durante Saving)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude clicar en vivo el doble toque en Save con sesión de comprador real: el storage_state de /home/molt/.local/share/sides-privado/flujo/estado_comprador.json tiene la sesión de Privy caducada (401 en auth.privy.io/api/v1/sessions) y esta build no tiene login demo sin Privy. El comportamiento del botón (1 solo PATCH, bloqueo 'Saving…', vuelta a 'Save' si falla) queda confirmado por el diff del commit fusionado y porque el código servido en producción es exactamente ese commit, pero no por un clic mío con sesión.",
+   "No comprobé la sección #feedback con sesión por el mismo motivo (sesión caducada); me apoyo en las alertas que ya trae el encargo: el cálculo de estados de feedback no corre hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección — ninguna de las dos toca a esta PR #441."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En Account, tocar dos o tres veces «Save» del nombre (o Enter + toque) ya guarda una sola vez: el botón pasa a «Saving…» mientras guarda, sale un solo «Name saved» y, si falla, vuelve a «Save» para reintentar.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Nadie lo ha visto con el dedo en la app publicada con sesión (C-01): la sesión de prueba del comprador está caducada y se queda en «Sign in to Dentro» de Privy, tanto en la pasada base (390 y 1280) como en la del jefe, igual que en #433-#440. Se aprueba por la prueba del trabajador (3 toques → 1 PATCH en la rama frente a 3 en main, y vuelta a «Save» con error 503, en iPhone 13 / Pixel 7 / 320) y porque lo publicado (real.js v164) lleva ese bloqueo. Hay que refrescar estado_comprador.json: ya son nueve PR seguidas sin prueba con sesión. (2) Después, #500 cambió el bloqueo por nameLock() y además impide cerrar la hoja (✕, tocar fuera, Escape, Back de Android) mientras sale «Saving…»; no rompe lo que prometía #441, lo completa. (3) Sin sesión no cambia nada: el icono de Account abre «Sign in to Dentro» (390 y 1280). (4) La guía de pruebas ya tenía el punto «Set your name» (?t=name); la PR no lo enlaza, pero existe. Alertas de Feedback abiertas (C-70): el cálculo de estados lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto; ninguna afecta a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: tocar Account abre «Sign in to Dentro», no la hoja del nombre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_visitante_account_sin_sesion.png"
+   },
+   {
+    "que": "visitante: tocar Account abre «Sign in to Dentro», no la hoja del nombre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/1280_visitante_account_sin_sesion.png"
+   },
+   {
+    "que": "comprador: entrar con sesión para tocar dos veces Save (se queda en el login de Privy)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-441/jefe/390_comprador_sesion_no_entro.png"
+   },
+   {
+    "que": "pasada base: comprador entra con sesión (se queda en el login de Privy)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f2e4445add58/390_comprador_mercado.png"
+   },
+   {
+    "que": "sides-preview sirve real.js?v=164 y su manejador de Save del nombre ignora toques mientras guarda (bloqueo con «Saving…», vuelta a «Save» si falla)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base: 0 errores de JS en la app publicada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo tocar «Save» con sesión en la app publicada: la sesión de prueba del comprador está caducada (Privy 401); el doble toque solo está probado con la sesión simulada del trabajador y por el código publicado.",
+   "No se pudo mirar la sección #feedback con sesión; no hay feedback enlazado a esta PR. Alertas abiertas: estado_feedback.py parado más de 20 min y #257 sin veredicto."
+  ]
+ },
+ "fecha": "2026-12-11T20:26:32Z",
+ "salida": "✅"
+}
