@@ -1,0 +1,200 @@
+{
+ "pr": 448,
+ "titulo": "Sell with collateral: a wrong 'Other' amount stops Publish on the field instead of publishing without collateral",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T07:17:22Z",
+ "commit": "3b71e70a1d1f49fd6e08bd1793fef432994c8762",
+ "ficheros": [
+  "web/collateral.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-10",
+  "C-34",
+  "C-01"
+ ],
+ "linea": "El arreglo en sí está bien y sigue publicado: con colateral «Other» y un importe malo, Publish se para en el campo en vez de publicar sin garantía. Pero la guía de pruebas no dice cómo probarlo.",
+ "motivos": [
+  "C-54: la 🧪 Test guide publicada (guide.js v19) sigue con el punto «Sell with collateral» antiguo («Sell › Add collateral (min 5 USDC, max the price) › approve»), sin el caso nuevo. Actualizar ese punto: qué probar (con precio 30, «Other» → 3, 40, 10.555 y vacío; luego 10 y 12,5) y qué debe pasar (con los malos Publish no publica, sale el aviso rojo bajo el campo y el cursor va ahí; con 10 y 12,5 publica y bloquea ese colateral), con la cuenta vendedora y el botón Go a Sell con colateral marcado. Poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>, como hizo #512 con «Change price»."
+ ],
+ "ojo": "🎬 Ojo: nadie de la Dirección pudo pulsar Publish con sesión en la app publicada (la sesión de pruebas abre el modal de email de Privy, igual en la pasada base: «390/1280 comprador entra con sesión: false»); el núcleo solo está probado por el trabajador en local con sesión simulada. Arreglar esa sesión para poder cerrar C-01. Alertas de Feedback abiertas: 3a2efd85, 3e87aef0 y f6095d09 parados >24 h; estado_feedback.py sin correr >20 min; #257 (c8adbe5c) sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d3a2d0f9efe4/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante: abrir Sell, elegir evento TOKEN2049 Dubai y tipo 'Side event QR' (preseleccionado), ver que NO hay casilla de colateral visible sin iniciar sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_6_evento_elegido.png"
+   },
+   {
+    "que": "390 visitante: cambiar a 'Main ticket' (habilitado solo en eventos donde se permite) y poner precio 30, sigue sin aparecer el bloque de colateral antes de iniciar sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_9.png"
+   },
+   {
+    "que": "intento de entrar con sesión comprador (storage_state) y llamar realLogin(): se abre el modal 'Sign in to Dentro' pidiendo email, S.user.real nunca llega a true tras 6s de espera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_11_tras_espera.png"
+   },
+   {
+    "que": "comprobar en el bundle publicado ahora (sides-preview, collateral.js?v=16, varias PRs después de la #448) que collBad() y los textos 'Enter the collateral amount, or untick collateral' y 'Use at most 2 decimals' siguen presentes y que R.publish sigue envuelto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "N/A (lectura de /tmp/coll.js descargado del sitio publicado, sin interfaz)"
+   }
+  ],
+  "limites": [
+   "No se pudo completar el clic real en Publish con un importe de colateral inválido en una sesión logueada (comprador ni vendedor): el storage_state disponible no autentica en la app publicada (modal de email de Privy, mismo problema que ya aparecía en la pasada base de hoy). Esto bloquea la prueba C-01 'con sesión' para el núcleo exacto de esta PR (el checkbox de colateral solo se muestra a un vendedor con sesión iniciada).",
+   "No probé el caso EUR/AED/GBP con el tipo de cambio aún cargando (noRate()), ni el caso de venta vía Luma-transfer (lumaTransfer()), porque ambos exigen sesión y, en el caso de Luma, un anuncio ya vinculado a una transferencia de Luma que no tengo en la cuenta de pruebas.",
+   "Confío en las pruebas con dispositivo real (iPhone 13, Pixel 7, 320px) e interceptación de POST que el propio trabajador describe en la PR para el detalle fino del comportamiento en sesión (0 POST con importe malo, 1 POST con importe válido, foco y aria-invalid en el campo).",
+   "No se pudo pulsar Publish con un importe de colateral malo en una sesión real: la sesión de pruebas no entra en la app publicada (modal de email de Privy), y la casilla de colateral solo aparece con sesión.",
+   "No probado el caso EUR/AED/GBP con el cambio aún cargando ni la venta vía transferencia de Luma (necesitan sesión y un anuncio de Luma).",
+   "Sin feedback enlazado: juzgado contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_6_evento_elegido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_9.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_11_tras_espera.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d3a2d0f9efe4/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d3a2d0f9efe4/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d3a2d0f9efe4/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-448/diag_6_evento_elegido.jpg",
+   "direccion/pruebas/PR-448/diag_9.jpg",
+   "direccion/pruebas/PR-448/diag_11_tras_espera.jpg",
+   "direccion/pruebas/PR-448/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-448/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-448/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-34"
+  ],
+  "linea": "Con colateral 'Other' y un importe mal puesto (bajo, vacío, con 3+ decimales o por encima del precio), Publish ahora se para en el campo y no publica el anuncio sin garantía; antes se publicaba igual y solo avisaba después.",
+  "motivos": [],
+  "ojo": "No pude pulsar Publish con un importe inválido en una sesión real logueada: el storage_state de comprador no autentica en la app publicada (aparece el modal de email de Privy, igual que ya marcaba la pasada base de hoy con '390_comprador entra con sesión: false'). Me apoyo en que el código publicado ahora mismo (collateral.js?v=16, posterior a varias PRs más) sigue teniendo exactamente collBad() y el wrap de R.publish de esta PR, y en las capturas táctiles reales con interceptación de POST que el trabajador dejó en la descripción.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: abrir Sell, elegir evento TOKEN2049 Dubai y tipo 'Side event QR' (preseleccionado), ver que NO hay casilla de colateral visible sin iniciar sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_6_evento_elegido.png"
+   },
+   {
+    "que": "390 visitante: cambiar a 'Main ticket' (habilitado solo en eventos donde se permite) y poner precio 30, sigue sin aparecer el bloque de colateral antes de iniciar sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_9.png"
+   },
+   {
+    "que": "intento de entrar con sesión comprador (storage_state) y llamar realLogin(): se abre el modal 'Sign in to Dentro' pidiendo email, S.user.real nunca llega a true tras 6s de espera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_11_tras_espera.png"
+   },
+   {
+    "que": "comprobar en el bundle publicado ahora (sides-preview, collateral.js?v=16, varias PRs después de la #448) que collBad() y los textos 'Enter the collateral amount, or untick collateral' y 'Use at most 2 decimals' siguen presentes y que R.publish sigue envuelto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "N/A (lectura de /tmp/coll.js descargado del sitio publicado, sin interfaz)"
+   }
+  ],
+  "limites": [
+   "No se pudo completar el clic real en Publish con un importe de colateral inválido en una sesión logueada (comprador ni vendedor): el storage_state disponible no autentica en la app publicada (modal de email de Privy, mismo problema que ya aparecía en la pasada base de hoy). Esto bloquea la prueba C-01 'con sesión' para el núcleo exacto de esta PR (el checkbox de colateral solo se muestra a un vendedor con sesión iniciada).",
+   "No probé el caso EUR/AED/GBP con el tipo de cambio aún cargando (noRate()), ni el caso de venta vía Luma-transfer (lumaTransfer()), porque ambos exigen sesión y, en el caso de Luma, un anuncio ya vinculado a una transferencia de Luma que no tengo en la cuenta de pruebas.",
+   "Confío en las pruebas con dispositivo real (iPhone 13, Pixel 7, 320px) e interceptación de POST que el propio trabajador describe en la PR para el detalle fino del comportamiento en sesión (0 POST con importe malo, 1 POST con importe válido, foco y aria-invalid en el campo)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-10",
+   "C-34",
+   "C-01"
+  ],
+  "linea": "El arreglo en sí está bien y sigue publicado: con colateral «Other» y un importe malo, Publish se para en el campo en vez de publicar sin garantía. Pero la guía de pruebas no dice cómo probarlo.",
+  "motivos": [
+   "C-54: la 🧪 Test guide publicada (guide.js v19) sigue con el punto «Sell with collateral» antiguo («Sell › Add collateral (min 5 USDC, max the price) › approve»), sin el caso nuevo. Actualizar ese punto: qué probar (con precio 30, «Other» → 3, 40, 10.555 y vacío; luego 10 y 12,5) y qué debe pasar (con los malos Publish no publica, sale el aviso rojo bajo el campo y el cursor va ahí; con 10 y 12,5 publica y bloquea ese colateral), con la cuenta vendedora y el botón Go a Sell con colateral marcado. Poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>, como hizo #512 con «Change price»."
+  ],
+  "ojo": "🎬 Ojo: nadie de la Dirección pudo pulsar Publish con sesión en la app publicada (la sesión de pruebas abre el modal de email de Privy, igual en la pasada base: «390/1280 comprador entra con sesión: false»); el núcleo solo está probado por el trabajador en local con sesión simulada. Arreglar esa sesión para poder cerrar C-01. Alertas de Feedback abiertas: 3a2efd85, 3e87aef0 y f6095d09 parados >24 h; estado_feedback.py sin correr >20 min; #257 (c8adbe5c) sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: Sell con TOKEN2049 Dubai, Side event QR, precio 30: sin sesión no aparece la casilla de colateral, solo «Sign in to publish»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_6_evento_elegido.png"
+   },
+   {
+    "que": "390 visitante: Main ticket, precio 30, tampoco aparece el colateral antes de iniciar sesión; nada cortado ni tapado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_9.png"
+   },
+   {
+    "que": "entrar con la sesión de pruebas: se abre «Sign in to Dentro» pidiendo email; no hay sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-448/jefe/diag_11_tras_espera.png"
+   },
+   {
+    "que": "código publicado hoy (collateral.js?v=16, tras varias PRs): sigue el control de importe malo (vacío, 3+ decimales, fuera de 5..precio, precio <5) y Publish envuelto para pararse en el campo; nada posterior lo ha roto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "N/A (lectura del fichero servido por sides-preview)"
+   },
+   {
+    "que": "🧪 Test guide publicada (guide.js?v=19): el punto «Sell with collateral» no menciona el importe malo ni que Publish se pare",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "N/A (lectura del fichero servido por sides-preview)"
+   }
+  ],
+  "limites": [
+   "No se pudo pulsar Publish con un importe de colateral malo en una sesión real: la sesión de pruebas no entra en la app publicada (modal de email de Privy), y la casilla de colateral solo aparece con sesión.",
+   "No probado el caso EUR/AED/GBP con el cambio aún cargando ni la venta vía transferencia de Luma (necesitan sesión y un anuncio de Luma).",
+   "Sin feedback enlazado: juzgado contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-11T23:15:32Z",
+ "salida": "🔁"
+}
