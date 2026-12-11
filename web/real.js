@@ -978,11 +978,14 @@ R.click = (d, t, e) => {
   if (d.askx) { const o = S.orders.find(x => x.id === d.askx); if (o && o.real && o.buyer !== ME) { openReport("order:" + o.id); return true; } return false; }
   if (d.rsgo) { const o = S.orders.find(x => x.id === d.rsgo); if (!o || !o.real) return false; if (RS === null) return true; disputeFlow(o, REASONS[RS], ($("rsTxt").value || "").trim().slice(0, 1000)); return true; }
   if (d.rate) { const o = S.orders.find(x => x.id === CURO); if (!o || !o.real || !TH) return !!(o && o.real);
-    const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { o.rated = th; TH = null; save(); R.sync(); openOrder(o.id); toast("Thanks for rating"); }).catch(er => toast(emsg(er))); return true; }
+    // 11-dic: a double tap sent 2 ratings and the 2nd answered «You already rated this order». The button locks while it sends.
+    const rb = $("rateGo"); if (rb && rb.dataset.busy) return true; if (rb) { rb.dataset.busy = 1; rb.disabled = true; rb.textContent = "Sending…"; }
+    const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { o.rated = th; TH = null; save(); R.sync(); openOrder(o.id); toast("Thanks for rating"); }).catch(er => { toast(emsg(er)); if (rb) { delete rb.dataset.busy; rb.disabled = false; rb.textContent = "Send rating"; } }); return true; }
   if (d.wantgo) { const [e1, s1] = $("mBody").dataset.s.split("|"); const tg = NT.tg ? ($("ntTg").value || "").trim() : "";
     if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { toast("Enter your Telegram @"); return true; }
+    const wb = document.querySelector("[data-wantgo]"); if (wb && wb.dataset.busy) return true; if (wb) { wb.dataset.busy = 1; wb.disabled = true; wb.textContent = "Saving…"; }
     call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: !!NT.mail, telegram: tg || null }, auth: "need" })
-      .then(async () => { S.want[s1] = { mail: NT.mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => toast(emsg(er)));
+      .then(async () => { S.want[s1] = { mail: NT.mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { toast(emsg(er)); if (wb) { delete wb.dataset.busy; wb.disabled = false; wb.textContent = "Notify me"; } });
     return true; }
   return false;
 };
