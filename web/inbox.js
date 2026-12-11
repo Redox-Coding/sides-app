@@ -208,7 +208,8 @@ function openOffer(id) {
   // 9-dic (Redox): the $0.05 network charge is locked with the offer and charged ONLY if the seller accepts (back otherwise)
   const nf = +N.network_fee || 0;
   const upd = () => { const i = $("ofrAmt") || {}, raw = String(i.value || "").trim(), a = +raw, t = $("ofrTot"), go = document.querySelector("[data-ofrgo]"), why = lo > hi ? rangeErr(l, a) : i.validity && i.validity.badInput ? "Type a number, like " + money(lo) : raw === "" ? "Type your offer" : decHint(raw) ? decHint(raw) : !Number.isFinite(a) ? "Type a number, like " + money(lo) : rangeErr(l, a), er = $("ofrErr");
-    if (go) go.disabled = !!why; if (er) er.textContent = why ? why : "";
+    // 11-dic (Vacas): while the offer is being sent (aria-busy), typing must not re-enable Send -> a 2nd tap = a 2nd offer
+    if (go) go.disabled = !!why || go.getAttribute("aria-busy") === "true"; if (er) er.textContent = why ? why : "";
     // 9-dic (Vacas): the reason is shown once, above the button (the range is already on top); the line under the field only shows the amount to lock
     if (t) { t.hidden = !!why; t.textContent = why ? "" : "You lock " + money(r2(a) + feeOf(r2(a)) + nf) + " now (offer + 2.5% fee" + (nf ? " + " + money(nf) + " network" : "") + ") · " + (N.network === "devnet" ? "test USDC" : "USDC"); } };
   $("ofrAmt").addEventListener("input", upd); upd();
@@ -220,7 +221,9 @@ async function sendOffer(id, btn) {
   const mail = $("ofrEmail"), body = { id, amount: a }; if (mail) body.ticket_email = mail.value.trim();
   // 11-dic (Vacas): "ana@gmail" went to the server and came back as "Add the email…" although there was one -> check it here, like Buy (flows.js okMail)
   if (mail) { const ok = /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(body.ticket_email); mail.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) { mail.focus(); return ofrErr(body.ticket_email ? "That email doesn't look right" : MSG.ticket_email_needed); } }
-  btn.disabled = true; const label = btn.textContent;
+  // 11-dic (Vacas): amount and email are locked while it runs, so what you see is what gets locked in the escrow
+  const lock = on => { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); ["ofrAmt", "ofrEmail"].forEach(k => { const f = $(k); if (f) f.readOnly = on; }); };
+  lock(true); const label = btn.textContent;
   let oid = null;
   try {
     btn.textContent = "Preparing…";
@@ -236,7 +239,7 @@ async function sendOffer(id, btn) {
     closeM(); toast("<i class=i-ok></i> Offer sent · " + money(j.order.total) + " locked until the seller answers");
     await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) {
-    btn.disabled = false; btn.textContent = label;
+    lock(false); btn.textContent = label;
     if (e.message === "ticket_email_needed" && !$("ofrEmail")) { $("ofrMail").innerHTML = '<label for="ofrEmail">Email for the ticket (the seller transfers it there)</label><input id="ofrEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="ofrErr">'; $("ofrEmail").focus(); }
     ofrErr(MSG[e.message] || R.emsg(e));
   }
