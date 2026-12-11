@@ -4,7 +4,7 @@
  "autor": "Redox-Coding",
  "dueno": "R",
  "area": "pagos",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-10T19:46:58Z",
  "commit": "9c44d60cc2339dbba70223a800b1c7d07a2c4354",
  "ficheros": [
@@ -16,7 +16,7 @@
   "88e8d976"
  ],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
@@ -24,189 +24,405 @@
  "criterios": [
   "C-02",
   "C-01",
-  "C-50"
+  "C-50",
+  "C-51",
+  "C-40"
  ],
- "linea": "En tu cuenta, bajo «Display name» ya solo pone «2–32 characters · n/32»; si escribes < > & \" ' o ` el nombre se pone en rojo, Save se apaga y debajo sale qué carácter no vale. Al quitarlo, todo vuelve a la normalidad.",
+ "linea": "En tu cuenta, el nombre ya solo dice «2–32 characters · n/32»; si escribes < > & \" ' o ` se pone rojo, Save se apaga y debajo pone qué carácter no vale.",
  "motivos": [],
- "ojo": "🎬 Ojo: el punto «Set your name» de la 🧪 Test guide (añadida en #395, después de esta PR) no dice que se pruebe un carácter prohibido (rojo, Save apagado y mensaje); conviene añadirlo en la próxima PR que toque el nombre. Alertas de Feedback abiertas que no tocan esta PR: el cálculo de estados lleva más de 20 min sin correr (tools/estado_feedback.py) y la PR #257 (c8adbe5c) sigue sin veredicto (C-70).",
+ "ojo": "🎬 Ojo: con un nombre de un solo carácter prohibido («<») sale «Type at least 2 characters» en vez de «“<” isn't allowed» (nameErr mira la longitud primero; 390 y 1280). Menor: Save sigue apagado y en rojo. 🎬 Ojo 2: la hoja real de cuenta con sesión no se vio publicada (no hay sesión de pruebas); se probó con el mismo HTML y el real.js?v=97 publicado, más las pruebas del trabajador con la sesión de Morlito. El borde del campo se ve violeta+rojo por el foco, se lee bien.",
  "criterio_nuevo": "",
  "feedback": [
   {
    "id": "88e8d976",
    "aplicado": true,
-   "nota": "En la hoja de cuenta publicada (real.js?v=97, que incluye esta PR) la pista solo dice «2–32 characters · 8/32», sin «no < > & or quotes». Al escribir «Redox<test» el campo se pone rojo, Save queda gris y apagado, y debajo sale «“<” isn't allowed in names». Al cambiarlo por «Redox Test» todo vuelve a la normalidad. Se ve así en 390 y en 1280, con sesión. Ninguna PR posterior lo ha roto."
+   "nota": "Publicado (real.js?v=97, sw v17.670): pista solo «2–32 characters · n/32», sin quotes ni < >; con un carácter prohibido el nombre sale en rojo, Save desactivado (ni toque ni Enter envían) y debajo «“<” isn't allowed in names»; al borrarlo vuelve a la normalidad (390 y 1280). Solo con «<» suelto dice «Type at least 2 characters»."
   }
  ],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-385",
+  "base": "/home/node/.dentro-direccion/pruebas/base-c18564926595/hechos.json",
   "jefe": [
    {
-    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
+    "que": "publicado: index.html sirve real.js?v=97 (>85 de la PR) con la nueva nameErr («isn't allowed in names») y sin el hint «no < > & or quotes»; sw.js sides-shell-v17.670",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+    "captura": ""
    },
    {
-    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
+    "que": "tocar cuenta sin sesión: abre acceso, no hay campo Display name (solo con sesión)",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_cuenta_sin_sesion.png"
    },
    {
-    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
+    "que": "hint inicial «2–32 characters · n/32», sin «quotes» · 2–32 characters · 7/32",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_inicial.png"
    },
    {
-    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
+    "que": "escribir « < » al final: nombre en rojo, Save desactivado, mensaje debajo · {\"val\": \"Morlito<\", \"cls\": \"bad\", \"color\": \"rgb(248, 113, 113)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": true, \"hint\": \"2–32 characters · 8/32 | “<” isn't allowed in names\", \"nbad\": \"“<” isn't allowed in names\", \"inv\": \"true\"}",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_con_menor.png"
    },
    {
-    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "pulsar Save desactivado y Enter con « < »: no se envía nada · requests nuevas=0",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_con_menor.png"
    },
    {
-    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "borrar « < »: vuelve a la normalidad (sin rojo, Save activo, sin mensaje) · {\"val\": \"Morlito\", \"cls\": \"\", \"color\": \"rgb(245, 245, 240)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": false, \"hint\": \"2–32 characters · 7/32\", \"nbad\": \"\", \"inv\": \"false\"}",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_caracter_prohibido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_corregido.png"
    },
    {
-    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "cada carácter prohibido > & \" ' ` dice cuál es y desactiva Save · [('>', \"“>” isn't allowed in names\", True), ('&', \"“&” isn't allowed in names\", True), ('\"', '“\"” isn\\'t allowed in names', True), (\"'\", \"“'” isn't allowed in names\", True), ('`', \"“`” isn't allowed in names\", True)]",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_nombre_valido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_corregido.png"
    },
    {
-    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "«Ana <b>» (varios): señala el primero «<» · “<” isn't allowed in names",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+    "captura": ""
+   },
+   {
+    "que": "borde: nombre que es solo « < » (1 carácter): ¿dice el carácter prohibido? · Type at least 2 characters",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_solo_menor.png"
+   },
+   {
+    "que": "«<a» (2 caracteres): dice «<» no permitido · “<” isn't allowed in names",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vaciar: «Type at least 2 characters», Save desactivado · Type at least 2 characters",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_vacio.png"
+   },
+   {
+    "que": "sin desborde horizontal con el mensaje",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar cuenta sin sesión: abre acceso, no hay campo Display name (solo con sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_cuenta_sin_sesion.png"
+   },
+   {
+    "que": "hint inicial «2–32 characters · n/32», sin «quotes» · 2–32 characters · 7/32",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_inicial.png"
+   },
+   {
+    "que": "escribir « < » al final: nombre en rojo, Save desactivado, mensaje debajo · {\"val\": \"Morlito<\", \"cls\": \"bad\", \"color\": \"rgb(248, 113, 113)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": true, \"hint\": \"2–32 characters · 8/32 | “<” isn't allowed in names\", \"nbad\": \"“<” isn't allowed in names\", \"inv\": \"true\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_con_menor.png"
+   },
+   {
+    "que": "pulsar Save desactivado y Enter con « < »: no se envía nada · requests nuevas=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_con_menor.png"
+   },
+   {
+    "que": "borrar « < »: vuelve a la normalidad (sin rojo, Save activo, sin mensaje) · {\"val\": \"Morlito\", \"cls\": \"\", \"color\": \"rgb(245, 245, 240)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": false, \"hint\": \"2–32 characters · 7/32\", \"nbad\": \"\", \"inv\": \"false\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_corregido.png"
+   },
+   {
+    "que": "cada carácter prohibido > & \" ' ` dice cuál es y desactiva Save · [('>', \"“>” isn't allowed in names\", True), ('&', \"“&” isn't allowed in names\", True), ('\"', '“\"” isn\\'t allowed in names', True), (\"'\", \"“'” isn't allowed in names\", True), ('`', \"“`” isn't allowed in names\", True)]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_corregido.png"
+   },
+   {
+    "que": "«Ana <b>» (varios): señala el primero «<» · “<” isn't allowed in names",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "borde: nombre que es solo « < » (1 carácter): ¿dice el carácter prohibido? · Type at least 2 characters",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_solo_menor.png"
+   },
+   {
+    "que": "«<a» (2 caracteres): dice «<» no permitido · “<” isn't allowed in names",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vaciar: «Type at least 2 characters», Save desactivado · Type at least 2 characters",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_vacio.png"
+   },
+   {
+    "que": "sin desborde horizontal con el mensaje",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "El campo de nombre solo existe en la hoja de cuenta con sesión real (S.real && S.user); sin sesión, 'Mi cuenta' abre un panel distinto sin este campo, así que no aplica probar 'visitante' aquí — confirmado leyendo el propio código (_openAccount se usa si no hay S.real/S.user).",
-   "No pulsé 'Save' en ningún momento (no se guardó ningún nombre nuevo ni se tocó el perfil real de la cuenta de pruebas), tal y como pide la regla de no mover nada; dejé el campo igual que estaba (Lucia QA) antes de cerrar con Escape.",
-   "No revisé el binario del contrato ni nada de escrow: esta PR no toca dinero ni el programa de Solana, solo el texto y validación del nombre visible en la cuenta.",
-   "El campo del nombre solo existe con sesión; sin sesión la cuenta abre otro panel, así que el visitante no aplica.",
-   "No se pulsó Save para no cambiar el perfil de la cuenta de pruebas. El error que devuelve el servidor al guardar reutiliza el mismo mensaje (revisado en el código, no clicado).",
-   "La pasada base no recorre la hoja de cuenta. No registra errores de JS; sus fallos (hoja y tarjeta de QR con colateral interrumpidas) no tienen que ver con esta PR.",
-   "La prueba de los caracteres > & \" ' ` uno a uno la hizo el jefe con su script. De esa prueba solo vi la captura con «<»."
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo trae «visitante». La hoja real de cuenta (openAccount con S.real) solo se abre con sesión, así que NO la vi publicada: lo probé inyectando en la página publicada el mismo HTML del campo (input#rName, #rNameHelp, botón [data-rname]) y escribiendo con teclado real; el handler, el CSS y nameErr son los del real.js?v=97 publicado. Tampoco se vio el diseño exacto dentro de la hoja (chatbar, scroll del sheet).",
+   "Guardar con éxito («Name saved») y el rechazo del servidor (bad_display_name, que ahora reusa nameErr) no se pulsaron: Save escribe en el perfil. Se juzga por el código (api/me.js rechaza <>\"'`& con 400) y por las pruebas del trabajador con la sesión de Morlito.",
+   "Sin sesión sí comprobé que tocar «Sign in» abre el acceso y no hay campo Display name; 0 errores de JS y 0 peticiones POST/PATCH a /api/me durante la prueba.",
+   "No hay tipos de tarjeta, QR, colateral ni dinero implicados: la PR solo toca la hoja de cuenta; no se probaron tarjetas porque no cambian.",
+   "Posteriores (#434–#439: dobles toques, guía, Unpaid order…) no tocan nameErr ni la hoja de nombre: el real.js publicado v=97 conserva el cambio de la PR #385.",
+   "Sin sesión de comprador: la hoja real de cuenta con sesión no se abrió publicada; el jefe la reprodujo con el HTML del campo y el JS publicado, y el trabajador la probó con la sesión de Morlito.",
+   "No se pulsó Save con un nombre válido (escribe en el perfil); el rechazo del servidor (bad_display_name) se juzga por el código.",
+   "Las PR posteriores #434–#439 no tocan nameErr ni la hoja de nombre: el real.js publicado conserva el cambio."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f14e16444c8d/1280_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.png"
+   "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_inicial.png",
+   "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_con_menor.png",
+   "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_con_menor.png",
+   "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_solo_menor.png",
+   "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_solo_menor.png",
+   "/home/node/.dentro-direccion/pruebas/base-c18564926595/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-c18564926595/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-385/390_comprador_cuenta_abierta.jpg",
-   "direccion/pruebas/PR-385/390_comprador_caracter_prohibido.jpg",
-   "direccion/pruebas/PR-385/390_comprador_nombre_valido.jpg",
-   "direccion/pruebas/PR-385/1280_comprador_cuenta_abierta.jpg",
-   "direccion/pruebas/PR-385/1280_comprador_hoja_entrada_colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-385/1280_comprador_hoja_entrada_sin-colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-385/1280_comprador_hoja_qr_sin-colateral_de-otro_a-la-venta_real.jpg",
-   "direccion/pruebas/PR-385/1280_comprador_hoja_qr_sin-colateral_propia_a-la-venta_real.jpg"
+   "direccion/pruebas/PR-385/390_visitante_nombre_inicial.jpg",
+   "direccion/pruebas/PR-385/390_visitante_nombre_con_menor.jpg",
+   "direccion/pruebas/PR-385/1280_visitante_nombre_con_menor.jpg",
+   "direccion/pruebas/PR-385/390_visitante_nombre_solo_menor.jpg",
+   "direccion/pruebas/PR-385/1280_visitante_nombre_solo_menor.jpg",
+   "direccion/pruebas/PR-385/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-385/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
    "C-02",
-   "C-01"
+   "C-03",
+   "C-01",
+   "C-50",
+   "C-51"
   ],
-  "linea": "La pista de \"Display name\" ya solo dice \"2–32 characters\"; si escribes < > & \" ' ` el campo se pone rojo, el botón Save se bloquea y abajo sale qué carácter no vale — probado con clics reales en móvil y escritorio, con sesión.",
+  "linea": "El nombre dice solo «2–32 characters · n/32»; con un carácter prohibido se pone rojo, Save se apaga y debajo sale cuál no vale.",
   "motivos": [],
-  "ojo": "Fuera de esta PR: la Dirección tiene sin veredicto la PR #257 (c8adbe5c, anterior a que existiera este proceso) y el cálculo de estados de Feedback lleva >20 min sin correr; ninguno de los dos toca el campo de nombre que revisé aquí.",
+  "ojo": "Con un nombre de UN solo carácter prohibido («<») el mensaje es «Type at least 2 characters» y no «“<” isn't allowed»: el carácter solo se nombra desde el 2.º (nameErr comprueba la longitud antes que los prohibidos; 390 y 1280). Menor: invertir el orden en web/real.js nameErr. Sin sesión de comprador no vi la hoja real de cuenta (ver limites). La PR no toca dinero, mainnet ni contrato (C-31 no aplica); el punto «name» de la Test guide ya existía y sigue valiendo.",
   "criterio_nuevo": "",
   "feedback": [
    {
     "id": "88e8d976",
     "aplicado": true,
-    "nota": "La hoja de cuenta (signed-in) ya no dice \"no < > & or quotes\": solo \"2–32 characters · n/32\". Al escribir <, >, &, \", ' o ` el campo se pone rojo, aria-invalid=true, el botón Save queda disabled y debajo aparece \"“X” isn't allowed in names\" con el carácter exacto. Quitarlo restaura todo a normal. Verificado en 390 táctil y 1280 ratón, con sesión de comprador, en el código publicado (real.js?v=85) y con mi propio script de Playwright."
+    "nota": "Pista solo «2–32 characters · n/32» (sin quotes ni < >); con < > & \" ' ` el campo se pone rojo (aria-invalid), Save queda desactivado, Enter y tocar Save no envían nada y debajo sale «“<” isn't allowed in names» (390 táctil y 1280, verificado con el JS publicado v=97 sobre el mismo HTML; al borrar el carácter todo vuelve a la normalidad). Falta ver la hoja real con sesión; borde menor con un solo «<»."
    }
   ],
   "pruebas": [
    {
-    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
+    "que": "publicado: index.html sirve real.js?v=97 (>85 de la PR) con la nueva nameErr («isn't allowed in names») y sin el hint «no < > & or quotes»; sw.js sides-shell-v17.670",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+    "captura": ""
    },
    {
-    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
+    "que": "tocar cuenta sin sesión: abre acceso, no hay campo Display name (solo con sesión)",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_cuenta_sin_sesion.png"
    },
    {
-    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
+    "que": "hint inicial «2–32 characters · n/32», sin «quotes» · 2–32 characters · 7/32",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_inicial.png"
    },
    {
-    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
+    "que": "escribir « < » al final: nombre en rojo, Save desactivado, mensaje debajo · {\"val\": \"Morlito<\", \"cls\": \"bad\", \"color\": \"rgb(248, 113, 113)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": true, \"hint\": \"2–32 characters · 8/32 | “<” isn't allowed in names\", \"nbad\": \"“<” isn't allowed in names\", \"inv\": \"true\"}",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_con_menor.png"
    },
    {
-    "que": "abrir hoja de cuenta (comprador) y leer el hint inicial",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "pulsar Save desactivado y Enter con « < »: no se envía nada · requests nuevas=0",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_con_menor.png"
    },
    {
-    "que": "escribir 'Redox<test': input rojo, Save disabled, mensaje con el carácter",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "borrar « < »: vuelve a la normalidad (sin rojo, Save activo, sin mensaje) · {\"val\": \"Morlito\", \"cls\": \"\", \"color\": \"rgb(245, 245, 240)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": false, \"hint\": \"2–32 characters · 7/32\", \"nbad\": \"\", \"inv\": \"false\"}",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_caracter_prohibido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_corregido.png"
    },
    {
-    "que": "quitar el carácter prohibido: vuelve a normal, Save activo",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "cada carácter prohibido > & \" ' ` dice cuál es y desactiva Save · [('>', \"“>” isn't allowed in names\", True), ('&', \"“&” isn't allowed in names\", True), ('\"', '“\"” isn\\'t allowed in names', True), (\"'\", \"“'” isn't allowed in names\", True), ('`', \"“`” isn't allowed in names\", True)]",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_nombre_valido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_corregido.png"
    },
    {
-    "que": "probar > & \" ' ` uno a uno: cada uno marca rojo+disabled+su propio mensaje",
-    "tamano": "1280",
-    "sesion": "comprador",
+    "que": "«Ana <b>» (varios): señala el primero «<» · “<” isn't allowed in names",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+    "captura": ""
+   },
+   {
+    "que": "borde: nombre que es solo « < » (1 carácter): ¿dice el carácter prohibido? · Type at least 2 characters",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_solo_menor.png"
+   },
+   {
+    "que": "«<a» (2 caracteres): dice «<» no permitido · “<” isn't allowed in names",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vaciar: «Type at least 2 characters», Save desactivado · Type at least 2 characters",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_vacio.png"
+   },
+   {
+    "que": "sin desborde horizontal con el mensaje",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar cuenta sin sesión: abre acceso, no hay campo Display name (solo con sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_cuenta_sin_sesion.png"
+   },
+   {
+    "que": "hint inicial «2–32 characters · n/32», sin «quotes» · 2–32 characters · 7/32",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_inicial.png"
+   },
+   {
+    "que": "escribir « < » al final: nombre en rojo, Save desactivado, mensaje debajo · {\"val\": \"Morlito<\", \"cls\": \"bad\", \"color\": \"rgb(248, 113, 113)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": true, \"hint\": \"2–32 characters · 8/32 | “<” isn't allowed in names\", \"nbad\": \"“<” isn't allowed in names\", \"inv\": \"true\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_con_menor.png"
+   },
+   {
+    "que": "pulsar Save desactivado y Enter con « < »: no se envía nada · requests nuevas=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_con_menor.png"
+   },
+   {
+    "que": "borrar « < »: vuelve a la normalidad (sin rojo, Save activo, sin mensaje) · {\"val\": \"Morlito\", \"cls\": \"\", \"color\": \"rgb(245, 245, 240)\", \"border\": \"rgb(167, 139, 250)\", \"dis\": false, \"hint\": \"2–32 characters · 7/32\", \"nbad\": \"\", \"inv\": \"false\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_corregido.png"
+   },
+   {
+    "que": "cada carácter prohibido > & \" ' ` dice cuál es y desactiva Save · [('>', \"“>” isn't allowed in names\", True), ('&', \"“&” isn't allowed in names\", True), ('\"', '“\"” isn\\'t allowed in names', True), (\"'\", \"“'” isn't allowed in names\", True), ('`', \"“`” isn't allowed in names\", True)]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_corregido.png"
+   },
+   {
+    "que": "«Ana <b>» (varios): señala el primero «<» · “<” isn't allowed in names",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "borde: nombre que es solo « < » (1 carácter): ¿dice el carácter prohibido? · Type at least 2 characters",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_solo_menor.png"
+   },
+   {
+    "que": "«<a» (2 caracteres): dice «<» no permitido · “<” isn't allowed in names",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "vaciar: «Type at least 2 characters», Save desactivado · Type at least 2 characters",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_vacio.png"
+   },
+   {
+    "que": "sin desborde horizontal con el mensaje",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "El campo de nombre solo existe en la hoja de cuenta con sesión real (S.real && S.user); sin sesión, 'Mi cuenta' abre un panel distinto sin este campo, así que no aplica probar 'visitante' aquí — confirmado leyendo el propio código (_openAccount se usa si no hay S.real/S.user).",
-   "No pulsé 'Save' en ningún momento (no se guardó ningún nombre nuevo ni se tocó el perfil real de la cuenta de pruebas), tal y como pide la regla de no mover nada; dejé el campo igual que estaba (Lucia QA) antes de cerrar con Escape.",
-   "No revisé el binario del contrato ni nada de escrow: esta PR no toca dinero ni el programa de Solana, solo el texto y validación del nombre visible en la cuenta."
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo trae «visitante». La hoja real de cuenta (openAccount con S.real) solo se abre con sesión, así que NO la vi publicada: lo probé inyectando en la página publicada el mismo HTML del campo (input#rName, #rNameHelp, botón [data-rname]) y escribiendo con teclado real; el handler, el CSS y nameErr son los del real.js?v=97 publicado. Tampoco se vio el diseño exacto dentro de la hoja (chatbar, scroll del sheet).",
+   "Guardar con éxito («Name saved») y el rechazo del servidor (bad_display_name, que ahora reusa nameErr) no se pulsaron: Save escribe en el perfil. Se juzga por el código (api/me.js rechaza <>\"'`& con 400) y por las pruebas del trabajador con la sesión de Morlito.",
+   "Sin sesión sí comprobé que tocar «Sign in» abre el acceso y no hay campo Display name; 0 errores de JS y 0 peticiones POST/PATCH a /api/me durante la prueba.",
+   "No hay tipos de tarjeta, QR, colateral ni dinero implicados: la PR solo toca la hoja de cuenta; no se probaron tarjetas porque no cambian.",
+   "Posteriores (#434–#439: dobles toques, guía, Unpaid order…) no tocan nameErr ni la hoja de nombre: el real.js publicado v=97 conserva el cambio de la PR #385."
   ]
  },
  "ceo": {
@@ -214,84 +430,71 @@
   "criterios": [
    "C-02",
    "C-01",
-   "C-50"
+   "C-50",
+   "C-51",
+   "C-40"
   ],
-  "linea": "En tu cuenta, bajo «Display name» ya solo pone «2–32 characters · n/32»; si escribes < > & \" ' o ` el nombre se pone en rojo, Save se apaga y debajo sale qué carácter no vale. Al quitarlo, todo vuelve a la normalidad.",
+  "linea": "En tu cuenta, el nombre ya solo dice «2–32 characters · n/32»; si escribes < > & \" ' o ` se pone rojo, Save se apaga y debajo pone qué carácter no vale.",
   "motivos": [],
-  "ojo": "🎬 Ojo: el punto «Set your name» de la 🧪 Test guide (añadida en #395, después de esta PR) no dice que se pruebe un carácter prohibido (rojo, Save apagado y mensaje); conviene añadirlo en la próxima PR que toque el nombre. Alertas de Feedback abiertas que no tocan esta PR: el cálculo de estados lleva más de 20 min sin correr (tools/estado_feedback.py) y la PR #257 (c8adbe5c) sigue sin veredicto (C-70).",
+  "ojo": "🎬 Ojo: con un nombre de un solo carácter prohibido («<») sale «Type at least 2 characters» en vez de «“<” isn't allowed» (nameErr mira la longitud primero; 390 y 1280). Menor: Save sigue apagado y en rojo. 🎬 Ojo 2: la hoja real de cuenta con sesión no se vio publicada (no hay sesión de pruebas); se probó con el mismo HTML y el real.js?v=97 publicado, más las pruebas del trabajador con la sesión de Morlito. El borde del campo se ve violeta+rojo por el foco, se lee bien.",
   "criterio_nuevo": "",
   "feedback": [
    {
     "id": "88e8d976",
     "aplicado": true,
-    "nota": "En la hoja de cuenta publicada (real.js?v=97, que incluye esta PR) la pista solo dice «2–32 characters · 8/32», sin «no < > & or quotes». Al escribir «Redox<test» el campo se pone rojo, Save queda gris y apagado, y debajo sale «“<” isn't allowed in names». Al cambiarlo por «Redox Test» todo vuelve a la normalidad. Se ve así en 390 y en 1280, con sesión. Ninguna PR posterior lo ha roto."
+    "nota": "Publicado (real.js?v=97, sw v17.670): pista solo «2–32 characters · n/32», sin quotes ni < >; con un carácter prohibido el nombre sale en rojo, Save desactivado (ni toque ni Enter envían) y debajo «“<” isn't allowed in names»; al borrarlo vuelve a la normalidad (390 y 1280). Solo con «<» suelto dice «Type at least 2 characters»."
    }
   ],
   "pruebas": [
    {
-    "que": "abrir la hoja de cuenta con sesión y leer la pista (captura del jefe revisada)",
+    "que": "publicado: index.html sirve real.js?v=97 con la nueva nameErr y sin «or quotes» en real.js; sw sides-shell-v17.670",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_cuenta_abierta.png"
+    "captura": ""
    },
    {
-    "que": "nombre «Redox<test»: rojo, Save apagado y «“<” isn't allowed in names» debajo",
+    "que": "hint inicial «2–32 characters · 7/32», Save activo",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_caracter_prohibido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_inicial.png"
    },
    {
-    "que": "corregir a «Redox Test»: vuelve a la normalidad y Save se puede pulsar",
+    "que": "«Morlito<»: texto y borde rojos, Save apagado, «“<” isn't allowed in names» debajo, sin desborde",
     "tamano": "390",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/390_comprador_nombre_valido.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_con_menor.png"
    },
    {
-    "que": "abrir la hoja de cuenta con sesión y leer la pista",
+    "que": "«Morlito<» en escritorio: mismo comportamiento",
     "tamano": "1280",
-    "sesion": "comprador",
+    "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_cuenta_abierta.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/1280_visitante_nombre_con_menor.png"
    },
    {
-    "que": "nombre «Redox<test»: rojo, Save apagado y mensaje con el carácter",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_caracter_prohibido.png"
+    "que": "solo «<»: dice «Type at least 2 characters», no nombra el carácter",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-385/jefe/390_visitante_nombre_solo_menor.png"
    },
    {
-    "que": "corregir a «Redox Test»: vuelve a la normalidad",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-385/jefe/1280_comprador_nombre_valido.png"
-   },
-   {
-    "que": "comparar con la captura de Redox: el texto «no < > & or quotes» marcado con la flecha ya no aparece",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/feedback/capturas/2026-12-10_88e8d976-b0fc-451b-9ceb-ee9df2bec1ac.png"
-   },
-   {
-    "que": "comprobar que sides-preview sirve el código de la PR (index.html carga real.js?v=97 y sw sides-shell-v17)",
-    "tamano": "-",
-    "sesion": "-",
+    "que": "pasada base: 0 errores JS, 0 fallos",
+    "tamano": "390",
+    "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    }
   ],
   "limites": [
-   "El campo del nombre solo existe con sesión; sin sesión la cuenta abre otro panel, así que el visitante no aplica.",
-   "No se pulsó Save para no cambiar el perfil de la cuenta de pruebas. El error que devuelve el servidor al guardar reutiliza el mismo mensaje (revisado en el código, no clicado).",
-   "La pasada base no recorre la hoja de cuenta. No registra errores de JS; sus fallos (hoja y tarjeta de QR con colateral interrumpidas) no tienen que ver con esta PR.",
-   "La prueba de los caracteres > & \" ' ` uno a uno la hizo el jefe con su script. De esa prueba solo vi la captura con «<»."
+   "Sin sesión de comprador: la hoja real de cuenta con sesión no se abrió publicada; el jefe la reprodujo con el HTML del campo y el JS publicado, y el trabajador la probó con la sesión de Morlito.",
+   "No se pulsó Save con un nombre válido (escribe en el perfil); el rechazo del servidor (bad_display_name) se juzga por el código.",
+   "Las PR posteriores #434–#439 no tocan nameErr ni la hoja de nombre: el real.js publicado conserva el cambio."
   ]
  },
- "fecha": "2026-12-11T05:30:41Z",
+ "fecha": "2026-12-11T05:34:55Z",
  "salida": "✅"
 }
