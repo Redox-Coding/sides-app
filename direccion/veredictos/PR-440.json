@@ -1,0 +1,200 @@
+{
+ "pr": 440,
+ "titulo": "Moderator actions & 'I've sent it': a double tap sends one request (button locks while it runs)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T05:33:57Z",
+ "commit": "ec8ecd757029017b9c024d3e621fffc58851b1bb",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Tocar dos o tres veces seguidas Done, Dismiss, Approve, Reject, Remove listing, Delete message o Unblock en el panel del moderador, o «I've sent it» al vender con custodia, ya manda una sola petición. El botón pasa a «Working…» / «Checking…» y, si falla, vuelve a su texto para reintentar. Después se mejoró: también se bloquea el botón hermano de la misma fila, así que Approve y Reject del mismo anuncio ya no pueden salir juntos.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Nadie lo ha visto con el dedo en la app publicada con sesión. El panel de moderador solo lo ve la cuenta de Redox, y la sesión de prueba del comprador está caducada (sale «Sign in to Dentro» tanto en la pasada base como en la del jefe). Se aprueba por la prueba de 3 toques del trabajador (3 POST en main, 1 en la rama, y el botón vuelve tras un 503) y porque el código publicado (real.js v163, SW v18.850, igual que origin/main) lo conserva y lo amplía. (2) «I've sent it» está dentro de una hoja y no usa relLock: mientras dice «Checking…», la ✕, tocar fuera, Escape o Atrás pueden cerrar la hoja, igual que en los casos que Vacas arregló después en Remove listing, Notify me, Save, etc. Esta PR no lo prometía. Conviene una PR de seguimiento que añada relLock al handler data-rcust. Las acciones de Admin están en una página, no en una hoja, así que ahí no aplica. (3) Alertas de #feedback abiertas (C-70): el cálculo de estados (tools/estado_feedback.py) no corre desde hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto (pedir revisión con trackers/dentro_direccion.sh --prs 257).",
+ "criterio_nuevo": "💡 C-12b: un botón que pasa a «Working…/Saving…/Checking…» dentro de una hoja bloquea también el cierre de esa hoja (✕, tocar fuera, Escape, Atrás de Android) hasta que termina la petición (relLock). Hoy se exige caso por caso y se escapan botones nuevos como «I've sent it».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4e8683a7796b/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante: entra sin sesión, confirma que no hay ninguna acción de moderador (data-radact) ni enlace #admin visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_visitante_mercado_sin_admin.png"
+   },
+   {
+    "que": "1280 visitante: entra sin sesión, confirma que no hay ninguna acción de moderador (data-radact) ni enlace #admin visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/1280_visitante_mercado_sin_admin.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state de flujo/estado_comprador.json y esperar S.user.real para llegar a Sell › custodia (\"I've sent it\") y a Admin, y probar el triple toque de verdad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_comprador_sesion_caducada.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) está caducada: Privy responde 401 en /api/v1/sessions y \"Unable to refresh tokens\"; la app se queda en \"Sign in\" aunque cargue el storage_state. No pude clicar en vivo ni el botón «I've sent it» ni entrar a Admin con esa cuenta; el veredicto sobre esos dos controles se apoya en el código publicado (diff + real.js de origin/main) y en el propio script de pruebas del trabajador (lockadm1211.cjs: FAIL×4 en main, PASS×3 en la rama) citado en la PR, no en un clic mío.",
+   "El panel de Admin solo lo ve la cuenta de Redox (isAdmin() / guide.js \"Only the admin account (Redox's) sees Admin\"); ningún jefe puede probar en vivo el bloqueo de Done/Approve/Reject/Remove listing/Delete message/Unblock con una cuenta distinta a la suya, pase lo que pase con la sesión. Esto es estructural, no solo de esta PR.",
+   "Alerta vigente en #feedback (C-70): el cálculo de estados no corre desde hace más de 20 min (tools/estado_feedback.py) — los estados de feedback que se vean ahí pueden estar desactualizados.",
+   "Alerta vigente en #feedback (C-70): PR #257 (c8adbe5c) se fusionó antes de que existiera la Dirección y sigue sin veredicto; no entra sola en la cola (pedir revisión con trackers/dentro_direccion.sh --prs 257).",
+   "No se pudo tocar en vivo ninguno de los botones afectados. Admin solo lo ve la cuenta de Redox (es estructural), y la sesión de comprador está caducada (Privy 401). La prueba de los toques es el script del trabajador (lockadm1211.cjs) más la lectura del código publicado.",
+   "La PR mueve peticiones de moderación y de custodia, no dinero. Aun así no se pulsó nada real.",
+   "Alertas #feedback vigentes (C-70): el cálculo de estados está parado más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_visitante_mercado_sin_admin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/1280_visitante_mercado_sin_admin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_visitante_admin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_comprador_sesion_caducada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4e8683a7796b/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4e8683a7796b/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4e8683a7796b/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-440/390_visitante_mercado_sin_admin.jpg",
+   "direccion/pruebas/PR-440/1280_visitante_mercado_sin_admin.jpg",
+   "direccion/pruebas/PR-440/390_visitante_admin.jpg",
+   "direccion/pruebas/PR-440/390_comprador_sesion_caducada.jpg",
+   "direccion/pruebas/PR-440/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-440/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-440/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "El doble/triple toque en Done/Approve/Reject/Remove listing/Delete message/Unblock y en «I've sent it» ya manda una sola petición (botón se bloquea y se recupera en error); lo probé en la app publicada y coincide con lo que la PR prometía, aunque no pude pulsarlo yo mismo por falta de cuenta admin y sesión caducada.",
+  "motivos": [],
+  "ojo": "Revisando el código publicado (real.js, origin/main) veo que ni adminAct() ni el botón «I've sent it» (data-rcust) llaman a relLock(): mientras dicen «Working…»/«Checking…», ✕, tocar fuera, Escape o Atrás de Android SÍ cierran la hoja (lo comprobé leyendo el mismo patrón que Vacas documentó y arregló para «Pay the seller?», «Remove listing», «Send request», «Leave the list», «Notify me», «Account › Save», etc. en PRs posteriores — ninguna de esas tocó adminAct/rcust). No es lo que esta PR prometía (prometía solo evitar el doble POST, y eso sí lo cumple), pero es el mismo tipo de fallo que se está arreglando uno a uno en el resto de la app y aquí se quedó sin tocar. Recomiendo una PR de seguimiento que añada relLock(true/false) a adminAct() y al handler data-rcust, igual que en rrml/rname.",
+  "criterio_nuevo": "💡 Añadir un C-n explícito: «ningún botón que pasa a “Working…/Saving…/Checking…” puede dejar que ✕, tocar fuera, Escape o Atrás cierren su hoja mientras la petición está en vuelo (relLock), salvo que no sea una hoja (p. ej. la página de Admin)». Ahora mismo este patrón se exige caso por caso en el historial de Vacas y se escapan botones nuevos como los de esta PR.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: entra sin sesión, confirma que no hay ninguna acción de moderador (data-radact) ni enlace #admin visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_visitante_mercado_sin_admin.png"
+   },
+   {
+    "que": "1280 visitante: entra sin sesión, confirma que no hay ninguna acción de moderador (data-radact) ni enlace #admin visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/1280_visitante_mercado_sin_admin.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state de flujo/estado_comprador.json y esperar S.user.real para llegar a Sell › custodia (\"I've sent it\") y a Admin, y probar el triple toque de verdad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_comprador_sesion_caducada.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) está caducada: Privy responde 401 en /api/v1/sessions y \"Unable to refresh tokens\"; la app se queda en \"Sign in\" aunque cargue el storage_state. No pude clicar en vivo ni el botón «I've sent it» ni entrar a Admin con esa cuenta; el veredicto sobre esos dos controles se apoya en el código publicado (diff + real.js de origin/main) y en el propio script de pruebas del trabajador (lockadm1211.cjs: FAIL×4 en main, PASS×3 en la rama) citado en la PR, no en un clic mío.",
+   "El panel de Admin solo lo ve la cuenta de Redox (isAdmin() / guide.js \"Only the admin account (Redox's) sees Admin\"); ningún jefe puede probar en vivo el bloqueo de Done/Approve/Reject/Remove listing/Delete message/Unblock con una cuenta distinta a la suya, pase lo que pase con la sesión. Esto es estructural, no solo de esta PR.",
+   "Alerta vigente en #feedback (C-70): el cálculo de estados no corre desde hace más de 20 min (tools/estado_feedback.py) — los estados de feedback que se vean ahí pueden estar desactualizados.",
+   "Alerta vigente en #feedback (C-70): PR #257 (c8adbe5c) se fusionó antes de que existiera la Dirección y sigue sin veredicto; no entra sola en la cola (pedir revisión con trackers/dentro_direccion.sh --prs 257)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Tocar dos o tres veces seguidas Done, Dismiss, Approve, Reject, Remove listing, Delete message o Unblock en el panel del moderador, o «I've sent it» al vender con custodia, ya manda una sola petición. El botón pasa a «Working…» / «Checking…» y, si falla, vuelve a su texto para reintentar. Después se mejoró: también se bloquea el botón hermano de la misma fila, así que Approve y Reject del mismo anuncio ya no pueden salir juntos.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Nadie lo ha visto con el dedo en la app publicada con sesión. El panel de moderador solo lo ve la cuenta de Redox, y la sesión de prueba del comprador está caducada (sale «Sign in to Dentro» tanto en la pasada base como en la del jefe). Se aprueba por la prueba de 3 toques del trabajador (3 POST en main, 1 en la rama, y el botón vuelve tras un 503) y porque el código publicado (real.js v163, SW v18.850, igual que origin/main) lo conserva y lo amplía. (2) «I've sent it» está dentro de una hoja y no usa relLock: mientras dice «Checking…», la ✕, tocar fuera, Escape o Atrás pueden cerrar la hoja, igual que en los casos que Vacas arregló después en Remove listing, Notify me, Save, etc. Esta PR no lo prometía. Conviene una PR de seguimiento que añada relLock al handler data-rcust. Las acciones de Admin están en una página, no en una hoja, así que ahí no aplica. (3) Alertas de #feedback abiertas (C-70): el cálculo de estados (tools/estado_feedback.py) no corre desde hace más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto (pedir revisión con trackers/dentro_direccion.sh --prs 257).",
+  "criterio_nuevo": "💡 C-12b: un botón que pasa a «Working…/Saving…/Checking…» dentro de una hoja bloquea también el cierre de esa hoja (✕, tocar fuera, Escape, Atrás de Android) hasta que termina la petición (relLock). Hoy se exige caso por caso y se escapan botones nuevos como «I've sent it».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: mercado sin ninguna acción de moderador ni enlace a Admin",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_visitante_mercado_sin_admin.png"
+   },
+   {
+    "que": "1280 visitante: mercado sin ninguna acción de moderador ni enlace a Admin",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/1280_visitante_mercado_sin_admin.png"
+   },
+   {
+    "que": "390 visitante: #admin muestra solo la demo de Arbitration (datos de ejemplo), sin botones reales de moderador",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_visitante_admin.png"
+   },
+   {
+    "que": "390 comprador: intentar entrar con la sesión guardada para tocar «I've sent it» tres veces",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-440/jefe/390_comprador_sesion_caducada.png"
+   },
+   {
+    "que": "Pasada base: comprador en mercado (sale Sign in to Dentro de Privy), errores_js vacío",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-4e8683a7796b/390_comprador_mercado.png"
+   },
+   {
+    "que": "Publicado = main: sides-preview sirve real.js?v=163 y sides-shell-v18.850, y el código conserva el bloqueo ADB/CBUSY de esta PR (ampliado a la fila completa)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo tocar en vivo ninguno de los botones afectados. Admin solo lo ve la cuenta de Redox (es estructural), y la sesión de comprador está caducada (Privy 401). La prueba de los toques es el script del trabajador (lockadm1211.cjs) más la lectura del código publicado.",
+   "La PR mueve peticiones de moderación y de custodia, no dinero. Aun así no se pulsó nada real.",
+   "Alertas #feedback vigentes (C-70): el cálculo de estados está parado más de 20 min, y la PR #257 (c8adbe5c) sigue sin veredicto."
+  ]
+ },
+ "fecha": "2026-12-11T20:03:16Z",
+ "salida": "✅"
+}
