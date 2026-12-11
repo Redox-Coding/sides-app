@@ -1,0 +1,237 @@
+{
+ "pr": 435,
+ "titulo": "Report sheet: a double tap on 'Send report' no longer files the same report 2-3 times",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T04:28:32Z",
+ "commit": "b782f505c576d6464280b335f898a58324df2554",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-12",
+  "C-10",
+  "C-50",
+  "C-52",
+  "C-01"
+ ],
+ "linea": "Al reportar un anuncio, un usuario o un pedido, el botón «Send report» pasa a «Sending…» y no acepta más toques hasta que termina: un doble o triple toque ya no manda la misma denuncia 2 o 3 veces; si falla, el botón vuelve a «Send report» y puedes reintentar.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión (C-01). «Report» solo aparece con sesión real y la sesión de prueba del comprador sigue caducada (sale «Sign in to Dentro» de Privy, en la pasada base y en el jefe, igual que en #432-#434). Lo apruebo porque el cambio son dos líneas que hacen justo lo prometido, el trabajador lo probó con toques reales (doble/triple toque = 1 envío en iPhone 13, Pixel 7 y 320; error 429 = botón de vuelta) y lo publicado hoy (real.js v155, SW v18.650) lo conserva y lo amplía (#478: también bloquea el texto y muestra el error dentro de la hoja). No añadió punto propio en la 🧪 Test guide (C-54); se puede llegar desde «Report a problem» del pedido y «Report user» del perfil. Alertas de #feedback abiertas (C-70): el cálculo de estados lleva >20 min sin correr y #257 sigue sin veredicto.",
+ "criterio_nuevo": "💡 Si la sesión de prueba lleva 3+ revisiones sin entrar, la Dirección pide regenerarla antes de seguir aprobando cambios que solo se ven con sesión; a partir de la 4.ª, esos cambios quedan en «decidir» en vez de «aprobado».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea678a4633f8/hechos.json",
+  "jefe": [
+   {
+    "que": "Leer el diff del commit fusionado b782f505 (web/real.js, sendReport): confirma que añade exactamente el guardado descrito (disable + 'Sending…'; revertir en error) y nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar en el código servido hoy (origin/main) que el guardado de sendReport sigue presente e intacto tras las PR posteriores (#478 lo amplía con aria-busy/repLock sin quitarlo)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Abrir 6 tarjetas del mercado publicado y comprobar si aparece 'Report this listing' sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_visitante_hoja_tarjeta1_sin_boton_report.png"
+   },
+   {
+    "que": "Abrir 6 tarjetas del mercado publicado y comprobar si aparece 'Report this listing' sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_visitante_hoja_tarjeta1_sin_boton_report.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para poder abrir una hoja con Report y hacer el triple tap real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_comprador_estado_login.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para poder abrir una hoja con Report y hacer el triple tap real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_comprador_estado_login.png"
+   }
+  ],
+  "limites": [
+   "No se pudo hacer el doble/triple tap real sobre 'Send report' en la app publicada: el botón 'Report this listing' solo se renderiza con sesión real (S.real && l.real en real.js), algo previo a esta PR; sin sesión, el flujo entero de esta PR es inalcanzable con clics.",
+   "La sesión guardada de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json) no completa login real: realLogin() deja la hoja interactiva 'Sign in to Dentro' (Privy) en vez de resolver S.user.real, el mismo bloqueo documentado en las revisiones de PR-432, PR-433 y PR-434 (token de Privy caducado / 2FA manual). No pude por tanto probar con clics reales en ningún tipo de tarjeta/hoja (entrada, QR, con/sin colateral, propia/de otro, vendida) con sesión.",
+   "Por lo anterior, el veredicto se apoya en revisión de código (diff exacto del commit fusionado + confirmación de que sigue publicado sin cambios) y no en un clic real de doble/triple tap contra el servidor; es la misma limitación aceptada en las 3 revisiones anteriores de esta semana.",
+   "No se probó específicamente el caso de error (429/fallo de red) con clics reales por el mismo bloqueo de sesión; el código muestra que sigue el mismo patrón ya aprobado (catch revierte disabled y texto).",
+   "Alertas de Feedback (C-70, no bloquean esta PR): el cálculo de estados de la sección Feedback lleva más de 20 min sin correr y hay una PR histórica (#257) sin veredicto; ninguna de las dos toca el código de esta PR.",
+   "No se hizo el doble/triple toque real sobre «Send report» en la app publicada: el botón Report solo sale con sesión y la sesión de comprador está caducada (se queda en «Sign in to Dentro»).",
+   "El caso de error (429 / sin red) tampoco se vio en vivo; se juzga por el código y la prueba del trabajador con la API simulada.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_visitante_hoja_tarjeta1_sin_boton_report.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_visitante_hoja_tarjeta1_sin_boton_report.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_comprador_estado_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_comprador_estado_login.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-435/390_visitante_hoja_tarjeta1_sin_boton_report.jpg",
+   "direccion/pruebas/PR-435/1280_visitante_hoja_tarjeta1_sin_boton_report.jpg",
+   "direccion/pruebas/PR-435/390_comprador_estado_login.jpg",
+   "direccion/pruebas/PR-435/1280_comprador_estado_login.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12"
+  ],
+  "linea": "El botón 'Send report' se bloquea y dice 'Sending…' mientras envía (y vuelve a 'Send report' si falla), tal y como promete la PR; lo confirmé línea a línea en el código publicado y sigue intacto tras las PR posteriores que tocaron el mismo fichero.",
+  "motivos": [],
+  "ojo": "No pude ejecutar yo mismo el doble/triple tap sobre el botón 'Send report' con clics reales en la app publicada: como visitante el botón 'Report this listing' no llega a aparecer nunca (confirmado con 6 tarjetas en 390 y 6 en 1280 — el propio código de real.js condiciona ese botón a tener sesión real, S.real && l.real, algo previo a esta PR, no una regresión suya), y la sesión guardada de comprador (estado_comprador.json) no completa el login real: al llamar realLogin() sale la hoja interactiva 'Sign in to Dentro' (Privy) en vez de dejar paso, el mismo bloqueo ya visto en las revisiones de las PR #432, #433 y #434. Aprobé apoyándome en la revisión de código (el diff es mínimo y exacto a lo descrito) y en que lo publicado hoy conserva ese mismo guardado sin que ninguna PR posterior lo haya tocado ni roto.",
+  "criterio_nuevo": "💡 Cuando una acción de 'nada se da por hecho sin prueba' depende de una sesión guardada que lleva 3+ revisiones seguidas sin funcionar (token de Privy caducado), convendría regenerar esa sesión antes de la próxima tanda de revisiones para no repetir el mismo límite en cada PR.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Leer el diff del commit fusionado b782f505 (web/real.js, sendReport): confirma que añade exactamente el guardado descrito (disable + 'Sending…'; revertir en error) y nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar en el código servido hoy (origin/main) que el guardado de sendReport sigue presente e intacto tras las PR posteriores (#478 lo amplía con aria-busy/repLock sin quitarlo)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Abrir 6 tarjetas del mercado publicado y comprobar si aparece 'Report this listing' sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_visitante_hoja_tarjeta1_sin_boton_report.png"
+   },
+   {
+    "que": "Abrir 6 tarjetas del mercado publicado y comprobar si aparece 'Report this listing' sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_visitante_hoja_tarjeta1_sin_boton_report.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para poder abrir una hoja con Report y hacer el triple tap real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_comprador_estado_login.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador (estado_comprador.json), llamar realLogin() y esperar S.user.real para poder abrir una hoja con Report y hacer el triple tap real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_comprador_estado_login.png"
+   }
+  ],
+  "limites": [
+   "No se pudo hacer el doble/triple tap real sobre 'Send report' en la app publicada: el botón 'Report this listing' solo se renderiza con sesión real (S.real && l.real en real.js), algo previo a esta PR; sin sesión, el flujo entero de esta PR es inalcanzable con clics.",
+   "La sesión guardada de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json) no completa login real: realLogin() deja la hoja interactiva 'Sign in to Dentro' (Privy) en vez de resolver S.user.real, el mismo bloqueo documentado en las revisiones de PR-432, PR-433 y PR-434 (token de Privy caducado / 2FA manual). No pude por tanto probar con clics reales en ningún tipo de tarjeta/hoja (entrada, QR, con/sin colateral, propia/de otro, vendida) con sesión.",
+   "Por lo anterior, el veredicto se apoya en revisión de código (diff exacto del commit fusionado + confirmación de que sigue publicado sin cambios) y no en un clic real de doble/triple tap contra el servidor; es la misma limitación aceptada en las 3 revisiones anteriores de esta semana.",
+   "No se probó específicamente el caso de error (429/fallo de red) con clics reales por el mismo bloqueo de sesión; el código muestra que sigue el mismo patrón ya aprobado (catch revierte disabled y texto).",
+   "Alertas de Feedback (C-70, no bloquean esta PR): el cálculo de estados de la sección Feedback lleva más de 20 min sin correr y hay una PR histórica (#257) sin veredicto; ninguna de las dos toca el código de esta PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-10",
+   "C-50",
+   "C-52",
+   "C-01"
+  ],
+  "linea": "Al reportar un anuncio, un usuario o un pedido, el botón «Send report» pasa a «Sending…» y no acepta más toques hasta que termina: un doble o triple toque ya no manda la misma denuncia 2 o 3 veces; si falla, el botón vuelve a «Send report» y puedes reintentar.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión (C-01). «Report» solo aparece con sesión real y la sesión de prueba del comprador sigue caducada (sale «Sign in to Dentro» de Privy, en la pasada base y en el jefe, igual que en #432-#434). Lo apruebo porque el cambio son dos líneas que hacen justo lo prometido, el trabajador lo probó con toques reales (doble/triple toque = 1 envío en iPhone 13, Pixel 7 y 320; error 429 = botón de vuelta) y lo publicado hoy (real.js v155, SW v18.650) lo conserva y lo amplía (#478: también bloquea el texto y muestra el error dentro de la hoja). No añadió punto propio en la 🧪 Test guide (C-54); se puede llegar desde «Report a problem» del pedido y «Report user» del perfil. Alertas de #feedback abiertas (C-70): el cálculo de estados lleva >20 min sin correr y #257 sigue sin veredicto.",
+  "criterio_nuevo": "💡 Si la sesión de prueba lleva 3+ revisiones sin entrar, la Dirección pide regenerarla antes de seguir aprobando cambios que solo se ven con sesión; a partir de la 4.ª, esos cambios quedan en «decidir» en vez de «aprobado».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Revisar el cambio fusionado: «Send report» se bloquea con «Sending…» mientras envía y vuelve a «Send report» si falla; nada más",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprobar que lo publicado hoy (real.js?v=155, sides-shell-v18.650) mantiene el bloqueo tras las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Ver captura del jefe: hoja de anuncio sin sesión, sin botón Report (esperado: solo con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_visitante_hoja_tarjeta1_sin_boton_report.png"
+   },
+   {
+    "que": "Ver captura del jefe: hoja de anuncio sin sesión en escritorio, sin botón Report",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_visitante_hoja_tarjeta1_sin_boton_report.png"
+   },
+   {
+    "que": "Entrar con la sesión guardada de comprador para llegar a «Send report»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/390_comprador_estado_login.png"
+   },
+   {
+    "que": "Entrar con la sesión guardada de comprador para llegar a «Send report»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-435/jefe/1280_comprador_estado_login.png"
+   }
+  ],
+  "limites": [
+   "No se hizo el doble/triple toque real sobre «Send report» en la app publicada: el botón Report solo sale con sesión y la sesión de comprador está caducada (se queda en «Sign in to Dentro»).",
+   "El caso de error (429 / sin red) tampoco se vio en vivo; se juzga por el código y la prueba del trabajador con la API simulada.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-11T17:23:50Z",
+ "salida": "✅"
+}
