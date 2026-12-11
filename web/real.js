@@ -714,8 +714,9 @@ R.publish = async () => {
     await R.sync();
     S.role = "seller"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "seller"));
     if (sKind === "transfer") { location.hash = "#orders"; openCustody(j.listing.id); }
-    else if (j.review) { toast("<i class=i-info></i> Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)"); location.hash = "#orders"; }
-    else { toast("<i class=i-ok></i> Published · Luma QR verified · live for everyone"); S.ev = evid; S.kind = "all"; save(); location.hash = "#market"; }
+    // 12-dic (Vacas): if you left Sell during «Publishing…» (another tab, Back), the end sent you to Orders/Market anyway → only move if you're still on Sell (transfer keeps openCustody: the listing isn't live until the ticket is handed over)
+    else if (j.review) { toast("<i class=i-info></i> Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)"); if (/^#sell/.test(location.hash)) location.hash = "#orders"; }
+    else { toast("<i class=i-ok></i> Published · Luma QR verified · live for everyone"); S.ev = evid; S.kind = "all"; save(); if (/^#sell/.test(location.hash)) location.hash = "#market"; }
   } catch (e) { if (/^qr_/.test(e.message)) { QV.st = "bad"; QV.msg = qrErr(e); QV.key = qrKey(); paintVerdict(); } toast(qrErr(e)); }
   finally { BUSY = false; pubLock(false); btn.disabled = false; btn.textContent = "Publish"; }
 };
