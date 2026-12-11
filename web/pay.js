@@ -343,7 +343,7 @@ function roGo() { const a = ($("anyRoIn").value || "").trim();
 // ---------- orders: show the local price ----------
 const _renderMarket = window.renderMarket;
 window.renderMarket = function () { if (!RATES && S.listings.some(l => l.cur)) loadRates().then(() => { if ((location.hash || "#market").startsWith("#market")) _renderMarketWrap(); }); _renderMarketWrap(); };
-function _renderMarketWrap() { _renderMarket(); if (S.listings.some(l => l.cur) && $("listings") && !$("listings").querySelector(".cgat")) $("listings").insertAdjacentHTML("beforeend", '<div style="grid-column:1/-1">' + ATTR.replace("Price data", "Local-currency prices converted with live rates · Price data") + "</div>"); }
+function _renderMarketWrap() { _renderMarket(); if (S.listings.some(l => l.cur) && $("listings") && !$("listings").querySelector(".cgat")) $("listings").insertAdjacentHTML("beforeend", '<div style="grid-column:1/-1">' + ATTR.replace('<div class="cgat">', '<div class="cgat">Local-currency prices converted with live rates · ') + "</div>"); }
 loadRates();
 applyMode();
 setInterval(() => { if (S.real && document.visibilityState === "visible") loadRates(); }, 60e3);
