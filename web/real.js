@@ -436,6 +436,14 @@ function dspLock(sb, on) {
 }
 document.addEventListener("click", e => { if (DSPB && e.target.closest && e.target.closest("#m [data-rs]")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
+// 11-dic (Vacas): with «Sending…» running, tapping the other thumb re-enabled «Send rating» (app.js d.th sets disabled=false) and moved the marked thumb while the request carried the first one → thumbs and button lock with aria-busy until it settles
+let RATEB = 0;
+function rateLock(rb, on) {
+  RATEB = on ? 1 : 0; if (rb && rb.isConnected) { if (on) { rb.disabled = true; rb.setAttribute("aria-busy", "true"); } else rb.removeAttribute("aria-busy"); }
+  const g = $("thumbs"); if (g) { if (on) g.setAttribute("aria-disabled", "true"); else g.removeAttribute("aria-disabled"); }
+}
+document.addEventListener("click", e => { if (RATEB && e.target.closest && e.target.closest("#thumbs [data-th]")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
 // ---------- chats: event rooms, side event rooms, order rooms (polling every 4 s while open) ----------
 const roomOf = id => UUIDRE.test(id) ? "order:" + id : id;
 const roomName = room => { const p = room.split(":"); if (p[0] === "ev") return ev(p[1]) ? ev(p[1]).name + " · event chat" : "Event chat"; if (p[0] === "side") { const x = ev(p[1]) && side(p[1], p[2]); return x ? x.name + " · side event chat" : "Side event chat"; } return "Order chat"; };
@@ -1035,8 +1043,8 @@ R.click = (d, t, e) => {
   if (d.rsgo) { const o = S.orders.find(x => x.id === d.rsgo); if (!o || !o.real) return false; if (RS === null) return true; disputeFlow(o, REASONS[RS], ($("rsTxt").value || "").trim().slice(0, 1000)); return true; }
   if (d.rate) { const o = S.orders.find(x => x.id === CURO); if (!o || !o.real || !TH) return !!(o && o.real);
     // 11-dic: a double tap sent 2 ratings and the 2nd answered «You already rated this order». The button locks while it sends.
-    const rb = $("rateGo"); if (rb && rb.dataset.busy) return true; if (rb) { rb.dataset.busy = 1; rb.disabled = true; rb.textContent = "Sending…"; }
-    const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { o.rated = th; TH = null; save(); R.sync(); openOrder(o.id); toast("Thanks for rating"); }).catch(er => { toast(emsg(er)); if (rb) { delete rb.dataset.busy; rb.disabled = false; rb.textContent = "Send rating"; } }); return true; }
+    const rb = $("rateGo"); if (rb && rb.dataset.busy) return true; if (rb) { rb.dataset.busy = 1; rb.textContent = "Sending…"; } rateLock(rb, true);
+    const th = TH; call("/api/social", { method: "POST", body: { action: "review", order_id: o.id, thumbs: th }, auth: "need" }).then(() => { rateLock(rb, false); o.rated = th; TH = null; save(); R.sync(); openOrder(o.id); toast("Thanks for rating"); }).catch(er => { toast(emsg(er)); rateLock(rb, false); if (rb) { delete rb.dataset.busy; rb.disabled = false; rb.textContent = "Send rating"; } }); return true; }
   if (d.wantgo) { const [e1, s1] = $("mBody").dataset.s.split("|"); const tg = NT.tg ? ($("ntTg").value || "").trim() : "";
     // 11-dic: «ab» or «ana!» only showed a toast «Enter your Telegram @» → now the field says what is wrong, like the email fields.
     if (NT.tg && !/^@?\w{4,32}$/.test(tg)) { tgBad(tg); return true; }
