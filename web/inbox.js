@@ -253,15 +253,17 @@ async function withdrawOffer(id, btn) {
   // locked while it runs -> a 2nd tap can't send a 2nd withdraw and come back as "already answered"
   if (WD.has(id)) return; WD.add(id);
   const bs = () => document.querySelectorAll('[data-ofrx="' + CSS.escape(id) + '"]'), lk = on => bs().forEach(b => { if (!b.dataset.wd0) b.dataset.wd0 = b.textContent; b.disabled = on; b.setAttribute("aria-busy", on ? "true" : "false"); b.textContent = on ? "Giving your money back…" : b.dataset.wd0; });
-  lk(true);
+  // 11-dic (Vacas): withdrawing moves the locked money even if the listing/inbox sheet is closed mid-request. Keep the sheet
+  // open so it cannot look cancelled, and so a failure remains visible in its original context.
+  lk(true); if (R.relLock) R.relLock(true);
   try {
     const j = await R.call("/api/listings?offer=withdraw", { method: "POST", auth: "need", body: { offer_id: id } });
-    WD.delete(id); toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
+    WD.delete(id); if (R.relLock) R.relLock(false); toast("<i class=i-ok></i> Offer withdrawn · " + money(j.offer.refunded || 0) + " back in your wallet");
     MY = MY.filter(x => x.id !== id);
     if ($("ibxList")) drawList(); else closeM(); // from the bell: stay in the list; from the listing: close it
     await pull(true); if (R.balSoon) R.balSoon();
   } catch (e) {
-    WD.delete(id); lk(false); // 9-dic M5: the button always comes back
+    WD.delete(id); lk(false); if (R.relLock) R.relLock(false); // 9-dic M5: the button always comes back
     const gone = e.message === "offer_closed" || e.message === "offer_expired" || e.status === 404;
     toast(esc(gone ? "That offer was already answered · check your wallet, the money is back if it wasn't accepted" : MSG[e.message] || R.emsg(e)));
     if (gone) { const prev = MY; MY = MY.filter(x => x.id !== id); if ($("ibxList")) drawList(); else liveSheet(prev); pull(true); if (R.balSoon) R.balSoon(); }
