@@ -354,6 +354,7 @@ window.renderOrders = function () {
   box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "claim" ? "Dentro is accepting it" : l.custody === "check" ? "Dentro is checking" : l.custody === "review" ? "Needs review" : l.cmail ? (NET.custodyAuto ? "Waiting for the ticket" : "Send ticket") : "Custody not open yet"; });
 };
 R.signTx = (b64, addr) => signTx(b64, addr); R.submit = (oid, signed) => submit(oid, signed); R.busy = v => { if (v === undefined) return BUSY; BUSY = v; };
+// 12-dic (Vacas): if you left the order while the release ran (another tab, Back), the end pulled you back to it → only redraw if you're still on it
 async function confirmFlow(o) {
   if (BUSY) return; BUSY = true;
   try {
@@ -362,7 +363,7 @@ async function confirmFlow(o) {
     toast("Approve in your Dentro wallet…");
     const st = await submit(o.id, await signTx(j.tx, j.sign_with));
     toast(st === "released" ? "<i class=i-ok></i> Done · seller paid from the escrow" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
-    await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
+    await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else if (location.hash === "#orders/" + o.id) openOrder(o.id);
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
 }
 // 9-dic (QA humana M2): the buyer can take back a complaint ("I got in · pay the seller") from the order page and the order chat.
@@ -391,7 +392,7 @@ async function doRelease(oid, btn) {
     const st = await submit(o.id, await signTx(j.tx, j.sign_with));
     if (st === "failed") throw new Error("tx_failed");
     relLock(false); closeM(); toast(st === "released" ? "<i class=i-ok></i> Complaint withdrawn · the seller was paid" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
-    await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else openOrder(o.id);
+    await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else if (location.hash === "#orders/" + o.id) openOrder(o.id);
   } catch (e) { relLock(false); btn.disabled = false; btn.removeAttribute("aria-busy"); btn.innerHTML = label; const x = $("relErr"); if (x) x.textContent = emsg(e); else toast(emsg(e)); if (e.status === 409) R.sync(); }
   finally { BUSY = false; if (RELB) relLock(false); }
 }
