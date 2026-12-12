@@ -1,0 +1,944 @@
+{
+ "pr": 505,
+ "titulo": "Order › Report a problem: leaving the order while it syncs after the freeze no longer pulls you back to it",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T21:02:21Z",
+ "commit": "92ecbf3cafd6e4e56ece7d3b005ff16f7dfd6a62",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si reportas un problema en una entrada pagada y te vas a otra pestaña o le das a Atrás mientras se sincroniza, ya no te devuelve a la fuerza al pedido; si te quedas, ves «Payment frozen · Dentro is checking» como siempre.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: «Add evidence» (evidenceGo, tickets.js:288 publicado) sigue con openOrder(oid) sin mirar dónde estás: el mismo tirón de vuelta puede pasar ahí. Si el reporte falla, bajo el botón sale «http 500» en crudo (C-20), no una frase como la del Sign in. El punto «order-report» de la guía de pruebas no se tocó (C-54, menor: la carrera de 2,5 s no se reproduce a mano).",
+ "criterio_nuevo": "💡 Al arreglar «al terminar te devuelve a la pantalla X», revisar en el mismo fichero todos los openX() tras un await (evidencia, valoración…) y arreglarlos juntos o declararlos pendientes en la PR (C-04/C-53): #501-#505 fueron de uno en uno.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-505",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «Report a problem» ni hoja de reporte, y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla #map abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #guide abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #orders abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_vendida_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_vendida_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral_chats/chats: salir durante la sincronización (chats) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_chats_chats_3_final.png"
+   },
+   {
+    "que": "entrada_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_2_error.png"
+   },
+   {
+    "que": "qr_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_stay_2_error.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_CONTROL-sin-guarda_3_final.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_back_CONTROL-sin-guarda_3_final.png"
+   },
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «Report a problem» ni hoja de reporte, y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra [repetido tras corregir mi clic, que cayó bajo la cabecera fija]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla #map abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #guide abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #orders abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_vendida_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_vendida_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral_chats/chats: salir durante la sincronización (chats) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_chats_chats_3_final.png"
+   },
+   {
+    "que": "entrada_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_stay_2_error.png"
+   },
+   {
+    "que": "qr_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_stay_2_error.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_CONTROL-sin-guarda_3_final.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_back_CONTROL-sin-guarda_3_final.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (ni sesión de pruebas real): la pasada base solo cubrió visitante. Mi «comprador» es una sesión simulada (RealUI.enter con Privy stub) con /api/orders, ?id= y report mockeados en el navegador (report POST 0,8 s → dispute; GET /api/orders 2,5 s tras el POST, como la PR); los anuncios y la app son los publicados en sides-preview. El flujo real de firma (tx de wallet) y la respuesta real del servidor al reporte no se probaron.",
+   "No se pulsó nada que mueva dinero: el único POST que atendí fue el report mockeado; cualquier otro POST se abortó (0 registrados).",
+   "«Propia» (rol vendedor): intenté listar el pedido como vendedor pero la tarjeta no salió en My tickets con el rol por defecto, así que no cuento esa prueba; el botón Report solo se dibuja en la vista del comprador (código de draw()).",
+   "«Vendida» se simuló marcando status=sold en el anuncio del pedido (como queda al pagar); entrada con colateral, 390 y 1280, stay y tab. No probé vendida en las otras tres variantes.",
+   "Probé salir con pestaña Market, Atrás y Chats después de que la hoja se cierre (ventana de R.sync); durante «Freezing the payment…» la hoja está bloqueada por diseño (#503/#de131611) y no se puede salir pulsando ✕.",
+   "Comprobación C-52: sides-preview sirve tickets.js con la guarda `if (location.hash === \"#orders/\" + oid) openOrder(oid)`, index.html con tickets.js?v=43 y sw.js sides-shell-v20.370 (posteriores a #505: v33/SW 18.930 subieron en la propia PR, v32→v33). No pude comparar byte a byte con el commit 92ecbf3c porque lo publicado incluye 8 PR posteriores; ninguna quitó la guarda ni rompió el flujo (los 56 casos de mi pasada salen ok).",
+   "Control negativo: sirviendo tickets.js sin la guarda (solo en mi navegador) tab y Atrás SÍ devuelven a #orders/<id> en 390; con la guarda publicada no. 0 errores JS en todas mis pasadas; los 4 fallos de /api de probar_modo_v13 en local de la PR no se repitieron (usé la app publicada).",
+   "Sesión de comprador simulada por el jefe (Privy stub, /api mockeado); el reporte real contra el servidor y la firma en la wallet no se probaron ni se pulsó nada que mueva dinero.",
+   "No se pudo comparar byte a byte lo publicado con 92ecbf3c porque hay 8 PR posteriores en los mismos ficheros; la guarda sigue en lo publicado y ninguna la quitó.",
+   "Vista de vendedor no probada: el botón Report solo se dibuja para el comprador."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_3_final.png",
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_CONTROL-sin-guarda_3_final.png",
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_3_final.png",
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_2_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_back_1_hoja-report.png",
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_stay_1_hoja-report.png",
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_tab_1_hoja-report.png",
+   "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_vendida_stay_1_hoja-report.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-505/390_comprador_qr_colateral_tab_3_final.jpg",
+   "direccion/pruebas/PR-505/390_comprador_qr_colateral_tab_CONTROL-sin-guarda_3_final.jpg",
+   "direccion/pruebas/PR-505/390_comprador_entrada_colateral_stay_3_final.jpg",
+   "direccion/pruebas/PR-505/390_comprador_entrada_colateral_stay_2_error.jpg",
+   "direccion/pruebas/PR-505/1280_comprador_entrada_colateral_back_1_hoja-report.jpg",
+   "direccion/pruebas/PR-505/1280_comprador_entrada_colateral_stay_1_hoja-report.jpg",
+   "direccion/pruebas/PR-505/1280_comprador_entrada_colateral_tab_1_hoja-report.jpg",
+   "direccion/pruebas/PR-505/1280_comprador_entrada_colateral_vendida_stay_1_hoja-report.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si reportas un problema en un ticket pagado y sales de él mientras se sincroniza (otra pestaña, Atrás), ya no te devuelve a la fuerza al pedido; si te quedas, ves «Payment frozen» como siempre.",
+  "motivos": [],
+  "ojo": "Fuera del alcance de esta PR, mismo patrón: evidenceGo (Add evidence / Your side of the story) en tickets.js sigue acabando con openOrder(oid) sin comprobar location.hash, así que ahí aún te puede arrastrar de vuelta (no lo probé: es otra hoja). Además el error del reporte fallido sale como «http 500» en crudo bajo el botón (C-20), a diferencia del Sign in de #578. El punto «order-report» de la guía de pruebas no se actualizó (C-54, menor: la carrera de 2,5 s no se puede probar a mano).",
+  "criterio_nuevo": "💡 Al corregir «te devuelve a la pantalla X al terminar», buscar en el mismo fichero todos los openX() tras un await (evidenceGo, rating, etc.) y arreglarlos o declararlos pendientes (C-53/C-04): #501-#505 van de uno en uno.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «Report a problem» ni hoja de reporte, y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla #map abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #guide abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #orders abre (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_vendida_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_vendida_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral_chats/chats: salir durante la sincronización (chats) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_chats_chats_3_final.png"
+   },
+   {
+    "que": "entrada_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_2_error.png"
+   },
+   {
+    "que": "qr_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_stay_2_error.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_CONTROL-sin-guarda_3_final.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_back_CONTROL-sin-guarda_3_final.png"
+   },
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «Report a problem» ni hoja de reporte, y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botón de reporte, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botón de reporte, ✕ cierra [repetido tras corregir mi clic, que cayó bajo la cabecera fija]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla #map abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #guide abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #orders abre (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/stay: te quedas en el pedido, se congela y se redibuja con «Problem reported»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_vendida_stay_3_final.png"
+   },
+   {
+    "que": "entrada_colateral_vendida/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_vendida_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral_chats/chats: salir durante la sincronización (chats) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_chats_chats_3_final.png"
+   },
+   {
+    "que": "entrada_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_entrada_colateral_stay_2_error.png"
+   },
+   {
+    "que": "qr_colateral: si el reporte falla (500) la hoja se queda, el error sale bajo el botón y el botón vuelve (C-12)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/1280_comprador_qr_colateral_stay_2_error.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/tab: salir durante la sincronización (tab) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_CONTROL-sin-guarda_3_final.png"
+   },
+   {
+    "que": "CONTROL (tickets.js servido SIN la guarda de la PR): qr_colateral/back: salir durante la sincronización (back) y no te arrastra de vuelta al pedido → falla como debe, demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_back_CONTROL-sin-guarda_3_final.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (ni sesión de pruebas real): la pasada base solo cubrió visitante. Mi «comprador» es una sesión simulada (RealUI.enter con Privy stub) con /api/orders, ?id= y report mockeados en el navegador (report POST 0,8 s → dispute; GET /api/orders 2,5 s tras el POST, como la PR); los anuncios y la app son los publicados en sides-preview. El flujo real de firma (tx de wallet) y la respuesta real del servidor al reporte no se probaron.",
+   "No se pulsó nada que mueva dinero: el único POST que atendí fue el report mockeado; cualquier otro POST se abortó (0 registrados).",
+   "«Propia» (rol vendedor): intenté listar el pedido como vendedor pero la tarjeta no salió en My tickets con el rol por defecto, así que no cuento esa prueba; el botón Report solo se dibuja en la vista del comprador (código de draw()).",
+   "«Vendida» se simuló marcando status=sold en el anuncio del pedido (como queda al pagar); entrada con colateral, 390 y 1280, stay y tab. No probé vendida en las otras tres variantes.",
+   "Probé salir con pestaña Market, Atrás y Chats después de que la hoja se cierre (ventana de R.sync); durante «Freezing the payment…» la hoja está bloqueada por diseño (#503/#de131611) y no se puede salir pulsando ✕.",
+   "Comprobación C-52: sides-preview sirve tickets.js con la guarda `if (location.hash === \"#orders/\" + oid) openOrder(oid)`, index.html con tickets.js?v=43 y sw.js sides-shell-v20.370 (posteriores a #505: v33/SW 18.930 subieron en la propia PR, v32→v33). No pude comparar byte a byte con el commit 92ecbf3c porque lo publicado incluye 8 PR posteriores; ninguna quitó la guarda ni rompió el flujo (los 56 casos de mi pasada salen ok).",
+   "Control negativo: sirviendo tickets.js sin la guarda (solo en mi navegador) tab y Atrás SÍ devuelven a #orders/<id> en 390; con la guarda publicada no. 0 errores JS en todas mis pasadas; los 4 fallos de /api de probar_modo_v13 en local de la PR no se repitieron (usé la app publicada)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si reportas un problema en una entrada pagada y te vas a otra pestaña o le das a Atrás mientras se sincroniza, ya no te devuelve a la fuerza al pedido; si te quedas, ves «Payment frozen · Dentro is checking» como siempre.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: «Add evidence» (evidenceGo, tickets.js:288 publicado) sigue con openOrder(oid) sin mirar dónde estás: el mismo tirón de vuelta puede pasar ahí. Si el reporte falla, bajo el botón sale «http 500» en crudo (C-20), no una frase como la del Sign in. El punto «order-report» de la guía de pruebas no se tocó (C-54, menor: la carrera de 2,5 s no se reproduce a mano).",
+  "criterio_nuevo": "💡 Al arreglar «al terminar te devuelve a la pantalla X», revisar en el mismo fichero todos los openX() tras un await (evidencia, valoración…) y arreglarlos juntos o declararlos pendientes en la PR (C-04/C-53): #501-#505 fueron de uno en uno.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "CEO: capturas del jefe 390 qr_colateral tab y back: tras salir durante la sincronización quedas en Market / My tickets (tarjeta «Problem reported · Payment frozen while Dentro checks»), no en el pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "CEO: control sin la guarda: te arrastra al pedido (Stablecoin Summit Afterparty), demuestra que la prueba detecta el bug",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_qr_colateral_tab_CONTROL-sin-guarda_3_final.png"
+   },
+   {
+    "que": "CEO: quedarse en el pedido: se redibuja con «Payment frozen · Dentro is checking» y «Problem reported»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "CEO: reporte fallido: la hoja se queda, el botón vuelve; el error sale como «http 500» (texto crudo, ver ojo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-505/jefe/390_comprador_entrada_colateral_stay_2_error.png"
+   },
+   {
+    "que": "CEO: sides-preview sirve tickets.js con la guarda `if (location.hash === \"#orders/\" + oid) openOrder(oid)` y sw.js sides-shell-v20.370; pasada base con errores_js vacío",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sesión de comprador simulada por el jefe (Privy stub, /api mockeado); el reporte real contra el servidor y la firma en la wallet no se probaron ni se pulsó nada que mueva dinero.",
+   "No se pudo comparar byte a byte lo publicado con 92ecbf3c porque hay 8 PR posteriores en los mismos ficheros; la guarda sigue en lo publicado y ninguna la quitó.",
+   "Vista de vendedor no probada: el botón Report solo se dibuja para el comprador."
+  ]
+ },
+ "fecha": "2026-12-12T21:36:40Z",
+ "salida": "✅"
+}
