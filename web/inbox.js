@@ -29,8 +29,12 @@ function paintBell() {
 }
 const _renderTop = window.renderTop;
 window.renderTop = function () { _renderTop.apply(this, arguments); paintBell(); };
-async function pull(quiet) {
-  if (!on() || BUSY) return; BUSY = true;
+// 12-dic (Vacas): opening the bell while the background check was still running got nothing to wait for («Nothing yet», never marked
+// read, the badge stayed) -> a 2nd call waits for the one already running
+let PULLP = null;
+function pull(quiet) { return BUSY ? PULLP : (PULLP = pull1(quiet)); }
+async function pull1(quiet) {
+  if (!on()) return; BUSY = true;
   try {
     const j = await R.call("/api/me?inbox=1", { auth: "need" });
     const prevMY = MY, was = MY.map(x => x.id + ":" + x.locked).join(); ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || []; LASTP = Date.now();
@@ -117,7 +121,7 @@ function openInbox() {
   CONF = null;
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Notifications</h2><div id="ibxList"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>');
   if (ITEMS.length || MY.length) drawList();
-  pull(true).then(() => {
+  Promise.resolve(pull(true)).then(() => {
     drawList();
     const top = ITEMS.length ? ITEMS[0].id : 0;
     // 12-dic (Vacas): closed the bell while it said «Loading…» → you haven't seen them, so they stay unread (the badge stays)
