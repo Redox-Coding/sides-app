@@ -31,7 +31,7 @@ function sellH() {
     + '<div data-fl="platform" role="button" tabindex="0" aria-pressed="' + a + '"' + (a ? ' class="on"' : "") + '><b><i class=i-user></i>In my account</b><small>Luma or the event\'s site, tied to my email</small></div>'
     + '<div data-fl="upload" role="button" tabindex="0" aria-pressed="' + !a + '"' + (!a ? ' class="on"' : "") + '><b><i class=i-qr></i>As a file</b><small>QR image, PDF or Wallet pass</small></div></div>'
     + '<div id="sFlowA"' + (a ? "" : " hidden") + '><label for="sPlat">Where is the ticket?</label><select id="sPlat"><option value="luma">Luma</option><option value="event">The event\'s own ticket site</option></select>'
-    + '<label for="sRetMail">Your email on that site</label><input id="sRetMail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + (FL.ret || (S.user && S.user.email) || "") + '">'
+    + '<label for="sRetMail">Your email on that site</label><input id="sRetMail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="you@example.com" value="' + (FL.ret || (S.user && S.user.email) || "") + '">'
     + '<div class="small mut hint">After publishing you <b>transfer</b> the ticket there to a Dentro address, so it stops being yours and nobody can use it twice. If it doesn\'t sell, Dentro transfers it back to this email.</div></div>'
     + '<div id="sFlowB"' + (a ? " hidden" : "") + '><div class="qrbox" id="sTkBox" role="button" tabindex="0" aria-label="Upload your ticket">' + (FL.file ? '<i class=i-ok></i> ' + esc(FL.name || "ticket") + ' · ' + Math.max(1, Math.round(FL.size / 1024)) + ' KB · tap to change' : "Tap to upload the ticket · QR image, PDF or Wallet pass") + '</div>'
     + '<input type="file" id="sTkFile" accept="image/png,image/jpeg,application/pdf,.pdf,.pkpass,application/vnd.apple.pkpass" hidden>'
@@ -139,6 +139,8 @@ function mailBad(id, em, empty) {
   if (i) { i.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) i.focus(); }
   return ok;
 }
+// 12-dic (Vacas): Done on the keyboard in "Your email on that site" did nothing. Now it checks the email (reason under the field, cursor stays) or closes the keyboard.
+document.addEventListener("keydown", e => { const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || t.id !== "sRetMail") return; e.preventDefault(); const em = t.value.trim(); if (okMail(em)) { t.removeAttribute("aria-invalid"); const x = $("sRetMailErr"); if (x) x.textContent = ""; t.blur(); } else { fieldErr(t, "sRetMailErr", em ? "That email doesn't look right" : "Add your email on " + pn(($("sPlat") && $("sPlat").value) || "luma")); t.focus(); } });
 document.addEventListener("input", e => { const t = e.target; if (t && (t.id === "flMail" || t.id === "flSet" || t.id === "sRetMail") && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); const x = $(t.id + "Err"); if (x) x.textContent = ""; } });
 document.addEventListener("keydown", e => { const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || (t.id !== "flMail" && t.id !== "flSet")) return; e.preventDefault(); const b = document.querySelector(t.id === "flMail" ? "#mBody [data-flbuy]" : "[data-flset]"); if (b && !b.disabled) b.click(); });
 const _ob = window.openBuy;
