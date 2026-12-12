@@ -235,12 +235,12 @@ async function openReportSheet(oid) {
     + (RP.need ? '<div class="tkwarn">Dentro rejected 2 of your earlier reports. You can still report, but a photo is required and Dentro will review it by hand.</div>' : "")
     + '<label>What happened?</label><div class="tkrep" role="radiogroup">' + REASONS.map((r, i) => '<label class="o" data-tkr="' + i + '"><input type="radio" name="tkr" value="' + i + '"> ' + r + "</label>").join("") + "</div>"
     + '<label for="tkTxt">Tell us more <span class="mut">(optional)</span></label><textarea id="tkTxt" maxlength="1000" placeholder="e.g. the scanner said Not valid at 21:05"></textarea>' + photoInput("tkPh")
-    + '<button class="btn bad" style="width:100%;margin-top:14px" data-tkgo="' + esc(oid) + '" disabled>Freeze payment and report</button><div class="small mut" style="margin-top:6px">You\'ll approve one step in your Dentro wallet. False reports count against your account.</div>');
+    + '<button class="btn bad" style="width:100%;margin-top:14px" data-tkgo="' + esc(oid) + '" disabled aria-describedby="tkRepErr">Freeze payment and report</button><div id="tkRepErr" class="small" role="alert" style="color:#f87171;margin-top:6px;white-space:normal"></div><div class="small mut" style="margin-top:6px">You\'ll approve one step in your Dentro wallet. False reports count against your account.</div>');
 }
 async function reportGo(oid) {
   const o = S.orders.find(x => x.id === oid); if (!o || RP.r === null) return;
   if (RP.need && !RP.photo) return phBad(R.ERR.photo_required);
-  if (R.busy()) return; R.busy(true);
+  if (R.busy()) return; R.busy(true); repErr("");
   // 11-dic (Vacas): while it froze the payment, tapping another reason re-enabled the button and moved the mark, and the text/photo stayed editable -> lock the whole sheet (aria-busy) until it answers; all comes back if it fails
   const btn = document.querySelector("[data-tkgo]"); repLock(true); if (btn) btn.textContent = "Freezing the payment…";
   try {
@@ -249,9 +249,11 @@ async function reportGo(oid) {
     if (j.tx) { toast("Approve in your Dentro wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
     // 12-dic (Vacas): if you left the order while it synced after the sheet closed (another tab, Back), openOrder() pulled you back to it → only redraw if you're still on the order
     repLock(false); closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Dentro will check it" : "Sent · confirming…"); if (location.hash === "#orders/" + oid) openOrder(oid);
-  } catch (e) { toast(emsg(e)); repLock(false); if (btn) btn.textContent = "Freeze payment and report"; }
+  } catch (e) { repLock(false); if (btn) btn.textContent = "Freeze payment and report"; repErr(emsg(e)); }
   finally { R.busy(false); }
 }
+// 12-dic (Vacas, #488): if it failed, the reason was only a toast at the top of the screen (over the first reason) gone in 3-4 s → say it in red under the button, like Add evidence; cleared when you send again
+function repErr(t) { const e = $("tkRepErr"); if (e) e.textContent = t || ""; else if (t) toast(t); }
 // 11-dic (Vacas): while it froze the payment / sent evidence, ✕, a tap outside, Escape and Android Back closed the sheet; the request went on and if it
 // failed the error was a toast and the text/photo were gone. Now the sheet stays (same lock as «Pay the seller?», real.js relLock) until it answers.
 function repLock(on) {
