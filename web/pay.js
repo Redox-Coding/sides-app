@@ -84,6 +84,8 @@ async function walletView() {
   } catch (e) { const w = $("wView"); if (w) w.innerHTML = '<h3>Your tokens</h3><div class="sub2 bad" style="margin-top:6px">Couldn&#39;t read your wallet right now. ' + esc(e.j && e.j.reason || R.emsg(e)) + '</div><button class="btn sec" style="margin-top:8px" data-wre="1">Try again</button>'; }
 }
 let WV = null;
+// 12-dic (Vacas): CoinGecko 24 h price change per token (change_24h_pct from /api/pay, #574) under the amount; not for USDC or unpriced tokens
+const chg24 = t => { const c = t.change_24h_pct; if (typeof c !== "number" || !isFinite(c) || t.symbol === "USDC") return ""; const r = Math.round(c * 10) / 10, up = r >= 0; return '<br><span class="small" style="color:var(--' + (up ? "ok" : "neg") + ')" title="Price change in the last 24 h · CoinGecko">' + (up ? "+" : "−") + Math.abs(r).toFixed(1) + "% 24 h</span>"; };
 function drawWallet() {
   const w = $("wView"); if (!w || !WV) return;
   const cur = wcur(), list = (WV.tokens || []).filter(t => t.amount > 0);
@@ -96,7 +98,7 @@ function drawWallet() {
   if (list.length) h += '<div class="sub2" style="margin-top:8px">' + (pay.length ? "<b>You can pay with " + pay.slice(0, 3).map(t => esc(t.symbol || "?")).join(", ") + (pay.length > 3 ? " and " + (pay.length - 3) + " more" : "") + ".</b>" + (pay.some(t => t.status === "ok") ? " At checkout Dentro swaps it to USDC for you." : "") : "None of these can pay right now (no price, too little liquidity or too small). USDC, SOL and other popular tokens work.") + "</div>";
   const row = t => { const v = val(t), letter = esc((t.symbol || "?").slice(0, 1).toUpperCase()); const ic = t.image ? '<img src="' + esc(t.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-l="' + letter + '">' : letter;
     const ok = t.status === "ok" || t.status === "usdc";
-    return '<div class="tk' + (ok ? "" : " off") + '"><span class="ic">' + ic + '</span><span class="bd"><b>' + esc(t.symbol || short(t.mint)) + " " + (ok ? '<span class="okc">✓ Can pay</span>' : '<span class="sub2">Can&#39;t pay</span>') + '</b><span class="small mut">' + esc(t.name || "") + '</span></span><span class="vl"><span class="m">' + esc(v === null ? "No price" : money(v, cur)) + '</span><br><span class="small mut">' + esc(amt(t.amount)) + "</span></span></div>"; };
+    return '<div class="tk' + (ok ? "" : " off") + '"><span class="ic">' + ic + '</span><span class="bd"><b>' + esc(t.symbol || short(t.mint)) + " " + (ok ? '<span class="okc">✓ Can pay</span>' : '<span class="sub2">Can&#39;t pay</span>') + '</b><span class="small mut">' + esc(t.name || "") + '</span></span><span class="vl"><span class="m">' + esc(v === null ? "No price" : money(v, cur)) + '</span><br><span class="small mut">' + esc(amt(t.amount)) + "</span>" + chg24(t) + "</span></div>"; };
   const sorted = list.slice().sort((a, b) => (val(b) || -1) - (val(a) || -1));
   h += sorted.slice(0, 8).map(row).join("");
   if (sorted.length > 8 || WV.hidden) h += '<div class="sub2" style="margin-top:6px">+ ' + (Math.max(0, sorted.length - 8) + (WV.hidden || 0)) + " more without a usable price</div>";
@@ -254,7 +256,7 @@ function drawTokens() {
     const can = !ST.ro && (t.status === "ok" || t.status === "usdc"), letter = esc((t.symbol || "?").slice(0, 1).toUpperCase());
     const ic = t.image ? '<img src="' + esc(t.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-l="' + letter + '">' : letter;
     const tag = can ? "button" : "div";
-    return "<" + tag + ' class="tk' + (OKS[t.status] ? "" : " off") + (ST.sel === t.mint ? " sel" : "") + '"' + (can ? ' data-anytk="' + esc(t.mint) + '" aria-label="Pay with ' + esc(t.symbol) + '"' : "") + '><span class="ic">' + ic + '</span><span class="bd"><b>' + esc(t.symbol || short(t.mint)) + " " + statusTxt(t) + '</b><span class="small mut">' + esc(t.reason) + '</span></span><span class="vl"><span class="m">' + esc(v) + '</span><br><span class="small mut">' + esc(amt(t.amount)) + "</span></span></" + tag + ">";
+    return "<" + tag + ' class="tk' + (OKS[t.status] ? "" : " off") + (ST.sel === t.mint ? " sel" : "") + '"' + (can ? ' data-anytk="' + esc(t.mint) + '" aria-label="Pay with ' + esc(t.symbol) + '"' : "") + '><span class="ic">' + ic + '</span><span class="bd"><b>' + esc(t.symbol || short(t.mint)) + " " + statusTxt(t) + '</b><span class="small mut">' + esc(t.reason) + '</span></span><span class="vl"><span class="m">' + esc(v) + '</span><br><span class="small mut">' + esc(amt(t.amount)) + "</span>" + chg24(t) + "</span></" + tag + ">";
   };
   const good = list.filter(t => OKS[t.status] || t.status === "not_enough" || t.status === "over_beta_limit"), rest = list.filter(t => !good.includes(t));
   h += good.map(row).join("") + '<div id="anyQ"></div>';
