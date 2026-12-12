@@ -1,0 +1,835 @@
+{
+ "pr": 467,
+ "titulo": "Admin: Approve/Reject and Done/Failed of the same item lock together while one is sent (real.js v124, flows.js v12, SW v18.190)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T11:36:39Z",
+ "commit": "190d2b763e56daa6f84ab224c039d69f5356c3bc",
+ "ficheros": [
+  "web/flows.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "En el panel de admin, al tocar Aprobar/Done se bloquea toda la fila y solo sale una decisión; funciona y se ve claro, pero falta el punto en la guía de pruebas.",
+ "motivos": [
+  "C-54: la PR no añade ni actualiza ningún punto en web/guide.js ni enlaza https://sides-preview.vercel.app/?t=<punto>. Hoy la guía solo tiene admin-disputes y admin-feedback; no hay punto para Admin › QR review, Reports, Users, Custody ni Transfers. Añadir un punto (who: admin, need: [\"signin\",\"admin\"], Go a #admin con la pestaña) que diga: «toca Approve y enseguida Reject (o Done y Couldn't): sale una sola petición, el tocado dice Working…/Saving… y el otro queda gris; si falla, los dos vuelven». Subir guide.js ?v= y SW. Lo demás de la PR está bien y no hay que tocarlo."
+ ],
+ "ojo": "Lo prometido se cumple en la app publicada hoy (real.js v184, flows.js v14, SW v19.820): las PR posteriores no lo rompieron. Menores: el tocado dice «Working…» en QR/Reports/Users/Custody y «Saving…» en Transfers (dos textos para lo mismo); el botón de Transfers es «Couldn't», no «Failed» como dice la descripción; «Open order» (enlace en Reports) no se bloquea mientras se envía, pero no es una decisión contraria. Las ofertas (aceptar/rechazar en inbox.js) no estaban en esta PR y no las he tocado: mueven dinero.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-467",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/hechos.json",
+  "jefe": [
+   {
+    "que": "QR review Approve→Reject: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_aprobar_rechazar_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_rechazar_aprobar_mid.png"
+   },
+   {
+    "que": "QR review: Approve fila 1 y luego Approve fila 2 (filas distintas siguen libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "QR review: doble toque en Approve [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_done_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_remove_done_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_block_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_dismiss_block_mid.png"
+   },
+   {
+    "que": "Users: doble toque en Block [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_users_block_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_done_failed_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_failed_done_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_retry_done_mid.png"
+   },
+   {
+    "que": "Transfers: Done tarea 7 y luego Done tarea 9 (tareas distintas libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Custody Ticket received→File: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_custody_mid.png"
+   },
+   {
+    "que": "QR review Approve→Reject (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_aprobar_rechazar_err_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_rechazar_aprobar_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_done_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_remove_done_err_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_block_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_dismiss_block_err_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_done_failed_err_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_failed_done_err_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_retry_done_err_mid.png"
+   },
+   {
+    "que": "Custody Ticket received→File (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_custody_err_mid.png"
+   },
+   {
+    "que": "QR review Approve→Reject: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_aprobar_rechazar_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_rechazar_aprobar_mid.png"
+   },
+   {
+    "que": "QR review: Approve fila 1 y luego Approve fila 2 (filas distintas siguen libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "QR review: doble toque en Approve [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_done_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_remove_done_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_block_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_dismiss_block_mid.png"
+   },
+   {
+    "que": "Users: doble toque en Block [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_users_block_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_done_failed_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_failed_done_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_retry_done_mid.png"
+   },
+   {
+    "que": "Transfers: Done tarea 7 y luego Done tarea 9 (tareas distintas libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Custody Ticket received→File: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_custody_mid.png"
+   },
+   {
+    "que": "QR review Approve→Reject (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_aprobar_rechazar_err_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_rechazar_aprobar_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_done_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_remove_done_err_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_block_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_dismiss_block_err_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_done_failed_err_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_failed_done_err_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_retry_done_err_mid.png"
+   },
+   {
+    "que": "Custody Ticket received→File (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_custody_err_mid.png"
+   },
+   {
+    "que": "visitante abre #admin (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_visitante_admin.png"
+   },
+   {
+    "que": "visitante abre #admin (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_visitante_admin.png"
+   },
+   {
+    "que": "pasada base: errores JS y violaciones en mercado/hojas/pantallas (hechos.json)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/390_visitante_mercado.png"
+   },
+   {
+    "que": "pasada base 1280: errores JS (hechos.json: errores_js vacío, fallos vacío)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/1280_visitante_mercado.png"
+   },
+   {
+    "que": "mi script: errores JS (pageerror) en todo el recorrido de admin y visitante",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/resultados_raw.json"
+   }
+  ],
+  "limites": [
+   "No hay /home/node/.dentro-sesion/estado_comprador.json (la carpeta no existe): no pude entrar con la sesión de pruebas ni con ninguna cuenta admin real. Hice el panel de admin con una sesión admin simulada dentro de mi navegador (RealUI.enter(..., admin=true) con Privy falso) y /api/admin respondido por mi script con datos de ejemplo (2 QR, 4 reportes de tipos listing/message/user/order, 2 usuarios, 3 tareas de transferencia, 1 custodia), con la petición POST retenida hasta soltarla yo. Código y botones son los publicados; el servidor real no se tocó (ni dinero ni datos).",
+   "Por eso no comprobé qué hace el servidor real si le llegan dos decisiones contrarias; solo que el cliente envía una.",
+   "Los 'sesion: comprador' de mis pruebas son esa sesión admin simulada; con sesión de comprador real no se ve el panel (Dentro team only) y no se probó.",
+   "Visitante sin sesión: #admin abre la pantalla demo «Arbitration · Internal · demo data» (datos de ejemplo, sin botones de decisión reales); no hay nada de esta PR que probar sin cuenta admin. No probé tarjetas/hojas de mercado con colateral, QR, propias o vendidas porque la PR no las toca (solo panel admin); la pasada base las cubre sin sesión y salió limpia.",
+   "No hay feedback enlazado ni sección #feedback revisada con sesión (sin sesión real); no puedo informar de ⚠️ (C-70).",
+   "Aprobar/Rechazar ofertas, pagar y compras: no pulsados ni en prueba (regla); no cambian con esta PR.",
+   "Playwright python necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el node del paquete); no afecta al resultado."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_aprobar_rechazar_mid.png",
+   "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_rechazar_aprobar_mid.png",
+   "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_review_inicio.png",
+   "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-467/390_admin_qr_aprobar_rechazar_mid.jpg",
+   "direccion/pruebas/PR-467/390_admin_qr_rechazar_aprobar_mid.jpg",
+   "direccion/pruebas/PR-467/390_admin_qr_review_inicio.jpg",
+   "direccion/pruebas/PR-467/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-467/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-467/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-467/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "En el panel de admin, al tocar Aprobar/Done se bloquea toda la fila y solo sale una decisión; funciona y se ve claro, pero falta el punto en la guía de pruebas.",
+  "motivos": [
+   "C-54: la PR no añade ni actualiza ningún punto en web/guide.js ni enlaza https://sides-preview.vercel.app/?t=<punto>. Hoy la guía solo tiene admin-disputes y admin-feedback; no hay punto para Admin › QR review, Reports, Users, Custody ni Transfers. Añadir un punto (who: admin, need: [\"signin\",\"admin\"], Go a #admin con la pestaña) que diga: «toca Approve y enseguida Reject (o Done y Couldn't): sale una sola petición, el tocado dice Working…/Saving… y el otro queda gris; si falla, los dos vuelven». Subir guide.js ?v= y SW. Lo demás de la PR está bien y no hay que tocarlo."
+  ],
+  "ojo": "Lo prometido se cumple en la app publicada hoy (real.js v184, flows.js v14, SW v19.820): las PR posteriores no lo rompieron. Menores: el tocado dice «Working…» en QR/Reports/Users/Custody y «Saving…» en Transfers (dos textos para lo mismo); el botón de Transfers es «Couldn't», no «Failed» como dice la descripción; «Open order» (enlace en Reports) no se bloquea mientras se envía, pero no es una decisión contraria. Las ofertas (aceptar/rechazar en inbox.js) no estaban en esta PR y no las he tocado: mueven dinero.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "QR review Approve→Reject: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_aprobar_rechazar_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_rechazar_aprobar_mid.png"
+   },
+   {
+    "que": "QR review: Approve fila 1 y luego Approve fila 2 (filas distintas siguen libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "QR review: doble toque en Approve [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_done_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_remove_done_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_block_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_dismiss_block_mid.png"
+   },
+   {
+    "que": "Users: doble toque en Block [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_users_block_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_done_failed_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_failed_done_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_retry_done_mid.png"
+   },
+   {
+    "que": "Transfers: Done tarea 7 y luego Done tarea 9 (tareas distintas libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Custody Ticket received→File: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_custody_mid.png"
+   },
+   {
+    "que": "QR review Approve→Reject (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_aprobar_rechazar_err_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_qr_rechazar_aprobar_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_done_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_remove_done_err_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_block_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_reports_dismiss_block_err_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_done_failed_err_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_failed_done_err_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_transfers_retry_done_err_mid.png"
+   },
+   {
+    "que": "Custody Ticket received→File (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_admin_custody_err_mid.png"
+   },
+   {
+    "que": "QR review Approve→Reject: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_aprobar_rechazar_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_rechazar_aprobar_mid.png"
+   },
+   {
+    "que": "QR review: Approve fila 1 y luego Approve fila 2 (filas distintas siguen libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "QR review: doble toque en Approve [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_done_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_remove_done_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_block_dismiss_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_dismiss_block_mid.png"
+   },
+   {
+    "que": "Users: doble toque en Block [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_users_block_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_done_failed_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_failed_done_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_retry_done_mid.png"
+   },
+   {
+    "que": "Transfers: Done tarea 7 y luego Done tarea 9 (tareas distintas libres) [sesión admin simulada, API de mi navegador] → 2 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_review_inicio.png"
+   },
+   {
+    "que": "Custody Ticket received→File: tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_custody_mid.png"
+   },
+   {
+    "que": "QR review Approve→Reject (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_aprobar_rechazar_err_mid.png"
+   },
+   {
+    "que": "QR review Reject→Approve (POST 503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_qr_rechazar_aprobar_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Done→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_done_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (listing) Remove listing→Done (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_remove_done_err_mid.png"
+   },
+   {
+    "que": "Reports (message) Block author→Dismiss (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_block_dismiss_err_mid.png"
+   },
+   {
+    "que": "Reports (user) Dismiss→Block user (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_reports_dismiss_block_err_mid.png"
+   },
+   {
+    "que": "Transfers Done→Couldn't (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_done_failed_err_mid.png"
+   },
+   {
+    "que": "Transfers Couldn't→Done (tarea 7) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_failed_done_err_mid.png"
+   },
+   {
+    "que": "Transfers Retry→Done (tarea 8, fallida) (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_transfers_retry_done_err_mid.png"
+   },
+   {
+    "que": "Custody Ticket received→File (503): tocar 1º y 250 ms después su hermano [sesión admin simulada, API de mi navegador] → 1 petición(es) POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_admin_custody_err_mid.png"
+   },
+   {
+    "que": "visitante abre #admin (sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/390_visitante_admin.png"
+   },
+   {
+    "que": "visitante abre #admin (sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/1280_visitante_admin.png"
+   },
+   {
+    "que": "pasada base: errores JS y violaciones en mercado/hojas/pantallas (hechos.json)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/390_visitante_mercado.png"
+   },
+   {
+    "que": "pasada base 1280: errores JS (hechos.json: errores_js vacío, fallos vacío)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-f1cd8a07c3d0/1280_visitante_mercado.png"
+   },
+   {
+    "que": "mi script: errores JS (pageerror) en todo el recorrido de admin y visitante",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-467/jefe/resultados_raw.json"
+   }
+  ],
+  "limites": [
+   "No hay /home/node/.dentro-sesion/estado_comprador.json (la carpeta no existe): no pude entrar con la sesión de pruebas ni con ninguna cuenta admin real. Hice el panel de admin con una sesión admin simulada dentro de mi navegador (RealUI.enter(..., admin=true) con Privy falso) y /api/admin respondido por mi script con datos de ejemplo (2 QR, 4 reportes de tipos listing/message/user/order, 2 usuarios, 3 tareas de transferencia, 1 custodia), con la petición POST retenida hasta soltarla yo. Código y botones son los publicados; el servidor real no se tocó (ni dinero ni datos).",
+   "Por eso no comprobé qué hace el servidor real si le llegan dos decisiones contrarias; solo que el cliente envía una.",
+   "Los 'sesion: comprador' de mis pruebas son esa sesión admin simulada; con sesión de comprador real no se ve el panel (Dentro team only) y no se probó.",
+   "Visitante sin sesión: #admin abre la pantalla demo «Arbitration · Internal · demo data» (datos de ejemplo, sin botones de decisión reales); no hay nada de esta PR que probar sin cuenta admin. No probé tarjetas/hojas de mercado con colateral, QR, propias o vendidas porque la PR no las toca (solo panel admin); la pasada base las cubre sin sesión y salió limpia.",
+   "No hay feedback enlazado ni sección #feedback revisada con sesión (sin sesión real); no puedo informar de ⚠️ (C-70).",
+   "Aprobar/Rechazar ofertas, pagar y compras: no pulsados ni en prueba (regla); no cambian con esta PR.",
+   "Playwright python necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el node del paquete); no afecta al resultado."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T06:11:52Z",
+ "salida": "🔁"
+}
