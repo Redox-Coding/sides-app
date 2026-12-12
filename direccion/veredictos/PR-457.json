@@ -1,0 +1,283 @@
+{
+ "pr": 457,
+ "titulo": "Feedback: Send with nothing written says why under the box, on screen, instead of off screen next to Send (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T09:17:25Z",
+ "commit": "cc9c86c28cebc16069a9b3c7ec7fb575d632cbb5",
+ "ficheros": [
+  "web/feedback.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-31"
+ ],
+ "linea": "En «Send feedback», si pulsas Send sin escribir nada, ahora ves justo debajo de la caja, sin bajar, «Write what should change (or mark the screenshot) first.», y desaparece en cuanto escribes.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el punto fb-send de la Test guide no dice qué debe pasar al pulsar Send vacío (C-54); este cambio no tiene su propia línea de prueba. Además, en «comprador» el jefe no llegó a entrar de verdad con sesión (se abrió como visitante); como el widget es igual para todos, no bloquea. Alertas Feedback abiertas (C-70): 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto; ninguna toca a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/hechos.json",
+  "jefe": [
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_escribiendo.png"
+   },
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_escribiendo.png"
+   },
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_comprador_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_comprador_escribiendo.png"
+   },
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_comprador_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_comprador_escribiendo.png"
+   }
+  ],
+  "limites": [
+   "No pude establecer una sesión real autenticada (Privy) solo con storage_state: S.user.real quedó false en ambos tamaños 'comprador'; el feedback se abre igual como visitante, así que no vi el aviso con la sesión de comprador ya logueada de verdad. El comportamiento de la caja fue idéntico en ambos casos, pero lo marco como límite por si hay alguna diferencia de estilo/CSS solo visible logueado.",
+   "Por no estar logueado de verdad en los casos 'comprador', apareció un 401 de red al cargar la app (llamada a /api con token inválido); no es un fallo de esta PR, es consecuencia de mi método de prueba sin popup real de login.",
+   "No pulsé Send con texto real (no mandé ningún feedback a producción) ni ninguna acción que mueva dinero, tal y como pide la tarea.",
+   "No comprobé el caso con pantallazo marcado ('marked') ni con nota de voz adjunta, porque no aportan nada nuevo al cambio de esta PR (el aviso de caja vacía) y hubiera significado interactuar más de lo necesario con el canvas de captura.",
+   "Esta PR no toca ningún flujo de dinero, así que el checklist de Pagos aplica solo parcialmente (ver 'checklist' arriba); lo documento explícitamente en vez de forzar criterios que no vienen al caso.",
+   "No hubo sesión real de comprador (Privy) en las pruebas del jefe; el widget es el mismo con o sin sesión.",
+   "No se pulsó Send con texto para no mandar feedback real; el envío posterior lo cubre la prueba del trabajador (1 POST tras escribir).",
+   "La pasada base no incluye la hoja de feedback; juzgado con las capturas del jefe y el código publicado.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_vacio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_escribiendo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_vacio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_escribiendo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-457/390_visitante_vacio.jpg",
+   "direccion/pruebas/PR-457/390_visitante_escribiendo.jpg",
+   "direccion/pruebas/PR-457/1280_visitante_vacio.jpg",
+   "direccion/pruebas/PR-457/1280_visitante_escribiendo.jpg",
+   "direccion/pruebas/PR-457/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-457/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-457/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-457/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "pr": 457,
+  "area": "💸 Pagos, escrow y contrato",
+  "veredicto": "aprobado",
+  "resumen": "La PR hace exactamente lo que dice: el aviso de \"Write what should change…\" al pulsar Send vacío ahora sale justo debajo de la caja (role=alert), marca la caja con aria-invalid/aria-describedby, le pone el foco, y se borra al escribir. Lo comprobé con mi propio script en la app publicada en 390 táctil y 1280, sin sesión y con storage_state, y se ve en las capturas. Esta PR no toca dinero, cobros ni confirmaciones de pago (es el widget de feedback), así que casi todo el checklist de Pagos no aplica aquí; solo compruebo que no roza mainnet ni dinero real (C-31), y no lo hace.",
+  "checklist": {
+   "C-31_mainnet_dinero_real": "No aplica dinero real ni mainnet; es el widget de feedback en sides-preview (devnet/pruebas). Cumple.",
+   "C-30_doble_confirmacion": "No aplica: esta PR no toca ninguna acción irreversible con dinero.",
+   "C-33_cifras_coherentes": "No aplica: no hay cifras de precio/comisión/cargo de red en este flujo.",
+   "C-34_dinero_bloqueado_visible": "No aplica.",
+   "C-40_movil_primero": "Cumple: probado primero en 390 táctil, el aviso queda dentro de pantalla y no se corta.",
+   "C-50_versiones_cache": "Cumple: feedback.js subió a v17 y el service worker a sides-shell-v17.995 en el commit; hoy sirve v24 (subido por PRs posteriores), coherente.",
+   "C-51_sin_errores_consola": "Cumple en sesión visitante (0 errores JS). En sesión 'comprador' aparece un 401 de red, pero es porque no pude autenticar de verdad con storage_state solo (sin popup real de Privy), no un fallo de esta PR; lo señalo en limites."
+  },
+  "pruebas": [
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_escribiendo.png"
+   },
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_escribiendo.png"
+   },
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_comprador_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_comprador_escribiendo.png"
+   },
+   {
+    "que": "Send vacío: aviso bajo la caja, aria-invalid, aria-describedby, foco en la caja, visible en pantalla",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_comprador_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso y aria-invalid se borran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_comprador_escribiendo.png"
+   }
+  ],
+  "limites": [
+   "No pude establecer una sesión real autenticada (Privy) solo con storage_state: S.user.real quedó false en ambos tamaños 'comprador'; el feedback se abre igual como visitante, así que no vi el aviso con la sesión de comprador ya logueada de verdad. El comportamiento de la caja fue idéntico en ambos casos, pero lo marco como límite por si hay alguna diferencia de estilo/CSS solo visible logueado.",
+   "Por no estar logueado de verdad en los casos 'comprador', apareció un 401 de red al cargar la app (llamada a /api con token inválido); no es un fallo de esta PR, es consecuencia de mi método de prueba sin popup real de login.",
+   "No pulsé Send con texto real (no mandé ningún feedback a producción) ni ninguna acción que mueva dinero, tal y como pide la tarea.",
+   "No comprobé el caso con pantallazo marcado ('marked') ni con nota de voz adjunta, porque no aportan nada nuevo al cambio de esta PR (el aviso de caja vacía) y hubiera significado interactuar más de lo necesario con el canvas de captura.",
+   "Esta PR no toca ningún flujo de dinero, así que el checklist de Pagos aplica solo parcialmente (ver 'checklist' arriba); lo documento explícitamente en vez de forzar criterios que no vienen al caso."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-31"
+  ],
+  "linea": "En «Send feedback», si pulsas Send sin escribir nada, ahora ves justo debajo de la caja, sin bajar, «Write what should change (or mark the screenshot) first.», y desaparece en cuanto escribes.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el punto fb-send de la Test guide no dice qué debe pasar al pulsar Send vacío (C-54); este cambio no tiene su propia línea de prueba. Además, en «comprador» el jefe no llegó a entrar de verdad con sesión (se abrió como visitante); como el widget es igual para todos, no bloquea. Alertas Feedback abiertas (C-70): 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto; ninguna toca a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Send vacío: el aviso sale bajo la caja, en pantalla, caja marcada en morado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso desaparece",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_visitante_escribiendo.png"
+   },
+   {
+    "que": "Send vacío: el aviso sale bajo la caja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_vacio.png"
+   },
+   {
+    "que": "Al escribir, el aviso desaparece",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_visitante_escribiendo.png"
+   },
+   {
+    "que": "Lo mismo con storage_state de comprador (sesión no real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/390_comprador_vacio.png"
+   },
+   {
+    "que": "Lo mismo con storage_state de comprador (sesión no real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-457/jefe/1280_comprador_vacio.png"
+   },
+   {
+    "que": "Lo publicado incluye el cambio: feedback.js?v=24 y SW sides-shell-v19.390 contienen fbTxErr; las PR posteriores sobre feedback.js (#477, #509, #510, #519) no lo quitan",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hubo sesión real de comprador (Privy) en las pruebas del jefe; el widget es el mismo con o sin sesión.",
+   "No se pulsó Send con texto para no mandar feedback real; el envío posterior lo cubre la prueba del trabajador (1 POST tras escribir).",
+   "La pasada base no incluye la hoja de feedback; juzgado con las capturas del jefe y el código publicado.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-12T02:02:44Z",
+ "salida": "✅"
+}
