@@ -52,6 +52,7 @@ const P = [
   { id: "order-qr", g: "orders", t: "QR full screen", who: "signed", need: ["signin", "order"], what: "This opens your latest ticket and its QR full screen.", ok: "A big, sharp QR; it also works offline (airplane mode).", go: [{ order: "any" }, { click: "#ordList [data-qr]" }] },
   { id: "order-orig", g: "orders", t: "Show original QR", who: "signed", need: ["signin", "order"], what: "On your ticket, tap Show original QR.", ok: "The crop of the seller's original QR (same content as the clean one).", go: [{ order: "any" }, { hl: "[data-tkorig]" }] },
   { id: "order-report", g: "orders", t: "Report a problem", who: "signed", need: ["signin", "order"], what: "This opens your ticket and taps ⚠️ Report a problem. You can close it without sending.", ok: "Reasons as buttons, a text box and a photo; sending freezes the payment while Dentro checks.", go: [{ order: "report" }, { click: "[data-tkrep]" }] },
+  { id: "evidence-empty", g: "orders", t: "Add evidence: empty", who: "signed", need: ["signin", "dispute"], what: "This opens your reported ticket and its evidence sheet (Add evidence, or Your side of the story if you sold it). Tap Send to Dentro with the box empty; then type only spaces and tap again; then write a few words (or add a photo).", ok: "Empty or only spaces: \"Write what happened or add a photo\" in red under the box, the box is marked, the cursor stays in it and nothing is sent. As soon as you type or add a photo the red line goes away.", go: [{ order: "evid" }, { click: "#ordList [data-tkev]" }, { hl: "#tkEv" }] },
   { id: "order-gotin", g: "orders", t: "Take back a complaint", who: "signed", need: ["signin", "dispute"], what: "On a ticket you reported: I got in · pay the seller.", ok: "A second step \"Pay the seller? … can't be undone\"; then the order closes.", go: [{ order: "dispute" }, { hl: "[data-relask]" }] },
   { id: "order-rate", g: "orders", t: "Rate the seller", who: "signed", need: ["signin", "rated"], what: "On a finished ticket, 👍 or 👎 and Send rating.", ok: "The rating shows on the seller's profile.", go: [{ order: "released" }, { hl: "#thumbs" }] },
   { id: "order-sales", g: "orders", t: "My sales", who: "signed", need: ["signin"], what: "My tickets › Sales.", ok: "\"For sale · N\" on top, then In progress, then Completed; each sale says when you get paid.", go: [{ h: "#orders" }, { click: '[data-r="seller"]', soft: 1 }] },
@@ -145,6 +146,7 @@ const ORD = {
   any: () => O().filter(o => o.buyer === ME_() && !/^(pending|offer)$/.test(o.state || "")).sort((a, b) => b.at - a.at)[0],
   dispute: () => O().filter(o => o.buyer === ME_() && /^(dispute|issue)$/.test(o.state || "")).sort((a, b) => b.at - a.at)[0],
   dentro: () => O().filter(o => o.buyer === ME_() && /^(unlocked|issue|dispute)$/.test(o.state || "") && (L().find(l => l.id === o.listing) || {}).flow === "platform").sort((a, b) => b.at - a.at)[0],
+  evid: () => O().filter(o => (o.buyer === ME_() || o.seller === ME_()) && o.state === "dispute" && !(o.evDue && o.evDue < Date.now())).sort((a, b) => b.at - a.at)[0],
   released: () => O().filter(o => o.buyer === ME_() && o.state === "released" && !o.rated).sort((a, b) => b.at - a.at)[0],
 };
 
@@ -191,6 +193,7 @@ async function prepare(p) {
     if (n === "dentroorder" && !ORD.dentro()) { explain(p, "You need an entry delivered by Dentro", "Buy the cheapest entry that Dentro sends to your Luma email (test money). Then come back to this test.", ["go:buy-mail", "Buy one"]); return false; }
     if (n === "rated" && !ORD.released()) { explain(p, "You need a finished ticket", "Buy a test QR and confirm it worked (I got in · pay the seller).", ["go:buy-pay", "Buy a test QR"]); return false; }
   }
+  if (p.id === "evidence-empty" && !ORD.evid()) { explain(p, "No ticket waiting for evidence", "Evidence opens on a ticket in dispute, for 72 h after it was reported. Report a problem on one of your tickets first.", ["go:order-report", "Report a problem"]); return false; }
   if (p.id === "order-report" && !ORD.report()) { explain(p, "No ticket you can report", "Your tickets are finished or already reported. Buy a cheap test QR to try this.", ["go:buy-pay", "Buy a test QR"]); return false; }
   return true;
 }
