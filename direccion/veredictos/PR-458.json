@@ -1,0 +1,216 @@
+{
+ "pr": 458,
+ "titulo": "Report a problem: '(required)' photo label + inline message when the photo is missing",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T09:31:24Z",
+ "commit": "5b29c5989a437eb167bbe4960c5f476b1febe33a",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En «Report a problem», a quien ya le rechazaron 2 reportes la foto ahora pone «(required)» y, si intenta enviar sin foto, el aviso sale en rojo justo debajo del campo, la hoja no se cierra ni se envía nada, y el aviso se va al añadir la foto; para el resto sigue «(optional)». Visto en la app publicada en 390 y 1280.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) el caso «foto obligatoria» no lo puede alcanzar un tester normal (hace falta un pedido con 2 reportes rechazados) y la guía solo tiene el punto general order-report; lo probé en la app publicada inyectando en mi navegador un pedido falso con lost=2 (sin tocar datos ni enviar nada), no con una cuenta real. (2) Alertas abiertas de Feedback (C-70), no ligadas a esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y PR #257 (c8adbe5c) sin veredicto.",
+ "criterio_nuevo": "💡 Los estados que solo se alcanzan con historial (p. ej. 2 reportes rechazados) deberían tener en la guía de pruebas un punto con cuenta o pedido preparado que llegue a ese estado, para que se pueda probar sin inyectar datos.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/hechos.json",
+  "jefe": [
+   {
+    "que": "390_visitante entra sin sesión y el mercado carga sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280_visitante entra sin sesión y el mercado carga sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "comprobar con la sesión guardada (estado_comprador.json) que carga y hace login real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "comprobar con la sesión guardada (estado_comprador.json) que carga y hace login real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/1280_comprador_tras_login.png"
+   }
+  ],
+  "limites": [
+   "No pude abrir la hoja 'Report a problem' con clics reales ni en móvil 390 ni en escritorio 1280, con ni sin sesión, porque Playwright/chromium no cargó la app de forma fiable en esta sesión de trabajo (timeouts de Page.goto de 20-60 s repetidos, mientras curl a la misma URL respondía bien); no es un fallo que haya visto en la app, es una limitación de mi entorno de pruebas esta vez.",
+   "Con sesión de comprador (estado_comprador.json) la app sí llegó a cargar una vez, pero no restauró la sesión real de Privy: mostró el modal 'Sign in to Dentro' en vez de entrar como comprador logueado; no pude navegar a 'My tickets' ni abrir ningún pedido real.",
+   "Por eso no comprobé en vivo ni el caso '(optional)' normal del photoInput ni el caso '(required)' con aviso bajo el campo, foco y aria-invalid/describedby; lo juzgué por lectura exacta del código (coincide con la descripción de la PR) y por la prueba automatizada que aporta el propio autor en la descripción.",
+   "Verifiqué por curl que el código de esta PR (la función phBad y la llamada 'if (RP.need && !RP.photo) return phBad(...)') sigue presente en tickets.js?v=39, la versión publicada hoy; ninguna PR posterior de la lista lo ha revertido ni lo toca.",
+   "No encontré ningún pedido con 2 reportes rechazados (lost>=2) en los datos disponibles para disparar el caso 'foto obligatoria' de forma natural, independientemente del problema de carga.",
+   "No probé nada que mueva dinero (freeze payment, aceptar/rechazar, comprar): por diseño me detengo antes de pulsar esos botones.",
+   "No hay cuenta de prueba con 2 reportes rechazados: abrí la hoja con el código publicado pero con un pedido falso inyectado en mi navegador (lista de pedidos local + respuesta de detalle simulada con lost=2); los envíos de reportes se bloqueaban en mi navegador, 0 salieron.",
+   "No probé con sesión real de comprador (la del jefe no restauró Privy); el flujo afectado es solo de la hoja, sin dependencia de sesión salvo el envío.",
+   "No pulsé enviar con la foto puesta (congela un pago); el envío con foto lo juzgo por la prueba del autor (1 POST con foto).",
+   "Las PR posteriores (repLock en reportGo, etc.) conviven con este cambio: el aviso, el foco y el borrado funcionan en lo publicado hoy; ninguna lo rompió.",
+   "En 390 la primera captura queda tapada por la bienvenida de primera visita; la etiqueta «(optional)» la confirmé leyendo el texto de la hoja abierta."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_390_foto_opcional.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_390_foto_obligatoria_sin_foto.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_390_foto_anadida.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_1280_foto_obligatoria_sin_foto.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/390_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/1280_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7963d7d4a1f6/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-458/ceo_390_foto_opcional.jpg",
+   "direccion/pruebas/PR-458/ceo_390_foto_obligatoria_sin_foto.jpg",
+   "direccion/pruebas/PR-458/ceo_390_foto_anadida.jpg",
+   "direccion/pruebas/PR-458/ceo_1280_foto_obligatoria_sin_foto.jpg",
+   "direccion/pruebas/PR-458/390_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-458/1280_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-458/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-458/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "decidir",
+  "criterios": [
+   "C-01",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "El cambio de «Report a problem» (etiqueta '(required)' y aviso bajo la foto) está bien escrito, con sus versiones subidas en la misma PR y sigue publicado hoy sin que lo haya tocado ninguna PR posterior, pero no pude verlo funcionar yo mismo con clics reales porque mi entorno de pruebas no consiguió cargar la app esta sesión; recomiendo una repetición antes de darlo por aprobado del todo.",
+  "motivos": [
+   "C-01: mi script de Playwright (chromium, --no-proxy-server, sin variables de proxy) no logró cargar https://sides-preview.vercel.app/ de forma fiable durante esta revisión: con sesión de comprador cargó pero quedó en la pantalla 'Sign in to Dentro' (no restauró sesión real), y en intentos posteriores el propio Page.goto() dio timeout incluso SIN storage_state, con reintentos de 20 s, 30 s y 60 s, mientras curl a la misma URL respondía 200 en <100 ms en todo momento. No pude reproducir con clics reales ni el caso '(optional)' normal ni el caso '(required)' con RP.need=true, que es el corazón de esta PR.",
+   "Por eso no puedo marcar con prueba propia en vivo: la etiqueta '(required)' bajo foto obligatoria, el mensaje role=alert bajo el campo, aria-invalid/aria-describedby, el foco automático y que se borre al añadir foto. Juzgo esa parte solo por lectura de código (coincide exactamente con lo descrito) y por la prueba automatizada que aporta el propio Vacas-Coded en la PR (repphoto1211.cjs: FAIL en main ×3, PASS en la rama ×3, 0 POST sin foto)."
+  ],
+  "ojo": "Aun si mi entorno hubiera cargado la app, no tengo ningún pedido en la cuenta de prueba del comprador con 2 reportes rechazados (lost>=2) para disparar RP.need=true de forma natural; habría tenido que depender también de eso o de las pruebas del propio autor.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390_visitante entra sin sesión y el mercado carga sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280_visitante entra sin sesión y el mercado carga sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "comprobar con la sesión guardada (estado_comprador.json) que carga y hace login real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "comprobar con la sesión guardada (estado_comprador.json) que carga y hace login real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/1280_comprador_tras_login.png"
+   }
+  ],
+  "limites": [
+   "No pude abrir la hoja 'Report a problem' con clics reales ni en móvil 390 ni en escritorio 1280, con ni sin sesión, porque Playwright/chromium no cargó la app de forma fiable en esta sesión de trabajo (timeouts de Page.goto de 20-60 s repetidos, mientras curl a la misma URL respondía bien); no es un fallo que haya visto en la app, es una limitación de mi entorno de pruebas esta vez.",
+   "Con sesión de comprador (estado_comprador.json) la app sí llegó a cargar una vez, pero no restauró la sesión real de Privy: mostró el modal 'Sign in to Dentro' en vez de entrar como comprador logueado; no pude navegar a 'My tickets' ni abrir ningún pedido real.",
+   "Por eso no comprobé en vivo ni el caso '(optional)' normal del photoInput ni el caso '(required)' con aviso bajo el campo, foco y aria-invalid/describedby; lo juzgué por lectura exacta del código (coincide con la descripción de la PR) y por la prueba automatizada que aporta el propio autor en la descripción.",
+   "Verifiqué por curl que el código de esta PR (la función phBad y la llamada 'if (RP.need && !RP.photo) return phBad(...)') sigue presente en tickets.js?v=39, la versión publicada hoy; ninguna PR posterior de la lista lo ha revertido ni lo toca.",
+   "No encontré ningún pedido con 2 reportes rechazados (lost>=2) en los datos disponibles para disparar el caso 'foto obligatoria' de forma natural, independientemente del problema de carga.",
+   "No probé nada que mueva dinero (freeze payment, aceptar/rechazar, comprar): por diseño me detengo antes de pulsar esos botones."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En «Report a problem», a quien ya le rechazaron 2 reportes la foto ahora pone «(required)» y, si intenta enviar sin foto, el aviso sale en rojo justo debajo del campo, la hoja no se cierra ni se envía nada, y el aviso se va al añadir la foto; para el resto sigue «(optional)». Visto en la app publicada en 390 y 1280.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) el caso «foto obligatoria» no lo puede alcanzar un tester normal (hace falta un pedido con 2 reportes rechazados) y la guía solo tiene el punto general order-report; lo probé en la app publicada inyectando en mi navegador un pedido falso con lost=2 (sin tocar datos ni enviar nada), no con una cuenta real. (2) Alertas abiertas de Feedback (C-70), no ligadas a esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y PR #257 (c8adbe5c) sin veredicto.",
+  "criterio_nuevo": "💡 Los estados que solo se alcanzan con historial (p. ej. 2 reportes rechazados) deberían tener en la guía de pruebas un punto con cuenta o pedido preparado que llegue a ese estado, para que se pueda probar sin inyectar datos.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir Report a problem en un pedido normal: la foto dice «(optional)»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_390_foto_opcional.png"
+   },
+   {
+    "que": "pedido con 2 reportes rechazados: etiqueta «(required)», aviso amarillo arriba; elegir motivo y tocar Freeze sin foto → mensaje rojo bajo la foto, foco en el campo, hoja abierta, 0 envíos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_390_foto_obligatoria_sin_foto.png"
+   },
+   {
+    "que": "añadir foto: el mensaje rojo desaparece y se quita la marca de error (no pulsé enviar con foto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_390_foto_anadida.png"
+   },
+   {
+    "que": "mismo flujo con ratón: «(optional)» normal, «(required)» + mensaje bajo la foto, foco, 0 envíos, se borra al añadir foto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-458/jefe/ceo_1280_foto_obligatoria_sin_foto.png"
+   },
+   {
+    "que": "sin errores JS durante el flujo; publicado tickets.js?v=39 y SW sides-shell-v19.410 con el código de la PR intacto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay cuenta de prueba con 2 reportes rechazados: abrí la hoja con el código publicado pero con un pedido falso inyectado en mi navegador (lista de pedidos local + respuesta de detalle simulada con lost=2); los envíos de reportes se bloqueaban en mi navegador, 0 salieron.",
+   "No probé con sesión real de comprador (la del jefe no restauró Privy); el flujo afectado es solo de la hoja, sin dependencia de sesión salvo el envío.",
+   "No pulsé enviar con la foto puesta (congela un pago); el envío con foto lo juzgo por la prueba del autor (1 POST con foto).",
+   "Las PR posteriores (repLock en reportGo, etc.) conviven con este cambio: el aviso, el foco y el borrado funcionan en lo publicado hoy; ninguna lo rompió.",
+   "En 390 la primera captura queda tapada por la bienvenida de primera visita; la etiqueta «(optional)» la confirmé leyendo el texto de la hoja abierta."
+  ]
+ },
+ "fecha": "2026-12-12T02:32:53Z",
+ "salida": "✅"
+}
