@@ -1,0 +1,1237 @@
+{
+ "pr": 454,
+ "titulo": "Notify me, signed in: email box shows your account email (read-only); no email → says so, sends nothing",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T08:49:10Z",
+ "commit": "65db505039beb871aec3cfe637c41ef2b41846ab",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "En «Notify me» con sesión, la caja muestra tu email de cuenta (no se puede editar) y, sin email, avisa y no manda nada; funciona, pero falta su punto en la Test guide.",
+ "motivos": [
+  "C-54: la PR cambia algo que se puede probar (caja de email de «I want a QR» en la hoja de un side event, con y sin email en la cuenta) y no añade ningún punto en web/guide.js ni enlace https://sides-preview.vercel.app/?t=<punto> en la descripción; hoy la guía publicada no tiene ningún punto de «Notify me». Añadir un punto (quién: signed; qué: Map › side event › I want a QR; ok: «la caja del email enseña tu email, no se puede escribir y dice «We write to your account email»; sin email en la cuenta, Email solo + Notify me avisa y no se apunta») con un Go que abra Map › esa hoja con el formulario ya desplegado (sin enviar), y subir guide.js ?v= y la versión del SW."
+ ],
+ "ojo": "Lo prometido se cumple en la app publicada (390 y 1280, con y sin email; los cambios posteriores no lo rompen). Menores: (1) sin email, el placeholder «No email on your account» y la nota «Your account has no email · pick Telegram instead» dicen lo mismo a la vez (C-20); (2) el aviso rojo reutiliza el mismo texto que la nota: se pone role=alert sobre un nodo cuyo texto no cambia, un lector de pantalla probablemente no lo anuncia; (3) sin email, con Email+Telegram marcados, se manda email:true (el servidor ya ignora lo que no puede enviar); (4) la caja de solo lectura se ve igual que una editable y tras apuntarte la hoja dice «email/Telegram alerts coming soon», que choca con «We write to your account email» (ya estaba antes).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-454",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f77e63c649cd/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (con-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (sin-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (con-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (sin-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "regresión: Telegram solo → 1 POST email:false telegram:@vacastest",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "«Stop notifying me» vuelve a «I want a QR»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "Escape con la caja readonly visible cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (con-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (sin-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (con-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (sin-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "regresión: Telegram solo → 1 POST email:false telegram:@vacastest",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "«Stop notifying me» vuelve a «I want a QR»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "Escape con la caja readonly visible cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_7_solo_telegram.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): la sesión «comprador» es SIMULADA (RealUI.enter con Privy falso, email cuenta@dentro.test y sin email), no una cuenta real; /api/orders, listings?mine y profile van simulados para que no cierre la sesión; el POST social «want» está interceptado, no llegó al servidor.",
+   "No se probó el email real: que el servidor use el email de la cuenta (api/social.js) y que el aviso llegue de verdad no se puede ver sin cuenta real; la PR dice que no cambió api/social.js.",
+   "Sin feedback enlazado en la PR: se juzga contra la descripción. Sección #feedback (C-70) no revisada con sesión real; ⚠️ de arriba sin comprobar.",
+   "Probados side events s5 (sin QR a la venta) y s1 (con 5 QR a la venta); no hay tarjetas de entrada/QR de Market implicadas: la PR solo toca la hoja del side event (Map). Estados «vendida/propia/con colateral» no aplican a esta hoja.",
+   "No hay punto en la Test guide que abrir, así que no pude probar un botón Go de esta función.",
+   "No se pulsó nada que mueva dinero; «Notify me» no mueve dinero y se probó contra el POST interceptado."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_2_pide_login.png",
+   "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_1_caja_email.png",
+   "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s1_1_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s5_1_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s1_1_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_1_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-454/390_visitante_s5_2_pide_login.jpg",
+   "direccion/pruebas/PR-454/390_comprador_con-email_s5_1_caja_email.jpg",
+   "direccion/pruebas/PR-454/1280_visitante_s1_1_hoja.jpg",
+   "direccion/pruebas/PR-454/1280_visitante_s5_1_hoja.jpg",
+   "direccion/pruebas/PR-454/390_visitante_s1_1_hoja.jpg",
+   "direccion/pruebas/PR-454/390_visitante_s5_1_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "En «Notify me» con sesión, la caja muestra tu email de cuenta (no se puede editar) y, sin email, avisa y no manda nada; funciona, pero falta su punto en la Test guide.",
+  "motivos": [
+   "C-54: la PR cambia algo que se puede probar (caja de email de «I want a QR» en la hoja de un side event, con y sin email en la cuenta) y no añade ningún punto en web/guide.js ni enlace https://sides-preview.vercel.app/?t=<punto> en la descripción; hoy la guía publicada no tiene ningún punto de «Notify me». Añadir un punto (quién: signed; qué: Map › side event › I want a QR; ok: «la caja del email enseña tu email, no se puede escribir y dice «We write to your account email»; sin email en la cuenta, Email solo + Notify me avisa y no se apunta») con un Go que abra Map › esa hoja con el formulario ya desplegado (sin enviar), y subir guide.js ?v= y la versión del SW."
+  ],
+  "ojo": "Lo prometido se cumple en la app publicada (390 y 1280, con y sin email; los cambios posteriores no lo rompen). Menores: (1) sin email, el placeholder «No email on your account» y la nota «Your account has no email · pick Telegram instead» dicen lo mismo a la vez (C-20); (2) el aviso rojo reutiliza el mismo texto que la nota: se pone role=alert sobre un nodo cuyo texto no cambia, un lector de pantalla probablemente no lo anuncia; (3) sin email, con Email+Telegram marcados, se manda email:true (el servidor ya ignora lo que no puede enviar); (4) la caja de solo lectura se ve igual que una editable y tras apuntarte la hoja dice «email/Telegram alerts coming soon», que choca con «We write to your account email» (ya estaba antes).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (con-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (sin-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s5_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (con-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (sin-email)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_sin-email_s1_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "regresión: Telegram solo → 1 POST email:false telegram:@vacastest",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "«Stop notifying me» vuelve a «I want a QR»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "Escape con la caja readonly visible cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/390_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (con-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s5_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s5 (sin-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s5_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "visitante: «I want a QR» pide «Sign in…» y no enseña caja de email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (con-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_visitante_s1_2_pide_login.png"
+   },
+   {
+    "que": "«I want a QR» → caja email de solo lectura con el email de la cuenta + nota",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo → «Notify me»: 1 POST want con email:true, sin telegram, y la hoja dice a quién avisará",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "abrir hoja del side event s1 (sin-email)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "«I want a QR» sin email en la cuenta → caja vacía readonly + nota «Your account has no email · pick Telegram instead»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "caja y nota dentro de pantalla; altura caja ≥44 (C-40)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_1_caja_email.png"
+   },
+   {
+    "que": "tocar la caja y teclear «otro@x.com»: no cambia nada y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_2_escribir.png"
+   },
+   {
+    "que": "activar Telegram: salen caja email (readonly) + caja Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_3_email_y_telegram.png"
+   },
+   {
+    "que": "apagar Email: desaparecen caja y nota; queda Telegram",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "apagar los dos: «Notify me» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_4_solo_telegram.png"
+   },
+   {
+    "que": "Email solo, cuenta sin email → «Notify me»: 0 POST y aviso role=alert",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_5_notify_solo_email.png"
+   },
+   {
+    "que": "OBSERVACIÓN: SIN email en la cuenta, Email+Telegram marcados → «Notify me» envía email:true (la nota seguía diciendo «no email»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_sin-email_s1_6_sin_email_email_mas_telegram.png"
+   },
+   {
+    "que": "regresión: Telegram solo → 1 POST email:false telegram:@vacastest",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "«Stop notifying me» vuelve a «I want a QR»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_7_solo_telegram.png"
+   },
+   {
+    "que": "Escape con la caja readonly visible cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-454/jefe/1280_comprador_con-email_s5_7_solo_telegram.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): la sesión «comprador» es SIMULADA (RealUI.enter con Privy falso, email cuenta@dentro.test y sin email), no una cuenta real; /api/orders, listings?mine y profile van simulados para que no cierre la sesión; el POST social «want» está interceptado, no llegó al servidor.",
+   "No se probó el email real: que el servidor use el email de la cuenta (api/social.js) y que el aviso llegue de verdad no se puede ver sin cuenta real; la PR dice que no cambió api/social.js.",
+   "Sin feedback enlazado en la PR: se juzga contra la descripción. Sección #feedback (C-70) no revisada con sesión real; ⚠️ de arriba sin comprobar.",
+   "Probados side events s5 (sin QR a la venta) y s1 (con 5 QR a la venta); no hay tarjetas de entrada/QR de Market implicadas: la PR solo toca la hoja del side event (Map). Estados «vendida/propia/con colateral» no aplican a esta hoja.",
+   "No hay punto en la Test guide que abrir, así que no pude probar un botón Go de esta función.",
+   "No se pulsó nada que mueva dinero; «Notify me» no mueve dinero y se probó contra el POST interceptado."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T00:46:14Z",
+ "salida": "🔁"
+}
