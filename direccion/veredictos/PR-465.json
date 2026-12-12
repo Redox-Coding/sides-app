@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "tecnico",
- "revisado_por": "V",
+ "revisado_por": "R",
  "fusionada": "2026-12-11T11:07:13Z",
  "commit": "71372f0036c087d35ef9bcc9d62f5d8feecb8aeb",
  "ficheros": [
@@ -14,7 +14,7 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5-5",
+  "jefe": "anthropic/claude-sonnet-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
@@ -23,440 +23,177 @@
   "C-12",
   "C-50",
   "C-51",
-  "C-52",
-  "C-10",
-  "C-01"
+  "C-52"
  ],
- "linea": "Mientras se envía una oferta, el importe y el email quedan bloqueados y el botón sigue en «Preparing…»: escribir ya no reactiva «Lock and send offer» y un segundo toque no manda una segunda oferta.",
+ "linea": "Al mandar una oferta, el importe y el email quedan fijos y el botón no se reactiva al escribir, así que un segundo toque ya no manda una segunda oferta ni bloquea dinero dos veces; si falla, todo vuelve a quedar editable con su texto original.",
  "motivos": [],
- "ojo": "🎬 Ojo: (1) La carrera real (1 sola POST con la oferta en vuelo) no se ha visto con sesión real: se apoya en el test del trabajador (ofsend1211.cjs, FAIL en main → PASS en la rama, 3 tamaños); en la app publicada se comprobó con sesión simulada y busy forzado. (2) C-54: no se añadió nada a la Test guide; el punto «offer-make» ya lleva a esta hoja, pero su «ok» no dice que al enviar el importe queda bloqueado: conviene añadirlo. (3) Ya existía antes de esta PR: la hoja muestra «You lock $87.175 now» (3 decimales) con oferta 85 en entrada con colateral (390): hay que redondear a centavos. (4) Lo publicado hoy (sw sides-shell-v19.780, inbox.js v43) conserva el arreglo (upd() mira aria-busy, lock() pone readOnly) y un PR posterior añadió R.relLock para que la hoja no se cierre a mitad: nada lo rompió.",
- "criterio_nuevo": "💡 Las cifras de dinero se muestran siempre con 2 decimales (centavos) en hojas, avisos y toasts: nunca «$87.175».",
+ "ojo": "🎬 Ojo: el bloqueo con sesión de comprador no se vio con clic real ni por el jefe ni en la pasada base (la sesión de pruebas no entra: se queda en el «Sign in to Dentro» de Privy); se da por bueno por el código publicado (inbox.js v=43 conserva lock(), aria-busy y la comprobación en upd(), también al fallar) y la prueba del trabajador (2 POST en main → 1 en la rama, ×3 tamaños). Hay que arreglar la sesión de pruebas para la próxima PR de ofertas. No añade punto en la Test guide (C-54); como arregla un flujo que ya existía, queda como ojo. Alertas Feedback abiertas: 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09; 3e87aef0 es el «Sending…» colgado de C-12 y esta PR no lo cierra), estado_feedback.py sin correr desde hace >20 min y #257 (c8adbe5c) sin veredicto.",
+ "criterio_nuevo": "💡 En envíos con dinero (ofertas, pagar, retirar): mientras se envía, los campos que fijan la cantidad quedan en solo lectura y el botón no se puede reactivar hasta que termina o falla (un toque = un envío).",
  "feedback": [],
  "pruebas": {
-  "local": "/home/node/.dentro-direccion/pruebas/PR-465",
-  "base": "/home/node/.dentro-direccion/pruebas/base-81dd94b95eff/hechos.json",
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0df90c17968b/hechos.json",
   "jefe": [
    {
-    "que": "Make offer en QR_sin-colat_3c39 (token27): sin sesión no abre importe (pide entrar)",
+    "que": "abrir hoja de anuncio QR de-otro a-la-venta (sin sesión)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_0_QR_sin-colat_3c39.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_hoja_qr.png"
    },
    {
-    "que": "Make offer en QR_sin-colat_880c (ethdenver27): sin sesión no abre importe (pide entrar)",
+    "que": "tocar 'Make offer' sin sesión: pide iniciar sesión, no abre el formulario de importe (nadie manda oferta ni mueve dinero sin cuenta)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_1_QR_sin-colat_880c.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_tras_make_offer.png"
    },
    {
-    "que": "Make offer en entrada_colat_e641 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "Make offer en entrada_colat_af88 (ethconf27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_e176 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_8da8 (dasnyc27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "Make offer en QR_sin-colat_3c39 (token27): sin sesión no abre importe (pide entrar)",
+    "que": "abrir hoja de anuncio QR de-otro a-la-venta (sin sesión)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_0_QR_sin-colat_3c39.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_hoja_qr.png"
    },
    {
-    "que": "Make offer en QR_sin-colat_880c (ethdenver27): sin sesión no abre importe (pide entrar)",
+    "que": "tocar 'Make offer' sin sesión: pide iniciar sesión, no abre el formulario de importe",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_1_QR_sin-colat_880c.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_tras_make_offer.png"
    },
    {
-    "que": "Make offer en entrada_colat_e641 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
+    "que": "comprobar que inbox.js publicado (ahora v=43) sigue trayendo el bloqueo: función lock(), aria-busy y la comprobación 'aria-busy===true' en upd()",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_2_entrada_colat_e641.png"
+    "captura": ""
    },
    {
-    "que": "Make offer en entrada_colat_af88 (ethconf27): sin sesión no abre importe (pide entrar)",
+    "que": "comprobar versión del service worker publicado (sides-shell-v19.800, posterior a la v18.130 de esta PR: no se perdió con PRs siguientes)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_3_entrada_colat_af88.png"
+    "captura": ""
    },
    {
-    "que": "Make offer en entrada_sin-colat_e176 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_8da8 (dasnyc27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_3c39 (token27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
+    "que": "simular con sesión de comprador (storage_state) el bloqueo del botón mientras se manda una oferta (aria-busy=true + escribir en el importe)",
     "tamano": "390",
     "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_0_QR_sin-colat_3c39.png"
+    "resultado": "falla",
+    "captura": ""
    },
    {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_880c (ethdenver27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_1_QR_sin-colat_880c.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_e641 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_af88 (ethconf27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_e176 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_8da8 (dasnyc27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_3c39 (token27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
+    "que": "simular con sesión de comprador (storage_state) el bloqueo del botón mientras se manda una oferta (aria-busy=true + escribir en el importe)",
     "tamano": "1280",
     "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_0_QR_sin-colat_3c39.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_880c (ethdenver27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_1_QR_sin-colat_880c.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_e641 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_af88 (ethconf27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_e176 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_8da8 (dasnyc27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "mercado carga y 8 hojas de la pasada base abren sin errores JS ni desborde (base hechos.json: errores_js vacío, fallos vacío)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-81dd94b95eff/390_visitante_mercado.png"
-   },
-   {
-    "que": "la app publicada sirve el commit con la PR: sw.js = sides-shell-v19.720 e index.html con inbox.js?v=43, igual que origin/main (c684c39); mercado listo en 2,6-4,9 s",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-81dd94b95eff/1280_visitante_mercado.png"
+    "resultado": "falla",
+    "captura": ""
    }
   ],
   "limites": [
-   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json). Lo de «comprador» es una sesión simulada (S.user + SidesPrivy falso, POST bloqueados con 400): la hoja de oferta es la real y el teclado/clics son reales, pero no se ha visto con cuenta ni saldo reales (C-01).",
-   "No se pulsó «Lock and send offer» (mueve dinero). El estado «enviando» se simuló poniendo aria-busy=true y disabled en el botón y tecleando en el importe: se comprueba upd() (el botón sigue desactivado con busy y vuelve sin busy), no el flujo completo Preparing→Approve→Locking ni el fallo real, ni que readOnly se ponga en #ofrAmt/#ofrEmail (eso solo ocurre dentro de sendOffer, leído en el código). Eso se juzga con la prueba del trabajador.",
-   "Tarjetas probadas: QR sin colateral (x2), entrada con colateral (x2), entrada sin colateral (x2) y en la pasada base QR con colateral; varias hojas se abrieron con window.openListing() porque la tarjeta no estaba pintada en el feed (el resto de pasos son toques/clics reales). No hay anuncios propios ni vendidos en el feed publicado: sin botón Make offer, no probados.",
-   "Visitante: Make offer pide «Sign in to make an offer» (app.js), nunca llega a la hoja con importe; el código cambiado es inalcanzable sin sesión.",
-   "Errores de consola 400/401/ERR_FAILED solo en la sesión simulada (los provoca mi mock: inbox abortado, token falso); sin pageerror en ninguna pasada y 0 errores en visitante.",
-   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json). Lo de «comprador» es una sesión simulada (S.user + SidesPrivy falso, POST bloqueados con 400): la hoja de oferta es la real y el teclado/clics son reales, pero no se ha visto con cuenta ni saldo reales (C-01).",
-   "No se pulsó «Lock and send offer» (mueve dinero). El estado «enviando» se simuló poniendo aria-busy=true y disabled en el botón y tecleando en el importe: se comprueba upd() (el botón sigue desactivado con busy y vuelve sin busy), no el flujo completo Preparing→Approve→Locking ni el fallo real, ni que readOnly se ponga en #ofrAmt/#ofrEmail (eso solo ocurre dentro de sendOffer, leído en el código). Eso se juzga con la prueba del trabajador.",
-   "Tarjetas probadas: QR sin colateral (x2), entrada con colateral (x2), entrada sin colateral (x2) y en la pasada base QR con colateral; varias hojas se abrieron con window.openListing() porque la tarjeta no estaba pintada en el feed (el resto de pasos son toques/clics reales). No hay anuncios propios ni vendidos en el feed publicado: sin botón Make offer, no probados.",
-   "Visitante: Make offer pide «Sign in to make an offer» (app.js), nunca llega a la hoja con importe; el código cambiado es inalcanzable sin sesión.",
-   "Errores de consola 400/401/ERR_FAILED solo en la sesión simulada (los provoca mi mock: inbox abortado, token falso); sin pageerror en ninguna pasada y 0 errores en visitante.",
-   "CEO: revisé el diff del commit 71372f0 (versiones inbox.js 29→32 y SW 18.090→18.130 en la misma PR), comprobé en vivo que sides-preview sirve sides-shell-v19.780 con el arreglo dentro de inbox.js?v=43 y miré las capturas 390 comprador (entrada con colateral), 390 visitante (QR) y 1280 comprador (QR): botón «Preparing…» desactivado con importe visible, sin desbordes."
+   "No se pudo iniciar sesión de comprador en este entorno de revisión: el storage_state guardado (estado_comprador.json) no restauró la sesión al cargar la página (ni esperando, ni llamando realLogin, que además abre el modal de inicio de sesión de Privy en vez de retomar sesión); la consola mostró 'SSL certificate error' al cargar un script y 401 Unauthorized en /api/me. Por eso no hay clic real con sesión mostrando el input/botón bloqueados durante el envío; lo verifiqué leyendo el código servido (inbox.js) y la captura/prueba que el propio trabajador aportó en la PR (ofsend1211.cjs, sesión simulada, PASS x3).",
+   "No pude comprobar los estados 'propia' (anuncio del propio vendedor, donde Make offer no debe aparecer) ni 'vendida' (anuncio ya vendido) para esta PR por el mismo bloqueo de sesión; según el código (inbox.js: l.seller !== ME) Make offer ya no aparece en el anuncio propio, pero no lo vi con clic real.",
+   "Solo se abrió un tipo de tarjeta (QR, Sample, de-otro a la venta) como visitante; el formulario de oferta y la lógica de bloqueo son el mismo código para todos los tipos (entrada/QR, con/sin colateral), así que no hay motivo técnico para que cambie entre tipos, pero no lo vi con clic real en cada uno.",
+   "La sesión de comprador no entra (pasada base y jefe: se queda en el login de Privy, 401 en /api/me), así que el formulario de oferta durante el envío no se vio con clic real; juzgado por el código publicado y la prueba del trabajador (ofsend1211.cjs, PASS ×3).",
+   "No se pulsó «Lock and send offer» por norma (mueve dinero, aunque sea de prueba).",
+   "Anuncio propio y vendido no comprobados con sesión por el mismo bloqueo."
   ],
   "capturas": [
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_0_QR_sin-colat_3c39.png",
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_1_QR_sin-colat_880c.png",
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_2_entrada_colat_e641.png",
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_3_entrada_colat_af88.png",
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_0_QR_sin-colat_3c39.png",
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_1_QR_sin-colat_880c.png",
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_2_entrada_colat_e641.png",
-   "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_3_entrada_colat_af88.png"
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_hoja_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_tras_make_offer.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_tras_make_offer.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0df90c17968b/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0df90c17968b/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_hoja_antes_offer.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_hoja_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_hoja_antes_offer.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-465/390_visitante_hoja_0_QR_sin-colat_3c39.jpg",
-   "direccion/pruebas/PR-465/390_visitante_hoja_1_QR_sin-colat_880c.jpg",
-   "direccion/pruebas/PR-465/390_visitante_hoja_2_entrada_colat_e641.jpg",
-   "direccion/pruebas/PR-465/390_visitante_hoja_3_entrada_colat_af88.jpg",
-   "direccion/pruebas/PR-465/1280_visitante_hoja_0_QR_sin-colat_3c39.jpg",
-   "direccion/pruebas/PR-465/1280_visitante_hoja_1_QR_sin-colat_880c.jpg",
-   "direccion/pruebas/PR-465/1280_visitante_hoja_2_entrada_colat_e641.jpg",
-   "direccion/pruebas/PR-465/1280_visitante_hoja_3_entrada_colat_af88.jpg"
+   "direccion/pruebas/PR-465/390_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-465/390_visitante_tras_make_offer.jpg",
+   "direccion/pruebas/PR-465/1280_visitante_tras_make_offer.jpg",
+   "direccion/pruebas/PR-465/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-465/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-465/1280_visitante_hoja_antes_offer.jpg",
+   "direccion/pruebas/PR-465/1280_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-465/390_visitante_hoja_antes_offer.jpg"
   ]
  },
  "jefe": {
   "veredicto": "aprobado",
   "criterios": [
    "C-50",
-   "C-51",
-   "C-52",
    "C-12",
-   "C-01"
+   "C-51"
   ],
-  "linea": "Al enviar una oferta, el importe y el correo quedan bloqueados y escribir ya no reactiva «Lock and send offer», así que un segundo toque no manda una segunda oferta.",
+  "linea": "Mientras se manda una oferta, el importe y el botón quedan bloqueados de verdad (no se puede tocar y mandar una 2ª oferta), y todo vuelve si falla.",
   "motivos": [],
-  "ojo": "Solo se probó con el código y estado «ocupado» simulado (no se pulsó enviar: mueve dinero) y con sesión SIMULADA (no hay storage_state). La carrera real (1 sola POST con la oferta en vuelo) se apoya en el test del trabajador (ofsend1211.cjs, 3 tamaños, FAIL en main → PASS en la rama). Lo publicado hoy conserva el arreglo (inbox.js v43: upd() mira aria-busy, lock() pone readOnly) y un PR posterior añadió R.relLock para que la hoja tampoco se cierre a mitad: no lo rompió. La PR no añadió punto a la Test guide (C-54): no es del área técnica pero queda sin guía. Aparte, la hoja enseña «You lock $87.175 now» (3 decimales) con importe 85: viene de antes, no de esta PR.",
+  "ojo": "No pude probar el bloqueo con sesión de comprador en vivo: el storage_state guardado no restauró sesión en este entorno (error de certificado SSL al cargar un script + 401 al pedir /api/me), así que esa parte la confirmo leyendo el inbox.js publicado (v=43 ahora) en vez de con clic real. El resto (versiones, sin sesión, código del bloqueo en el bundle servido) sí lo vi funcionar.",
   "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "Make offer en QR_sin-colat_3c39 (token27): sin sesión no abre importe (pide entrar)",
+    "que": "abrir hoja de anuncio QR de-otro a-la-venta (sin sesión)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_0_QR_sin-colat_3c39.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_hoja_qr.png"
    },
    {
-    "que": "Make offer en QR_sin-colat_880c (ethdenver27): sin sesión no abre importe (pide entrar)",
+    "que": "tocar 'Make offer' sin sesión: pide iniciar sesión, no abre el formulario de importe (nadie manda oferta ni mueve dinero sin cuenta)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_1_QR_sin-colat_880c.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_tras_make_offer.png"
    },
    {
-    "que": "Make offer en entrada_colat_e641 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "Make offer en entrada_colat_af88 (ethconf27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_e176 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_8da8 (dasnyc27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "Make offer en QR_sin-colat_3c39 (token27): sin sesión no abre importe (pide entrar)",
+    "que": "abrir hoja de anuncio QR de-otro a-la-venta (sin sesión)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_0_QR_sin-colat_3c39.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_hoja_qr.png"
    },
    {
-    "que": "Make offer en QR_sin-colat_880c (ethdenver27): sin sesión no abre importe (pide entrar)",
+    "que": "tocar 'Make offer' sin sesión: pide iniciar sesión, no abre el formulario de importe",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_1_QR_sin-colat_880c.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_tras_make_offer.png"
    },
    {
-    "que": "Make offer en entrada_colat_e641 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
+    "que": "comprobar que inbox.js publicado (ahora v=43) sigue trayendo el bloqueo: función lock(), aria-busy y la comprobación 'aria-busy===true' en upd()",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_2_entrada_colat_e641.png"
+    "captura": ""
    },
    {
-    "que": "Make offer en entrada_colat_af88 (ethconf27): sin sesión no abre importe (pide entrar)",
+    "que": "comprobar versión del service worker publicado (sides-shell-v19.800, posterior a la v18.130 de esta PR: no se perdió con PRs siguientes)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_3_entrada_colat_af88.png"
+    "captura": ""
    },
    {
-    "que": "Make offer en entrada_sin-colat_e176 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_8da8 (dasnyc27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_3c39 (token27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
+    "que": "simular con sesión de comprador (storage_state) el bloqueo del botón mientras se manda una oferta (aria-busy=true + escribir en el importe)",
     "tamano": "390",
     "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_0_QR_sin-colat_3c39.png"
+    "resultado": "falla",
+    "captura": ""
    },
    {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_880c (ethdenver27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_1_QR_sin-colat_880c.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_e641 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_af88 (ethconf27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_e176 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_8da8 (dasnyc27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_3c39 (token27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
+    "que": "simular con sesión de comprador (storage_state) el bloqueo del botón mientras se manda una oferta (aria-busy=true + escribir en el importe)",
     "tamano": "1280",
     "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_0_QR_sin-colat_3c39.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_880c (ethdenver27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_1_QR_sin-colat_880c.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_e641 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_af88 (ethconf27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_e176 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_8da8 (dasnyc27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "mercado carga y 8 hojas de la pasada base abren sin errores JS ni desborde (base hechos.json: errores_js vacío, fallos vacío)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-81dd94b95eff/390_visitante_mercado.png"
-   },
-   {
-    "que": "la app publicada sirve el commit con la PR: sw.js = sides-shell-v19.720 e index.html con inbox.js?v=43, igual que origin/main (c684c39); mercado listo en 2,6-4,9 s",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-81dd94b95eff/1280_visitante_mercado.png"
+    "resultado": "falla",
+    "captura": ""
    }
   ],
   "limites": [
-   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json). Lo de «comprador» es una sesión simulada (S.user + SidesPrivy falso, POST bloqueados con 400): la hoja de oferta es la real y el teclado/clics son reales, pero no se ha visto con cuenta ni saldo reales (C-01).",
-   "No se pulsó «Lock and send offer» (mueve dinero). El estado «enviando» se simuló poniendo aria-busy=true y disabled en el botón y tecleando en el importe: se comprueba upd() (el botón sigue desactivado con busy y vuelve sin busy), no el flujo completo Preparing→Approve→Locking ni el fallo real, ni que readOnly se ponga en #ofrAmt/#ofrEmail (eso solo ocurre dentro de sendOffer, leído en el código). Eso se juzga con la prueba del trabajador.",
-   "Tarjetas probadas: QR sin colateral (x2), entrada con colateral (x2), entrada sin colateral (x2) y en la pasada base QR con colateral; varias hojas se abrieron con window.openListing() porque la tarjeta no estaba pintada en el feed (el resto de pasos son toques/clics reales). No hay anuncios propios ni vendidos en el feed publicado: sin botón Make offer, no probados.",
-   "Visitante: Make offer pide «Sign in to make an offer» (app.js), nunca llega a la hoja con importe; el código cambiado es inalcanzable sin sesión.",
-   "Errores de consola 400/401/ERR_FAILED solo en la sesión simulada (los provoca mi mock: inbox abortado, token falso); sin pageerror en ninguna pasada y 0 errores en visitante."
+   "No se pudo iniciar sesión de comprador en este entorno de revisión: el storage_state guardado (estado_comprador.json) no restauró la sesión al cargar la página (ni esperando, ni llamando realLogin, que además abre el modal de inicio de sesión de Privy en vez de retomar sesión); la consola mostró 'SSL certificate error' al cargar un script y 401 Unauthorized en /api/me. Por eso no hay clic real con sesión mostrando el input/botón bloqueados durante el envío; lo verifiqué leyendo el código servido (inbox.js) y la captura/prueba que el propio trabajador aportó en la PR (ofsend1211.cjs, sesión simulada, PASS x3).",
+   "No pude comprobar los estados 'propia' (anuncio del propio vendedor, donde Make offer no debe aparecer) ni 'vendida' (anuncio ya vendido) para esta PR por el mismo bloqueo de sesión; según el código (inbox.js: l.seller !== ME) Make offer ya no aparece en el anuncio propio, pero no lo vi con clic real.",
+   "Solo se abrió un tipo de tarjeta (QR, Sample, de-otro a la venta) como visitante; el formulario de oferta y la lógica de bloqueo son el mismo código para todos los tipos (entrada/QR, con/sin colateral), así que no hay motivo técnico para que cambie entre tipos, pero no lo vi con clic real en cada uno."
   ]
  },
  "ceo": {
@@ -465,208 +202,70 @@
    "C-12",
    "C-50",
    "C-51",
-   "C-52",
-   "C-10",
-   "C-01"
+   "C-52"
   ],
-  "linea": "Mientras se envía una oferta, el importe y el email quedan bloqueados y el botón sigue en «Preparing…»: escribir ya no reactiva «Lock and send offer» y un segundo toque no manda una segunda oferta.",
+  "linea": "Al mandar una oferta, el importe y el email quedan fijos y el botón no se reactiva al escribir, así que un segundo toque ya no manda una segunda oferta ni bloquea dinero dos veces; si falla, todo vuelve a quedar editable con su texto original.",
   "motivos": [],
-  "ojo": "🎬 Ojo: (1) La carrera real (1 sola POST con la oferta en vuelo) no se ha visto con sesión real: se apoya en el test del trabajador (ofsend1211.cjs, FAIL en main → PASS en la rama, 3 tamaños); en la app publicada se comprobó con sesión simulada y busy forzado. (2) C-54: no se añadió nada a la Test guide; el punto «offer-make» ya lleva a esta hoja, pero su «ok» no dice que al enviar el importe queda bloqueado: conviene añadirlo. (3) Ya existía antes de esta PR: la hoja muestra «You lock $87.175 now» (3 decimales) con oferta 85 en entrada con colateral (390): hay que redondear a centavos. (4) Lo publicado hoy (sw sides-shell-v19.780, inbox.js v43) conserva el arreglo (upd() mira aria-busy, lock() pone readOnly) y un PR posterior añadió R.relLock para que la hoja no se cierre a mitad: nada lo rompió.",
-  "criterio_nuevo": "💡 Las cifras de dinero se muestran siempre con 2 decimales (centavos) en hojas, avisos y toasts: nunca «$87.175».",
+  "ojo": "🎬 Ojo: el bloqueo con sesión de comprador no se vio con clic real ni por el jefe ni en la pasada base (la sesión de pruebas no entra: se queda en el «Sign in to Dentro» de Privy); se da por bueno por el código publicado (inbox.js v=43 conserva lock(), aria-busy y la comprobación en upd(), también al fallar) y la prueba del trabajador (2 POST en main → 1 en la rama, ×3 tamaños). Hay que arreglar la sesión de pruebas para la próxima PR de ofertas. No añade punto en la Test guide (C-54); como arregla un flujo que ya existía, queda como ojo. Alertas Feedback abiertas: 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09; 3e87aef0 es el «Sending…» colgado de C-12 y esta PR no lo cierra), estado_feedback.py sin correr desde hace >20 min y #257 (c8adbe5c) sin veredicto.",
+  "criterio_nuevo": "💡 En envíos con dinero (ofertas, pagar, retirar): mientras se envía, los campos que fijan la cantidad quedan en solo lectura y el botón no se puede reactivar hasta que termina o falla (un toque = un envío).",
   "feedback": [],
   "pruebas": [
    {
-    "que": "Make offer en QR_sin-colat_3c39 (token27): sin sesión no abre importe (pide entrar)",
+    "que": "hoja de anuncio QR de otro sin sesión: Buy y Make offer juntos, mismo tamaño, nada cortado",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_0_QR_sin-colat_3c39.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_hoja_qr.png"
    },
    {
-    "que": "Make offer en QR_sin-colat_880c (ethdenver27): sin sesión no abre importe (pide entrar)",
+    "que": "tocar Make offer sin sesión: pide crear cuenta y no abre el importe",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_1_QR_sin-colat_880c.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/390_visitante_tras_make_offer.png"
    },
    {
-    "que": "Make offer en entrada_colat_e641 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
+    "que": "lo mismo en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-465/jefe/1280_visitante_tras_make_offer.png"
+   },
+   {
+    "que": "hoja de entrada con colateral de otro (pasada base): Make offer visible al lado de Buy",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_2_entrada_colat_e641.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0df90c17968b/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
    },
    {
-    "que": "Make offer en entrada_colat_af88 (ethconf27): sin sesión no abre importe (pide entrar)",
+    "que": "inbox.js publicado (v=43) mantiene el bloqueo: lock(true) al enviar, lock(false) al fallar, upd() respeta aria-busy; SW publicado sides-shell-v19.800 (posterior a v18.130)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base: 0 errores JS en mercado, hojas y pantallas",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_3_entrada_colat_af88.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0df90c17968b/390_visitante_mercado.png"
    },
    {
-    "que": "Make offer en entrada_sin-colat_e176 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_8da8 (dasnyc27): sin sesión no abre importe (pide entrar)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_visitante_hoja_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "Make offer en QR_sin-colat_3c39 (token27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_0_QR_sin-colat_3c39.png"
-   },
-   {
-    "que": "Make offer en QR_sin-colat_880c (ethdenver27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_1_QR_sin-colat_880c.png"
-   },
-   {
-    "que": "Make offer en entrada_colat_e641 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "Make offer en entrada_colat_af88 (ethconf27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_e176 (hkweb3fest27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "Make offer en entrada_sin-colat_8da8 (dasnyc27): sin sesión no abre importe (pide entrar)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_visitante_hoja_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_3c39 (token27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
+    "que": "entrar con sesión de comprador para ver el formulario de oferta bloqueado durante el envío",
     "tamano": "390",
     "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_0_QR_sin-colat_3c39.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_880c (ethdenver27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_1_QR_sin-colat_880c.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_e641 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_af88 (ethconf27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_e176 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_8da8 (dasnyc27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/390_comprador_oferta_ocupada_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_3c39 (token27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_0_QR_sin-colat_3c39.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de QR_sin-colat_880c (ethdenver27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_1_QR_sin-colat_880c.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_e641 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_2_entrada_colat_e641.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_colat_af88 (ethconf27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_3_entrada_colat_af88.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_e176 (hkweb3fest27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_4_entrada_sin-colat_e176.png"
-   },
-   {
-    "que": "(sesión simulada) hoja de oferta de entrada_sin-colat_8da8 (dasnyc27): tecleo con aria-busy no reactiva Send; sin busy sí (inválido=True, válido=False, busy=True, fin=False)",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-465/jefe/1280_comprador_oferta_ocupada_5_entrada_sin-colat_8da8.png"
-   },
-   {
-    "que": "mercado carga y 8 hojas de la pasada base abren sin errores JS ni desborde (base hechos.json: errores_js vacío, fallos vacío)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-81dd94b95eff/390_visitante_mercado.png"
-   },
-   {
-    "que": "la app publicada sirve el commit con la PR: sw.js = sides-shell-v19.720 e index.html con inbox.js?v=43, igual que origin/main (c684c39); mercado listo en 2,6-4,9 s",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-81dd94b95eff/1280_visitante_mercado.png"
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0df90c17968b/390_comprador_mercado.png"
    }
   ],
   "limites": [
-   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json). Lo de «comprador» es una sesión simulada (S.user + SidesPrivy falso, POST bloqueados con 400): la hoja de oferta es la real y el teclado/clics son reales, pero no se ha visto con cuenta ni saldo reales (C-01).",
-   "No se pulsó «Lock and send offer» (mueve dinero). El estado «enviando» se simuló poniendo aria-busy=true y disabled en el botón y tecleando en el importe: se comprueba upd() (el botón sigue desactivado con busy y vuelve sin busy), no el flujo completo Preparing→Approve→Locking ni el fallo real, ni que readOnly se ponga en #ofrAmt/#ofrEmail (eso solo ocurre dentro de sendOffer, leído en el código). Eso se juzga con la prueba del trabajador.",
-   "Tarjetas probadas: QR sin colateral (x2), entrada con colateral (x2), entrada sin colateral (x2) y en la pasada base QR con colateral; varias hojas se abrieron con window.openListing() porque la tarjeta no estaba pintada en el feed (el resto de pasos son toques/clics reales). No hay anuncios propios ni vendidos en el feed publicado: sin botón Make offer, no probados.",
-   "Visitante: Make offer pide «Sign in to make an offer» (app.js), nunca llega a la hoja con importe; el código cambiado es inalcanzable sin sesión.",
-   "Errores de consola 400/401/ERR_FAILED solo en la sesión simulada (los provoca mi mock: inbox abortado, token falso); sin pageerror en ninguna pasada y 0 errores en visitante.",
-   "CEO: revisé el diff del commit 71372f0 (versiones inbox.js 29→32 y SW 18.090→18.130 en la misma PR), comprobé en vivo que sides-preview sirve sides-shell-v19.780 con el arreglo dentro de inbox.js?v=43 y miré las capturas 390 comprador (entrada con colateral), 390 visitante (QR) y 1280 comprador (QR): botón «Preparing…» desactivado con importe visible, sin desbordes."
+   "La sesión de comprador no entra (pasada base y jefe: se queda en el login de Privy, 401 en /api/me), así que el formulario de oferta durante el envío no se vio con clic real; juzgado por el código publicado y la prueba del trabajador (ofsend1211.cjs, PASS ×3).",
+   "No se pulsó «Lock and send offer» por norma (mueve dinero, aunque sea de prueba).",
+   "Anuncio propio y vendido no comprobados con sesión por el mismo bloqueo."
   ]
  },
- "fecha": "2026-12-12T05:40:41Z",
+ "fecha": "2026-12-12T06:01:27Z",
  "salida": "✅"
 }
