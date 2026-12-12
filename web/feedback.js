@@ -23,7 +23,7 @@ try { const ce = console.error; console.error = function () { try { logErr("cons
 const MAXW = 1080;          // screenshot width sent to the server (px); JPEG
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const say = t => { try { if (typeof toast === "function") return toast(t); } catch (_) {} };
-const api = (path, opt) => (window.RealUI && RealUI.call) ? RealUI.call(path, opt) : fetch(path, { method: (opt && opt.method) || "GET", headers: { "content-type": "application/json" }, body: opt && opt.body ? JSON.stringify(opt.body) : undefined }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) { const e = new Error(j.error || "http_" + r.status); e.status = r.status; throw e; } return j; });
+const api = (path, opt) => (window.RealUI && RealUI.call) ? RealUI.call(path, opt) : fetch(path, { method: (opt && opt.method) || "GET", headers: { "content-type": "application/json" }, signal: opt && opt.signal, body: opt && opt.body ? JSON.stringify(opt.body) : undefined }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) { const e = new Error(j.error || "http_" + r.status); e.status = r.status; throw e; } return j; });
 
 // speech bubble with two lines (Lucide "message-square-text", same stroke style as the other i-* icons; i-chat is the round one)
 const BUBBLE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3Cpath d='M13 8H7'/%3E%3Cpath d='M17 12H7'/%3E%3C/svg%3E\")";
@@ -54,7 +54,7 @@ css.textContent = ":root{--fbgold:#f2c14e}.i-fb{--m:" + BUBBLE + "}"
  + ".fbtools label{display:flex;align-items:center;gap:6px;min-height:44px}.fbtools input{width:20px;height:20px}"
  + ".fbdlg .fblbl{display:block;margin-top:12px;font-weight:700;font-size:15px}"
  + ".fbdlg textarea{width:100%;box-sizing:border-box;min-height:96px;margin-top:6px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg,#0e0e12);color:var(--tx,#eee);font:inherit;font-size:16px;padding:10px}"
- + ".fbacts{display:flex;gap:8px;margin-top:12px}.fbacts .fbsend{flex:1;background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.fbacts .fbsend[disabled]{opacity:.6}.fbacts #fbCancel[aria-disabled=true]{opacity:.45;cursor:default}"
+ + ".fbacts{display:flex;gap:8px;margin-top:12px}.fbacts .fbsend{flex:1;background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.fbacts .fbsend[disabled]{opacity:.6}.fbacts #fbCancel[aria-disabled=true]{opacity:.45;cursor:default}.fbdlg[aria-busy=true]>:is(.fbrow,.fbtl,.fbzoom,.fbshot,.fbshots,.fbtools,.fbsm:last-child){opacity:.5}"
  + ".fberr{color:var(--neg,#f87171);font-size:13px;margin-top:6px}.fbmeta{font-size:12px;color:var(--mut,#999);margin-top:8px}"
  + ".fbtl,.fbcols,.fbrow,.fbshots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.fbtl button,.fbcols>button[id],.fbrow button,.fbshots .fbadd{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:15px;padding:0 10px;cursor:pointer}"
   + ".fbtl button.on,.fbrow .fbchip.on{background:var(--fbgold,#f2c14e);color:#1a1408;border-color:var(--fbgold,#f2c14e);font-weight:700}.fbtl button{font-size:18px;padding:0;width:44px}.fbtl button span{pointer-events:none}"
@@ -623,7 +623,8 @@ function openDialog(shot, ctx) {
   setTimeout(() => { const t = document.getElementById("fbTx"); if (t && !matchMedia("(pointer:coarse)").matches) t.focus({ preventScroll: true }); else { const h = document.getElementById("fbT"); if (h) h.focus({ preventScroll: true }); } }, 50);
 }
 const ERRS = { rate_limited: "You've sent several in a short time. Try again in a few minutes.", empty_feedback: "Write what should change (or mark the screenshot) first.",
-  bad_image: "The screenshots were too big. Remove one or untick Include screenshots.", body_too_large: "The screenshots were too big. Remove one or untick Include screenshots.", bad_audio: "The voice note couldn't be sent. Delete it and try again." };
+  bad_image: "The screenshots were too big. Remove one or untick Include screenshots.", body_too_large: "The screenshots were too big. Remove one or untick Include screenshots.", bad_audio: "The voice note couldn't be sent. Delete it and try again.",
+  timeout: "Couldn't send it. Try again." };
 // JPEGs that fit the request (the API takes 2.5 MB of text in total): lower quality / size until they fit
 function jpegs(list, budget) {
   for (const [q, k] of [[0.82, 1], [0.66, 1], [0.5, 1], [0.5, 0.75], [0.4, 0.6]]) {
@@ -642,7 +643,12 @@ function fbLock(on) {
   if (c) { if (on) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled"); }
   if (t) { t.readOnly = on; if (on) t.setAttribute("aria-busy", "true"); else t.removeAttribute("aria-busy"); }
   if (b) { if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); }
+  // 12-dic (review of #477): «Include screenshots» could still be unticked while sending, so a retry went without them
+  const i = document.getElementById("fbInc"); if (i) i.disabled = on;
 }
+// 12-dic (review of #477): a POST that never answers (bad mobile network, ~2 MB of screenshots) left the sheet locked on «Sending…»
+// with no way out. After FB_TMO it is cancelled and the error comes back with the text, screenshots and voice note intact.
+const FB_TMO = 40000;
 async function send() {
   if (!ST) return;
   const tx = (document.getElementById("fbTx").value || "").trim(), inc = !!(ST.shots.length && document.getElementById("fbInc") && document.getElementById("fbInc").checked);
@@ -657,13 +663,17 @@ async function send() {
   // screenshots in the order they were taken (the first one is the main picture)
   if (inc) { const full = exportCanvas(ST.shots[0]); const all = jpegs([full].concat(ST.shots.slice(1).map(s => exportCanvas(s))), 2.2e6 - (audio ? audio.length : 0)); if (all) { image = all[0]; images = all.slice(1); } else { image = full.toDataURL("image/jpeg", 0.5); images = []; } }
   const meta = { version: ST.ctx.version || appVersion(), account: ST.ctx.who, errors: ERRLOG.slice(-5), element: ST.element || undefined, voice_s: ST.voice ? ST.voice.secs : undefined, shots: inc ? 1 + images.length : 0 };
+  let tmo = 0;
   try {
-    const j = await api("/api/feedback", { method: "POST", body: { action: "feedback", text: tx, image, images, marked, kind: ST.kind || undefined, priority: ST.prio || undefined, audio: audio || undefined, meta,
-      screen: ST.ctx.screen, point: ST.ctx.point || undefined, url: location.href.slice(0, 500), device: device(), client_at: new Date().toISOString() } });
+    const ac = window.AbortController ? new AbortController() : null;
+    const late = new Promise((_, no) => { tmo = setTimeout(() => { no(new Error("timeout")); if (ac) ac.abort(); }, FB_TMO); });
+    const j = await Promise.race([late, api("/api/feedback", { method: "POST", signal: ac ? ac.signal : undefined, body: { action: "feedback", text: tx, image, images, marked, kind: ST.kind || undefined, priority: ST.prio || undefined, audio: audio || undefined, meta,
+      screen: ST.ctx.screen, point: ST.ctx.point || undefined, url: location.href.slice(0, 500), device: device(), client_at: new Date().toISOString() } })]);
+    clearTimeout(tmo);
     try { const k = "sides_fb_sent", a = JSON.parse(localStorage.getItem(k) || "[]"); if (j && j.id) { a.unshift(j.id); localStorage.setItem(k, JSON.stringify(a.slice(0, 50))); } } catch (_) {}
     close(); say("Thanks! Your feedback reached the Dentro team.");
   } catch (e) {
-    fbLock(false); btn.disabled = false; btn.textContent = "Send";
+    clearTimeout(tmo); fbLock(false); btn.disabled = false; btn.textContent = "Send";
     er.textContent = ERRS[e.message] || (e.message === "You're offline" ? "You're offline. Try again when you're back online." : "Couldn't send it (" + esc(e.message) + "). Try again.");
   }
 }
