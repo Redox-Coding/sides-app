@@ -57,6 +57,14 @@ function amtBad(v, p) {
   return okAmt(+v, p) ? "" : "Between " + MINC + " and " + money(p) + " " + UNIT + " (the ticket price).";
 }
 window.DentroCollPaint = () => paint();
+// 12-dic (Vacas, #484): while «Publishing…» runs (real.js pubLock) the box, 25/50/100 %/Other and the amount lock too: afterPublish reads amount() after the POST,
+// so changing it mid-publish locked a different amount than the one you saw when you tapped Publish
+const PL = () => !!(window.DentroPubLk && DentroPubLk());
+function lockBox(v) {
+  const b = $("sColl"); if (!b) return; if (v) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
+  b.querySelectorAll("input,button").forEach(f => { if (v) { if (!f.disabled) { f.disabled = true; f.dataset.pblk = "1"; } } else if (f.dataset.pblk) { f.disabled = false; delete f.dataset.pblk; } });
+}
+window.DentroCollLock = lockBox;
 function amount() { if (!ST.on || lumaTransfer()) return 0; const p = priceNow(), a = Math.round((ST.pct ? sugg(ST.pct) : +ST.amt) * 100) / 100; return okAmt(a, p) ? a : 0; }
 function boxH() {
   const a = amount(), p = priceNow(), bad = ST.amt !== "" || ST.tried ? collBad() : "";
@@ -85,18 +93,19 @@ function paint() {
   if (lumaTransfer()) { ST.on = false; b.innerHTML = '<div class="small mut" id="sCollNo"><i class=i-ok></i> No collateral needed · Dentro receives this ticket on Luma and checks it before it goes on sale.</div>'; return; }
   if (ST.on && noRate()) ST.tries = (ST.tries || 0) + 1; else if (!noRate()) ST.tries = 0;
   b.innerHTML = boxH();
+  if (PL()) lockBox(true); // 12-dic (Vacas, #484): a repaint during «Publishing…» keeps the collateral locked
   // repaint once the rate arrives (pay.js loads it async); after 20 s check every 3 s without repainting (keeps focus): pay.js retries every 60 s
   clearTimeout(ST.rt); if (ST.on && noRate()) ST.rt = ST.tries <= 40 ? setTimeout(paint, 500) : setTimeout(function wait() { if (!$("sCollWait")) return; if (noRate()) ST.rt = setTimeout(wait, 3000); else paint(); }, 3000);
 }
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
-document.addEventListener("change", e => { if (!e.target) return; if (e.target.id === "sCollOn") { ST.on = e.target.checked; ST.tried = false; paint(); } else if (e.target.id === "sCur" && ST.on) paint(); }); // the currency changes the price in USDC: suggested amounts, 5 USDC floor and the max follow it
+document.addEventListener("change", e => { if (!e.target) return; if (e.target.id === "sCollOn") { if (PL()) { e.target.checked = ST.on; return; } ST.on = e.target.checked; ST.tried = false; paint(); } else if (e.target.id === "sCur" && ST.on) paint(); }); // the currency changes the price in USDC: suggested amounts, 5 USDC floor and the max follow it
 // 12-dic (Vacas): after the 0.4 s repaint the focus goes back to the amount only if it was still there; tapping Price or Note in that time pulled the keyboard back here
-document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") { ST.amt = e.target.value; clearTimeout(ST.t); ST.t = setTimeout(() => { const f = $("sCollAmt"), was = !!f && document.activeElement === f, pos = f ? f.selectionStart : 0; paint(); const g = $("sCollAmt"); if (was && g && document.activeElement !== g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (_) {} } }, 400); } else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
+document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") { if (PL()) { e.target.value = ST.amt; return; } ST.amt = e.target.value; clearTimeout(ST.t); ST.t = setTimeout(() => { const f = $("sCollAmt"), was = !!f && document.activeElement === f, pos = f ? f.selectionStart : 0; paint(); const g = $("sCollAmt"); if (was && g && document.activeElement !== g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (_) {} } }, 400); } else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-collpct],[data-colladd],[data-collback]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
-  if (t.dataset.collpct !== undefined) { ST.pct = +t.dataset.collpct; paint(); if (!ST.pct && $("sCollAmt")) $("sCollAmt").focus(); return; }
+  if (t.dataset.collpct !== undefined) { if (PL()) return; ST.pct = +t.dataset.collpct; paint(); if (!ST.pct && $("sCollAmt")) $("sCollAmt").focus(); return; }
   if (t.dataset.colladd) return addLater(t.dataset.colladd, t);
   if (t.dataset.collback) return takeBack(t.dataset.collback, t);
 }, true);
