@@ -1,0 +1,392 @@
+{
+ "pr": 451,
+ "titulo": "Add evidence on a disputed order: an empty send is flagged on the box instead of only a toast (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T08:11:04Z",
+ "commit": "c372b7ed34af7b696487e10fe88d084eff827915",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-20",
+  "C-50",
+  "C-51"
+ ],
+ "linea": "En un pedido en disputa, enviar «Add evidence»/«Your side of the story» vacío ya marca la caja en rojo con «Write what happened or add a photo» debajo y se borra al escribir; funciona en 390 y 1280, pero falta su punto en la 🧪 Test guide.",
+ "motivos": [
+  "C-54: la PR cambia algo que se prueba en la app (enviar vacía la caja de evidencia de un pedido en disputa) y no añade ningún punto en la 🧪 Test guide (web/guide.js no menciona «evidence» ni «Your side of the story», ni en el commit ni en lo publicado hoy) ni pone en la PR el enlace https://sides-preview.vercel.app/?t=<punto>. Añadir un punto «Disputed order › Add evidence»: qué probar (pulsar Send to Dentro vacío, solo espacios, luego escribir), qué debe pasar (aviso rojo bajo la caja, sin envío; se borra al escribir o al adjuntar foto), con qué cuenta (comprador y vendedor con un pedido en disputa) y un botón Go que abra EXACTAMENTE esa hoja."
+ ],
+ "ojo": "🎬 Ojo: lo de la caja está bien y sigue intacto en lo publicado (tickets.js v39, SW v19.190 contienen el aviso), pero solo se probó con un pedido ficticio inyectado en el navegador: la sesión de prueba del comprador está caducada («Unable to refresh tokens»), así que falta verlo en un pedido en disputa real y desde el lado del vendedor (C-01); hay que renovar estado_comprador.json. Alertas de Feedback abiertas (C-70): 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados no corre desde hace >20 min (tools/estado_feedback.py) y la PR #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d92a935337c3/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante: entrar al mercado y a #orders, localStorage con onboarding ya visto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280 visitante: entrar al mercado y a #orders",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "390: abrir la caja de evidencia (Your side of the story) con un tap real sobre el botón data-tkev de un pedido en disputa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_caja_evidencia_abierta.png"
+   },
+   {
+    "que": "390: pulsar «Send to Dentro» con la caja vacía (tap real) -> aparece «Write what happened or add a photo» bajo la caja (role=alert), el textarea queda aria-invalid=true y con el foco; sin toast y sin POST",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_envio_vacio_aviso.png"
+   },
+   {
+    "que": "390: escribir en la caja (tecleo real) borra el aviso y quita aria-invalid",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_tras_escribir_se_borra.png"
+   },
+   {
+    "que": "390: vaciar la caja y reenviar reactiva el aviso (aria-invalid vuelve a true)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390: cerrar la caja con la X sin pulsar enviar con texto (se llega al último botón y se para, no se manda nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_cerrado_sin_enviar.png"
+   },
+   {
+    "que": "390: sin errores de consola (pageerror) durante toda la prueba",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "1280 (ratón): abrir la caja de evidencia con clic real sobre el botón data-tkev",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_caja_evidencia_abierta.png"
+   },
+   {
+    "que": "1280: enviar vacío con clic real -> aviso bajo la caja + aria-invalid=true + foco, sin toast ni POST",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_envio_vacio_aviso.png"
+   },
+   {
+    "que": "1280: escribir borra el aviso y quita aria-invalid",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_tras_escribir_se_borra.png"
+   },
+   {
+    "que": "1280: vaciar y reenviar reactiva el aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "1280: cerrar con la X sin enviar con texto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_cerrado_sin_enviar.png"
+   },
+   {
+    "que": "1280: sin errores de consola durante la prueba",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprobar publicado de verdad (C-52/C-50): tickets.js?v= y SW en la app publicada son versiones posteriores o iguales a las de esta PR (v26 / SW v17.880) y el código fuente en vivo contiene evBad()/#tkEvErr/el texto exacto del aviso, intacto tras las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprador autenticado: cargar storage_state, poner sides_onb/sides_inst, llamar realLogin() y esperar S.user.real para llegar a un pedido real en disputa (My tickets) y abrir la misma caja desde ahí, y desde el lado del vendedor (disputeBox 'Add your evidence')",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_comprador_login.png"
+   }
+  ],
+  "limites": [
+   "No pude autenticar la sesión de prueba del comprador (estado_comprador.json): la app marca en consola «Unable to refresh tokens - token is missing or no longer valid» y la llamada a realLogin() se queda esperando para siempre (S.user.real nunca se pone a true, probado hasta ~255 s). Por eso no verifiqué la caja de evidencia en un pedido en disputa REAL de la cuenta, ni el lado del vendedor (botón 'Add your evidence' en disputeBox), ni que el POST real a /api/orders?action=evidence funcione con texto.",
+   "Para poder probar con clics reales la función que cambia esta PR sin esa sesión viva, inyecté un pedido ficticio en S.orders (id inventado, estado 'dispute') puramente en el cliente, sin tocar red ni servidor, y usé los mismos botones y funciones (openEvidence/evidenceGo) que usa la app; esto confirma la lógica de validación del formulario (idéntica para comprador y vendedor, ya que no depende de la sesión hasta el POST) pero no prueba el pedido real ni la respuesta del servidor.",
+   "No probé el flujo cuando SÍ hay texto o foto válidos (eso dispara un POST real a /api/orders?action=evidence, que mueve/crea datos del pedido; me detuve justo antes, en el último botón, como exige la prueba).",
+   "No encontré en la pasada base ningún pedido en estado disputa/issue ya capturado, así que no hay referencia de la pasada base para esta pantalla concreta.",
+   "Sesión de prueba del comprador caducada: no se vio la caja en un pedido en disputa real ni desde el vendedor; la validación es solo de cliente y se probó con un pedido inyectado.",
+   "No se pulsó enviar con texto (crearía datos del pedido); se juzga el POST con el test del trabajador.",
+   "La pasada base no trae ningún pedido en disputa para comparar."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_envio_vacio_aviso.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_tras_escribir_se_borra.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_envio_vacio_aviso.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_tras_escribir_se_borra.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d92a935337c3/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d92a935337c3/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d92a935337c3/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d92a935337c3/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-451/390_evidencia_envio_vacio_aviso.jpg",
+   "direccion/pruebas/PR-451/390_evidencia_tras_escribir_se_borra.jpg",
+   "direccion/pruebas/PR-451/1280_evidencia_envio_vacio_aviso.jpg",
+   "direccion/pruebas/PR-451/1280_evidencia_tras_escribir_se_borra.jpg",
+   "direccion/pruebas/PR-451/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-451/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-451/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-451/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-20",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "En un pedido en disputa, enviar «Add evidence»/«Your side of the story» vacío ahora marca la caja de texto (borde rojo, aria-invalid) y muestra «Write what happened or add a photo» justo debajo, en vez de solo un toast que se perdía; se borra al escribir o adjuntar foto, y nunca manda el POST estando vacío.",
+  "motivos": [],
+  "ojo": "No pude entrar con la sesión de prueba del comprador (estado_comprador.json): la consola marca «Unable to refresh tokens - token is missing or no longer valid» y realLogin() se queda colgado sin resolver nunca S.user.real, así que no llegué a un pedido en disputa real de la cuenta para probar también el lado del vendedor (disputeBox con 'Add your evidence'). Habría que renovar esa sesión de pruebas.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: entrar al mercado y a #orders, localStorage con onboarding ya visto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "1280 visitante: entrar al mercado y a #orders",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "390: abrir la caja de evidencia (Your side of the story) con un tap real sobre el botón data-tkev de un pedido en disputa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_caja_evidencia_abierta.png"
+   },
+   {
+    "que": "390: pulsar «Send to Dentro» con la caja vacía (tap real) -> aparece «Write what happened or add a photo» bajo la caja (role=alert), el textarea queda aria-invalid=true y con el foco; sin toast y sin POST",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_envio_vacio_aviso.png"
+   },
+   {
+    "que": "390: escribir en la caja (tecleo real) borra el aviso y quita aria-invalid",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_tras_escribir_se_borra.png"
+   },
+   {
+    "que": "390: vaciar la caja y reenviar reactiva el aviso (aria-invalid vuelve a true)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390: cerrar la caja con la X sin pulsar enviar con texto (se llega al último botón y se para, no se manda nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_cerrado_sin_enviar.png"
+   },
+   {
+    "que": "390: sin errores de consola (pageerror) durante toda la prueba",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "1280 (ratón): abrir la caja de evidencia con clic real sobre el botón data-tkev",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_caja_evidencia_abierta.png"
+   },
+   {
+    "que": "1280: enviar vacío con clic real -> aviso bajo la caja + aria-invalid=true + foco, sin toast ni POST",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_envio_vacio_aviso.png"
+   },
+   {
+    "que": "1280: escribir borra el aviso y quita aria-invalid",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_tras_escribir_se_borra.png"
+   },
+   {
+    "que": "1280: vaciar y reenviar reactiva el aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "1280: cerrar con la X sin enviar con texto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_cerrado_sin_enviar.png"
+   },
+   {
+    "que": "1280: sin errores de consola durante la prueba",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprobar publicado de verdad (C-52/C-50): tickets.js?v= y SW en la app publicada son versiones posteriores o iguales a las de esta PR (v26 / SW v17.880) y el código fuente en vivo contiene evBad()/#tkEvErr/el texto exacto del aviso, intacto tras las PR posteriores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Comprador autenticado: cargar storage_state, poner sides_onb/sides_inst, llamar realLogin() y esperar S.user.real para llegar a un pedido real en disputa (My tickets) y abrir la misma caja desde ahí, y desde el lado del vendedor (disputeBox 'Add your evidence')",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_comprador_login.png"
+   }
+  ],
+  "limites": [
+   "No pude autenticar la sesión de prueba del comprador (estado_comprador.json): la app marca en consola «Unable to refresh tokens - token is missing or no longer valid» y la llamada a realLogin() se queda esperando para siempre (S.user.real nunca se pone a true, probado hasta ~255 s). Por eso no verifiqué la caja de evidencia en un pedido en disputa REAL de la cuenta, ni el lado del vendedor (botón 'Add your evidence' en disputeBox), ni que el POST real a /api/orders?action=evidence funcione con texto.",
+   "Para poder probar con clics reales la función que cambia esta PR sin esa sesión viva, inyecté un pedido ficticio en S.orders (id inventado, estado 'dispute') puramente en el cliente, sin tocar red ni servidor, y usé los mismos botones y funciones (openEvidence/evidenceGo) que usa la app; esto confirma la lógica de validación del formulario (idéntica para comprador y vendedor, ya que no depende de la sesión hasta el POST) pero no prueba el pedido real ni la respuesta del servidor.",
+   "No probé el flujo cuando SÍ hay texto o foto válidos (eso dispara un POST real a /api/orders?action=evidence, que mueve/crea datos del pedido; me detuve justo antes, en el último botón, como exige la prueba).",
+   "No encontré en la pasada base ningún pedido en estado disputa/issue ya capturado, así que no hay referencia de la pasada base para esta pantalla concreta."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-20",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "En un pedido en disputa, enviar «Add evidence»/«Your side of the story» vacío ya marca la caja en rojo con «Write what happened or add a photo» debajo y se borra al escribir; funciona en 390 y 1280, pero falta su punto en la 🧪 Test guide.",
+  "motivos": [
+   "C-54: la PR cambia algo que se prueba en la app (enviar vacía la caja de evidencia de un pedido en disputa) y no añade ningún punto en la 🧪 Test guide (web/guide.js no menciona «evidence» ni «Your side of the story», ni en el commit ni en lo publicado hoy) ni pone en la PR el enlace https://sides-preview.vercel.app/?t=<punto>. Añadir un punto «Disputed order › Add evidence»: qué probar (pulsar Send to Dentro vacío, solo espacios, luego escribir), qué debe pasar (aviso rojo bajo la caja, sin envío; se borra al escribir o al adjuntar foto), con qué cuenta (comprador y vendedor con un pedido en disputa) y un botón Go que abra EXACTAMENTE esa hoja."
+  ],
+  "ojo": "🎬 Ojo: lo de la caja está bien y sigue intacto en lo publicado (tickets.js v39, SW v19.190 contienen el aviso), pero solo se probó con un pedido ficticio inyectado en el navegador: la sesión de prueba del comprador está caducada («Unable to refresh tokens»), así que falta verlo en un pedido en disputa real y desde el lado del vendedor (C-01); hay que renovar estado_comprador.json. Alertas de Feedback abiertas (C-70): 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados no corre desde hace >20 min (tools/estado_feedback.py) y la PR #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 táctil: abrir «Your side of the story» en pedido en disputa (inyectado en cliente) y pulsar Send to Dentro vacío → aviso rojo bajo la caja, borde marcado, sin envío",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_envio_vacio_aviso.png"
+   },
+   {
+    "que": "390: escribir borra el aviso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_evidencia_tras_escribir_se_borra.png"
+   },
+   {
+    "que": "1280 ratón: enviar vacío → aviso bajo la caja, sin envío; la hoja no se corta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_envio_vacio_aviso.png"
+   },
+   {
+    "que": "1280: escribir borra el aviso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/1280_evidencia_tras_escribir_se_borra.png"
+   },
+   {
+    "que": "Publicado: index.html sirve tickets.js?v=39 y SW sides-shell-v19.190, y ese tickets.js contiene evBad/tkEvErr/«Write what happened or add a photo»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Punto de la 🧪 Test guide para la caja de evidencia (web/guide.js)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Comprador con sesión: pedido en disputa real y lado vendedor",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-451/jefe/390_comprador_login.png"
+   }
+  ],
+  "limites": [
+   "Sesión de prueba del comprador caducada: no se vio la caja en un pedido en disputa real ni desde el vendedor; la validación es solo de cliente y se probó con un pedido inyectado.",
+   "No se pulsó enviar con texto (crearía datos del pedido); se juzga el POST con el test del trabajador.",
+   "La pasada base no trae ningún pedido en disputa para comparar."
+  ]
+ },
+ "fecha": "2026-12-12T00:19:06Z",
+ "salida": "🔁"
+}
