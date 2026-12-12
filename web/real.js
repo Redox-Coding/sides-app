@@ -32,6 +32,8 @@ const ERR = {
 // main app (3-dic): real USDC, no faucet
 if (NET.main) Object.assign(ERR, { insufficient_funds: "Not enough USDC in your Dentro wallet", enough_test_funds: "Not available here" });
 Object.assign(ERR, { escrow_coming_soon: "Payments are coming soon", faucet_unavailable: "Not available here", payments_misconfigured: "Payments are paused for maintenance", over_order_limit: "This is above the maximum per purchase during the beta", escrow_cap_reached: "Dentro is at its payment limit right now · try again later" });
+// 12-dic: API codes that still reached the screen raw («too many pending», «not found or sold»…)
+Object.assign(ERR, { too_many_pending: "You already have 3 purchases in progress · finish one in Orders or wait a few minutes", not_found_or_sold: "This listing was already sold or removed", qr_not_valid_on_luma: "Luma says this ticket isn't valid · check it's approved in your Luma ticket", bad_telegram: "Telegram @: 4 to 32 letters, numbers or _", sign_in_required: "Sign in first", draft_unavailable: "Drafts aren't available right now · publish the listing instead", messages_cant_be_deleted: "Chat messages can't be deleted · they're the record of the deal" });
 const emsg = e => { const m = String(e && e.message || e); return ERR[m] || (/reject|cancel|denied|closed/i.test(m) ? "Cancelled" : m.replace(/_/g, " ")); };
 // 4-dic UX: one short, human line in checkout instead of a "devnet / test USDC" box on every sheet
 const TMONEY = '<div class="tmoney" role="note"><i class=i-info></i><span><b>Test app</b> · you pay with free test money. Nothing real is charged.</span></div>';
