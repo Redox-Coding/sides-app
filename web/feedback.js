@@ -718,7 +718,7 @@ async function mine() {
         + (f.point && window.SidesGuide ? '<button class="btn sec" style="margin-top:8px" data-gpgo="go:' + esc(f.point) + '">Try it ▸</button>' : "") + "</div>"; }).join("")
       : '<div class="small mut" style="margin-top:10px">Nothing sent from this account or this phone yet.</div>';
     const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut">What you sent with the golden bubble and what the team did with it.</div>' + h;
-  } catch (e) { const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small" style="color:var(--neg)">Couldn\'t load it · ' + esc(e.message) + "</div>"; }
+  } catch (e) { const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small" style="color:var(--neg)">Couldn\'t load it · ' + esc(e.message) + '</div><button class="btn sec" style="margin-top:10px" data-fbmre="1">↻ Try again</button>'; }
 }
 
 // ---------- Admin > Feedback ----------
@@ -758,9 +758,10 @@ function selectTab(t) {
   adminList();
 }
 document.addEventListener("click", async e => {
-  const t = e.target.closest && e.target.closest("[data-fbtab],[data-fbfilter],[data-fbimg],[data-fbst],[data-radtab]"); if (!t) return;
+  const t = e.target.closest && e.target.closest("[data-fbtab],[data-fbfilter],[data-fbimg],[data-fbst],[data-radtab],[data-fbmre]"); if (!t) return;
   if (t.dataset.radtab) { const f = document.querySelector("[data-fbtab]"); if (f) f.classList.remove("on"); return; } // real.js handles its own tabs
   e.preventDefault(); e.stopPropagation();
+  if (t.dataset.fbmre) return mine(); // 12-dic (Vacas): My feedback failed to load → ask again in the same sheet, not close + bubble + reopen
   if (t.dataset.fbtab) return selectTab(t);
   if (t.dataset.fbfilter) { FILTER = t.dataset.fbfilter; return adminList(); }
   if (t.dataset.fbimg) {
