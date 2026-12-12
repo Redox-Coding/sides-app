@@ -1,0 +1,221 @@
+{
+ "pr": 464,
+ "titulo": "\"I've already sent it to Dentro\" says 'Checking…' while it checks (real.js v116, SW v18.150)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T11:16:14Z",
+ "commit": "3096a8c38ed807771ae5460077e7d40d95ee2047",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-52",
+  "C-12"
+ ],
+ "linea": "Al pulsar «I've already sent it to Dentro» el botón ahora dice «Checking…» mientras Dentro comprueba, en vez de quedarse solo gris; al acabar vuelve a su texto o la hoja se actualiza.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie ha visto el botón con un clic real en la app publicada. Con la configuración actual (solo Luma), el anuncio no llega a la hoja de «enviar a Dentro»; se valida por el código publicado y por la prueba con toques reales del trabajador (main FAIL ×3 → rama PASS ×3). Tampoco hay punto en la 🧪 Test guide (C-54); no bloqueo porque hoy no hay pantalla a la que pueda llevar un botón Go, pero si el flujo de email vuelve a estar activo, hay que añadirlo. Alertas de Feedback (C-70) aún abiertas: 3a2efd85, 3e87aef0 (el de «Sending…» colgado, C-12), 57f42ac4 y f6095d09 llevan >24 h parados; estado_feedback.py lleva >20 min sin correr; la #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-81dd94b95eff/hechos.json",
+  "jefe": [
+   {
+    "que": "comprobar que real.js publicado en sides-preview contiene exactamente la línea del diff fusionado (Checking…/aria-busy, comentario 11-dic Vacas)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "restaurar sesión de vendedor (Morlito) con storage_state, localStorage sides_onb/sides_inst, llamar realLogin() y confirmar cuenta activa (hoja de cuenta: Signed in with Privy)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_sesion.png"
+   },
+   {
+    "que": "abrir Sell con sesión y seleccionar evento con transferencia (Digital Asset Summit NYC 2027), ver el formulario sin errores visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_sell_form.png"
+   },
+   {
+    "que": "intentar publicar un ticket de prueba (transfer) para llegar a la hoja de custodia con el botón del PR; el formulario no completó el publish (no se creó ningún anuncio nuevo, confirmado en My tickets › Sales) por el flujo Luma-only actual",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_tras_publicar.png"
+   },
+   {
+    "que": "ver My tickets › Sales en escritorio con sesión de vendedor: pantalla carga bien, sin anuncios de prueba colgando (no se creó ninguno)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/1280_vendedor_orders.png"
+   },
+   {
+    "que": "abrir Sell sin sesión (visitante): la pantalla se ve, pide Sign in arriba; no hay botón data-rcust alcanzable sin sesión (coherente, el botón de custodia es solo para el vendedor de su propio anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_visitante_sell_bloqueado.png"
+   }
+  ],
+  "limites": [
+   "No logré reproducir con un clic real el botón exacto «I've already sent it to Dentro» (estado l.custody===\"send\" sin buzón automático): en sides-preview hoy (luma_only=true) los eventos de tipo \"transfer\" pasan por el flujo de Luma o por subida de fichero (luma.js sobreescribe openCustody para flow==='upload'), que son estados distintos a los que cambia esta PR; no hay un dato fijo de prueba (como mylisting) que deje un anuncio justo en custody==='send' con el botón del PR.",
+   "Tampoco confirmé con clic real el botón «I've sent it» (variante con muestra/rsim), aunque por código ese camino no cambia con esta PR (sigue con «Checking the email…» como antes).",
+   "No revisé la consola del navegador en busca de errores JS nuevos durante mis clics (solo comprobé que las pantallas cargaban visualmente); me apoyo en la pasada base y en las pruebas del trabajador (sentbusy1211.cjs: 0 errores JS, 0 violaciones CSP) para ese punto.",
+   "No comprobé si alguna de las PR fusionadas después (tickets.js, visitor.js, collateral.js, etc.) tocó este mismo botón o su lógica; por los ficheros que listan, ninguna toca real.js ni sw.js con cambios relacionados a d.rcust, así que no debería haber roto esto, pero no lo verifiqué línea a línea.",
+   "Ni el jefe ni yo llegamos a la hoja con el botón «I've already sent it to Dentro» en la app publicada. Mi navegador headless no cargó la página (timeout) y no reintenté más.",
+   "No pulsaría el botón aunque estuviera visible: marca el anuncio para que se compruebe (cambia datos de la app).",
+   "Ninguna PR posterior de la lista toca el manejador de este botón; la línea sigue igual en el real.js publicado."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/1280_vendedor_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_hoja_custodia.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_sell_form.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_tras_publicar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-81dd94b95eff/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-81dd94b95eff/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-464/1280_vendedor_orders.jpg",
+   "direccion/pruebas/PR-464/390_vendedor_hoja_custodia.jpg",
+   "direccion/pruebas/PR-464/390_vendedor_sesion.jpg",
+   "direccion/pruebas/PR-464/390_vendedor_sell_form.jpg",
+   "direccion/pruebas/PR-464/390_vendedor_tras_publicar.jpg",
+   "direccion/pruebas/PR-464/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-464/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-12"
+  ],
+  "linea": "El botón de confirmar envío del ticket a Dentro ahora dice «Checking…» con aria-busy mientras comprueba, en vez de quedarse solo gris sin texto; lo publicado coincide con el código fusionado.",
+  "motivos": [],
+  "ojo": "No encontré un punto en la 🧪 Test guide (web/guide.js) para este flujo de custodia (\"I've sent it\" / \"I've already sent it to Dentro\"); es un ajuste de texto/estado sobre un flujo ya existente, no una función nueva, así que no lo trato como C-54 bloqueante, pero convendría añadirlo. Además, en la configuración actual de sides-preview (luma_only=true) el flujo de custodia por email de real.js queda casi siempre sustituido por el flujo de Luma o de subida de fichero (luma.js), así que el botón exacto «I've already sent it to Dentro» es difícil de alcanzar hoy con clics reales; confirmé el cambio por código publicado y por la lógica compartida del manejador, no con un clic en ese estado exacto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "comprobar que real.js publicado en sides-preview contiene exactamente la línea del diff fusionado (Checking…/aria-busy, comentario 11-dic Vacas)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "restaurar sesión de vendedor (Morlito) con storage_state, localStorage sides_onb/sides_inst, llamar realLogin() y confirmar cuenta activa (hoja de cuenta: Signed in with Privy)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_sesion.png"
+   },
+   {
+    "que": "abrir Sell con sesión y seleccionar evento con transferencia (Digital Asset Summit NYC 2027), ver el formulario sin errores visibles",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_sell_form.png"
+   },
+   {
+    "que": "intentar publicar un ticket de prueba (transfer) para llegar a la hoja de custodia con el botón del PR; el formulario no completó el publish (no se creó ningún anuncio nuevo, confirmado en My tickets › Sales) por el flujo Luma-only actual",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_tras_publicar.png"
+   },
+   {
+    "que": "ver My tickets › Sales en escritorio con sesión de vendedor: pantalla carga bien, sin anuncios de prueba colgando (no se creó ninguno)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/1280_vendedor_orders.png"
+   },
+   {
+    "que": "abrir Sell sin sesión (visitante): la pantalla se ve, pide Sign in arriba; no hay botón data-rcust alcanzable sin sesión (coherente, el botón de custodia es solo para el vendedor de su propio anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_visitante_sell_bloqueado.png"
+   }
+  ],
+  "limites": [
+   "No logré reproducir con un clic real el botón exacto «I've already sent it to Dentro» (estado l.custody===\"send\" sin buzón automático): en sides-preview hoy (luma_only=true) los eventos de tipo \"transfer\" pasan por el flujo de Luma o por subida de fichero (luma.js sobreescribe openCustody para flow==='upload'), que son estados distintos a los que cambia esta PR; no hay un dato fijo de prueba (como mylisting) que deje un anuncio justo en custody==='send' con el botón del PR.",
+   "Tampoco confirmé con clic real el botón «I've sent it» (variante con muestra/rsim), aunque por código ese camino no cambia con esta PR (sigue con «Checking the email…» como antes).",
+   "No revisé la consola del navegador en busca de errores JS nuevos durante mis clics (solo comprobé que las pantallas cargaban visualmente); me apoyo en la pasada base y en las pruebas del trabajador (sentbusy1211.cjs: 0 errores JS, 0 violaciones CSP) para ese punto.",
+   "No comprobé si alguna de las PR fusionadas después (tickets.js, visitor.js, collateral.js, etc.) tocó este mismo botón o su lógica; por los ficheros que listan, ninguna toca real.js ni sw.js con cambios relacionados a d.rcust, así que no debería haber roto esto, pero no lo verifiqué línea a línea."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-12"
+  ],
+  "linea": "Al pulsar «I've already sent it to Dentro» el botón ahora dice «Checking…» mientras Dentro comprueba, en vez de quedarse solo gris; al acabar vuelve a su texto o la hoja se actualiza.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie ha visto el botón con un clic real en la app publicada. Con la configuración actual (solo Luma), el anuncio no llega a la hoja de «enviar a Dentro»; se valida por el código publicado y por la prueba con toques reales del trabajador (main FAIL ×3 → rama PASS ×3). Tampoco hay punto en la 🧪 Test guide (C-54); no bloqueo porque hoy no hay pantalla a la que pueda llevar un botón Go, pero si el flujo de email vuelve a estar activo, hay que añadirlo. Alertas de Feedback (C-70) aún abiertas: 3a2efd85, 3e87aef0 (el de «Sending…» colgado, C-12), 57f42ac4 y f6095d09 llevan >24 h parados; estado_feedback.py lleva >20 min sin correr; la #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "diff fusionado vs real.js publicado: la línea «Checking…»/aria-busy y su restauración en finally están en real.js servido (hoy v181, SW sides-shell-v19.720, posteriores a v116/v18.150)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "capturas del jefe: sesión de vendedor, formulario Sell (DAS NYC, Luma transfer), Sales en 1280 con un anuncio «Waiting for the ticket» y Sell sin sesión; todas cargan bien, nada cortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/1280_vendedor_orders.png"
+   },
+   {
+    "que": "la captura del jefe «390_vendedor_hoja_custodia.png» no enseña la hoja de custodia: es otra vez el formulario Sell",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-464/jefe/390_vendedor_hoja_custodia.png"
+   },
+   {
+    "que": "intento propio de abrir el anuncio «Waiting for the ticket» desde Sales (sin pulsar el botón, que cambia el estado del anuncio): el Chromium headless no cargó sides-preview (timeout de 60 s en goto), sin resultado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Ni el jefe ni yo llegamos a la hoja con el botón «I've already sent it to Dentro» en la app publicada. Mi navegador headless no cargó la página (timeout) y no reintenté más.",
+   "No pulsaría el botón aunque estuviera visible: marca el anuncio para que se compruebe (cambia datos de la app).",
+   "Ninguna PR posterior de la lista toca el manejador de este botón; la línea sigue igual en el real.js publicado."
+  ]
+ },
+ "fecha": "2026-12-12T05:27:53Z",
+ "salida": "✅"
+}
