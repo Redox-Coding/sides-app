@@ -1,0 +1,218 @@
+{
+ "pr": 485,
+ "titulo": "Purchases › unpaid order › Cancel: lock Pay now + Cancel while cancelling",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T14:46:18Z",
+ "commit": "aff0b9ae542deeabfa1fed3149b0d77bbec99910",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-50",
+  "C-12"
+ ],
+ "linea": "El arreglo parece correcto: al cancelar un pedido sin pagar, Pay now también queda bloqueado mientras pone «Cancelling…», sigue así aunque la pantalla se refresque y, si falla, los dos vuelven. Pero nadie puede probarlo desde la 🧪 Test guide porque no hay punto para ese estado.",
+ "motivos": [
+  "C-54: la PR cambia algo que se puede probar (Purchases › pedido sin pagar › Cancel bloquea Pay now y Cancel) y no añade su punto en la 🧪 Test guide. En la guía publicada (guide.js) solo están «Remove my listing», «Change price: locked while it saves» y «Send feedback: locked while it sends»; no hay ninguno de Cancel en un pedido sin pagar. Qué cambiar: añadir en web/guide.js un punto, p. ej. «Purchases: Cancel an unpaid order locks Pay now», con cuenta con sesión. Que diga qué hacer (tocar Cancel y después Pay now y Cancel otra vez mientras pone «Cancelling…») y qué debe pasar (no se abre el pago, no sale un segundo aviso de error, aparece «Cancelled · nothing was charged» y vuelves a Market; si falla, los dos botones vuelven). El botón Go tiene que llevar justo a ese pedido sin pagar en #orders/<id>. Subir guide.js ?v= y la versión del SW, y poner el enlace ?t=<punto> en la PR. Es lo mismo que ya se hizo con #478/#480/#481 en #561/#562."
+ ],
+ "ojo": "🎬 Ojo: nadie ha visto el bloqueo con clics reales en la app publicada. El jefe y la pasada base no consiguieron entrar con la cuenta comprador porque el login de Privy se queda atascado. Solo cuentan el diff y el script simulado del trabajador (FALLA en main ×3 → BIEN en la rama ×3), así que el punto de la guía es la forma de que un humano lo pruebe (C-01). Una PR posterior (#502) lo mejoró: si sales del pedido mientras pone «Cancelling…», ya no te lleva a Market al terminar. Nada de lo que se fusionó después rompe el bloqueo: CXL, el bloqueo de los dos botones y que Pay now ignore el toque siguen en el código publicado. Alertas de Feedback (C-70) todavía abiertas: 6 feedback parados más de 24 h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto. Ninguna es de esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/hechos.json",
+  "jefe": [
+   {
+    "que": "Revisión del diff (web/real.js): confirma el mapa CXL (order id → cancel en curso), la función lk() que bloquea/desbloquea ambos botones de la fila actual leyendo el DOM en vivo, el guard de reentrada (if (t.disabled || CXL[id]) return), que rbuy ignora el botón si está disabled, y que en error se borra CXL y se restauran ambos botones; en éxito se borra CXL y se navega a #market con el toast de cancelado.",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390 visitante: pantalla Purchases (#orders) sin sesión carga bien, con el aviso de 'Sign in to see your tickets'; no se puede llegar al pedido pendiente sin iniciar sesión (eso es esperado, no es un fallo de esta PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "1280 visitante: pantalla Purchases (#orders) sin sesión carga bien, igual que en 390",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Intento de reproducir con clics reales el pedido sin pagar (sesión comprador, storage_state) tocando Cancel y comprobando que Pay now se bloquea: realLogin() no resolvió con el proxy del entorno (login de Privy se queda atascado en el challenge de Cloudflare de auth.privy.io, bloqueo ya documentado en docs/tools.md para Playwright+Privy); no se consiguió una sesión 'real' autenticada para abrir un pedido pendiente real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar sesión real de comprador: realLogin() (login con Privy) no resuelve en Playwright headless contra sides-preview (se queda en el challenge Cloudflare de auth.privy.io), un bloqueo ya conocido y documentado (docs/tools.md, intentos anteriores de login por Playwright). Por eso no vi con mis propios clics la pantalla de pedido pendiente con Cancel+Pay now bloqueados (390 y 1280, con y sin colateral, entrada y QR).",
+   "El juicio sobre el comportamiento exacto de bloqueo (CXL, lk(), reentrada, recuperación en error) se apoya en la revisión del diff y en las pruebas que el propio trabajador adjuntó en la PR (cancellock1211.cjs: 3× FAIL en main, 3× PASS en la rama, en iPhone 13 / Pixel 7 / 320 px), no en una verificación visual directa mía del estado bloqueado.",
+   "No se encontró ningún punto de la Test guide (guide.js) para 'pedido sin pagar: Cancel bloquea Pay now', ni antes ni después de esta PR; no puede usarse el flujo 'go' de la guía para llegar directo a ese estado.",
+   "Ninguna de las PR fusionadas después (#480, #478/#481/#561, ticket email, feedback Sending…, mapa, market header, progress bar, sell email) toca web/real.js en la zona de pendingView/rcancel/rbuy, así que no hay indicios de que algo posterior haya roto este arreglo.",
+   "No se ha visto con clics reales el pedido sin pagar con Pay now y Cancel bloqueados: ni el jefe ni la pasada base pudieron entrar con la cuenta comprador (login de Privy). Además, para tener un pedido sin pagar hay que empezar una compra, y el CEO no pulsa nada que mueva dinero.",
+   "El comportamiento se juzga por el diff y por el script del trabajador (sides-review/cancellock1211.cjs, con una sesión simulada)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/390_visitante_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485/jefe/1280_visitante_orders_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485/jefe/390_visitante_orders_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-485/390_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-485/1280_visitante_orders_sin_sesion.jpg",
+   "direccion/pruebas/PR-485/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-485/390_visitante_orders_sin_sesion.jpg",
+   "direccion/pruebas/PR-485/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-485/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-485/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-485/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-50"
+  ],
+  "linea": "Cuando cancelas un pedido sin pagar, ahora Pay now también se bloquea mientras cancela, y el refresco automático de 20 s ya no reactiva los botones a medio camino; si falla, los dos vuelven a activarse.",
+  "motivos": [],
+  "ojo": "No hay punto en la 🧪 Test guide para este estado concreto (pedido pendiente de pago, con Cancel en curso); es un estado transitorio de ~4 s, pero C-54 pide un punto por cada comportamiento probable. No bloquea la aprobación, pero convendría añadirlo en una PR posterior.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Revisión del diff (web/real.js): confirma el mapa CXL (order id → cancel en curso), la función lk() que bloquea/desbloquea ambos botones de la fila actual leyendo el DOM en vivo, el guard de reentrada (if (t.disabled || CXL[id]) return), que rbuy ignora el botón si está disabled, y que en error se borra CXL y se restauran ambos botones; en éxito se borra CXL y se navega a #market con el toast de cancelado.",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "390 visitante: pantalla Purchases (#orders) sin sesión carga bien, con el aviso de 'Sign in to see your tickets'; no se puede llegar al pedido pendiente sin iniciar sesión (eso es esperado, no es un fallo de esta PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "1280 visitante: pantalla Purchases (#orders) sin sesión carga bien, igual que en 390",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Intento de reproducir con clics reales el pedido sin pagar (sesión comprador, storage_state) tocando Cancel y comprobando que Pay now se bloquea: realLogin() no resolvió con el proxy del entorno (login de Privy se queda atascado en el challenge de Cloudflare de auth.privy.io, bloqueo ya documentado en docs/tools.md para Playwright+Privy); no se consiguió una sesión 'real' autenticada para abrir un pedido pendiente real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar sesión real de comprador: realLogin() (login con Privy) no resuelve en Playwright headless contra sides-preview (se queda en el challenge Cloudflare de auth.privy.io), un bloqueo ya conocido y documentado (docs/tools.md, intentos anteriores de login por Playwright). Por eso no vi con mis propios clics la pantalla de pedido pendiente con Cancel+Pay now bloqueados (390 y 1280, con y sin colateral, entrada y QR).",
+   "El juicio sobre el comportamiento exacto de bloqueo (CXL, lk(), reentrada, recuperación en error) se apoya en la revisión del diff y en las pruebas que el propio trabajador adjuntó en la PR (cancellock1211.cjs: 3× FAIL en main, 3× PASS en la rama, en iPhone 13 / Pixel 7 / 320 px), no en una verificación visual directa mía del estado bloqueado.",
+   "No se encontró ningún punto de la Test guide (guide.js) para 'pedido sin pagar: Cancel bloquea Pay now', ni antes ni después de esta PR; no puede usarse el flujo 'go' de la guía para llegar directo a ese estado.",
+   "Ninguna de las PR fusionadas después (#480, #478/#481/#561, ticket email, feedback Sending…, mapa, market header, progress bar, sell email) toca web/real.js en la zona de pendingView/rcancel/rbuy, así que no hay indicios de que algo posterior haya roto este arreglo."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-50",
+   "C-12"
+  ],
+  "linea": "El arreglo parece correcto: al cancelar un pedido sin pagar, Pay now también queda bloqueado mientras pone «Cancelling…», sigue así aunque la pantalla se refresque y, si falla, los dos vuelven. Pero nadie puede probarlo desde la 🧪 Test guide porque no hay punto para ese estado.",
+  "motivos": [
+   "C-54: la PR cambia algo que se puede probar (Purchases › pedido sin pagar › Cancel bloquea Pay now y Cancel) y no añade su punto en la 🧪 Test guide. En la guía publicada (guide.js) solo están «Remove my listing», «Change price: locked while it saves» y «Send feedback: locked while it sends»; no hay ninguno de Cancel en un pedido sin pagar. Qué cambiar: añadir en web/guide.js un punto, p. ej. «Purchases: Cancel an unpaid order locks Pay now», con cuenta con sesión. Que diga qué hacer (tocar Cancel y después Pay now y Cancel otra vez mientras pone «Cancelling…») y qué debe pasar (no se abre el pago, no sale un segundo aviso de error, aparece «Cancelled · nothing was charged» y vuelves a Market; si falla, los dos botones vuelven). El botón Go tiene que llevar justo a ese pedido sin pagar en #orders/<id>. Subir guide.js ?v= y la versión del SW, y poner el enlace ?t=<punto> en la PR. Es lo mismo que ya se hizo con #478/#480/#481 en #561/#562."
+  ],
+  "ojo": "🎬 Ojo: nadie ha visto el bloqueo con clics reales en la app publicada. El jefe y la pasada base no consiguieron entrar con la cuenta comprador porque el login de Privy se queda atascado. Solo cuentan el diff y el script simulado del trabajador (FALLA en main ×3 → BIEN en la rama ×3), así que el punto de la guía es la forma de que un humano lo pruebe (C-01). Una PR posterior (#502) lo mejoró: si sales del pedido mientras pone «Cancelling…», ya no te lleva a Market al terminar. Nada de lo que se fusionó después rompe el bloqueo: CXL, el bloqueo de los dos botones y que Pay now ignore el toque siguen en el código publicado. Alertas de Feedback (C-70) todavía abiertas: 6 feedback parados más de 24 h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados lleva más de 20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto. Ninguna es de esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff de real.js: CXL guarda los pedidos con la cancelación en curso; pendingView dibuja Pay now y Cancel bloqueados («Cancelling…», aria-busy) mientras dura; Pay now ignora el toque si está bloqueado; si hay error, se borra CXL y vuelven los dos botones. real.js v146→v149 y SW v18.490→v18.510 (C-50 cumplido)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Código actual (HEAD 83b75e0) y publicado (real.js?v=187, sides-shell-v20.220 en sides-preview): el bloqueo sigue igual; #502 solo añade que, si ya no estás en el pedido, no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "My tickets sin sesión en 390: pide iniciar sesión, nada cortado ni tapado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "My tickets sin sesión en 1280 (captura del jefe): bien",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-485/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Pasada base con la cuenta comprador: se queda en la hoja «Sign in to Dentro» de Privy y no entra, así que no se ve ningún pedido sin pagar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-83b75e03abb4/390_comprador_mercado.png"
+   },
+   {
+    "que": "Buscar en la 🧪 Test guide (guide.js) un punto sobre Cancel en un pedido sin pagar: no hay ninguno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Errores de JS en la pasada base: 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se ha visto con clics reales el pedido sin pagar con Pay now y Cancel bloqueados: ni el jefe ni la pasada base pudieron entrar con la cuenta comprador (login de Privy). Además, para tener un pedido sin pagar hay que empezar una compra, y el CEO no pulsa nada que mueva dinero.",
+   "El comportamiento se juzga por el diff y por el script del trabajador (sides-review/cancellock1211.cjs, con una sesión simulada)."
+  ]
+ },
+ "fecha": "2026-12-12T10:56:35Z",
+ "salida": "🔁"
+}
