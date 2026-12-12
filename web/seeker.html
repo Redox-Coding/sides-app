@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Dentro · checklist Seeker</title>
+<style>
+:root{--bg:#0d0d12;--bg2:#16161e;--bg3:#20202a;--bd:#262632;--tx:#f5f5f0;--mut:#a1a1aa;--ok:#5eead4;--warn:#fbbf24;--acc:#a78bfa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Inter,system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:880px;margin:0 auto}
+a{color:var(--acc)}
+h1{font-size:28px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+button, .back{background:var(--bg3);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;font:inherit;cursor:pointer;text-decoration:none}
+.cols{display:grid;gap:14px}
+@media(min-width:800px){.cols{grid-template-columns:1fr 1fr 1fr}}
+section{background:var(--bg2);border:1px solid var(--bd);border-radius:16px;padding:14px 14px 6px}
+h2{font-size:15px;margin:0 0 8px}
+.n{color:var(--mut);font-weight:500}
+ul{list-style:none;margin:0;padding:0}
+li{padding:8px 0;border-top:1px solid var(--bd);font-size:14px}
+.sec{display:block;color:var(--mut);font-size:12px;margin-bottom:2px}
+.empty{color:var(--mut);font-size:14px;padding:8px 0}
+.err{background:#3a1d1d;border-radius:12px;padding:12px}
+.ok h2{color:var(--ok)}.go h2{color:var(--warn)}.you h2{color:#f5f5f0}
+</style>
+</head>
+<body>
+<main>
+<p class="sub"><a class="back" href="/">← Dentro</a></p>
+<h1>Checklist del Seeker</h1>
+<p class="sub" id="meta">Cargando la lista viva…</p>
+<div class="row"><button type="button" id="reload">Actualizar</button></div>
+<div id="out"></div>
+</main>
+<script>
+const ISSUE = "https://api.github.com/repos/Vacas-Coded/dentro-seeker/issues/4";
+const HUMAN = /\bHUMANS?\b|HUMAN_ONLY/i;
+
+function bucket(done, text) {
+  if (done || /\(V,\s*done/i.test(text)) return "done";
+  if (/who reviews\/merges/i.test(text)) return "done";
+  if (HUMAN.test(text)) return "you";
+  return "go";
+}
+
+function parse(md) {
+  const items = [];
+  let section = "General";
+  for (const line of md.split("\n")) {
+    const h = /^##\s+(.+)/.exec(line);
+    if (h) { section = h[1].trim(); continue; }
+    const box = /^-\s+\[( |x|X)\]\s+(.+)/.exec(line);
+    if (!box) continue;
+    items.push({ section, done: box[1].toLowerCase() === "x", text: box[2].trim() });
+  }
+  return items;
+}
+
+function esc(s) {
+  return s.replace(/[&<>]/g, function (c) {
+    if (c === "&") return "&" + "amp;";
+    if (c === "<") return "&" + "lt;";
+    return "&" + "gt;";
+  });
+}
+
+function render(items, updated) {
+  const groups = { done: [], go: [], you: [] };
+  for (const it of items) groups[bucket(it.done, it.text)].push(it);
+  const when = updated ? new Date(updated).toLocaleString("es", { hour12: false, timeZone: "Europe/Madrid" }) + " (Madrid)" : "";
+  document.getElementById("meta").textContent = "Sale de la checklist de GitHub" + (when ? " · actualizada " + when : "") + ". Hecho, en curso (agentes) y lo que solo podéis hacer vosotros.";
+  const block = (key, title, cls) => {
+    const list = groups[key];
+    const lis = list.length
+      ? list.map(it => "<li><span class=sec>" + esc(it.section) + "</span>" + esc(it.text) + "</li>").join("")
+      : "<p class=empty>Nada en este grupo.</p>";
+    return "<section class=\"" + cls + "\"><h2>" + title + " <span class=n>" + list.length + "</span></h2><ul>" + lis + "</ul></section>";
+  };
+  document.getElementById("out").innerHTML = "<div class=cols>"
+    + block("go", "En curso", "go")
+    + block("you", "Os toca", "you")
+    + block("done", "Hecho", "ok")
+    + "</div><p class=sub style=margin-top:16px>La lista de origen es <a href=\"https://github.com/Vacas-Coded/dentro-seeker/issues/4\">dentro-seeker #4</a>. Si un punto dice HUMAN, sale en «Os toca». Quién revisa las PR de la API ya está resuelto: el revisor de R sigue activo (<a href=\"https://github.com/Redox-Coding/sides-app/issues/44\">sides-app #44</a>).</p>";
+}
+
+async function load() {
+  document.getElementById("meta").textContent = "Cargando la lista viva…";
+  document.getElementById("out").innerHTML = "";
+  try {
+    const res = await fetch(ISSUE, { headers: { accept: "application/vnd.github+json" } });
+    if (!res.ok) throw new Error("GitHub respondió " + res.status);
+    const data = await res.json();
+    const items = parse(data.body || "");
+    if (!items.length) throw new Error("La issue no trae casillas.");
+    render(items, data.updated_at);
+  } catch (e) {
+    document.getElementById("meta").textContent = "No se pudo leer la lista.";
+    document.getElementById("out").innerHTML = "<p class=err>" + esc(String(e.message || e)) + ". Ábrela en <a href=\"https://github.com/Vacas-Coded/dentro-seeker/issues/4\">GitHub</a>.</p>";
+  }
+}
+
+document.getElementById("reload").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>
