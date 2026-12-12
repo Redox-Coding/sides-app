@@ -31,13 +31,13 @@ const _renderTop = window.renderTop;
 window.renderTop = function () { _renderTop.apply(this, arguments); paintBell(); };
 // 12-dic (Vacas): opening the bell while the background check was still running got nothing to wait for («Nothing yet», never marked
 // read, the badge stayed) -> a 2nd call waits for the one already running
-let PULLP = null;
+let PULLP = null, ERR = false; // 12-dic (Vacas): the last check failed → an empty bell says so (not «Nothing yet»)
 function pull(quiet) { return BUSY ? PULLP : (PULLP = pull1(quiet)); }
 async function pull1(quiet) {
   if (!on()) return; BUSY = true;
   try {
     const j = await R.call("/api/me?inbox=1", { auth: "need" });
-    const prevMY = MY, was = MY.map(x => x.id + ":" + x.locked).join(); ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || []; LASTP = Date.now();
+    const prevMY = MY, was = MY.map(x => x.id + ":" + x.locked).join(); ITEMS = j.items || []; UNREAD = j.unread || 0; MY = j.my_offers || []; LASTP = Date.now(); ERR = false;
     if (MY.map(x => x.id + ":" + x.locked).join() !== was) { if (R.bal) R.bal(true); window.renderTop(); if (R.paintLocked) R.paintLocked(); } // 9-dic M1: locked money changed
     const fresh = ITEMS.filter(x => !x.read && x.id > LAST);
     if (fresh.length) {
@@ -48,7 +48,7 @@ async function pull1(quiet) {
     paintBell();
     if ($("ibxList")) drawList();
     liveSheet(prevMY);
-  } catch (_) {} finally { BUSY = false; }
+  } catch (_) { ERR = true; } finally { BUSY = false; }
 }
 // 9-dic (QA humana M5/M13): screens follow the other side by themselves. Every 30 s as before, but every 6 s while the bell is open
 // or a listing sheet with your offer (or the offer sheet) is on screen, so a decline/accept shows up without touching anything.
@@ -68,7 +68,7 @@ function liveSheet(prev) {
   try { window.openListing(lid); } catch (_) { return; }
   if (msg) { const n = document.createElement("div"); n.className = "lock"; n.id = "ofrLive"; n.setAttribute("role", "status"); n.style.cssText = "margin-top:10px;display:block;white-space:normal"; n.innerHTML = "<i class=i-info></i> " + esc(msg); const h = $("mBody").querySelector("h2") || $("mBody").firstChild; h && h.parentNode ? h.parentNode.insertBefore(n, h.nextSibling) : $("mBody").appendChild(n); }
 }
-function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; MY = []; UNREAD = 0; paintBell(); }
+function stop() { if (TIMER) clearInterval(TIMER); TIMER = null; ITEMS = []; MY = []; UNREAD = 0; ERR = false; paintBell(); }
 window.DentroOffers = { locked: () => MY.reduce((a, o) => a + (+(o.locked || o.amount) || 0), 0), mine: () => MY.slice() }; // 9-dic M1: shown under the balance
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && on()) pull(); });
 setInterval(() => { if (on() && !TIMER) start(); else if (!on() && (TIMER || MY.length || ITEMS.length)) stop(); }, 2000); // signed out: forget the last account's offers too
@@ -115,7 +115,7 @@ function drawList() {
   const el = $("ibxList"); if (!el) return;
   const mine = MY.length ? '<div class="small mut" style="margin-top:4px"><b>Your offers</b> · money locked until the seller answers</div>' + MY.map(myH).join("") + (ITEMS.length ? '<div class="small mut" style="margin-top:14px"><b>Notifications</b></div>' : "") : "";
   if (CONF) { const h = confH(CONF); if (h) { const had = el.querySelector(".ibcf"); el.innerHTML = h; const b = el.querySelector("[data-ibyes]"); if (b && !had) b.focus(); return; } CONF = null; }
-  el.innerHTML = mine + (ITEMS.length ? ITEMS.map(itemH).join("") : MY.length ? "" : emptyH("bell", "Nothing yet", "Offers, sales and messages show up here.", "", 0));
+  el.innerHTML = mine + (ITEMS.length ? ITEMS.map(itemH).join("") : MY.length ? "" : ERR ? emptyH("alert", "Notifications didn't load", "Check your connection and try again.", '<button class="btn sec" data-ibretry="1">Try again</button>') : emptyH("bell", "Nothing yet", "Offers, sales and messages show up here.", "", 0));
 }
 function openInbox() {
   CONF = null;
@@ -279,10 +279,10 @@ async function withdrawOffer(id, btn) {
   }
 }
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-bell],[data-ibgo],[data-ibok],[data-ibno],[data-ibexp],[data-ibyes],[data-ibback],[data-ofr],[data-ofrgo],[data-ofrx]"); if (!t) return;
+  const t = e.target.closest("[data-bell],[data-ibgo],[data-ibok],[data-ibno],[data-ibexp],[data-ibyes],[data-ibback],[data-ibretry],[data-ofr],[data-ofrgo],[data-ofrx]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
   const d = t.dataset;
-  if (d.bell) return openInbox();
+  if (d.bell || d.ibretry) return openInbox();
   if (d.ibgo) return go(d.ibgo);
   if (d.ibexp) { const k = +d.ibexp; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); return drawList(); }
   if (d.ibok) { CONF = { id: d.ibok, accept: true }; return drawList(); } // 9-dic: never sells on the first tap
