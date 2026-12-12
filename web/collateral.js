@@ -88,7 +88,8 @@ function paint() {
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
 document.addEventListener("change", e => { if (!e.target) return; if (e.target.id === "sCollOn") { ST.on = e.target.checked; ST.tried = false; paint(); } else if (e.target.id === "sCur" && ST.on) paint(); }); // the currency changes the price in USDC: suggested amounts, 5 USDC floor and the max follow it
-document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") { ST.amt = e.target.value; const f = e.target, pos = f.selectionStart; clearTimeout(ST.t); ST.t = setTimeout(() => { paint(); const g = $("sCollAmt"); if (g && document.activeElement !== g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (_) {} } }, 400); } else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
+// 12-dic (Vacas): after the 0.4 s repaint the focus goes back to the amount only if it was still there; tapping Price or Note in that time pulled the keyboard back here
+document.addEventListener("input", e => { if (!e.target) return; if (e.target.id === "sCollAmt") { ST.amt = e.target.value; clearTimeout(ST.t); ST.t = setTimeout(() => { const f = $("sCollAmt"), was = !!f && document.activeElement === f, pos = f ? f.selectionStart : 0; paint(); const g = $("sCollAmt"); if (was && g && document.activeElement !== g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (_) {} } }, 400); } else if (e.target.id === "sPrice" && ST.on) { const f = document.activeElement; paint(); if (f && f.id === "sPrice") f.focus(); } });
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-collpct],[data-colladd],[data-collback]"); if (!t) return;
   e.preventDefault(); e.stopPropagation();
