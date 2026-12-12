@@ -711,6 +711,7 @@ R.publish = async () => {
     else { if (ev(evid).sideOnly) throw new Error("tickets_not_sold_for_this_event"); body.tier = $("sTier").value; if (window.DentroFlows) Object.assign(body, await DentroFlows.sellExtra()); } // 5-dic: flow A / B (flows.js)
     if (window.DentroLuma) Object.assign(body, DentroLuma.extra()); // 5-dic: Luma only (luma.js) · throws a readable error if the event isn't on Luma
     const j = await call("/api/listings", { method: "POST", body, auth: "need" });
+    document.dispatchEvent(new Event("dentro:published")); // draft.js clears the Sell draft only now (not on a failed Publish)
     if (sKind === "qr") { QRC["l:" + j.listing.id] = body.qr; }
     if (window.DentroCollateral && !j.existing) await DentroCollateral.afterPublish(j.listing); // 5-dic: optional seller collateral (never throws)
     qrData = null; $("qrFile").value = ""; renderQrBox(); if ($("sNote")) $("sNote").value = ""; if (window.DentroFlows) DentroFlows.reset();
