@@ -672,8 +672,10 @@ function pubLock(v) {
   PUBRO.forEach(id => { const f = $(id); if (!f) return; f.readOnly = v; if (v) f.setAttribute("aria-busy", "true"); else f.removeAttribute("aria-busy"); });
   PUBDIS.forEach(id => { const f = $(id); if (!f) return; if (v) { if (!f.disabled) { f.disabled = true; f.dataset.pblk = "1"; } f.setAttribute("aria-busy", "true"); } else if (f.dataset.pblk) { f.disabled = false; delete f.dataset.pblk; f.removeAttribute("aria-busy"); } });
   ["sKind", "sFlow", "qrBox"].forEach(id => { const g = $(id); if (!g) return; if (v) g.setAttribute("aria-busy", "true"); else g.removeAttribute("aria-busy"); g.style.pointerEvents = v ? "none" : ""; });
+  if (window.DentroCollLock) DentroCollLock(v); // 12-dic (Vacas, #484): collateral box, 25/50/100 %/Other and amount too
   const b = $("sGo"); if (b && v) { b.disabled = true; b.textContent = "Publishing…"; }
 }
+window.DentroPubLk = () => PUBLK;
 document.addEventListener("click", e => { if (PUBLK && e.target.closest && e.target.closest("#sKind,#sFlow,#qrBox,[data-qrdel],[data-qrrep]")) { e.preventDefault(); e.stopPropagation(); } }, true);
 // test app only: fill the QR with a sample from the server (POST /api/listings?sample_qr=1, refused on the main app)
 async function useSampleQr() {
