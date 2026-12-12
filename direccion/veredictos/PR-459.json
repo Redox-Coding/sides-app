@@ -1,0 +1,223 @@
+{
+ "pr": 459,
+ "titulo": "Sell a main ticket as a file: no file or a bad file says why under the upload box, not only a toast (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T09:42:59Z",
+ "commit": "05b6115bc81a364f8dda33b0d42773cbf28c3caf",
+ "ficheros": [
+  "web/flows.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-10",
+  "C-12",
+  "C-20",
+  "C-40"
+ ],
+ "linea": "El arreglo en sí es bueno (el motivo sale bajo la caja «Tap to upload», con el foco ahí, y desaparece al subir un archivo válido), pero no hay forma de probarlo desde la 🧪 Test guide.",
+ "motivos": [
+  "C-54: la PR cambia algo que se puede probar (Sell › Main ticket «como archivo»: Publish sin archivo, un .txt, un PDF de más de 1,5 MB, un PNG válido que borra el aviso, el email de devolución vacío o mal escrito) y no añade ningún punto en web/guide.js ni pone en la PR el enlace https://sides-preview.vercel.app/?t=<punto>. Hoy, en la guía publicada, nada lleva a esa pantalla. Qué hay que cambiar: añadir un punto (por ejemplo «sell-file-errors») con who signed. Go debe abrir Sell › ETHPrague 2027 › Main ticket con la caja de subida a la vista y el precio en 50. En «what» van esos 6 intentos y en «ok» lo que tiene que pasar: una línea roja bajo la caja o bajo el email, el foco en ese sitio, nada publicado, y que el aviso se borre con un PNG o al escribir. Después hay que subir guide.js ?v= y el SW, y poner el enlace ?t= en la PR."
+ ],
+ "ojo": "🎬 Ojo: nadie de la Dirección ha visto en vivo los avisos bajo la caja de subida ni bajo el email. El jefe no pudo entrar con sesión porque Privy pide un código por email, y la pasada base también falló al entrar como comprador (390 y 1280). Solo cuentan las pruebas del trabajador (iPhone 13, Pixel 7 y 320 px, antes y después) y el código, que sigue igual en la app publicada. Sin sesión, Sell › Main ticket muestra «Sign in to publish», y al pulsar Publish se abre «Sign in to sell» sin enviar nada. Lo he comprobado en las capturas de 390 y 1280, y no hay nada cortado. Las PR posteriores no lo rompieron. C-70 tiene alertas abiertas que no son de esta PR: 3 feedback parados más de 24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py lleva más de 20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "💡 La sesión de pruebas de la Dirección (comprador/vendedor) tiene que entrar sola, sin código interactivo, por ejemplo con un login de prueba en devnet. Si no, todo lo que solo se ve con sesión se queda siempre sin prueba en vivo (C-01).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b770d046b701/hechos.json",
+  "jefe": [
+   {
+    "que": "Sell > Main ticket (ETHPrague) sin sesión: no aparece la caja de subir archivo ni el email de devolución, solo 'Sign in to publish'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_main_ticket_sin_sesion.png"
+   },
+   {
+    "que": "Clic real (tap) en Publish sin sesión: no envía POST /api/listings",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "Sell > Main ticket (ETHPrague) sin sesión: no aparece la caja de subir archivo ni el email de devolución, solo 'Sign in to publish'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/1280_visitante_sell_main_ticket_sin_sesion.png"
+   },
+   {
+    "que": "Clic real (ratón) en Publish sin sesión: no envía POST /api/listings",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/1280_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "Login de comprador con storage_state + realLogin(): el modal de Privy pide código de email (login-web-codigo-email); S.user.real no llega en 20 s sin interacción real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_comprador_diagnostico_login2.png",
+    "nota": "No es un fallo de la PR: la caja de archivo y el email de devolución solo existen con sesión real (paintSell exige S.real && S.user), y completar ese login pide un código que no puedo gestionar en este turno de QA automático sin hablar con Redox."
+   }
+  ],
+  "limites": [
+   "No se pudo completar una sesión de comprador real dentro de este turno (el login pide un código de email vía Privy, interactivo); por tanto las 6 comprobaciones propias de esta PR (Publish sin archivo, .txt, PDF > 1.5 MB, PNG bueno que limpia el error, email vacío, email mal escrito) no se reprodujeron en vivo por mí, ni en 390 ni en 1280. Se juzgan por el diff (confirmado hoy igual en la app publicada, flows.js?v=14 / sw v19.470) y por las pruebas que el trabajador documentó en la PR con 3 dispositivos reales (iPhone 13, Pixel 7, 320 px) antes/después.",
+   "Verifiqué que el código de esta PR (tkBad, fieldErr, tkKinds, sellExtra, el listener que limpia sRetMail) sigue intacto byte a byte en la app publicada hoy (curl flows.js == origin/main), así que las PR posteriores que tocaron los mismos ficheros no lo rompieron.",
+   "Alertas de la sección Feedback (C-70) a fecha de esta revisión, sin relación directa con esta PR: 3 feedback parados >24h en ⏳/🔧/🔁 (3a2efd85, 3e87aef0, f6095d09); el cálculo de estados (tools/estado_feedback.py) lleva más de 20 min sin correr; y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección.",
+   "Sin sesión real (Privy pide un código por email; también falló en la pasada base) no se han visto en vivo los 6 casos de la PR. Se juzgan por el diff, que sigue igual en la app publicada, y por las pruebas del trabajador.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_main_ticket_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_publish_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/1280_visitante_sell_publish_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_comprador_diagnostico_login2.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b770d046b701/390_visitante_pantalla_guide.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b770d046b701/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b770d046b701/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-459/390_visitante_sell_main_ticket_sin_sesion.jpg",
+   "direccion/pruebas/PR-459/390_visitante_sell_publish_sin_sesion.jpg",
+   "direccion/pruebas/PR-459/1280_visitante_sell_publish_sin_sesion.jpg",
+   "direccion/pruebas/PR-459/390_comprador_diagnostico_login2.jpg",
+   "direccion/pruebas/PR-459/390_visitante_pantalla_guide.jpg",
+   "direccion/pruebas/PR-459/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-459/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-12",
+   "C-20",
+   "C-40",
+   "C-01"
+  ],
+  "linea": "Al vender una entrada principal como archivo, publicar sin subir nada o con un archivo malo ahora dice el motivo justo debajo de la caja (con foco ahí), no solo un toast fugaz con el cursor en Publish muy abajo; lo mismo para el email de devolución vacío o mal escrito.",
+  "motivos": [],
+  "ojo": "No pude entrar con la sesión de comprador (el login real pide código de email vía Privy, modal interactivo) dentro de este turno de QA automático, así que no reproduje en vivo las 6 comprobaciones de la caja de archivo y del email con sesión real; lo juzgo por el código (confirmado igual hoy en la app publicada) y por las pruebas que Vacas-Coded dejó en la PR (3 dispositivos reales, antes/después).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sell > Main ticket (ETHPrague) sin sesión: no aparece la caja de subir archivo ni el email de devolución, solo 'Sign in to publish'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_main_ticket_sin_sesion.png"
+   },
+   {
+    "que": "Clic real (tap) en Publish sin sesión: no envía POST /api/listings",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "Sell > Main ticket (ETHPrague) sin sesión: no aparece la caja de subir archivo ni el email de devolución, solo 'Sign in to publish'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/1280_visitante_sell_main_ticket_sin_sesion.png"
+   },
+   {
+    "que": "Clic real (ratón) en Publish sin sesión: no envía POST /api/listings",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/1280_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "Login de comprador con storage_state + realLogin(): el modal de Privy pide código de email (login-web-codigo-email); S.user.real no llega en 20 s sin interacción real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_comprador_diagnostico_login2.png",
+    "nota": "No es un fallo de la PR: la caja de archivo y el email de devolución solo existen con sesión real (paintSell exige S.real && S.user), y completar ese login pide un código que no puedo gestionar en este turno de QA automático sin hablar con Redox."
+   }
+  ],
+  "limites": [
+   "No se pudo completar una sesión de comprador real dentro de este turno (el login pide un código de email vía Privy, interactivo); por tanto las 6 comprobaciones propias de esta PR (Publish sin archivo, .txt, PDF > 1.5 MB, PNG bueno que limpia el error, email vacío, email mal escrito) no se reprodujeron en vivo por mí, ni en 390 ni en 1280. Se juzgan por el diff (confirmado hoy igual en la app publicada, flows.js?v=14 / sw v19.470) y por las pruebas que el trabajador documentó en la PR con 3 dispositivos reales (iPhone 13, Pixel 7, 320 px) antes/después.",
+   "Verifiqué que el código de esta PR (tkBad, fieldErr, tkKinds, sellExtra, el listener que limpia sRetMail) sigue intacto byte a byte en la app publicada hoy (curl flows.js == origin/main), así que las PR posteriores que tocaron los mismos ficheros no lo rompieron.",
+   "Alertas de la sección Feedback (C-70) a fecha de esta revisión, sin relación directa con esta PR: 3 feedback parados >24h en ⏳/🔧/🔁 (3a2efd85, 3e87aef0, f6095d09); el cálculo de estados (tools/estado_feedback.py) lleva más de 20 min sin correr; y la PR #257 (c8adbe5c) sigue sin veredicto de Dirección."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-10",
+   "C-12",
+   "C-20",
+   "C-40"
+  ],
+  "linea": "El arreglo en sí es bueno (el motivo sale bajo la caja «Tap to upload», con el foco ahí, y desaparece al subir un archivo válido), pero no hay forma de probarlo desde la 🧪 Test guide.",
+  "motivos": [
+   "C-54: la PR cambia algo que se puede probar (Sell › Main ticket «como archivo»: Publish sin archivo, un .txt, un PDF de más de 1,5 MB, un PNG válido que borra el aviso, el email de devolución vacío o mal escrito) y no añade ningún punto en web/guide.js ni pone en la PR el enlace https://sides-preview.vercel.app/?t=<punto>. Hoy, en la guía publicada, nada lleva a esa pantalla. Qué hay que cambiar: añadir un punto (por ejemplo «sell-file-errors») con who signed. Go debe abrir Sell › ETHPrague 2027 › Main ticket con la caja de subida a la vista y el precio en 50. En «what» van esos 6 intentos y en «ok» lo que tiene que pasar: una línea roja bajo la caja o bajo el email, el foco en ese sitio, nada publicado, y que el aviso se borre con un PNG o al escribir. Después hay que subir guide.js ?v= y el SW, y poner el enlace ?t= en la PR."
+  ],
+  "ojo": "🎬 Ojo: nadie de la Dirección ha visto en vivo los avisos bajo la caja de subida ni bajo el email. El jefe no pudo entrar con sesión porque Privy pide un código por email, y la pasada base también falló al entrar como comprador (390 y 1280). Solo cuentan las pruebas del trabajador (iPhone 13, Pixel 7 y 320 px, antes y después) y el código, que sigue igual en la app publicada. Sin sesión, Sell › Main ticket muestra «Sign in to publish», y al pulsar Publish se abre «Sign in to sell» sin enviar nada. Lo he comprobado en las capturas de 390 y 1280, y no hay nada cortado. Las PR posteriores no lo rompieron. C-70 tiene alertas abiertas que no son de esta PR: 3 feedback parados más de 24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py lleva más de 20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "💡 La sesión de pruebas de la Dirección (comprador/vendedor) tiene que entrar sola, sin código interactivo, por ejemplo con un login de prueba en devnet. Si no, todo lo que solo se ve con sesión se queda siempre sin prueba en vivo (C-01).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sell › Main ticket (ETHPrague 2027) sin sesión: se ve «Sign in to publish» y no la caja de subida; nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_main_ticket_sin_sesion.png"
+   },
+   {
+    "que": "Tap en Publish sin sesión: se abre «Sign in to sell» y no sale ningún POST",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "Lo mismo en escritorio: «Sign in to publish» y, tras pulsar Publish, el modal «Sign in to sell»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/1280_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "Entrar como comprador para ver la caja de subida y los avisos: se queda en el modal de Privy que pide código por email",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-459/jefe/390_comprador_diagnostico_login2.png"
+   },
+   {
+    "que": "La 🧪 Test guide (web/guide.js en origin/main) no tiene ningún punto de vender como archivo ni de los errores de subida o del email de devolución",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b770d046b701/390_visitante_pantalla_guide.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión real (Privy pide un código por email; también falló en la pasada base) no se han visto en vivo los 6 casos de la PR. Se juzgan por el diff, que sigue igual en la app publicada, y por las pruebas del trabajador.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-12T02:59:39Z",
+ "salida": "🔁"
+}
