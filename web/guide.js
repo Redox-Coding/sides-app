@@ -304,7 +304,7 @@ function render() {
   const b = document.getElementById("guideBody"); if (!b) return;
   const n = done(), A = all().length, who = signed() ? (S.user.rawName || S.user.name || "you") : "not signed in";
   let h = '<a href="#market" class="back"><i class=i-left></i>Back</a><h1 style="margin:14px 0 0">🧪 Test guide</h1><div class="small mut" style="white-space:normal">Test app only · free test money (Solana devnet). <b>Go ▸</b> opens the exact screen and prepares what is missing. Tick ✓ when it works; ⚠️ sends feedback tied to that test. Ticks stay on this phone. You: <b>' + esc(who) + "</b>.</div>"
-    + '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + A + '" aria-valuenow="' + n + '"><i style="width:' + Math.round(n / Math.max(1, A) * 100) + '%"></i></div><div class="small"><b>' + n + " of " + A + "</b> done</div>"
+    + '<div class="bar" role="progressbar" aria-label="Tests done" aria-valuemin="0" aria-valuemax="' + A + '" aria-valuenow="' + n + '" aria-valuetext="' + n + " of " + A + ' done"><i style="width:' + Math.round(n / Math.max(1, A) * 100) + '%"></i></div><div class="small"><b>' + n + " of " + A + "</b> done</div>"
     + '<nav class="gtoc" aria-label="Sections">' + GROUPS.filter(g => all().some(p => p.g === g[0])).map(g => '<a href="#guide/' + g[0] + '">' + esc(g[1]) + "</a>").join("") + "</nav>";
   for (const [g, t, d] of GROUPS) {
     const ps = all().filter(p => p.g === g); if (!ps.length) continue;
