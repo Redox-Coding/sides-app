@@ -82,11 +82,13 @@ R.afterTicket = async (o, l, box) => {
   if (ct.kind === "qr" && q.querySelector("img")) { // tickets.js shows the QR; we add where it came from
     q.insertAdjacentHTML("beforeend", tag + '<div class="small mut" style="text-align:center">This is the ticket the seller sent to Dentro. Dentro kept it safe until you paid.</div>'); return;
   }
-  const files = (v && v.files) || [], link = (v && v.meta && v.meta.link) || ct.link;
-  if (!files.length && !link) return; // held before automatic custody: tickets.js keeps "Dentro sends you the ticket"
+  const files = (v && v.files) || [], link = (v && v.meta && v.meta.link) || ct.link, miss = Math.max(0, (ct.files || []).length - files.length);
+  if (!files.length && !link && !miss) return; // held before automatic custody: tickets.js keeps "Dentro sends you the ticket"
   let h = '<div class="ctk" role="region" aria-label="Your ticket"><div class="hd"><i class=i-ticket></i><div><b>' + (link && !files.length ? "Your ticket is ready to claim" : "Your ticket is here") + "</b>" + tag
     + '<div class="small mut">Dentro kept the seller\'s ticket safe until you paid. It\'s now yours' + (files.length ? " and saved on this phone, so it opens without internet." : ".") + "</div></div></div>";
   h += fileBtns(o.id, v || { files: [] });
+  // a delivered file that didn't download (no signal, server error) must not look like "Dentro sends you the ticket"
+  if (miss) h += '<div class="small" style="color:var(--neg);margin-top:6px" role="alert">Couldn\'t download your ticket' + (files.length ? " (" + miss + " of " + ct.files.length + " files)" : "") + (navigator.onLine ? "" : " · you're offline") + '</div><button class="btn sec" data-ctretry="' + esc(o.id) + '">Try again</button>';
   if (link) h += (files.length ? '<div class="small mut" style="margin-top:6px">The event also sent a link to put the ticket in your name:</div>' : "") + linkSteps(link, (v && v.meta && v.meta.link_host) || ct.link_host, files.length > 0);
   h += "</div>";
   q.innerHTML = h;
@@ -131,8 +133,9 @@ R.afterOrder = (o, box) => {
 // ---------- clicks ----------
 function saveBlob(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60e3); }
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-ctopen],[data-ctdl],[data-ctcopy],[data-ctret],[data-ctsell]"); if (!t) return;
+  const t = e.target.closest("[data-ctopen],[data-ctdl],[data-ctcopy],[data-ctret],[data-ctsell],[data-ctretry]"); if (!t) return;
   const d = t.dataset; e.preventDefault(); e.stopPropagation();
+  if (d.ctretry) { t.disabled = true; t.textContent = "Downloading…"; return route(); }
   if (d.ctret) return openReturned(d.ctret);
   if (d.ctcopy) { try { await navigator.clipboard.writeText(d.ctcopy); toast("Link copied"); } catch (_) { toast("Couldn't copy · press and hold Claim your ticket and choose Copy link"); } return; }
   if (d.ctsell) { const [lid, i] = d.ctsell.split(":"), l = S.listings.find(x => x.id === lid), f = l && l.tk && (l.tk.files || [])[+i];
