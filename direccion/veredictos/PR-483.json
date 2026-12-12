@@ -1,0 +1,1158 @@
+{
+ "pr": 483,
+ "titulo": "Withdraw offer: lock every Withdraw button while it runs (no 2nd withdraw)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T14:27:12Z",
+ "commit": "b858cc4a6716409ecf19d73d556b6ce097b12e4a",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-12",
+  "C-30",
+  "C-34",
+  "C-40",
+  "C-50",
+  "C-54",
+  "C-03",
+  "C-01"
+ ],
+ "linea": "Retirar una oferta ya no se puede disparar dos veces: mientras dice «Giving your money back…» todos los Withdraw de esa oferta quedan bloqueados y si falla vuelven con su texto; falta dejarlo en la guía de pruebas.",
+ "motivos": [
+  "C-54: la PR no toca web/guide.js ni trae enlace https://sides-preview.vercel.app/?t=<punto>. El punto «offer-withdraw» (guide.js, «Withdraw my offer») sigue diciendo solo «it asks first and the whole amount comes back»: no menciona el bloqueo «Giving your money back…» ni que el 2.º Withdraw (fila junto a Buy + caja «Withdraw offer · get … back») queda desactivado, y su Go solo lleva a la hoja del anuncio, no a la campana (🔔 › Your offers), que es el otro sitio donde cambió. Los candados parecidos (#478, #481) sí se documentaron en la guía (#561). Qué cambiar: ampliar el «ok» de offer-withdraw con el bloqueo en hoja y en campana, o añadir un punto «Withdraw: locked while it runs» con Go a la hoja con oferta y otro a la campana, y poner el enlace ?t= en la PR (guide.js v+1 y SW)."
+ ],
+ "ojo": "Lo funcional está bien y se vio en la app publicada (sesión simulada, POST retenido y nunca enviado): en los 4 tipos de hoja (entrada/QR, con y sin colateral, de otro) a 390 táctil y 1280 los 2 Withdraw pasan a «Giving your money back…» + aria-busy, el 2.º toque no envía, el refresco de 6 s no los reactiva, y si el servidor falla vuelven activos con su texto y se puede reintentar; en la campana el mismo bloqueo y las otras ofertas siguen libres. El confirm() previo («Withdraw your $X offer? $Y comes back to your wallet now.») sigue (C-30). Detalles menores no causados por la PR: (1) en 390 el botón de la fila junto a Buy escribe «Giving your money back…» en 3 líneas, estrecho; (2) los Withdraw de la campana miden 40 px en 390 (C-40 pide 44). La PR solo prueba el camino de fallo (POST 400); el éxito no está en su descripción (lo simulé yo en la campana y la oferta sale bien). Los cambios posteriores (#493 candado de la hoja, #531, #521, #511) no rompen el bloqueo: inbox.js v44 conserva WD y aria-busy.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-483",
+  "base": "/home/node/.dentro-direccion/pruebas/base-7449887e8bdd/hechos.json",
+  "jefe": [
+   {
+    "que": "hoja qr-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_qr-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_entrada-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_qr-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_entrada-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "el inbox.js publicado contiene el bloqueo (WD + aria-busy)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "{\"len\": 31159, \"wd\": true, \"busy\": true}"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $3 · Withdraw» h=48px · caja «Withdraw offer · get $3.075 back» h=48px"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $3 offer? $3.075 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $3 · Withdraw', 'Withdraw offer · get $3.075 back'] esperado fila «Offer $3 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $181.21 · Withdraw» h=56px · caja «Withdraw offer · get $185.742 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $181.21 offer? $185.742 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $181.21 · Withdraw', 'Withdraw offer · get $185.742 back'] esperado fila «Offer $181.21 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $27 · Withdraw» h=48px · caja «Withdraw offer · get $27.675 back» h=48px"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $27 offer? $27.675 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $27 · Withdraw', 'Withdraw offer · get $27.675 back'] esperado fila «Offer $27 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $904.20 · Withdraw» h=56px · caja «Withdraw offer · get $926.805 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $904.20 offer? $926.805 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $904.20 · Withdraw', 'Withdraw offer · get $926.805 back'] esperado fila «Offer $904.20 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "campana: «Your offers» con 4 Withdraw (mín. alto 40 px)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_1_lista.png",
+    "nota": "[\"Withdraw · get $3.075 back\", \"Withdraw · get $185.742 back\", \"Withdraw · get $27.675 back\", \"Withdraw · get $926.805 back\"] · botón de la campana de 40 px de alto (<44, C-40): ya era así antes de esta PR"
+   },
+   {
+    "que": "campana: el botón sigue bloqueado tras el refresco de 6 s y el 2.º toque no envía (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_3_tras-refresco.png",
+    "nota": "bloqueo=True tras refresco=True POST=1 diálogos=1 otras ofertas libres=True"
+   },
+   {
+    "que": "campana: si falla, el botón vuelve activo con «Withdraw · get … back» (no queda en «Giving…»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_4_tras-fallo.png",
+    "nota": "texto=Withdraw · get $3.075 back dis=False busy=None · (el script esperaba aria-busy=\"false\"; la lista se redibujó y el botón es nuevo, activo y con su texto; confirmado en la captura)"
+   },
+   {
+    "que": "campana: éxito simulado → la oferta sale de la lista, el resto sigue con su botón activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_5_tras-exito.png",
+    "nota": "antes=4 ahora=3 activos=[True, True, True]"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_qr-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_entrada-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_qr-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_entrada-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "el inbox.js publicado contiene el bloqueo (WD + aria-busy)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "{\"len\": 31159, \"wd\": true, \"busy\": true}"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $3 · Withdraw» h=48px · caja «Withdraw offer · get $3.075 back» h=48px"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $3 offer? $3.075 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $3 · Withdraw', 'Withdraw offer · get $3.075 back'] esperado fila «Offer $3 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $181.21 · Withdraw» h=48px · caja «Withdraw offer · get $185.736 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $181.21 offer? $185.736 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $181.21 · Withdraw', 'Withdraw offer · get $185.736 back'] esperado fila «Offer $181.21 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $27 · Withdraw» h=48px · caja «Withdraw offer · get $27.675 back» h=48px"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $27 offer? $27.675 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $27 · Withdraw', 'Withdraw offer · get $27.675 back'] esperado fila «Offer $27 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $904.20 · Withdraw» h=48px · caja «Withdraw offer · get $926.805 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $904.20 offer? $926.805 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $904.20 · Withdraw', 'Withdraw offer · get $926.805 back'] esperado fila «Offer $904.20 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "campana: «Your offers» con 4 Withdraw (mín. alto 40 px)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_1_lista.png",
+    "nota": "[\"Withdraw · get $3.075 back\", \"Withdraw · get $185.736 back\", \"Withdraw · get $27.675 back\", \"Withdraw · get $926.805 back\"]"
+   },
+   {
+    "que": "campana: el botón sigue bloqueado tras el refresco de 6 s y el 2.º toque no envía (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_3_tras-refresco.png",
+    "nota": "bloqueo=True tras refresco=True POST=1 diálogos=1 otras ofertas libres=True"
+   },
+   {
+    "que": "campana: si falla, el botón vuelve activo con «Withdraw · get … back» (no queda en «Giving…»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_4_tras-fallo.png",
+    "nota": "texto=Withdraw · get $3.075 back dis=False busy=false"
+   },
+   {
+    "que": "campana: éxito simulado → la oferta sale de la lista, el resto sigue con su botón activo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_5_tras-exito.png",
+    "nota": "antes=4 ahora=3 activos=[True, True, True]"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo hacer realLogin() ni ver una oferta real; la pasada base también fue solo visitante. Lo de sesión se hizo con una sesión SIMULADA en mi navegador (RealUI.enter + /api/me interceptado con 4 ofertas inventadas, una por tipo de anuncio); los 4 tipos con oferta ajena están cubiertos, y las tarjetas propias/vendidas no existen en el mercado publicado, así que no se pudieron probar.",
+   "El POST de retirar (/api/listings?offer=withdraw) se interceptó y se retuvo en el navegador: nunca llegó al servidor ni movió dinero; el confirm() nativo se aceptó solo contra esa petición interceptada. No se probó el escrow real ni el reembolso en devnet: el éxito y el fallo del servidor son simulados (503 y 200).",
+   "En el script, la espera S.user.real de la sesión simulada hizo timeout a 20 s en 390 y 1280, pero la app sí leyó las 4 ofertas simuladas (DentroOffers.mine()=4) y mostró los botones.",
+   "Sin ejecutar probar_modo_v13.py ni escanear_secretos.js del trabajador, sin Test guide por clic en Go: solo se leyó guide.js publicado. Chromium de Playwright con PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al driver le falta libatomic.so.1."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_qr-sin-colateral-de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_entrada-sin-colateral-de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_qr-colateral-de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_entrada-colateral-de-otro.png",
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_1_lista.png",
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_2_retirando.png",
+   "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_3_tras-refresco-6s.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-483/390_visitante_hoja_qr-sin-colateral-de-otro.jpg",
+   "direccion/pruebas/PR-483/390_visitante_hoja_entrada-sin-colateral-de-otro.jpg",
+   "direccion/pruebas/PR-483/390_visitante_hoja_qr-colateral-de-otro.jpg",
+   "direccion/pruebas/PR-483/390_visitante_hoja_entrada-colateral-de-otro.jpg",
+   "direccion/pruebas/PR-483/390_comprador_campana_1_lista.jpg",
+   "direccion/pruebas/PR-483/1280_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.jpg",
+   "direccion/pruebas/PR-483/1280_comprador_hoja_entrada-colateral-de-otro_2_retirando.jpg",
+   "direccion/pruebas/PR-483/1280_comprador_hoja_entrada-colateral-de-otro_3_tras-refresco-6s.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-12",
+   "C-30",
+   "C-34",
+   "C-40",
+   "C-50",
+   "C-54",
+   "C-03",
+   "C-01"
+  ],
+  "linea": "Retirar una oferta ya no se puede disparar dos veces: mientras dice «Giving your money back…» todos los Withdraw de esa oferta quedan bloqueados y si falla vuelven con su texto; falta dejarlo en la guía de pruebas.",
+  "motivos": [
+   "C-54: la PR no toca web/guide.js ni trae enlace https://sides-preview.vercel.app/?t=<punto>. El punto «offer-withdraw» (guide.js, «Withdraw my offer») sigue diciendo solo «it asks first and the whole amount comes back»: no menciona el bloqueo «Giving your money back…» ni que el 2.º Withdraw (fila junto a Buy + caja «Withdraw offer · get … back») queda desactivado, y su Go solo lleva a la hoja del anuncio, no a la campana (🔔 › Your offers), que es el otro sitio donde cambió. Los candados parecidos (#478, #481) sí se documentaron en la guía (#561). Qué cambiar: ampliar el «ok» de offer-withdraw con el bloqueo en hoja y en campana, o añadir un punto «Withdraw: locked while it runs» con Go a la hoja con oferta y otro a la campana, y poner el enlace ?t= en la PR (guide.js v+1 y SW)."
+  ],
+  "ojo": "Lo funcional está bien y se vio en la app publicada (sesión simulada, POST retenido y nunca enviado): en los 4 tipos de hoja (entrada/QR, con y sin colateral, de otro) a 390 táctil y 1280 los 2 Withdraw pasan a «Giving your money back…» + aria-busy, el 2.º toque no envía, el refresco de 6 s no los reactiva, y si el servidor falla vuelven activos con su texto y se puede reintentar; en la campana el mismo bloqueo y las otras ofertas siguen libres. El confirm() previo («Withdraw your $X offer? $Y comes back to your wallet now.») sigue (C-30). Detalles menores no causados por la PR: (1) en 390 el botón de la fila junto a Buy escribe «Giving your money back…» en 3 líneas, estrecho; (2) los Withdraw de la campana miden 40 px en 390 (C-40 pide 44). La PR solo prueba el camino de fallo (POST 400); el éxito no está en su descripción (lo simulé yo en la campana y la oferta sale bien). Los cambios posteriores (#493 candado de la hoja, #531, #521, #511) no rompen el bloqueo: inbox.js v44 conserva WD y aria-busy.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "hoja qr-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_qr-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_entrada-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_qr-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_visitante_hoja_entrada-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "el inbox.js publicado contiene el bloqueo (WD + aria-busy)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "{\"len\": 31159, \"wd\": true, \"busy\": true}"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $3 · Withdraw» h=48px · caja «Withdraw offer · get $3.075 back» h=48px"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $3 offer? $3.075 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $3 · Withdraw', 'Withdraw offer · get $3.075 back'] esperado fila «Offer $3 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $181.21 · Withdraw» h=56px · caja «Withdraw offer · get $185.742 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $181.21 offer? $185.742 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $181.21 · Withdraw', 'Withdraw offer · get $185.742 back'] esperado fila «Offer $181.21 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $27 · Withdraw» h=48px · caja «Withdraw offer · get $27.675 back» h=48px"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $27 offer? $27.675 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_qr-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $27 · Withdraw', 'Withdraw offer · get $27.675 back'] esperado fila «Offer $27 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $904.20 · Withdraw» h=56px · caja «Withdraw offer · get $926.805 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $904.20 offer? $926.805 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_hoja_entrada-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $904.20 · Withdraw', 'Withdraw offer · get $926.805 back'] esperado fila «Offer $904.20 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "campana: «Your offers» con 4 Withdraw (mín. alto 40 px)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_1_lista.png",
+    "nota": "[\"Withdraw · get $3.075 back\", \"Withdraw · get $185.742 back\", \"Withdraw · get $27.675 back\", \"Withdraw · get $926.805 back\"] · botón de la campana de 40 px de alto (<44, C-40): ya era así antes de esta PR"
+   },
+   {
+    "que": "campana: el botón sigue bloqueado tras el refresco de 6 s y el 2.º toque no envía (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_3_tras-refresco.png",
+    "nota": "bloqueo=True tras refresco=True POST=1 diálogos=1 otras ofertas libres=True"
+   },
+   {
+    "que": "campana: si falla, el botón vuelve activo con «Withdraw · get … back» (no queda en «Giving…»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_4_tras-fallo.png",
+    "nota": "texto=Withdraw · get $3.075 back dis=False busy=None · (el script esperaba aria-busy=\"false\"; la lista se redibujó y el botón es nuevo, activo y con su texto; confirmado en la captura)"
+   },
+   {
+    "que": "campana: éxito simulado → la oferta sale de la lista, el resto sigue con su botón activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/390_comprador_campana_5_tras-exito.png",
+    "nota": "antes=4 ahora=3 activos=[True, True, True]"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_qr-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_entrada-sin-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_qr-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: visitante no ve botones Withdraw (no hay oferta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_visitante_hoja_entrada-colateral-de-otro.png",
+    "nota": "botones Withdraw=0"
+   },
+   {
+    "que": "el inbox.js publicado contiene el bloqueo (WD + aria-busy)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "{\"len\": 31159, \"wd\": true, \"busy\": true}"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $3 · Withdraw» h=48px · caja «Withdraw offer · get $3.075 back» h=48px"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $3 offer? $3.075 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $3 · Withdraw', 'Withdraw offer · get $3.075 back'] esperado fila «Offer $3 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $181.21 · Withdraw» h=48px · caja «Withdraw offer · get $185.736 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $181.21 offer? $185.736 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-sin-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $181.21 · Withdraw', 'Withdraw offer · get $185.736 back'] esperado fila «Offer $181.21 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-sin-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $27 · Withdraw» h=48px · caja «Withdraw offer · get $27.675 back» h=48px"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $27 offer? $27.675 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_qr-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $27 · Withdraw', 'Withdraw offer · get $27.675 back'] esperado fila «Offer $27 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja qr-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: aparecen los 2 Withdraw (fila fija + caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "fila «Offer $904.20 · Withdraw» h=48px · caja «Withdraw offer · get $926.805 back» h=48px"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: Withdraw pide confirmar (diálogo) y «Cancelar» no envía ni bloquea (C-30)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_1_con-oferta.png",
+    "nota": "diálogo=['Withdraw your $904.20 offer? $926.805 comes back to your wallet now.'] POST=0"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: al retirar quedan bloqueados los 2 Withdraw («Giving your money back…», aria-busy) y 2.º toque no envía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_2_retirando.png",
+    "nota": "bloqueo inmediato=True · POST=1 · diálogos=1"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el refresco de 6 s siguen bloqueados y 1 solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_3_tras-refresco-6s.png",
+    "nota": "bloqueados=True POST=1 textos=['Giving your money back…', 'Giving your money back…']"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: si falla, los 2 botones vuelven activos con su texto original",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_hoja_entrada-colateral-de-otro_4_tras-fallo.png",
+    "nota": "textos=['Offer $904.20 · Withdraw', 'Withdraw offer · get $926.805 back'] esperado fila «Offer $904.20 · Withdraw» · hoja abierta tras Escape durante la petición=True"
+   },
+   {
+    "que": "hoja entrada-colateral-de-otro: tras el fallo un nuevo toque vuelve a enviar (1 POST) y se bloquea otra vez",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "POST=1"
+   },
+   {
+    "que": "campana: «Your offers» con 4 Withdraw (mín. alto 40 px)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_1_lista.png",
+    "nota": "[\"Withdraw · get $3.075 back\", \"Withdraw · get $185.736 back\", \"Withdraw · get $27.675 back\", \"Withdraw · get $926.805 back\"]"
+   },
+   {
+    "que": "campana: el botón sigue bloqueado tras el refresco de 6 s y el 2.º toque no envía (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_3_tras-refresco.png",
+    "nota": "bloqueo=True tras refresco=True POST=1 diálogos=1 otras ofertas libres=True"
+   },
+   {
+    "que": "campana: si falla, el botón vuelve activo con «Withdraw · get … back» (no queda en «Giving…»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_4_tras-fallo.png",
+    "nota": "texto=Withdraw · get $3.075 back dis=False busy=false"
+   },
+   {
+    "que": "campana: éxito simulado → la oferta sale de la lista, el resto sigue con su botón activo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-483/jefe/1280_comprador_campana_5_tras-exito.png",
+    "nota": "antes=4 ahora=3 activos=[True, True, True]"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo hacer realLogin() ni ver una oferta real; la pasada base también fue solo visitante. Lo de sesión se hizo con una sesión SIMULADA en mi navegador (RealUI.enter + /api/me interceptado con 4 ofertas inventadas, una por tipo de anuncio); los 4 tipos con oferta ajena están cubiertos, y las tarjetas propias/vendidas no existen en el mercado publicado, así que no se pudieron probar.",
+   "El POST de retirar (/api/listings?offer=withdraw) se interceptó y se retuvo en el navegador: nunca llegó al servidor ni movió dinero; el confirm() nativo se aceptó solo contra esa petición interceptada. No se probó el escrow real ni el reembolso en devnet: el éxito y el fallo del servidor son simulados (503 y 200).",
+   "En el script, la espera S.user.real de la sesión simulada hizo timeout a 20 s en 390 y 1280, pero la app sí leyó las 4 ofertas simuladas (DentroOffers.mine()=4) y mostró los botones.",
+   "Sin ejecutar probar_modo_v13.py ni escanear_secretos.js del trabajador, sin Test guide por clic en Go: solo se leyó guide.js publicado. Chromium de Playwright con PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al driver le falta libatomic.so.1."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T10:27:27Z",
+ "salida": "🔁"
+}
