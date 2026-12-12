@@ -18,6 +18,7 @@ CSS.textContent = "#sFlowWrap .seg div small{display:block;color:var(--mut);font
  + ".flbox{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:8px;text-align:left}.flbox .btn{width:100%}.flbox ol{margin:2px 0 0 18px;padding:0;font-size:14px;line-height:1.5}"
  + ".flbox .hd{display:flex;gap:10px;align-items:flex-start}.flbox .hd>i{font-size:22px;flex:none;color:var(--acc)}.flbox .hd b{display:block}.flbox.ok .hd>i{color:var(--ok,#22c55e)}.flbox.warn .hd>i{color:var(--warn,#f59e0b)}"
  + ".flbox input{width:100%}.fltag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(167,139,250,.14);color:var(--acc);margin-top:4px}.fltag.ok{background:rgba(34,197,94,.12);color:var(--ok,#22c55e)}"
+ + ".flbox input[readonly][aria-busy=true]{opacity:.55;cursor:progress}"
  + ".flq .card{padding:12px;display:flex;flex-direction:column;gap:6px}.flq .acts{display:flex;gap:8px;flex-wrap:wrap}.flq .acts .btn{flex:1;min-width:120px}";
 document.head.appendChild(CSS);
 
@@ -177,10 +178,17 @@ R.afterTicket = async (o, l, box) => {
   const q = box.querySelector(".tkq"); if (!q) return;
   q.innerHTML = buyerH(o, ct);
 };
+// 12-dic (Vacas, devolución #479): the 20 s sync redraws the ticket card → mid-«Saving…» the box came back editable with the button live (2nd send),
+// what you were typing was wiped and «Wrong email?» closed; after a good save the 30 s cached detail asked for the email again. TKM keeps it per order.
+const TKM = {};
 function buyerH(o, ct) {
-  const t = ct.transfer || { state: "need_email" }, p = ct.platform_name || "Luma", to = t.to ? esc(t.to) : "";
+  const f = TKM[o.id] || {};
+  let t = ct.transfer || { state: "need_email" };
+  if (f.sent && t.to === f.sent && t.state !== "need_email") delete f.sent;
+  else if (f.sent) t = { state: "queued", to: f.sent };
+  const p = ct.platform_name || "Luma", to = t.to ? esc(t.to) : "";
   const sim = t.by === "simulator" ? '<div class="small mut">Test app: this transfer was simulated, nothing was sent to ' + to + ".</div>" : "";
-  const form = (lbl, btn) => '<label for="flSet" class="small">' + lbl + '</label><input id="flSet" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="flSetErr" placeholder="you@example.com" value="' + (to || esc(localStorage.getItem("sides_tkmail") || "")) + '">' + ERRH("flSetErr") + '<button class="btn' + (btn === "Change email" ? " sec" : "") + '" data-flset="' + esc(o.id) + '">' + btn + "</button>";
+  const form = (lbl, btn) => '<label for="flSet" class="small">' + lbl + '</label><input id="flSet" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="flSetErr" placeholder="you@example.com" value="' + esc(f.v != null ? f.v : t.to || localStorage.getItem("sides_tkmail") || "") + '"' + (f.busy ? ' readonly aria-busy="true"' : "") + ">" + ERRH("flSetErr") + '<button class="btn' + (btn === "Change email" ? " sec" : "") + '" data-flset="' + esc(o.id) + '"' + (f.busy ? ' disabled aria-busy="true"' : "") + ">" + (f.busy ? "Saving…" : btn) + "</button>";
   if (t.state === "need_email") return '<div class="flbox warn"><div class="hd"><i class=i-alert></i><div><b>Where should Dentro send your ticket?</b><div class="small mut">It lives on ' + esc(p) + '. Dentro transfers it to your email there.</div></div></div>' + form("Your email on " + esc(p), "Send it here") + "</div>";
   if (t.state === "done") return '<div class="flbox ok"><div class="hd"><i class=i-ok></i><div><b>Sent to ' + to + ' on ' + esc(p) + '</b><span class="fltag ok"><i class=i-ok></i> Transferred' + (t.at ? " · " + esc(fdt(Date.parse(t.at))) : "") + "</span></div></div>"
     + '<ol><li>Open the email ' + esc(p) + ' sent to ' + to + ' about the transfer.</li><li>Tap <b>Claim Your Tickets</b> and sign in to ' + esc(p) + ' (any account works).</li><li>The ticket and its QR are then in your ' + esc(p) + ' account and app.</li></ol>'
@@ -188,18 +196,30 @@ function buyerH(o, ct) {
   const failed = t.state === "failed";
   return '<div class="flbox"><div class="hd"><i class=' + (failed ? "i-alert" : "i-ticket") + '></i><div><b>' + (failed ? "Dentro is still trying to send it" : "Dentro is transferring your ticket") + '</b><span class="fltag">To ' + to + " on " + esc(p) + "</span>"
     + '<div class="small mut">' + (failed ? "The transfer hasn't gone through yet. Dentro is on it; you'll see it here and get an email from " + esc(p) + "." : "You'll get an email from " + esc(p) + " to claim it. Your money stays protected until 24\u00a0h after the event.") + "</div></div></div>"
-    + (t.state === "working" ? "" : '<details class="small"><summary>Wrong email?</summary>' + form("Send it to another email", "Change email") + "</details>") + "</div>";
+    + (t.state === "working" ? "" : '<details class="small"' + (f.open || f.busy ? " open" : "") + '><summary>Wrong email?</summary>' + form("Send it to another email", "Change email") + "</details>") + "</div>";
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-flset]"); if (!b) return;
   e.preventDefault(); const em = ($("flSet") && $("flSet").value || "").trim();
   if (!mailBad("flSet", em, "Add the email where you want the ticket")) return;
+  const id = b.dataset.flset, f = TKM[id] = TKM[id] || {}; if (f.busy) return;
   const lb = b.innerHTML; b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Saving…"; // 11-dic (Vacas): it only greyed out, no sign it was working
   // 11-dic (Vacas): the email box stayed editable during «Saving…» → what you typed then was never sent, the toast confirmed the old email and the redraw wiped it. Read-only until it settles.
-  const inp = $("flSet"); if (inp) { inp.readOnly = true; inp.setAttribute("aria-busy", "true"); }
-  try { await call("/api/orders?action=ticket_email", { method: "POST", body: { id: b.dataset.flset, email: em }, auth: "need" }); try { localStorage.setItem("sides_tkmail", em); } catch (_) {} toast("<i class=i-ok></i> Dentro will send it to " + esc(em)); R.sync && R.sync(); setTimeout(() => window.route && route(), 800); }
-  catch (er) { b.disabled = false; b.removeAttribute("aria-busy"); b.innerHTML = lb; if (inp) { inp.readOnly = false; inp.removeAttribute("aria-busy"); } const x = $("flSetErr"); if (x && x.isConnected) x.textContent = emsg(er); else toast(emsg(er)); }
+  // 12-dic: f.busy keeps it locked when the sync redraws the card; the elements are looked up again at the end (the old ones may be gone)
+  const inp = $("flSet"); if (inp) { inp.readOnly = true; inp.setAttribute("aria-busy", "true"); } f.busy = 1; f.v = em;
+  try {
+    await call("/api/orders?action=ticket_email", { method: "POST", body: { id, email: em }, auth: "need" }); try { localStorage.setItem("sides_tkmail", em); } catch (_) {}
+    f.busy = 0; f.v = null; f.open = 0; f.sent = em; const d = R.det && R.det(id); if (d) d.at = 0; // repaint as «transferring» now; next open refetches
+    toast("<i class=i-ok></i> Dentro will send it to " + esc(em)); R.sync && R.sync(); setTimeout(() => window.route && route(), 800);
+  } catch (er) {
+    f.busy = 0; const b2 = document.querySelector('[data-flset="' + window.CSS.escape(id) + '"]') || b, i2 = $("flSet");
+    b2.disabled = false; b2.removeAttribute("aria-busy"); b2.innerHTML = lb; if (i2) { i2.readOnly = false; i2.removeAttribute("aria-busy"); }
+    const x = $("flSetErr"); if (x && x.isConnected) x.textContent = emsg(er); else toast(emsg(er));
+  }
 });
+// 12-dic: remember what is typed and whether «Wrong email?» is open, so a redraw puts them back
+document.addEventListener("input", e => { const i = e.target; if (i.id !== "flSet") return; const b = i.parentNode.querySelector("[data-flset]"); if (b) (TKM[b.dataset.flset] = TKM[b.dataset.flset] || {}).v = i.value; });
+document.addEventListener("toggle", e => { const d = e.target, b = d.tagName === "DETAILS" && d.querySelector("[data-flset]"); if (b) (TKM[b.dataset.flset] = TKM[b.dataset.flset] || {}).open = d.open ? 1 : 0; }, true);
 
 // ---------------------------------------------------------------- Returned to you (custody.js asks first)
 R.openReturnedFlow = l => {
