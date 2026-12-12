@@ -1,0 +1,773 @@
+{
+ "pr": 492,
+ "titulo": "My listing › Add collateral / Take it back: sheet stays open while Locking…/Returning… runs, error under the box",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T16:02:02Z",
+ "commit": "ea678a4633f88eed07084cea79af8108c2d67109",
+ "ficheros": [
+  "web/collateral.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-12",
+  "C-34",
+  "C-30",
+  "C-05",
+  "C-01",
+  "C-54"
+ ],
+ "linea": "Mientras añades o recuperas colateral la hoja ya no se cierra ni deja tocar Remove listing… pero solo los primeros ~20 s: si esperas más (aprobar en la wallet, red lenta), la hoja se redibuja sola y todo vuelve a estar activo con la operación aún en marcha.",
+ "motivos": [
+  "web/collateral.js sheetLock(): el bloqueo vive en los botones y en #m (aria-busy). R.sync() (real.js, setInterval 20 000 ms, solo se salta con BUSY, que lo pone «Pay the seller?» y no el colateral) redibuja la hoja de «Mi anuncio» y los botones nuevos salen activos. Medido en la app publicada (sondeo, 390 y 1280, 4/4 casos: Add collateral en entrada y QR, Take it back en entrada y QR): a los 15-25 s de «Locking…»/«Returning…» el botón vuelve a «Add collateral»/«Take it back» activo, Remove my listing y Change price activos y la ✕ sin aria-disabled (capturas *_poll_*_1_tras-sondeo.png). Cambiar: o saltar R.sync mientras dure (flag compartido, como BUSY en doRelease), o re-aplicar sheetLock tras cada redibujado de la hoja mientras la operación siga en curso.",
+  "web/collateral.js takeBack(): el guarda `if (btn && btn.disabled) return` mira el botón viejo; tras el redibujado el botón nuevo está activo, así que un toque más abre otro confirm y lanza una 2.ª petición de devolución con la primera aún viva (390 y 1280, entrada y QR con colateral: «peticiones nuevas=1, diálogos nuevos=2»). addLater sí tiene el flag ADDING y se queda en 1 petición; takeBack necesita uno igual (TAKING).",
+  "web/collateral.js boxErr(): si la hoja se redibujó durante la espera, `btn.isConnected` es false y el motivo del fallo va solo a toast (err=''), justo lo que la PR dice haber arreglado. Hay que pintarlo contra el botón actual (buscar [data-colladd]/[data-collback] del lid) en vez del nodo capturado al empezar.",
+  "Con ese hueco, «Remove my listing» puede pulsarse con el colateral en vuelo (el DELETE llegó a dispararse en el sondeo, retenido en local): borrar el anuncio mientras se bloquea o devuelve dinero es justo lo que la PR decía impedir (C-34: el usuario debe saber dónde está su dinero).",
+  "Pruebas de la PR: las operaciones simuladas duraron 4 s, menos que el periodo de 20 s del sondeo, así que no podían ver este fallo; falta un caso con la petición retenida >25 s en la descripción (C-05/C-01). El resto de lo prometido sí se ve: bloqueo, aria-busy, error bajo la caja y que se borra al reintentar, vendido sin botones de colateral, visitante sin candado pegado, sin errores JS."
+ ],
+ "ojo": "C-54: la PR no toca web/guide.js ni da enlace ?t=; coll-back (añadido luego en #542) sí describe «Returning…» y el motivo bajo el botón, pero coll-add no menciona «Locking…» ni el error bajo la caja. Después de #492 no se fusionó nada que arreglara o rompiera esto: collateral.js v23 publicado conserva el mismo sheetLock/takeBack/boxErr. Mi sesión es simulada (sin storage_state real): ver limites.",
+ "criterio_nuevo": "💡 C-12 (ampliar): un bloqueo de hoja con operación larga (aprobar en la wallet) debe aguantar al menos 60 s y sobrevivir al redibujado automático de R.sync (cada 20 s); se prueba reteniendo la petición >25 s, no 4 s.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-492",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Hoja de entrada con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de QR con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral de otro con sesión: explica el colateral, sin botones de dueño ni candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA sin colateral (simulado): Add collateral → «Locking…» desactivado + aria-busy, Remove/Change price/Share desactivados, ✕/fuera/Esc/Atrás no cierran, 1 sola petición, error 400 bajo la caja (role=alert) que se borra al reintentar (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR sin colateral (simulado): Add collateral → mismo bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral devuelto (simulado): «Add collateral again» → «Locking…» bloqueado y error bajo la caja (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral devuelto (simulado): «Add collateral again» → bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral bloqueado (simulado): Take it back → confirm → «Returning…» bloqueado, error 400 bajo la caja, OK cierra la hoja. En la pasada larga a veces el bloqueo ya se había perdido (ver sondeo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_locked_2_en-curso.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral bloqueado (simulado): Take it back → «Returning…»; en la pasada de 390 px el bloqueo se perdió en mitad del caso (DELETE de «Remove my listing» llegó a dispararse, bloqueado en local) y el error cayó solo en toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_locked_3_intentos-cerrar.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (entrada): la hoja no ofrece Add collateral ni Take it back; solo Remove my listing",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_sold_0_hoja.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (QR): sin Add collateral ni Take it back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_sold_0_hoja.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (entrada con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (entrada sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (QR con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (QR sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (entrada): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (QR): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_3_error.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_3_error.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de QR con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral de otro con sesión: explica el colateral, sin botones de dueño ni candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA sin colateral (simulado): Add collateral → «Locking…» desactivado + aria-busy, Remove/Change price/Share desactivados, ✕/fuera/Esc/Atrás no cierran, 1 sola petición, error 400 bajo la caja (role=alert) que se borra al reintentar (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR sin colateral (simulado): Add collateral → mismo bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral devuelto (simulado): «Add collateral again» → «Locking…» bloqueado y error bajo la caja (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral devuelto (simulado): «Add collateral again» → bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral bloqueado (simulado): Take it back → confirm → «Returning…» bloqueado, error 400 bajo la caja, OK cierra la hoja. En la pasada larga a veces el bloqueo ya se había perdido (ver sondeo)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_locked_2_en-curso.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral bloqueado (simulado): Take it back → «Returning…»; en la pasada de 1280 px el bloqueo se perdió en mitad del caso (DELETE de «Remove my listing» llegó a dispararse, bloqueado en local) y el error cayó solo en toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_locked_3_intentos-cerrar.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (entrada): la hoja no ofrece Add collateral ni Take it back; solo Remove my listing",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_sold_0_hoja.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (QR): sin Add collateral ni Take it back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_sold_0_hoja.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (entrada con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (entrada sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (QR con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (QR sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (entrada): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (QR): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_3_error.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_3_error.png"
+   }
+  ],
+  "limites": [
+   "No existe sesión de pruebas guardada: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json) y la pasada base solo cubrió visitante. «Mi anuncio» solo se ve con sesión, así que la simulé en mi navegador: realLogin con un stub de Privy y un anuncio propio inyectado (clon de uno publicado; entrada y QR; sin colateral, con colateral bloqueado, devuelto y vendido), y todo /api de escritura interceptado: las POST de colateral se retienen y se responden en local (200 o 400) y nunca llegan al servidor; cualquier otra escritura (DELETE) se bloquea en local. No es la sesión real de comprador (C-01): el redibujado por R.sync se vio con la app y el código publicados, pero con un anuncio inyectado y no con uno guardado en el servidor.",
+   "No se puede probar con dinero real ni firmando: la firma del colateral (R.signTx en la wallet de Dentro) y el 200 real de /api/listings?collateral=prepare|submit|withdraw se juzgan solo por lo que dice la PR (prepare/withdraw simulados a 4 s); el tiempo real de la aprobación en la wallet no lo he medido, así que no sé con qué frecuencia se pasa de los ~20 s. Con tiempos <15 s no se ve el fallo.",
+   "En la pasada larga completa (390 y 1280, 2 repeticiones) algunos casos «Returning…»/«Locking…» fallan y otros no, y cambian de una repetición a otra: encaja con que el sondeo de 20 s caiga en mitad del caso; el sondeo con retención de 40 s lo reproduce siempre (8/8 en 390 y 1280). Las capturas *_comprador_propio_*_2_en-curso.png / *_4_error.png son de esa pasada y las *_poll_* del sondeo.",
+   "Tarjetas: la PR solo toca la hoja de «Mi anuncio», no tarjetas; la pasada base cubre las 4 tarjetas de otro (entrada/QR, con y sin colateral) sin cambios. No hay tarjetas vendidas de otros ni anuncios con oferta en el mercado publicado que abrir sin sesión.",
+   "Visitante a 390: «tocar fuera» no se pudo comprobar en las hojas con colateral (entrada y QR): la hoja ocupa todo el alto y el ancho, no queda zona de capa a la que tocar; no es un fallo de la PR (no toca esa hoja); a 1280 sí se cierra tocando fuera.",
+   "No probado: botones de Pay/Buy/Make offer/aceptar/rechazar/retirar oferta (no los toca la PR y no se pulsa nada que mueva dinero); Atrás de Android real en un móvil (se simuló history.back() en Chromium táctil); contrato/escrow on-chain (la PR no cambia programa ni mainnet: solo web/collateral.js, index.html y sw.js; C-31 sin objeciones).",
+   "Capturas de una pasada anterior mía de hoy (misma app, v20.370) quedan en previa_run/ por si hacen falta; las del nombre principal son de la repetición."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_qr_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_locked_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_locked_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_locked_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_locked_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_3_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_3_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_locked_3_intentos-cerrar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_locked_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_locked_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_1_tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_locked_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_locked_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_3_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_2_toques-tras-sondeo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_3_error.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-492/390_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-492/390_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-492/390_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-492/390_visitante_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-492/390_poll_T_locked_1_tras-sondeo.jpg",
+   "direccion/pruebas/PR-492/390_poll_T_none_1_tras-sondeo.jpg",
+   "direccion/pruebas/PR-492/390_poll_Q_locked_1_tras-sondeo.jpg",
+   "direccion/pruebas/PR-492/390_poll_Q_none_1_tras-sondeo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-12",
+   "C-34",
+   "C-30",
+   "C-05",
+   "C-01",
+   "C-54"
+  ],
+  "linea": "Mientras añades o recuperas colateral la hoja ya no se cierra ni deja tocar Remove listing… pero solo los primeros ~20 s: si esperas más (aprobar en la wallet, red lenta), la hoja se redibuja sola y todo vuelve a estar activo con la operación aún en marcha.",
+  "motivos": [
+   "web/collateral.js sheetLock(): el bloqueo vive en los botones y en #m (aria-busy). R.sync() (real.js, setInterval 20 000 ms, solo se salta con BUSY, que lo pone «Pay the seller?» y no el colateral) redibuja la hoja de «Mi anuncio» y los botones nuevos salen activos. Medido en la app publicada (sondeo, 390 y 1280, 4/4 casos: Add collateral en entrada y QR, Take it back en entrada y QR): a los 15-25 s de «Locking…»/«Returning…» el botón vuelve a «Add collateral»/«Take it back» activo, Remove my listing y Change price activos y la ✕ sin aria-disabled (capturas *_poll_*_1_tras-sondeo.png). Cambiar: o saltar R.sync mientras dure (flag compartido, como BUSY en doRelease), o re-aplicar sheetLock tras cada redibujado de la hoja mientras la operación siga en curso.",
+   "web/collateral.js takeBack(): el guarda `if (btn && btn.disabled) return` mira el botón viejo; tras el redibujado el botón nuevo está activo, así que un toque más abre otro confirm y lanza una 2.ª petición de devolución con la primera aún viva (390 y 1280, entrada y QR con colateral: «peticiones nuevas=1, diálogos nuevos=2»). addLater sí tiene el flag ADDING y se queda en 1 petición; takeBack necesita uno igual (TAKING).",
+   "web/collateral.js boxErr(): si la hoja se redibujó durante la espera, `btn.isConnected` es false y el motivo del fallo va solo a toast (err=''), justo lo que la PR dice haber arreglado. Hay que pintarlo contra el botón actual (buscar [data-colladd]/[data-collback] del lid) en vez del nodo capturado al empezar.",
+   "Con ese hueco, «Remove my listing» puede pulsarse con el colateral en vuelo (el DELETE llegó a dispararse en el sondeo, retenido en local): borrar el anuncio mientras se bloquea o devuelve dinero es justo lo que la PR decía impedir (C-34: el usuario debe saber dónde está su dinero).",
+   "Pruebas de la PR: las operaciones simuladas duraron 4 s, menos que el periodo de 20 s del sondeo, así que no podían ver este fallo; falta un caso con la petición retenida >25 s en la descripción (C-05/C-01). El resto de lo prometido sí se ve: bloqueo, aria-busy, error bajo la caja y que se borra al reintentar, vendido sin botones de colateral, visitante sin candado pegado, sin errores JS."
+  ],
+  "ojo": "C-54: la PR no toca web/guide.js ni da enlace ?t=; coll-back (añadido luego en #542) sí describe «Returning…» y el motivo bajo el botón, pero coll-add no menciona «Locking…» ni el error bajo la caja. Después de #492 no se fusionó nada que arreglara o rompiera esto: collateral.js v23 publicado conserva el mismo sheetLock/takeBack/boxErr. Mi sesión es simulada (sin storage_state real): ver limites.",
+  "criterio_nuevo": "💡 C-12 (ampliar): un bloqueo de hoja con operación larga (aprobar en la wallet) debe aguantar al menos 60 s y sobrevivir al redibujado automático de R.sync (cada 20 s); se prueba reteniendo la petición >25 s, no 4 s.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Hoja de entrada con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de QR con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral de otro con sesión: explica el colateral, sin botones de dueño ni candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA sin colateral (simulado): Add collateral → «Locking…» desactivado + aria-busy, Remove/Change price/Share desactivados, ✕/fuera/Esc/Atrás no cierran, 1 sola petición, error 400 bajo la caja (role=alert) que se borra al reintentar (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR sin colateral (simulado): Add collateral → mismo bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral devuelto (simulado): «Add collateral again» → «Locking…» bloqueado y error bajo la caja (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral devuelto (simulado): «Add collateral again» → bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral bloqueado (simulado): Take it back → confirm → «Returning…» bloqueado, error 400 bajo la caja, OK cierra la hoja. En la pasada larga a veces el bloqueo ya se había perdido (ver sondeo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_locked_2_en-curso.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral bloqueado (simulado): Take it back → «Returning…»; en la pasada de 390 px el bloqueo se perdió en mitad del caso (DELETE de «Remove my listing» llegó a dispararse, bloqueado en local) y el error cayó solo en toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_locked_3_intentos-cerrar.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (entrada): la hoja no ofrece Add collateral ni Take it back; solo Remove my listing",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_T_sold_0_hoja.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (QR): sin Add collateral ni Take it back",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_comprador_propio_Q_sold_0_hoja.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (entrada con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (entrada sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (QR con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (QR sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (entrada): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (QR): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_T_none_3_error.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/390_poll_Q_none_3_error.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de QR con colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral (de otro) sin sesión: no sale Add collateral / Take it back, el candado no se queda pegado (aria-busy vacío), sin desborde; ✕ y Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral de otro con sesión: explica el colateral, sin botones de dueño ni candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA sin colateral (simulado): Add collateral → «Locking…» desactivado + aria-busy, Remove/Change price/Share desactivados, ✕/fuera/Esc/Atrás no cierran, 1 sola petición, error 400 bajo la caja (role=alert) que se borra al reintentar (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR sin colateral (simulado): Add collateral → mismo bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_none_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral devuelto (simulado): «Add collateral again» → «Locking…» bloqueado y error bajo la caja (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral devuelto (simulado): «Add collateral again» → bloqueo y error bajo la caja (primeros segundos)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_returned_4_error.png"
+   },
+   {
+    "que": "Anuncio propio ENTRADA con colateral bloqueado (simulado): Take it back → confirm → «Returning…» bloqueado, error 400 bajo la caja, OK cierra la hoja. En la pasada larga a veces el bloqueo ya se había perdido (ver sondeo)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_locked_2_en-curso.png"
+   },
+   {
+    "que": "Anuncio propio QR con colateral bloqueado (simulado): Take it back → «Returning…»; en la pasada de 1280 px el bloqueo se perdió en mitad del caso (DELETE de «Remove my listing» llegó a dispararse, bloqueado en local) y el error cayó solo en toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_locked_3_intentos-cerrar.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (entrada): la hoja no ofrece Add collateral ni Take it back; solo Remove my listing",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_T_sold_0_hoja.png"
+   },
+   {
+    "que": "Anuncio propio VENDIDO (QR): sin Add collateral ni Take it back",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_comprador_propio_Q_sold_0_hoja.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (entrada con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (entrada sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Returning… (QR con colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_locked_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO con la petición «Locking… (QR sin colateral)» en curso más de 20 s (retenida 40 s, nada sale a la red): a los 15-25 s el sondeo de R.sync (cada 20 s) redibuja la hoja; el botón vuelve a estar activo, Remove my listing y Change price activos, la ✕ sin aria-disabled. 1.ª captura = bloqueado a los 0,5 s; 2.ª = tras el redibujado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_1_tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (entrada): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado, nuevo toque en Take it back (QR): abre otro confirm y sale una 2.ª petición de devolución mientras la primera sigue en curso (ADDING protege Add collateral, takeBack solo mira btn.disabled del botón viejo)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_locked_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_T_none_3_error.png"
+   },
+   {
+    "que": "SONDEO tras el redibujado: un toque en «Remove my listing» llega a lanzar el DELETE del anuncio (bloqueado en local) con el colateral aún en vuelo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_2_toques-tras-sondeo.png"
+   },
+   {
+    "que": "SONDEO: el 400 final tras el redibujado no deja el motivo bajo la caja (botón desconectado del DOM → boxErr cae a toast, err vacío)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-492/jefe/1280_poll_Q_none_3_error.png"
+   }
+  ],
+  "limites": [
+   "No existe sesión de pruebas guardada: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json) y la pasada base solo cubrió visitante. «Mi anuncio» solo se ve con sesión, así que la simulé en mi navegador: realLogin con un stub de Privy y un anuncio propio inyectado (clon de uno publicado; entrada y QR; sin colateral, con colateral bloqueado, devuelto y vendido), y todo /api de escritura interceptado: las POST de colateral se retienen y se responden en local (200 o 400) y nunca llegan al servidor; cualquier otra escritura (DELETE) se bloquea en local. No es la sesión real de comprador (C-01): el redibujado por R.sync se vio con la app y el código publicados, pero con un anuncio inyectado y no con uno guardado en el servidor.",
+   "No se puede probar con dinero real ni firmando: la firma del colateral (R.signTx en la wallet de Dentro) y el 200 real de /api/listings?collateral=prepare|submit|withdraw se juzgan solo por lo que dice la PR (prepare/withdraw simulados a 4 s); el tiempo real de la aprobación en la wallet no lo he medido, así que no sé con qué frecuencia se pasa de los ~20 s. Con tiempos <15 s no se ve el fallo.",
+   "En la pasada larga completa (390 y 1280, 2 repeticiones) algunos casos «Returning…»/«Locking…» fallan y otros no, y cambian de una repetición a otra: encaja con que el sondeo de 20 s caiga en mitad del caso; el sondeo con retención de 40 s lo reproduce siempre (8/8 en 390 y 1280). Las capturas *_comprador_propio_*_2_en-curso.png / *_4_error.png son de esa pasada y las *_poll_* del sondeo.",
+   "Tarjetas: la PR solo toca la hoja de «Mi anuncio», no tarjetas; la pasada base cubre las 4 tarjetas de otro (entrada/QR, con y sin colateral) sin cambios. No hay tarjetas vendidas de otros ni anuncios con oferta en el mercado publicado que abrir sin sesión.",
+   "Visitante a 390: «tocar fuera» no se pudo comprobar en las hojas con colateral (entrada y QR): la hoja ocupa todo el alto y el ancho, no queda zona de capa a la que tocar; no es un fallo de la PR (no toca esa hoja); a 1280 sí se cierra tocando fuera.",
+   "No probado: botones de Pay/Buy/Make offer/aceptar/rechazar/retirar oferta (no los toca la PR y no se pulsa nada que mueva dinero); Atrás de Android real en un móvil (se simuló history.back() en Chromium táctil); contrato/escrow on-chain (la PR no cambia programa ni mainnet: solo web/collateral.js, index.html y sw.js; C-31 sin objeciones).",
+   "Capturas de una pasada anterior mía de hoy (misma app, v20.370) quedan en previa_run/ por si hacen falta; las del nombre principal son de la repetición."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T13:58:01Z",
+ "salida": "🔁"
+}
