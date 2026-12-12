@@ -1,0 +1,160 @@
+{
+ "pr": 489,
+ "titulo": "Sell › Luma link › Check: the link locks (read-only, aria-busy) while 'Checking…' runs",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T15:27:39Z",
+ "commit": "6e714f0d81e9b7d5ca6eb9ff8990f0576fa605c4",
+ "ficheros": [
+  "web/index.html",
+  "web/luma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-01"
+ ],
+ "linea": "El candado del enlace de Luma al pulsar Check (campo de solo lectura + 'Checking…', vuelve editable si falla) está bien implementado en el código y sigue vivo en la app publicada, pero falta su punto en la guía de pruebas y yo no pude comprobarlo con clics reales porque la sesión de comprador no entra.",
+ "motivos": [
+  "C-54: 'Sell › Luma link › Check' no tiene punto en la guía de pruebas (web/guide.js). Ninguna de las PR fusionadas después (incluidas las de guía del mismo día: sell-coll-lock, sell-first-lock, side-notify, listing-remove-lock…) añadió uno para esta función. CRITERIO.md lo dice sin margen: 'Sin punto en la guía no hay ✅'. Falta añadir un punto (id tipo sell-luma-check-lock) que explique: mientras dice 'Checking…' el campo y el botón quedan bloqueados (readonly, aria-busy) y nada cambia; si falla, vuelve editable con el error debajo. Y enlazarlo en la PR como https://sides-preview.vercel.app/?t=sell-luma-check-lock.",
+  "C-01: no pude verificar con clics reales el bloqueo (readonly+aria-busy durante 'Checking…') ni la recuperación tras el error, porque la sesión de prueba del comprador (estado_comprador.json) no entra: la consola marca 'Unable to refresh tokens - token is missing or no longer valid' (el mismo bloqueo ya visto al revisar la PR #451). Sin esa sesión no llegué al estado real 'Luma link (optional)' de Sell (que exige estar logueado) para teclear una URL y pulsar Check con el dedo/ratón. Lo que sí confirmé: el diff del commit fusionado coincide exactamente con lo descrito (readonly+aria-busy en #sLumaUrl, aria-busy en el botón, luma.js v12→v15, SW v18.590) y ese mismo código sigue en web/luma.js de origin/main (ahora v17) tras los follow-ups posteriores, así que nadie lo rompió después. Falta renovar el token de esa sesión de pruebas para que la Dirección pueda darlo por bueno con clics."
+ ],
+ "ojo": "Las alertas de Feedback (C-70): 6 parados >24h y el cálculo de estados sin correr hace 20 min, y PR #257 sin veredicto, siguen abiertas; no las causa esta PR, las señalo porque la ficha de experiencia pide mirarlas.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8c4219c20d5b/hechos.json",
+  "jefe": [
+   {
+    "que": "Sin sesión: abrir Sell real (clic en el tab, no solo cambiar el hash) y comprobar que el formulario se ve completo y sin roturas, sin pedir login todavía (el login solo se pide al publicar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/390_visitante_sell_sin_luma_box.png"
+   },
+   {
+    "que": "Sin sesión: mismo formulario de Sell en escritorio, sin desbordes ni errores de consola (pageerror)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/1280_visitante_sell_sin_luma_box.png"
+   },
+   {
+    "que": "Confirmar que sin login el estado de Luma se queda en 'idle' (nunca llega a 'need') para los 12 eventos y ambos tipos (entrada/QR): la caja de 'Luma link (optional)' con el candado de esta PR exige estar realmente logueado, no se puede forzar sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/debug_sell_nologin.png"
+   },
+   {
+    "que": "Con sesión comprador: cargar estado_comprador.json, llamar realLogin() y esperar S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/390_comprador_login_bloqueado.png"
+   },
+   {
+    "que": "Con sesión comprador: mismo intento de login en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/1280_comprador_login_bloqueado.png"
+   }
+  ],
+  "limites": [
+   "No pude entrar con la sesión de comprador (estado_comprador.json): la consola marca 'Unable to refresh tokens - token is missing or no longer valid'; mismo bloqueo ya visto al revisar la PR #451 (ese jefe.json ya avisó de renovarla y sigue sin renovarse). Sin ella no llegué al estado real 'Luma link (optional)' para teclear una URL y comprobar con el dedo/ratón el candado (readonly+aria-busy durante 'Checking…') ni la recuperación tras el error.",
+   "No pulsé nada que mueva dinero, no se necesitaba para esta PR.",
+   "Verifiqué el código (diff del commit fusionado) y que sigue intacto en origin/main/web/luma.js tras los follow-ups posteriores (ahora luma.js?v=17), en vez de clics reales en el estado concreto; es prueba indirecta, no sustituye la prueba con sesión que pide C-01."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/390_visitante_sell_sin_luma_box.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/1280_visitante_sell_sin_luma_box.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/debug_sell_nologin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/390_comprador_login_bloqueado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/1280_comprador_login_bloqueado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8c4219c20d5b/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8c4219c20d5b/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8c4219c20d5b/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-489/390_visitante_sell_sin_luma_box.jpg",
+   "direccion/pruebas/PR-489/1280_visitante_sell_sin_luma_box.jpg",
+   "direccion/pruebas/PR-489/debug_sell_nologin.jpg",
+   "direccion/pruebas/PR-489/390_comprador_login_bloqueado.jpg",
+   "direccion/pruebas/PR-489/1280_comprador_login_bloqueado.jpg",
+   "direccion/pruebas/PR-489/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-489/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-489/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01"
+  ],
+  "linea": "El candado del enlace de Luma al pulsar Check (campo de solo lectura + 'Checking…', vuelve editable si falla) está bien implementado en el código y sigue vivo en la app publicada, pero falta su punto en la guía de pruebas y yo no pude comprobarlo con clics reales porque la sesión de comprador no entra.",
+  "motivos": [
+   "C-54: 'Sell › Luma link › Check' no tiene punto en la guía de pruebas (web/guide.js). Ninguna de las PR fusionadas después (incluidas las de guía del mismo día: sell-coll-lock, sell-first-lock, side-notify, listing-remove-lock…) añadió uno para esta función. CRITERIO.md lo dice sin margen: 'Sin punto en la guía no hay ✅'. Falta añadir un punto (id tipo sell-luma-check-lock) que explique: mientras dice 'Checking…' el campo y el botón quedan bloqueados (readonly, aria-busy) y nada cambia; si falla, vuelve editable con el error debajo. Y enlazarlo en la PR como https://sides-preview.vercel.app/?t=sell-luma-check-lock.",
+   "C-01: no pude verificar con clics reales el bloqueo (readonly+aria-busy durante 'Checking…') ni la recuperación tras el error, porque la sesión de prueba del comprador (estado_comprador.json) no entra: la consola marca 'Unable to refresh tokens - token is missing or no longer valid' (el mismo bloqueo ya visto al revisar la PR #451). Sin esa sesión no llegué al estado real 'Luma link (optional)' de Sell (que exige estar logueado) para teclear una URL y pulsar Check con el dedo/ratón. Lo que sí confirmé: el diff del commit fusionado coincide exactamente con lo descrito (readonly+aria-busy en #sLumaUrl, aria-busy en el botón, luma.js v12→v15, SW v18.590) y ese mismo código sigue en web/luma.js de origin/main (ahora v17) tras los follow-ups posteriores, así que nadie lo rompió después. Falta renovar el token de esa sesión de pruebas para que la Dirección pueda darlo por bueno con clics."
+  ],
+  "ojo": "Las alertas de Feedback (C-70): 6 parados >24h y el cálculo de estados sin correr hace 20 min, y PR #257 sin veredicto, siguen abiertas; no las causa esta PR, las señalo porque la ficha de experiencia pide mirarlas.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sin sesión: abrir Sell real (clic en el tab, no solo cambiar el hash) y comprobar que el formulario se ve completo y sin roturas, sin pedir login todavía (el login solo se pide al publicar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/390_visitante_sell_sin_luma_box.png"
+   },
+   {
+    "que": "Sin sesión: mismo formulario de Sell en escritorio, sin desbordes ni errores de consola (pageerror)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/1280_visitante_sell_sin_luma_box.png"
+   },
+   {
+    "que": "Confirmar que sin login el estado de Luma se queda en 'idle' (nunca llega a 'need') para los 12 eventos y ambos tipos (entrada/QR): la caja de 'Luma link (optional)' con el candado de esta PR exige estar realmente logueado, no se puede forzar sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/debug_sell_nologin.png"
+   },
+   {
+    "que": "Con sesión comprador: cargar estado_comprador.json, llamar realLogin() y esperar S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/390_comprador_login_bloqueado.png"
+   },
+   {
+    "que": "Con sesión comprador: mismo intento de login en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-489/jefe/1280_comprador_login_bloqueado.png"
+   }
+  ],
+  "limites": [
+   "No pude entrar con la sesión de comprador (estado_comprador.json): la consola marca 'Unable to refresh tokens - token is missing or no longer valid'; mismo bloqueo ya visto al revisar la PR #451 (ese jefe.json ya avisó de renovarla y sigue sin renovarse). Sin ella no llegué al estado real 'Luma link (optional)' para teclear una URL y comprobar con el dedo/ratón el candado (readonly+aria-busy durante 'Checking…') ni la recuperación tras el error.",
+   "No pulsé nada que mueva dinero, no se necesitaba para esta PR.",
+   "Verifiqué el código (diff del commit fusionado) y que sigue intacto en origin/main/web/luma.js tras los follow-ups posteriores (ahora luma.js?v=17), en vez de clics reales en el estado concreto; es prueba indirecta, no sustituye la prueba con sesión que pide C-01."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T11:55:07Z",
+ "salida": "🔁"
+}
