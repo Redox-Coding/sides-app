@@ -1,0 +1,204 @@
+{
+ "pr": 482,
+ "titulo": "Sell › ticket first: lock event/type/email while 'Getting your address…'",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T14:16:41Z",
+ "commit": "5d0f8ec514deed22405f59b860a381c20a9492f2",
+ "ficheros": [
+  "web/index.html",
+  "web/sellfirst.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-01"
+ ],
+ "linea": "El código del bloqueo está bien desplegado y parece correcto, pero esta PR no añadió su punto en la guía de pruebas y yo no pude comprobarlo con clics reales y sesión porque la sesión de pruebas guardada caducó.",
+ "motivos": [
+  "C-54: PR #482 añade un bloqueo nuevo y comprobable (evento, tipo de entrada, email de Luma, Main/Side QR bloqueados mientras dice «Getting your address…») pero no crea ni actualiza ningún punto en la guía de pruebas (web/guide.js) para ese paso. El único punto relacionado, «sell-first-lock», es de OTRA PR (#478/#481, añadido por #561) y describe el bloqueo del botón Publish, no el de «Getting your address…». Sin su propio punto en la guía, según C-54 no hay aprobado: añadir un punto tipo «sell-first-address-lock» con el paso exacto (elegir evento Luma-on, Main ticket, escribir email, tocar Get my Dentro address, intentar cambiar tipo/evento/Side QR mientras dice Getting your address…) y su botón Go a #sell.",
+  "C-01: no pude terminar mi propia prueba de clics con sesión autenticada (comprador): el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json tiene el token caducado (401 'token is missing or no longer valid'); al intentar realLogin() la app abrió el modal real 'Sign in to Dentro' pidiendo email/OTP, que no puedo completar en esta revisión automática. Detalle completo en «limites»; no doy el comportamiento central de la PR por verificado con clics propios, solo por lectura de código desplegado."
+ ],
+ "ojo": "El código fuente servido en sides-preview (sellfirst.js?v=7) contiene exactamente la función lockAddr() y el guard de clic del commit 5d0f8ec, así que lo publicado coincide con la PR (C-52 ok); lo que falta es la prueba de clic con sesión real y el punto de guía, no evidencia de que el código esté mal.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7449887e8bdd/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir Sell sin sesión y comprobar que pide iniciar sesión / no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_visitante_sell_sin_sesion.png"
+   },
+   {
+    "que": "abrir Sell sin sesión y comprobar que pide iniciar sesión / no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/1280_visitante_sell_sin_sesion.png"
+   },
+   {
+    "que": "elegir evento con transferencia Luma (Digital Asset Summit NYC 2027) sin sesión: el flujo ticket-first (email, Get my Dentro address) no aparece hasta iniciar sesión, como se espera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_visitante_sell_evento_elegido.png"
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "diagnóstico de la sesión caducada: consola marca 401 y 'Unable to refresh tokens'; realLogin() abre el modal real 'Sign in to Dentro' pidiendo email/OTP",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/diag_tras_goto.png"
+   },
+   {
+    "que": "lectura del código servido en producción (sellfirst.js?v=7): lockAddr(), LKD/LKR y el guard de clic de #sKind/#sFlow del commit 5d0f8ec están presentes tal cual en sides-preview",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía de pruebas (guide.js?v=31): buscar un punto propio para el bloqueo de 'Getting your address…' de #482; solo existe 'sell-first-lock', que es el bloqueo de Publish de otra PR (#478/#481/#561)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude comprobar con clics reales y sesión autenticada el comportamiento central de la PR (bloqueo de evento/tipo/email/Main-Side mientras dice 'Getting your address…'): el storage_state de comprador tiene el token caducado (401, refresh inválido) y requiere iniciar sesión de nuevo con email+OTP, que no puedo completar en esta revisión automática sin la intervención de Redox.",
+   "No pude probar la sección Feedback (#feedback) con sesión por el mismo motivo de sesión caducada; uso las alertas ya reportadas en el aviso: 6 feedback parados >24h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto por quedar fuera de la cola de la Dirección.",
+   "No envié ninguna compra, oferta, aceptación ni publicación real; las peticiones POST /api/listings de mi script estaban interceptadas y devolvían 400 simulado, así que no creé ningún listing real ni moví dinero.",
+   "No pude ejecutar la propia prueba del trabajador (sides-review/tfget1211.cjs) porque no está en este workspace; mi veredicto sobre el código se basa en comparar el commit fusionado con lo servido en sides-preview, no en reproducir su test exacto."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_visitante_sell_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/1280_visitante_sell_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_visitante_sell_evento_elegido.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/1280_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/diag_tras_goto.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7449887e8bdd/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7449887e8bdd/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-482/390_visitante_sell_sin_sesion.jpg",
+   "direccion/pruebas/PR-482/1280_visitante_sell_sin_sesion.jpg",
+   "direccion/pruebas/PR-482/390_visitante_sell_evento_elegido.jpg",
+   "direccion/pruebas/PR-482/390_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-482/1280_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-482/diag_tras_goto.jpg",
+   "direccion/pruebas/PR-482/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-482/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01"
+  ],
+  "linea": "El código del bloqueo está bien desplegado y parece correcto, pero esta PR no añadió su punto en la guía de pruebas y yo no pude comprobarlo con clics reales y sesión porque la sesión de pruebas guardada caducó.",
+  "motivos": [
+   "C-54: PR #482 añade un bloqueo nuevo y comprobable (evento, tipo de entrada, email de Luma, Main/Side QR bloqueados mientras dice «Getting your address…») pero no crea ni actualiza ningún punto en la guía de pruebas (web/guide.js) para ese paso. El único punto relacionado, «sell-first-lock», es de OTRA PR (#478/#481, añadido por #561) y describe el bloqueo del botón Publish, no el de «Getting your address…». Sin su propio punto en la guía, según C-54 no hay aprobado: añadir un punto tipo «sell-first-address-lock» con el paso exacto (elegir evento Luma-on, Main ticket, escribir email, tocar Get my Dentro address, intentar cambiar tipo/evento/Side QR mientras dice Getting your address…) y su botón Go a #sell.",
+   "C-01: no pude terminar mi propia prueba de clics con sesión autenticada (comprador): el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json tiene el token caducado (401 'token is missing or no longer valid'); al intentar realLogin() la app abrió el modal real 'Sign in to Dentro' pidiendo email/OTP, que no puedo completar en esta revisión automática. Detalle completo en «limites»; no doy el comportamiento central de la PR por verificado con clics propios, solo por lectura de código desplegado."
+  ],
+  "ojo": "El código fuente servido en sides-preview (sellfirst.js?v=7) contiene exactamente la función lockAddr() y el guard de clic del commit 5d0f8ec, así que lo publicado coincide con la PR (C-52 ok); lo que falta es la prueba de clic con sesión real y el punto de guía, no evidencia de que el código esté mal.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir Sell sin sesión y comprobar que pide iniciar sesión / no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_visitante_sell_sin_sesion.png"
+   },
+   {
+    "que": "abrir Sell sin sesión y comprobar que pide iniciar sesión / no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/1280_visitante_sell_sin_sesion.png"
+   },
+   {
+    "que": "elegir evento con transferencia Luma (Digital Asset Summit NYC 2027) sin sesión: el flujo ticket-first (email, Get my Dentro address) no aparece hasta iniciar sesión, como se espera",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_visitante_sell_evento_elegido.png"
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "diagnóstico de la sesión caducada: consola marca 401 y 'Unable to refresh tokens'; realLogin() abre el modal real 'Sign in to Dentro' pidiendo email/OTP",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-482/jefe/diag_tras_goto.png"
+   },
+   {
+    "que": "lectura del código servido en producción (sellfirst.js?v=7): lockAddr(), LKD/LKR y el guard de clic de #sKind/#sFlow del commit 5d0f8ec están presentes tal cual en sides-preview",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía de pruebas (guide.js?v=31): buscar un punto propio para el bloqueo de 'Getting your address…' de #482; solo existe 'sell-first-lock', que es el bloqueo de Publish de otra PR (#478/#481/#561)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude comprobar con clics reales y sesión autenticada el comportamiento central de la PR (bloqueo de evento/tipo/email/Main-Side mientras dice 'Getting your address…'): el storage_state de comprador tiene el token caducado (401, refresh inválido) y requiere iniciar sesión de nuevo con email+OTP, que no puedo completar en esta revisión automática sin la intervención de Redox.",
+   "No pude probar la sección Feedback (#feedback) con sesión por el mismo motivo de sesión caducada; uso las alertas ya reportadas en el aviso: 6 feedback parados >24h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto por quedar fuera de la cola de la Dirección.",
+   "No envié ninguna compra, oferta, aceptación ni publicación real; las peticiones POST /api/listings de mi script estaban interceptadas y devolvían 400 simulado, así que no creé ningún listing real ni moví dinero.",
+   "No pude ejecutar la propia prueba del trabajador (sides-review/tfget1211.cjs) porque no está en este workspace; mi veredicto sobre el código se basa en comparar el commit fusionado con lo servido en sides-preview, no en reproducir su test exacto."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T10:25:12Z",
+ "salida": "🔁"
+}
