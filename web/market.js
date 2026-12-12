@@ -34,7 +34,7 @@
     const f = F(), M = window.MK || {}, nOf = M.nOf || (() => 0);
     const so = [...$("mSort").options].map(o => [o.value, o.textContent]);
     let h = SEC("Sort by", '<div class="fchips">' + so.map(([v, n]) => CH("fs-so", v, esc(n), f.sort === v)).join("") + '</div>');
-    h += SEC("Price (USD)", '<div class="fprice"><label class="fpin"><span>Min</span><input id="fsMin" type="text" autocomplete="off" inputmode="decimal" min="0" step="1" placeholder="0" value="' + (f.min === "" || f.min === undefined ? "" : esc(f.min)) + '"></label><span class="fdash" aria-hidden="true">–</span><label class="fpin"><span>Max</span><input id="fsMax" type="text" autocomplete="off" inputmode="decimal" min="0" step="1" placeholder="Any" value="' + (f.max === "any" || f.max === undefined ? "" : esc(f.max)) + '"></label></div><div id="fsPrW" class="small fprw" aria-live="polite"></div><div class="fchips">' + PRS.map(([k, n]) => CH("fs-pr", k, n, prKey(f) === k)).join("") + '</div>');
+    h += SEC("Price (USD)", '<div class="fprice"><label class="fpin"><span>Min</span><input id="fsMin" type="text" autocomplete="off" inputmode="decimal" enterkeyhint="next" min="0" step="1" placeholder="0" value="' + (f.min === "" || f.min === undefined ? "" : esc(f.min)) + '"></label><span class="fdash" aria-hidden="true">–</span><label class="fpin"><span>Max</span><input id="fsMax" type="text" autocomplete="off" inputmode="decimal" enterkeyhint="done" min="0" step="1" placeholder="Any" value="' + (f.max === "any" || f.max === undefined ? "" : esc(f.max)) + '"></label></div><div id="fsPrW" class="small fprw" aria-live="polite"></div><div class="fchips">' + PRS.map(([k, n]) => CH("fs-pr", k, n, prKey(f) === k)).join("") + '</div>');
     if (S.kind !== "qr" && (M.tiers || []).length) h += SEC("Ticket type", '<div class="fchips">' + CH("fs-ti", "all", "Any", f.tier === "all") + M.tiers.map(t => CH("fs-ti", t, esc(t) + ' <small>' + nOf(l => l.kind === "transfer" && l.tier === t) + '</small>', f.tier === t)).join("") + '</div>');
     if (S.kind !== "transfer" && (M.days || []).length) h += SEC("Day", '<div class="fchips">' + CH("fs-dy", "all", "Any day", f.day === "all") + M.days.map(d => CH("fs-dy", d, esc(d), f.day === d)).join("") + '</div>');
     const tg = (k, n, sub) => '<button type="button" class="ftog' + (f[k] ? ' on' : '') + '" data-fs-tg="' + k + '" role="switch" aria-checked="' + !!f[k] + '"><span><b>' + n + '</b><small>' + sub + '</small></span><i class="sw" aria-hidden="true"></i></button>';
@@ -75,6 +75,11 @@
     const n = prNum(t.value); if (Number.isNaN(n)) return fsGo();
     if (t.id === "fsMin") F().min = n === "" || n === 0 ? "" : String(n); else F().max = n === "" ? "any" : String(n);
     clearTimeout(T); T = setTimeout(apply, 220);
+  });
+  // 12-dic (Vacas): the keyboard's Next/Done in the price boxes — Min jumps to Max, Max closes the keyboard so "Show N listings" is visible
+  document.addEventListener("keydown", e => {
+    const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || (t.id !== "fsMin" && t.id !== "fsMax")) return;
+    e.preventDefault(); if (t.id === "fsMin" && $("fsMax")) $("fsMax").focus(); else t.blur();
   });
 
   // ---------- Activity ----------
