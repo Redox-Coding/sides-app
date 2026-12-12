@@ -1,0 +1,529 @@
+{
+ "pr": 479,
+ "titulo": "Ticket email: the box locks while 'Saving…' runs",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T13:47:36Z",
+ "commit": "3536ef40a09b78817f0a8f4f3141c865980e8340",
+ "ficheros": [
+  "web/flows.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-05",
+  "C-12",
+  "C-54"
+ ],
+ "linea": "El campo del email se bloquea de verdad mientras sale «Saving…», pero cualquier redibujado de la página (sync de 20 s) lo desbloquea o borra lo que escribes, y tras guardar la tarjeta sigue pidiendo el email.",
+ "motivos": [
+  "Lo que promete la PR sí se cumple en la app publicada (390 y 1280, Send it here y Change email, con y sin colateral): durante «Saving…» el campo queda readOnly + aria-busy, lo tecleado no entra, hay 1 solo POST con el email original, y tras el 400 el error sale bajo el campo y vuelve editable. El fallo está en lo que su test no cubre: la prueba del trabajador inyecta un formulario suelto, no la tarjeta real de My tickets, y ahí el redibujado lo cambia todo.",
+  "My tickets › pedido de Dentro (390 y 1280): el sync automático (cada 20 s: real.js setInterval → rerender → openOrder → draw) reconstruye la caja del email. (a) A mitad de «Saving…» la caja nueva sale editable y con «Send it here» libre: se pierde el candado y se puede pulsar un 2º envío. (b) Mientras escribes, el campo se vacía (o vuelve al email viejo) y «Wrong email?» se cierra: es el mismo «el redibujado lo borraba» que la PR dice arreglar. Cambia: no redibujar #flSet/#tkq mientras el campo tenga foco, valor sin enviar o un guardado en curso (p. ej. guardar el estado «saving» y el valor en un mapa por pedido que buyerH lea para pintar readOnly + botón «Saving…» y conservar el texto y el <details> abierto).",
+  "Tras un envío correcto (1 POST, toast «Dentro will send it to …»), la tarjeta se redibuja con el detalle en caché de hasta 30 s (tickets.js fetchDetail) y vuelve a mostrar «Where should Dentro send your ticket?» con «Send it here»; hasta ~35 s después no pasa a «Dentro is transferring your ticket» (390 y 1280). El usuario cree que no ha funcionado y puede pulsar otra vez. Cambia: antes del route() de éxito, invalidar el detalle (R.det(id).at = 0) o pintar ya el estado «transferring» con ese email.",
+  "Con el campo bloqueado no hay ninguna señal visual (misma caja, mismo color, sin cursor): quien teclea ve que no sale nada. Añadir estilo a input[readonly][aria-busy] (atenuado) o una línea mínima.",
+  "C-54: la guía de pruebas (web/guide.js, punto ticket-change-mail) no se tocó y sigue sin decir que la caja queda bloqueada durante «Saving…» ni que el error sale bajo el campo; añadirlo con su Go."
+ ],
+ "ojo": "Sesión del comprador SIMULADA (no existe /home/node/.dentro-sesion/estado_comprador.json): pedidos y detalle simulados con rutas, y el POST ticket_email nunca llegó al servidor; el código probado es el publicado real. Los fallos de redibujado son anteriores a la PR (no los introdujo), pero la PR los dio por arreglados en su descripción.",
+ "criterio_nuevo": "💡 Todo bloqueo de un campo durante «Saving…» se prueba en la pantalla real (no en un formulario inyectado) y con un redibujado forzado a mitad: la caja no se reconstruye ni pierde lo tecleado mientras hay un guardado o texto sin enviar.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-479",
+  "base": "/home/node/.dentro-direccion/pruebas/base-a7a9057da015/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante en #orders: pide «Sign in» y no hay caja de email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "visitante con URL de un pedido: sin caja de email, sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_visitante_pedido_directo_sin_sesion.png"
+   },
+   {
+    "que": "Send it here (ticket Luma sin colateral): «ana@gmail» → error bajo el campo, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_2_email_malo.png"
+   },
+   {
+    "que": "Send it here: durante «Saving…» clic en la caja + teclear «.es» + Enter → campo readOnly/aria-busy, valor intacto, botón bloqueado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Send it here: tras el 400 → 1 POST con el email original, campo editable, error bajo el campo sin toast, se puede volver a escribir",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Wrong email? › Change email (ticket con colateral 25 USDC): lock en Saving…",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Change email (con colateral): tras el 400 vuelve editable con el error bajo el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Enter repetido durante «Saving…» no manda un 2º POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_enter_repetido.png"
+   },
+   {
+    "que": "Éxito (200 tras 1,5 s): 1 POST con el email original; a +2 s la tarjeta sigue pidiendo el email (form «Where should Dentro send your ticket?») con el aviso ya dado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_ok_4_tras_ok.png"
+   },
+   {
+    "que": "Éxito: ~35 s después, tras el siguiente redibujado, la tarjeta ya dice «Dentro is transferring your ticket»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_ok_5_a_los_35s.png"
+   },
+   {
+    "que": "Redibujado (route(), como el sync automático de 20 s) A MITAD de «Saving…»: la caja nueva sale editable y con botón libre (el candado se pierde)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_resync_a_mitad_de_saving.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas el email (Send it here): lo tecleado se borra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas en Wrong email? › Change email: se borra lo tecleado y el desplegable se cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Pedido de entrada con flujo upload (Devcon): sin caja de email, nada cambia",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_pedido_entrada_flujo-upload.png"
+   },
+   {
+    "que": "Pedido de QR de side event: sin caja de email, nada cambia",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_pedido_qr_side-event.png"
+   },
+   {
+    "que": "visitante en #orders: pide «Sign in» y no hay caja de email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "visitante con URL de un pedido: sin caja de email, sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_visitante_pedido_directo_sin_sesion.png"
+   },
+   {
+    "que": "Send it here (ticket Luma sin colateral): «ana@gmail» → error bajo el campo, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_fallo_2_email_malo.png"
+   },
+   {
+    "que": "Send it here: durante «Saving…» clic en la caja + teclear «.es» + Enter → campo readOnly/aria-busy, valor intacto, botón bloqueado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Send it here: tras el 400 → 1 POST con el email original, campo editable, error bajo el campo sin toast, se puede volver a escribir",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Wrong email? › Change email (ticket con colateral 25 USDC): lock en Saving…",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_cambiar_con-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Change email (con colateral): tras el 400 vuelve editable con el error bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_cambiar_con-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Enter repetido durante «Saving…» no manda un 2º POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_enter_repetido.png"
+   },
+   {
+    "que": "Éxito (200 tras 1,5 s): 1 POST con el email original; a +2 s la tarjeta sigue pidiendo el email (form «Where should Dentro send your ticket?») con el aviso ya dado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_ok_4_tras_ok.png"
+   },
+   {
+    "que": "Éxito: ~35 s después, tras el siguiente redibujado, la tarjeta ya dice «Dentro is transferring your ticket»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_ok_5_a_los_35s.png"
+   },
+   {
+    "que": "Redibujado (route(), como el sync automático de 20 s) A MITAD de «Saving…»: la caja nueva sale editable y con botón libre (el candado se pierde)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_resync_a_mitad_de_saving.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas el email (Send it here): lo tecleado se borra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas en Wrong email? › Change email: se borra lo tecleado y el desplegable se cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_cambiar_con-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Pedido de entrada con flujo upload (Devcon): sin caja de email, nada cambia",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_pedido_entrada_flujo-upload.png"
+   },
+   {
+    "que": "Pedido de QR de side event: sin caja de email, nada cambia",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_pedido_qr_side-event.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador real: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). Probé con una sesión simulada (RealUI.enter + rutas simuladas de /api/orders, /api/me, /api/wallet) sobre la app publicada; el servidor real de ticket_email no se tocó (el POST se retuvo y respondí 400 o 200 yo).",
+   "Por eso no pude abrir la sección #feedback con sesión ni comprobar si hay ⚠️ arriba (C-70); la PR no enlaza ningún feedback.",
+   "El tick de 20 s lo forcé con window.route() (la misma cadena rerender → openOrder → draw), no esperé 20 s reales; en 390 coincidió además de forma natural dos veces durante «Saving…» (el error o el candado desaparecieron solos).",
+   "El caso «tipos de tarjeta» de la PR se limita a los pedidos de entrada entregada por Dentro con flujo plataforma (Luma): lo probé sin colateral (Send it here) y con colateral (Wrong email? › Change email). Entrada con flujo upload y QR de side event no tienen esta caja y los comprobé sin cambios. No hay pedido propio vendido/con oferta con esta caja.",
+   "La pasada base (hechos.json) cubre tarjetas y hojas del mercado, que esta PR no toca; no vi ningún cambio ni error nuevo ahí. Después de la PR se fusionaron otras (#553 flows.js v15 etc.); no rompieron el candado (el flows.js v15 publicado sigue con readOnly + aria-busy), pero tampoco arreglaron el redibujado.",
+   "Éxito con servidor real (transferencia efectiva a Luma) no probado: lo que mueve el ticket se juzga solo con lo que dejó el trabajador en la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_visitante_orders_sin_sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_visitante_pedido_directo_sin_sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_2_email_malo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_3_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_fallo_4_tras_400.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_ok_4_tras_ok.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_resync_a_mitad_de_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_redibujado_mientras_tecleas.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_redibujado_mientras_tecleas.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_ok_4_tras_ok.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_resync_a_mitad_de_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_redibujado_mientras_tecleas.png",
+   "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_cambiar_con-colateral_redibujado_mientras_tecleas.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-479/390_visitante_orders_sin_sesion.jpg",
+   "direccion/pruebas/PR-479/390_visitante_pedido_directo_sin_sesion.jpg",
+   "direccion/pruebas/PR-479/390_comprador_enviar_sin-colateral_fallo_2_email_malo.jpg",
+   "direccion/pruebas/PR-479/390_comprador_enviar_sin-colateral_fallo_3_saving.jpg",
+   "direccion/pruebas/PR-479/390_comprador_cambiar_con-colateral_fallo_4_tras_400.jpg",
+   "direccion/pruebas/PR-479/390_comprador_enviar_sin-colateral_ok_4_tras_ok.jpg",
+   "direccion/pruebas/PR-479/390_comprador_enviar_resync_a_mitad_de_saving.jpg",
+   "direccion/pruebas/PR-479/390_comprador_enviar_sin-colateral_redibujado_mientras_tecleas.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-05",
+   "C-12",
+   "C-54"
+  ],
+  "linea": "El campo del email se bloquea de verdad mientras sale «Saving…», pero cualquier redibujado de la página (sync de 20 s) lo desbloquea o borra lo que escribes, y tras guardar la tarjeta sigue pidiendo el email.",
+  "motivos": [
+   "Lo que promete la PR sí se cumple en la app publicada (390 y 1280, Send it here y Change email, con y sin colateral): durante «Saving…» el campo queda readOnly + aria-busy, lo tecleado no entra, hay 1 solo POST con el email original, y tras el 400 el error sale bajo el campo y vuelve editable. El fallo está en lo que su test no cubre: la prueba del trabajador inyecta un formulario suelto, no la tarjeta real de My tickets, y ahí el redibujado lo cambia todo.",
+   "My tickets › pedido de Dentro (390 y 1280): el sync automático (cada 20 s: real.js setInterval → rerender → openOrder → draw) reconstruye la caja del email. (a) A mitad de «Saving…» la caja nueva sale editable y con «Send it here» libre: se pierde el candado y se puede pulsar un 2º envío. (b) Mientras escribes, el campo se vacía (o vuelve al email viejo) y «Wrong email?» se cierra: es el mismo «el redibujado lo borraba» que la PR dice arreglar. Cambia: no redibujar #flSet/#tkq mientras el campo tenga foco, valor sin enviar o un guardado en curso (p. ej. guardar el estado «saving» y el valor en un mapa por pedido que buyerH lea para pintar readOnly + botón «Saving…» y conservar el texto y el <details> abierto).",
+   "Tras un envío correcto (1 POST, toast «Dentro will send it to …»), la tarjeta se redibuja con el detalle en caché de hasta 30 s (tickets.js fetchDetail) y vuelve a mostrar «Where should Dentro send your ticket?» con «Send it here»; hasta ~35 s después no pasa a «Dentro is transferring your ticket» (390 y 1280). El usuario cree que no ha funcionado y puede pulsar otra vez. Cambia: antes del route() de éxito, invalidar el detalle (R.det(id).at = 0) o pintar ya el estado «transferring» con ese email.",
+   "Con el campo bloqueado no hay ninguna señal visual (misma caja, mismo color, sin cursor): quien teclea ve que no sale nada. Añadir estilo a input[readonly][aria-busy] (atenuado) o una línea mínima.",
+   "C-54: la guía de pruebas (web/guide.js, punto ticket-change-mail) no se tocó y sigue sin decir que la caja queda bloqueada durante «Saving…» ni que el error sale bajo el campo; añadirlo con su Go."
+  ],
+  "ojo": "Sesión del comprador SIMULADA (no existe /home/node/.dentro-sesion/estado_comprador.json): pedidos y detalle simulados con rutas, y el POST ticket_email nunca llegó al servidor; el código probado es el publicado real. Los fallos de redibujado son anteriores a la PR (no los introdujo), pero la PR los dio por arreglados en su descripción.",
+  "criterio_nuevo": "💡 Todo bloqueo de un campo durante «Saving…» se prueba en la pantalla real (no en un formulario inyectado) y con un redibujado forzado a mitad: la caja no se reconstruye ni pierde lo tecleado mientras hay un guardado o texto sin enviar.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante en #orders: pide «Sign in» y no hay caja de email",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "visitante con URL de un pedido: sin caja de email, sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_visitante_pedido_directo_sin_sesion.png"
+   },
+   {
+    "que": "Send it here (ticket Luma sin colateral): «ana@gmail» → error bajo el campo, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_2_email_malo.png"
+   },
+   {
+    "que": "Send it here: durante «Saving…» clic en la caja + teclear «.es» + Enter → campo readOnly/aria-busy, valor intacto, botón bloqueado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Send it here: tras el 400 → 1 POST con el email original, campo editable, error bajo el campo sin toast, se puede volver a escribir",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Wrong email? › Change email (ticket con colateral 25 USDC): lock en Saving…",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Change email (con colateral): tras el 400 vuelve editable con el error bajo el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Enter repetido durante «Saving…» no manda un 2º POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_enter_repetido.png"
+   },
+   {
+    "que": "Éxito (200 tras 1,5 s): 1 POST con el email original; a +2 s la tarjeta sigue pidiendo el email (form «Where should Dentro send your ticket?») con el aviso ya dado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_ok_4_tras_ok.png"
+   },
+   {
+    "que": "Éxito: ~35 s después, tras el siguiente redibujado, la tarjeta ya dice «Dentro is transferring your ticket»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_ok_5_a_los_35s.png"
+   },
+   {
+    "que": "Redibujado (route(), como el sync automático de 20 s) A MITAD de «Saving…»: la caja nueva sale editable y con botón libre (el candado se pierde)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_resync_a_mitad_de_saving.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas el email (Send it here): lo tecleado se borra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_enviar_sin-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas en Wrong email? › Change email: se borra lo tecleado y el desplegable se cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_cambiar_con-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Pedido de entrada con flujo upload (Devcon): sin caja de email, nada cambia",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_pedido_entrada_flujo-upload.png"
+   },
+   {
+    "que": "Pedido de QR de side event: sin caja de email, nada cambia",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/390_comprador_pedido_qr_side-event.png"
+   },
+   {
+    "que": "visitante en #orders: pide «Sign in» y no hay caja de email",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "visitante con URL de un pedido: sin caja de email, sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_visitante_pedido_directo_sin_sesion.png"
+   },
+   {
+    "que": "Send it here (ticket Luma sin colateral): «ana@gmail» → error bajo el campo, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_fallo_2_email_malo.png"
+   },
+   {
+    "que": "Send it here: durante «Saving…» clic en la caja + teclear «.es» + Enter → campo readOnly/aria-busy, valor intacto, botón bloqueado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Send it here: tras el 400 → 1 POST con el email original, campo editable, error bajo el campo sin toast, se puede volver a escribir",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Wrong email? › Change email (ticket con colateral 25 USDC): lock en Saving…",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_cambiar_con-colateral_fallo_3_saving.png"
+   },
+   {
+    "que": "Change email (con colateral): tras el 400 vuelve editable con el error bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_cambiar_con-colateral_fallo_4_tras_400.png"
+   },
+   {
+    "que": "Enter repetido durante «Saving…» no manda un 2º POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_enter_repetido.png"
+   },
+   {
+    "que": "Éxito (200 tras 1,5 s): 1 POST con el email original; a +2 s la tarjeta sigue pidiendo el email (form «Where should Dentro send your ticket?») con el aviso ya dado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_ok_4_tras_ok.png"
+   },
+   {
+    "que": "Éxito: ~35 s después, tras el siguiente redibujado, la tarjeta ya dice «Dentro is transferring your ticket»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_ok_5_a_los_35s.png"
+   },
+   {
+    "que": "Redibujado (route(), como el sync automático de 20 s) A MITAD de «Saving…»: la caja nueva sale editable y con botón libre (el candado se pierde)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_resync_a_mitad_de_saving.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas el email (Send it here): lo tecleado se borra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_enviar_sin-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Redibujado mientras tecleas en Wrong email? › Change email: se borra lo tecleado y el desplegable se cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_cambiar_con-colateral_redibujado_mientras_tecleas.png"
+   },
+   {
+    "que": "Pedido de entrada con flujo upload (Devcon): sin caja de email, nada cambia",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_pedido_entrada_flujo-upload.png"
+   },
+   {
+    "que": "Pedido de QR de side event: sin caja de email, nada cambia",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-479/jefe/1280_comprador_pedido_qr_side-event.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador real: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json). Probé con una sesión simulada (RealUI.enter + rutas simuladas de /api/orders, /api/me, /api/wallet) sobre la app publicada; el servidor real de ticket_email no se tocó (el POST se retuvo y respondí 400 o 200 yo).",
+   "Por eso no pude abrir la sección #feedback con sesión ni comprobar si hay ⚠️ arriba (C-70); la PR no enlaza ningún feedback.",
+   "El tick de 20 s lo forcé con window.route() (la misma cadena rerender → openOrder → draw), no esperé 20 s reales; en 390 coincidió además de forma natural dos veces durante «Saving…» (el error o el candado desaparecieron solos).",
+   "El caso «tipos de tarjeta» de la PR se limita a los pedidos de entrada entregada por Dentro con flujo plataforma (Luma): lo probé sin colateral (Send it here) y con colateral (Wrong email? › Change email). Entrada con flujo upload y QR de side event no tienen esta caja y los comprobé sin cambios. No hay pedido propio vendido/con oferta con esta caja.",
+   "La pasada base (hechos.json) cubre tarjetas y hojas del mercado, que esta PR no toca; no vi ningún cambio ni error nuevo ahí. Después de la PR se fusionaron otras (#553 flows.js v15 etc.); no rompieron el candado (el flows.js v15 publicado sigue con readOnly + aria-busy), pero tampoco arreglaron el redibujado.",
+   "Éxito con servidor real (transferencia efectiva a Luma) no probado: lo que mueve el ticket se juzga solo con lo que dejó el trabajador en la PR."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T09:35:16Z",
+ "salida": "🔁"
+}
