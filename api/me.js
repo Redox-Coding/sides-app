@@ -9,6 +9,9 @@
 // POST {action:"claim_points", message, signature} -> once per UTC day (dentro-seeker#32)
 //   POST {action:"claim_challenge"} -> {message, day, nonce, expires_at, claimed_today}: text the wallet signs for claim_points (5 min)
 // GET ?inbox=1 -> your notifications (bell) · POST {action:"inbox_read", upto} -> mark them read (api/_inbox.js, SIDES_INBOX=1)
+// 13-dic (Seeker app, dentro-seeker#15/#17): POST {action:"link", email?, luma_email?} -> link an email (wallet accounts only:
+// Privy accounts get theirs from Privy) and the email of your Luma account (where Luma tickets are transferred; "" unlinks).
+// GET/POST answers carry linked: {email, luma_email}. luma_email needs supabase/schema_v26_profile_luma.sql.
 const { send } = require("./_helius");
 const A = require("./_auth");
 module.exports = async (req, res) => {
@@ -61,12 +64,44 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
       return send(res, 200, await require("./_inbox").markRead(profile, A.body(req).upto));
     }
+    if (req.method === "POST" && A.body(req).action === "link") {
+      const { profile } = await A.requireUser(req);
+      await A.limit("u:" + profile.id + ":link", 20, 3600);
+      return send(res, 200, Object.assign({ ok: true }, await link(profile, claims, A.body(req))));
+    }
     if (claims.wallet) {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
-      return send(res, 200, { ok: true, profile, wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
+      return send(res, 200, { ok: true, profile, linked: await linked(profile), wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
     }
     const info = A.summarize(await A.privyUser(claims.sub));
     const profile = await A.upsertProfile(claims.sub, info);
-    send(res, 200, { ok: true, profile, wallet_kind: info.wallet_kind, admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
+    send(res, 200, { ok: true, profile, linked: await linked(profile), wallet_kind: info.wallet_kind, admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
   } catch (e) { A.fail(res, e); }
 };
+
+// linked email + Luma account email of a profile. luma_email is read apart so a database without schema_v26 still answers.
+async function linked(profile) {
+  if (!profile || !profile.id) return { email: null, luma_email: null };
+  let luma = null;
+  try { const r = await A.sb("profiles?id=eq." + profile.id + "&select=luma_email&limit=1"); luma = (r && r[0] && r[0].luma_email) || null; } catch (_) { luma = null; }
+  return { email: profile.email || null, luma_email: luma };
+}
+// {email?, luma_email?}: a value links it, "" or null unlinks it, a missing key leaves it as it is.
+async function link(profile, claims, b) {
+  const F = require("./_flows"), patch = {}, has = k => Object.prototype.hasOwnProperty.call(b, k);
+  const val = v => { if (v === null || v === "") return null; const e = F.normEmail(v); if (!e) throw A.err("bad_email", 400); return e; };
+  if (has("email")) {
+    if (!claims.wallet) throw A.err("email_from_login", 400); // a Privy account's email is the one it signs in with
+    patch.email = val(b.email);
+  }
+  const luma = has("luma_email") ? { luma_email: val(b.luma_email) } : null;
+  if (!Object.keys(patch).length && !luma) throw A.err("nothing_to_link", 400);
+  const sel = "profiles?id=eq." + profile.id + "&select=" + A.PUB_PROFILE, now = new Date().toISOString();
+  let p = profile;
+  if (Object.keys(patch).length) p = ((await A.sb(sel, { method: "PATCH", body: Object.assign(patch, { updated_at: now }), headers: { prefer: "return=representation" } })) || [])[0] || p;
+  if (luma) {
+    try { await A.sb("profiles?id=eq." + profile.id, { method: "PATCH", body: Object.assign(luma, { updated_at: now }) }); }
+    catch (_) { throw A.err("luma_link_unavailable", 503); } // schema_v26 not applied yet
+  }
+  return { profile: p, linked: await linked(p) };
+}
