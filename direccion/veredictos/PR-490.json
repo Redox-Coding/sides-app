@@ -1,0 +1,616 @@
+{
+ "pr": 490,
+ "titulo": "Market › Make an offer: the sheet stays open while the offer is being locked",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T15:36:05Z",
+ "commit": "837bc00553cc542be5d80c592fa2b2235a82328c",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-03",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Al enviar una oferta, la hoja ya no se cierra con ✕, toque fuera, Escape ni Atrás, y si falla se queda con tu importe y el motivo debajo; falta su punto en la guía de pruebas.",
+ "motivos": [
+  "C-54: en la app funciona bien (390 y 1280; entrada y QR, con y sin colateral), pero la 🧪 Test guide no tiene ningún punto que diga que «Make an offer» queda bloqueada mientras dice Preparing… / Approve in your Dentro wallet… / Locking $X in the escrow…, y la PR no lleva enlace ?t=. offer-make y offer-mail no lo mencionan, y ninguna PR posterior lo añadió (#561, #565 y #567 sí lo hicieron para Sell, Change price, Withdraw y Report). Qué cambiar: añadir en web/guide.js un punto «offer-make-lock» (g: offers, who: signed, need signin + bal:10, go: open cheap › click #mBody [data-ofr] › hl #ofrAmt) con este texto: «Type an offer, tap Lock and send offer and, while it says Preparing…/Locking…, type in the amount and tap ✕, outside the sheet, Escape or Android Back» y «The sheet stays open and the amount doesn't change; then Offer sent and it closes. If it fails, the reason shows in red under the box with your amount kept and Lock and send offer comes back». Subir la versión de guide.js y del SW y poner en la PR https://sides-preview.vercel.app/?t=offer-make-lock."
+ ],
+ "ojo": "🎬 Ojo: la hoja muestra «You lock $87.175 now» y «$15.425» (3 decimales) y en la misma línea suma «+ $0.05 network» aunque debajo dice que solo se cobra si el vendedor acepta (C-33/C-20). No lo trae esta PR; conviene redondear a 2 decimales y no sumar el cargo de red al bloqueo que se ve. El camino de éxito («Locking…» → se cierra y aparece «Offer sent») solo está probado por el código y por la PR, no en pantalla. En la captura 390 de la hoja bloqueada la cabecera dice «Sign in» por la sesión simulada; es cosa de la prueba, no de la app.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-490",
+  "base": "/home/node/.dentro-direccion/pruebas/base-ceb714f1a9c2/hechos.json",
+  "jefe": [
+   {
+    "que": "QR de side event sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_qr-coll.png"
+   },
+   {
+    "que": "entrada sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar (el paso final falló una vez por cuelgue del script y se repitió: ok)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_transfer-coll.png"
+   },
+   {
+    "que": "anuncio propio: la hoja no ofrece «Make offer»",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_hoja_propia.png"
+   },
+   {
+    "que": "anuncio vendido: la hoja no ofrece «Make offer» ni «Buy»",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "fallo al preparar/firmar (todo simulado): el bloqueo se suelta, la hoja sigue con importe y motivo",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_firma.png"
+   },
+   {
+    "que": "tras el fallo, ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "QR de side event sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_qr-coll.png"
+   },
+   {
+    "que": "entrada sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_transfer-coll.png"
+   },
+   {
+    "que": "anuncio propio: la hoja no ofrece «Make offer»",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_hoja_propia.png"
+   },
+   {
+    "que": "anuncio vendido: la hoja no ofrece «Make offer» ni «Buy»",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "fallo al preparar/firmar (todo simulado): el bloqueo se suelta, la hoja sigue con importe y motivo",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_firma.png"
+   },
+   {
+    "que": "tras el fallo, ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión real de pruebas: /home/node/.dentro-sesion/ está vacía (no hay estado_comprador.json) y la pasada base solo cubrió 'visitante'. La sesión 'comprador' es SIMULADA, como la del trabajador: privy/main.js sustituido por un stub, S.real=1 y S.user inyectado, y los anuncios de ejemplo marcados real=true en el navegador para que aparezca «Make offer». No se llamó a realLogin() ni se comprobó S.user.real.",
+   "No se envió ninguna oferta al servidor: POST /api/listings?offer=1 se retuvo y se respondió desde el propio Playwright (400 listing_unavailable tras 3 s; en la prueba extra, un pedido falso con firma imposible). El resto de POST se bloqueó (0 llegaron al servidor). El camino de éxito (firmar y bloquear en el escrow, «Locking $X in the escrow…», cierre de hoja y toast «Offer sent») NO se pudo probar; se juzga por el código (lock(false) antes de closeM) y por las pruebas del trabajador en la PR.",
+   "Los estados «Approve in your Dentro wallet…» y «Locking…» no se vieron en pantalla; solo «Preparing…» (retenido) y el fallo de firma. El bloqueo es el mismo relLock para todo el try, pero esos dos textos quedan sin captura.",
+   "Los anuncios de la preview son todos de ejemplo (real:false), así que «Make offer» con sesión real no se vio en la app publicada sin la simulación. «Propia» (seller='you') y «vendida» (sold=true) también están simulados en el navegador; la tarjeta de un anuncio vendido no sale en el mercado, su hoja se abrió con openListing().",
+   "Atrás se probó con history.back() (popstate), no con el botón físico de Android. «Tocar fuera» se probó en la zona oscura sobre la hoja (390) y en el fondo (1280).",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback.",
+   "Errores de consola del script: solo 'Failed to load resource 400' de mis propias respuestas simuladas; 0 errores JS (pageerror) y 0 en la pasada base (errores_js vacío).",
+   "Las imágenes no se pudieron abrir con view_image porque la ruta no está permitida; se leyeron con Read.",
+   "Sin sesión real de comprador (la del jefe y la del trabajador están simuladas); no se envió ninguna oferta ni se movió dinero, ni siquiera de prueba. El camino de éxito y los textos «Approve in your Dentro wallet…» y «Locking…» no se ven en ninguna captura.",
+   "La PR no enlaza feedback y el mensaje no trae alertas de la sección Feedback."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_transfer-coll.png",
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_transfer-coll.png",
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_qr-nocoll.png",
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_qr-nocoll.png",
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_hoja_propia.png",
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_hoja_vendida.png",
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_hoja_propia.png",
+   "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_hoja_vendida.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-490/390_comprador_bloqueada_transfer-coll.jpg",
+   "direccion/pruebas/PR-490/390_comprador_fallo_transfer-coll.jpg",
+   "direccion/pruebas/PR-490/1280_comprador_fallo_qr-nocoll.jpg",
+   "direccion/pruebas/PR-490/390_visitante_makeoffer_signin_qr-nocoll.jpg",
+   "direccion/pruebas/PR-490/1280_comprador_hoja_propia.jpg",
+   "direccion/pruebas/PR-490/1280_comprador_hoja_vendida.jpg",
+   "direccion/pruebas/PR-490/390_comprador_hoja_propia.jpg",
+   "direccion/pruebas/PR-490/390_comprador_hoja_vendida.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40"
+  ],
+  "linea": "Al enviar una oferta, la hoja ya no se cierra con ✕, toque fuera, Escape ni Atrás; si falla, se queda con el importe y el motivo debajo.",
+  "motivos": [],
+  "ojo": "C-54: la PR no toca web/guide.js ni lleva enlace ?t=. En la guía, offer-make (y offer-mail) no dicen que la hoja queda bloqueada mientras dice «Preparing…». Las PR posteriores añadieron puntos de bloqueo para otras hojas (#565, #567…), pero ninguna para Make an offer. Falta un punto de guía, no un fallo de la app. Nada posterior (#493, #494 reutilizan el mismo relLock; app publicada inbox.js v44, SW v20.300) rompió el comportamiento.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "QR de side event sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_qr-coll.png"
+   },
+   {
+    "que": "entrada sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_visitante_makeoffer_signin_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar (el paso final falló una vez por cuelgue del script y se repitió: ok)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_transfer-coll.png"
+   },
+   {
+    "que": "anuncio propio: la hoja no ofrece «Make offer»",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_hoja_propia.png"
+   },
+   {
+    "que": "anuncio vendido: la hoja no ofrece «Make offer» ni «Buy»",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "fallo al preparar/firmar (todo simulado): el bloqueo se suelta, la hoja sigue con importe y motivo",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_firma.png"
+   },
+   {
+    "que": "tras el fallo, ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "QR de side event sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_qr-nocoll.png"
+   },
+   {
+    "que": "QR de side event con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_qr-coll.png"
+   },
+   {
+    "que": "QR de side event con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_qr-coll.png"
+   },
+   {
+    "que": "entrada sin colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada sin colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_transfer-nocoll.png"
+   },
+   {
+    "que": "entrada con colateral: «Make offer» sin sesión abre «Sign in to make an offer» y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_visitante_makeoffer_signin_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: enviar oferta (petición retenida, no llega al servidor) → «Preparing…», importe solo lectura, 1 POST; ✕, toque fuera, Escape, Atrás y teclear NO cierran ni cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_bloqueada_transfer-coll.png"
+   },
+   {
+    "que": "entrada con colateral: tras 400 listing_unavailable la hoja sigue con el importe editable, botón activo, motivo debajo; Atrás/✕/Escape vuelven a cerrar",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_transfer-coll.png"
+   },
+   {
+    "que": "anuncio propio: la hoja no ofrece «Make offer»",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_hoja_propia.png"
+   },
+   {
+    "que": "anuncio vendido: la hoja no ofrece «Make offer» ni «Buy»",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "fallo al preparar/firmar (todo simulado): el bloqueo se suelta, la hoja sigue con importe y motivo",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_firma.png"
+   },
+   {
+    "que": "tras el fallo, ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión real de pruebas: /home/node/.dentro-sesion/ está vacía (no hay estado_comprador.json) y la pasada base solo cubrió 'visitante'. La sesión 'comprador' es SIMULADA, como la del trabajador: privy/main.js sustituido por un stub, S.real=1 y S.user inyectado, y los anuncios de ejemplo marcados real=true en el navegador para que aparezca «Make offer». No se llamó a realLogin() ni se comprobó S.user.real.",
+   "No se envió ninguna oferta al servidor: POST /api/listings?offer=1 se retuvo y se respondió desde el propio Playwright (400 listing_unavailable tras 3 s; en la prueba extra, un pedido falso con firma imposible). El resto de POST se bloqueó (0 llegaron al servidor). El camino de éxito (firmar y bloquear en el escrow, «Locking $X in the escrow…», cierre de hoja y toast «Offer sent») NO se pudo probar; se juzga por el código (lock(false) antes de closeM) y por las pruebas del trabajador en la PR.",
+   "Los estados «Approve in your Dentro wallet…» y «Locking…» no se vieron en pantalla; solo «Preparing…» (retenido) y el fallo de firma. El bloqueo es el mismo relLock para todo el try, pero esos dos textos quedan sin captura.",
+   "Los anuncios de la preview son todos de ejemplo (real:false), así que «Make offer» con sesión real no se vio en la app publicada sin la simulación. «Propia» (seller='you') y «vendida» (sold=true) también están simulados en el navegador; la tarjeta de un anuncio vendido no sale en el mercado, su hoja se abrió con openListing().",
+   "Atrás se probó con history.back() (popstate), no con el botón físico de Android. «Tocar fuera» se probó en la zona oscura sobre la hoja (390) y en el fondo (1280).",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback.",
+   "Errores de consola del script: solo 'Failed to load resource 400' de mis propias respuestas simuladas; 0 errores JS (pageerror) y 0 en la pasada base (errores_js vacío)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Al enviar una oferta, la hoja ya no se cierra con ✕, toque fuera, Escape ni Atrás, y si falla se queda con tu importe y el motivo debajo; falta su punto en la guía de pruebas.",
+  "motivos": [
+   "C-54: en la app funciona bien (390 y 1280; entrada y QR, con y sin colateral), pero la 🧪 Test guide no tiene ningún punto que diga que «Make an offer» queda bloqueada mientras dice Preparing… / Approve in your Dentro wallet… / Locking $X in the escrow…, y la PR no lleva enlace ?t=. offer-make y offer-mail no lo mencionan, y ninguna PR posterior lo añadió (#561, #565 y #567 sí lo hicieron para Sell, Change price, Withdraw y Report). Qué cambiar: añadir en web/guide.js un punto «offer-make-lock» (g: offers, who: signed, need signin + bal:10, go: open cheap › click #mBody [data-ofr] › hl #ofrAmt) con este texto: «Type an offer, tap Lock and send offer and, while it says Preparing…/Locking…, type in the amount and tap ✕, outside the sheet, Escape or Android Back» y «The sheet stays open and the amount doesn't change; then Offer sent and it closes. If it fails, the reason shows in red under the box with your amount kept and Lock and send offer comes back». Subir la versión de guide.js y del SW y poner en la PR https://sides-preview.vercel.app/?t=offer-make-lock."
+  ],
+  "ojo": "🎬 Ojo: la hoja muestra «You lock $87.175 now» y «$15.425» (3 decimales) y en la misma línea suma «+ $0.05 network» aunque debajo dice que solo se cobra si el vendedor acepta (C-33/C-20). No lo trae esta PR; conviene redondear a 2 decimales y no sumar el cargo de red al bloqueo que se ve. El camino de éxito («Locking…» → se cierra y aparece «Offer sent») solo está probado por el código y por la PR, no en pantalla. En la captura 390 de la hoja bloqueada la cabecera dice «Sign in» por la sesión simulada; es cosa de la prueba, no de la app.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Revisé la captura del jefe: QR/entrada con colateral, petición retenida → «Preparing…», importe 85 sin cambios, hoja abierta",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_bloqueada_transfer-coll.png"
+   },
+   {
+    "que": "Revisé la captura del jefe: tras 400, la hoja sigue con 85, «This listing isn't for sale anymore» en rojo encima del botón y «Lock and send offer» activo",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/390_comprador_fallo_transfer-coll.png"
+   },
+   {
+    "que": "Revisé la captura del jefe: igual en escritorio con un QR sin colateral, la hoja centrada sin cortes, 15 conservado y el motivo debajo",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-490/jefe/1280_comprador_fallo_qr-nocoll.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve inbox.js?v=44 y SW sides-shell-v20.320 (posterior a v36/v18.610), y origin/main mantiene R.relLock en el lock de sendOffer",
+    "tamano": "",
+    "sesion": "",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Guía de pruebas en origin/main (web/guide.js): no hay ningún punto de bloqueo para Make an offer; offer-make y offer-mail no lo mencionan",
+    "tamano": "",
+    "sesion": "",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Las imágenes no se pudieron abrir con view_image porque la ruta no está permitida; se leyeron con Read.",
+   "Sin sesión real de comprador (la del jefe y la del trabajador están simuladas); no se envió ninguna oferta ni se movió dinero, ni siquiera de prueba. El camino de éxito y los textos «Approve in your Dentro wallet…» y «Locking…» no se ven en ninguna captura.",
+   "La PR no enlaza feedback y el mensaje no trae alertas de la sección Feedback."
+  ]
+ },
+ "fecha": "2026-12-12T12:25:33Z",
+ "salida": "🔁"
+}
