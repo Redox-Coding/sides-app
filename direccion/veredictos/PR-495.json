@@ -1,0 +1,2146 @@
+{
+ "pr": 495,
+ "titulo": "Ask Dentro to step in › Send request: the sheet stays open while it's sent, failure shown under the button (real.js v158, SW v18.710)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T18:17:21Z",
+ "commit": "407b857176116940f32f3ab3824efc164b5a5c5f",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-10",
+  "C-12",
+  "C-54"
+ ],
+ "linea": "En «Ask Dentro to step in» ✕, tocar fuera, Escape y Atrás ya no cierran la hoja mientras dice «Sending…» y el fallo sale bajo el botón; pero tocar Details, el texto o «Reason» dentro de la hoja la cierra y abre el pedido (también durante «Sending…»), así que ni siquiera se puede escribir con el dedo.",
+ "motivos": [
+  "C-10 / promesa de la PR, 390 táctil y 1280 con ratón, comprador, los 4 tipos (entrada y QR, con y sin colateral), hoja «Ask Dentro to step in»: un toque en Details, en el texto «Tell us what happened…» o en la etiqueta «Reason» cierra la hoja y abre #orders/<id> (capturas *_B_toca_details_antes.png, *_B_toca_texto_antes.png, *_B_toca_etiqueta_antes.png). Causa: openAskSides (app.js) pone $(\"mBody\").dataset.o=oid y el manejador global de clics trata cualquier toque dentro de la hoja como «abrir pedido» (else if(d.o){openOrder(d.o)}). Cambio: no dejar data-o en #mBody (usar otro atributo para el id, p. ej. data-ask, o leerlo de data-rsgo) y repetir la prueba tocando Details, el texto y la etiqueta con la hoja abierta.",
+  "C-10 / C-12: lo que la PR dice arreglar («la hoja ya no se cierra durante Sending…») sigue pasando por otra vía. Con «Sending…» y el candado puesto (aria-busy=true, ✕ en aria-disabled), un toque en Details cierra la hoja y abre el pedido con el toast «Preparing the dispute…» mientras el envío continúa: es el mismo efecto «parece cancelado» (390 y 1280, 4 tipos; *_B_toca_details_durante_sending.png). Además, si falla en ese momento el motivo ya no tiene hoja bajo el botón y vuelve a ser un toast suelto. El script de la PR no lo vio porque escribe en Details sin tocarla (fill/focus), no con un toque real (C-05).",
+  "C-54: la PR no toca web/guide.js ni pone el enlace ?t=. El punto «dispute-steps-in» sigue hablando solo de razones y Details; no dice que durante «Sending…» ✕, tocar fuera, Escape y Atrás no cierran la hoja ni que el error queda bajo el botón (lo que cambió). Actualizar el «Qué probar»/«Qué debe pasar» con esos pasos (y, tras arreglar el toque en Details, «tocar Details durante Sending… no cierra») y poner https://sides-preview.vercel.app/?t=dispute-steps-in en la PR."
+ ],
+ "ojo": "Lo prometido se cumple tal cual: en los 4 tipos y en 390 y 1280, durante «Sending…» ✕, fuera, Escape y Atrás (history.back) no cierran, otra razón/teclear/2.º toque no cambian nada y solo sale 1 POST; tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos, y «order not disputable» sale bajo el botón (role=alert, rojo, sin cortar); el reintento borra el error y bloquea de nuevo; ✕ cierra después; no queda candado pegado. Nada posterior (#496–#578) tocó disputeFlow/dspLock/dspErr: sigue igual en real.js v196 / SW v20.370. 0 errores JS. El fallo de tocar Details ya existía antes de la PR (mBody.dataset.o viene de la primera versión), pero la PR afirma «Details editable» y no lo probó con un toque. Con el ✕ y Atrás cubiertos, éste es el único camino que cierra la hoja.",
+ "criterio_nuevo": "💡 Probar «escribir en una casilla» con un TOQUE real en la casilla (no fill/focus por código) en cada hoja con candado: un toque dentro de una hoja nunca navega ni cierra (extiende C-10 a texto y etiquetas, no solo a botones).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-495",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante: «Chats» pide entrar y no muestra «Ask Dentro to step in»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_visitante_chats.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y ✕ la cierra (candado no pegado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_entrada_sin_colateral_chat.png"
+   },
+   {
+    "que": "entrada_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_entrada_colateral_chat.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_qr_sin_colateral_chat.png"
+   },
+   {
+    "que": "qr_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_qr_colateral_chat.png"
+   },
+   {
+    "que": "Pedido en estado «dispute»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_estado_dispute_chat.png"
+   },
+   {
+    "que": "Pedido en estado «unlocked»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_estado_unlocked_chat.png"
+   },
+   {
+    "que": "Visitante: «Chats» pide entrar y no muestra «Ask Dentro to step in»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_visitante_chats.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y ✕ la cierra (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_entrada_sin_colateral_chat.png"
+   },
+   {
+    "que": "entrada_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_entrada_colateral_chat.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_qr_sin_colateral_chat.png"
+   },
+   {
+    "que": "qr_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_qr_colateral_chat.png"
+   },
+   {
+    "que": "Pedido en estado «dispute»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_estado_dispute_chat.png"
+   },
+   {
+    "que": "Pedido en estado «unlocked»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_estado_unlocked_chat.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y la pasada base solo cubre visitante. «Comprador» = sesión SIMULADA en la app publicada (Privy stub + S.user/S.orders inyectados con pedidos de los 4 tipos en estado «issue», id tipo UUID) y todo /api interceptado; no se pudo hacer realLogin() ni ver pedidos reales (C-01).",
+   "El POST /api/orders?action=prepare (op dispute) se retuvo en el navegador y se respondió desde el propio Playwright (400 order_not_disputable, 200 con state dispute): nunca llegó al servidor, no se firmó ni se congeló ningún escrow. Camino con firma de wallet (j.tx → «Approve in your Dentro wallet…») y éxito real no probados; el toast de éxito salió como «Session ended · sign in again» porque R.sync() contestó vacío en mi simulación, así que el texto real «Dentro joined the chat · money frozen» no se vio.",
+   "Para escribir en Details en el flujo principal usé foco por código (pg.focus) porque el toque real cierra la hoja (hallazgo arriba); la pasada B hace los toques reales en Details, texto y etiqueta, antes y durante «Sending…».",
+   "Atrás probado con history.back() (equivalente al gesto de Android), no con el botón físico; «tocar fuera» se hizo en la primera zona de fondo libre de la hoja (en 390 la hoja deja franja arriba).",
+   "Tarjetas del mercado (entrada/QR, con/sin colateral, propia, vendida, con oferta): la PR no las toca; la pasada base (38 pasos, 0 errores JS) sale sin fallos. Pedido de otro/vendedor: solo ve «Ask Dentro to look at it» (otra hoja, no tocada, comprobado que no aparece «Ask Dentro to step in»); pedidos en estado dispute/unlocked no ofrecen el botón. Propia/vendida/con oferta como tarjeta no existen en el mercado publicado.",
+   "No se pudo comprobar la Test guide por clic (?t=dispute-steps-in no abre la guía para visitante en mi prueba, y el botón Go necesita sesión): el punto se leyó en web/guide.js. Sección #feedback no revisada: la PR no enlaza feedback y requiere sesión real (C-70).",
+   "No se ejecutaron escanear_secretos.js ni probar_modo_v13.py del trabajador."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_visitante_chats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_visitante_hoja_cierra.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_1_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_2_lista.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_details_durante_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_details_durante_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_details_durante_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_details_durante_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_details_durante_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_details_durante_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_details_durante_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_details_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_texto_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_etiqueta_antes.png",
+   "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_details_durante_sending.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-495/390_visitante_chats.jpg",
+   "direccion/pruebas/PR-495/390_visitante_hoja_cierra.jpg",
+   "direccion/pruebas/PR-495/390_comprador_entrada_sin_colateral_1_hoja.jpg",
+   "direccion/pruebas/PR-495/390_comprador_entrada_sin_colateral_2_lista.jpg",
+   "direccion/pruebas/PR-495/390_comprador_entrada_sin_colateral_B_toca_details_antes.jpg",
+   "direccion/pruebas/PR-495/390_comprador_entrada_sin_colateral_B_toca_texto_antes.jpg",
+   "direccion/pruebas/PR-495/390_comprador_entrada_sin_colateral_B_toca_etiqueta_antes.jpg",
+   "direccion/pruebas/PR-495/390_comprador_entrada_sin_colateral_B_toca_details_durante_sending.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-10",
+   "C-12",
+   "C-54"
+  ],
+  "linea": "En «Ask Dentro to step in» ✕, tocar fuera, Escape y Atrás ya no cierran la hoja mientras dice «Sending…» y el fallo sale bajo el botón; pero tocar Details, el texto o «Reason» dentro de la hoja la cierra y abre el pedido (también durante «Sending…»), así que ni siquiera se puede escribir con el dedo.",
+  "motivos": [
+   "C-10 / promesa de la PR, 390 táctil y 1280 con ratón, comprador, los 4 tipos (entrada y QR, con y sin colateral), hoja «Ask Dentro to step in»: un toque en Details, en el texto «Tell us what happened…» o en la etiqueta «Reason» cierra la hoja y abre #orders/<id> (capturas *_B_toca_details_antes.png, *_B_toca_texto_antes.png, *_B_toca_etiqueta_antes.png). Causa: openAskSides (app.js) pone $(\"mBody\").dataset.o=oid y el manejador global de clics trata cualquier toque dentro de la hoja como «abrir pedido» (else if(d.o){openOrder(d.o)}). Cambio: no dejar data-o en #mBody (usar otro atributo para el id, p. ej. data-ask, o leerlo de data-rsgo) y repetir la prueba tocando Details, el texto y la etiqueta con la hoja abierta.",
+   "C-10 / C-12: lo que la PR dice arreglar («la hoja ya no se cierra durante Sending…») sigue pasando por otra vía. Con «Sending…» y el candado puesto (aria-busy=true, ✕ en aria-disabled), un toque en Details cierra la hoja y abre el pedido con el toast «Preparing the dispute…» mientras el envío continúa: es el mismo efecto «parece cancelado» (390 y 1280, 4 tipos; *_B_toca_details_durante_sending.png). Además, si falla en ese momento el motivo ya no tiene hoja bajo el botón y vuelve a ser un toast suelto. El script de la PR no lo vio porque escribe en Details sin tocarla (fill/focus), no con un toque real (C-05).",
+   "C-54: la PR no toca web/guide.js ni pone el enlace ?t=. El punto «dispute-steps-in» sigue hablando solo de razones y Details; no dice que durante «Sending…» ✕, tocar fuera, Escape y Atrás no cierran la hoja ni que el error queda bajo el botón (lo que cambió). Actualizar el «Qué probar»/«Qué debe pasar» con esos pasos (y, tras arreglar el toque en Details, «tocar Details durante Sending… no cierra») y poner https://sides-preview.vercel.app/?t=dispute-steps-in en la PR."
+  ],
+  "ojo": "Lo prometido se cumple tal cual: en los 4 tipos y en 390 y 1280, durante «Sending…» ✕, fuera, Escape y Atrás (history.back) no cierran, otra razón/teclear/2.º toque no cambian nada y solo sale 1 POST; tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos, y «order not disputable» sale bajo el botón (role=alert, rojo, sin cortar); el reintento borra el error y bloquea de nuevo; ✕ cierra después; no queda candado pegado. Nada posterior (#496–#578) tocó disputeFlow/dspLock/dspErr: sigue igual en real.js v196 / SW v20.370. 0 errores JS. El fallo de tocar Details ya existía antes de la PR (mBody.dataset.o viene de la primera versión), pero la PR afirma «Details editable» y no lo probó con un toque. Con el ✕ y Atrás cubiertos, éste es el único camino que cierra la hoja.",
+  "criterio_nuevo": "💡 Probar «escribir en una casilla» con un TOQUE real en la casilla (no fill/focus por código) en cada hoja con candado: un toque dentro de una hoja nunca navega ni cierra (extiende C-10 a texto y etiquetas, no solo a botones).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante: «Chats» pide entrar y no muestra «Ask Dentro to step in»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_visitante_chats.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y ✕ la cierra (candado no pegado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_entrada_sin_colateral_chat.png"
+   },
+   {
+    "que": "entrada_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_entrada_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_entrada_colateral_chat.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_qr_sin_colateral_chat.png"
+   },
+   {
+    "que": "qr_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_qr_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_vendedor_qr_colateral_chat.png"
+   },
+   {
+    "que": "Pedido en estado «dispute»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_estado_dispute_chat.png"
+   },
+   {
+    "que": "Pedido en estado «unlocked»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/390_comprador_estado_unlocked_chat.png"
+   },
+   {
+    "que": "Visitante: «Chats» pide entrar y no muestra «Ask Dentro to step in»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_visitante_chats.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y ✕ la cierra (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_entrada_sin_colateral_chat.png"
+   },
+   {
+    "que": "entrada_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_1_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_2_lista.png"
+   },
+   {
+    "que": "entrada_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_3_sending.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_4_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_5_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_6_reintento.png"
+   },
+   {
+    "que": "entrada_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "entrada_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_7_cerrada.png"
+   },
+   {
+    "que": "entrada_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_8_reabierta.png"
+   },
+   {
+    "que": "entrada_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_9_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "entrada_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_entrada_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_entrada_colateral_chat.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_sin_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_sin_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_sin_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_sin_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_qr_sin_colateral_chat.png"
+   },
+   {
+    "que": "qr_colateral: «Ask Dentro to step in» abre la hoja sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_1_hoja.png"
+   },
+   {
+    "que": "qr_colateral: elegir razón y escribir en Details (no cierra, botón se activa)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_2_lista.png"
+   },
+   {
+    "que": "qr_colateral: «Sending…» bloquea hoja (aria-busy), ✕, razones y Details; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_3_sending.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_4_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el motivo del fallo sale BAJO el botón (role=alert, visible, sin cortar, legible)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_5_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: al reintentar el error se borra y vuelve a bloquear (2.º POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_6_reintento.png"
+   },
+   {
+    "que": "qr_colateral: 2.º fallo vuelve a mostrar el error (un solo bloque, sin duplicar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_6b_2o_error.png"
+   },
+   {
+    "que": "qr_colateral: tras el error ✕ cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_7_cerrada.png"
+   },
+   {
+    "que": "qr_colateral: reabrir la hoja no arrastra el error ni el candado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_8_reabierta.png"
+   },
+   {
+    "que": "qr_colateral: éxito (200 simulado) → la hoja se cierra, candado liberado, toast",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_9_exito.png"
+   },
+   {
+    "que": "qr_colateral: después otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_10_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: tocar Details (casilla) con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_details_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar texto de ayuda con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_texto_antes.png"
+   },
+   {
+    "que": "qr_colateral: tocar etiqueta Reason con la hoja abierta NO la cierra ni abre el pedido (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_etiqueta_antes.png"
+   },
+   {
+    "que": "qr_colateral: durante «Sending…» tocar Details NO cierra la hoja ni abre el pedido (la PR promete que la hoja no se cierra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_qr_colateral_B_toca_details_durante_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): no ve «Ask Dentro to step in»; ve «Ask Dentro to look at it» (otra hoja, no tocada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_vendedor_qr_colateral_chat.png"
+   },
+   {
+    "que": "Pedido en estado «dispute»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_estado_dispute_chat.png"
+   },
+   {
+    "que": "Pedido en estado «unlocked»: el chat no ofrece «Ask Dentro to step in»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-495/jefe/1280_comprador_estado_unlocked_chat.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y la pasada base solo cubre visitante. «Comprador» = sesión SIMULADA en la app publicada (Privy stub + S.user/S.orders inyectados con pedidos de los 4 tipos en estado «issue», id tipo UUID) y todo /api interceptado; no se pudo hacer realLogin() ni ver pedidos reales (C-01).",
+   "El POST /api/orders?action=prepare (op dispute) se retuvo en el navegador y se respondió desde el propio Playwright (400 order_not_disputable, 200 con state dispute): nunca llegó al servidor, no se firmó ni se congeló ningún escrow. Camino con firma de wallet (j.tx → «Approve in your Dentro wallet…») y éxito real no probados; el toast de éxito salió como «Session ended · sign in again» porque R.sync() contestó vacío en mi simulación, así que el texto real «Dentro joined the chat · money frozen» no se vio.",
+   "Para escribir en Details en el flujo principal usé foco por código (pg.focus) porque el toque real cierra la hoja (hallazgo arriba); la pasada B hace los toques reales en Details, texto y etiqueta, antes y durante «Sending…».",
+   "Atrás probado con history.back() (equivalente al gesto de Android), no con el botón físico; «tocar fuera» se hizo en la primera zona de fondo libre de la hoja (en 390 la hoja deja franja arriba).",
+   "Tarjetas del mercado (entrada/QR, con/sin colateral, propia, vendida, con oferta): la PR no las toca; la pasada base (38 pasos, 0 errores JS) sale sin fallos. Pedido de otro/vendedor: solo ve «Ask Dentro to look at it» (otra hoja, no tocada, comprobado que no aparece «Ask Dentro to step in»); pedidos en estado dispute/unlocked no ofrecen el botón. Propia/vendida/con oferta como tarjeta no existen en el mercado publicado.",
+   "No se pudo comprobar la Test guide por clic (?t=dispute-steps-in no abre la guía para visitante en mi prueba, y el botón Go necesita sesión): el punto se leyó en web/guide.js. Sección #feedback no revisada: la PR no enlaza feedback y requiere sesión real (C-70).",
+   "No se ejecutaron escanear_secretos.js ni probar_modo_v13.py del trabajador."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T14:58:12Z",
+ "salida": "🔁"
+}
