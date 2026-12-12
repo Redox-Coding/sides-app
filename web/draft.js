@@ -4,13 +4,15 @@
    - Back in Sell after a reload, the draft is put back once and a short note says so, with "Clear".
    - The note and the collateral box need the signed-in user: when the account finishes loading while Sell is open,
      Sell is drawn again so they appear (before, they only came back after leaving Sell and returning).
-   - Publishing (Publish pressed and Sell left within 30 s) clears the draft. */
+   - Publishing clears the draft only when it really went through (real.js / sellfirst.js fire "dentro:published").
+     12-dic (Vacas): before, pressing Publish and leaving Sell within 30 s wiped it even when publishing failed
+     (QR rejected, no QR yet, network error), so the price, note and collateral were gone on the way back. */
 (() => {
 "use strict";
 const KEY = "dentro_sell_draft", TTL = 864e5;
 const $ = id => document.getElementById(id);
 const onSell = () => /^#sell/.test(location.hash);
-let restored = false, busy = false, goAt = 0, hadUser = false, redrawn = false;
+let restored = false, busy = false, hadUser = false, redrawn = false;
 function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); return d && Date.now() - d.t < TTL ? d : null; } catch (_) { return null; } }
 function kindNow() { const k = document.querySelector("#sKind [data-k].on"); return k ? k.dataset.k : ""; }
 function collect() {
@@ -61,15 +63,14 @@ setInterval(() => {
   if (u && S.real && onSell() && !redrawn && typeof renderSell === "function" && (!$("sNoteWrap") || !$("sColl"))) { redrawn = true; try { renderSell(); } catch (_) {} }
   if (!onSell()) redrawn = false;
   hadUser = !!u;
-  if (goAt && !onSell()) { if (Date.now() - goAt < 30000) clear(); goAt = 0; }
   if (onSell()) restore(); else restored = false;
 }, 700);
+document.addEventListener("dentro:published", clear);
 document.addEventListener("input", e => { if (e.target && e.target.closest && e.target.closest("#s-sell")) save(); });
 document.addEventListener("change", e => { if (e.target && e.target.closest && e.target.closest("#s-sell")) save(); });
 document.addEventListener("click", e => {
   const t = e.target && e.target.closest; if (!t) return;
   if (e.target.closest("#sKind [data-k]")) setTimeout(save, 0);
-  if (e.target.closest("#sGo")) goAt = Date.now();
   if (e.target.closest("[data-draftclr]")) {
     busy = true;
     const p = $("sPrice"); if (p) { p.value = ""; fire(p, "input"); }
