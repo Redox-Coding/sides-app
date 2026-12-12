@@ -1,0 +1,256 @@
+{
+ "pr": 473,
+ "titulo": "Ask Dentro to step in: reasons and Details lock while 'Sending…' runs",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T13:01:25Z",
+ "commit": "588786d9471d2d675df70960cb93a1f687f301b6",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-10",
+  "C-12"
+ ],
+ "linea": "El arreglo está publicado tal cual (mientras «Sending…» corre, motivos, Details y botón quedan bloqueados y vuelven si falla), pero nadie puede probarlo desde la app: no hay punto en la 🧪 Test guide que lleve a «Ask Dentro to step in».",
+ "motivos": [
+  "C-54: la PR cambia algo que se prueba con el dedo (hoja «Ask Dentro to step in» del comprador con un ticket en estado issue) y no toca web/guide.js. En la guía publicada solo están «Report a problem», «Add evidence: empty», «Take back a complaint» y «Admin › Disputes»; ninguno abre esta hoja ni dice qué debe pasar. Añadir un punto (p. ej. id «dispute-steps-in», grupo orders, who signed, need signin + ticket reportado en issue) con: qué hacer «elige un motivo, escribe en Details, pulsa Send request y, mientras dice Sending…, toca otro motivo y escribe en Details»; qué debe pasar «el motivo marcado no cambia, Details no deja escribir, el botón sigue gris con Sending…; si falla, vuelve Send request con el motivo bajo el botón y todo se desbloquea»; y un Go que abra EXACTAMENTE esa hoja. Poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>."
+ ],
+ "ojo": "🎬 Ojo: el código publicado (real.js v184, SW v19.960) conserva el bloqueo de la PR y las PR posteriores lo ampliaron (aviso de error bajo el botón con dspErr y bloqueo conjunto con «Pay the seller?» vía relLock), sin romperlo. Ni el jefe ni la pasada base pudieron entrar con sesión de comprador (token de Privy caducado: la hoja de Sign in se queda abierta), así que nadie lo ha visto funcionar con clics reales en la app publicada (C-01); hay que renovar estado_comprador.json antes de la próxima revisión. Alertas de Feedback abiertas (C-70): 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09; 3e87aef0 es el origen de C-12 «nunca Sending… para siempre», cercano a esta hoja), el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "💡 Si la sesión de pruebas de comprador/vendedor no entra, la pasada base debe avisar en sus alertas y bloquear los ✅ que dependan de sesión hasta renovarla, en vez de que cada jefe lo descubra por su cuenta.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/hechos.json",
+  "jefe": [
+   {
+    "que": "Diff del commit fusionado 588786d9 vs. la descripción de la PR: dspLock() bloquea botón+aria-busy, radiogroup aria-disabled, #rsTxt readOnly+aria-busy, guardia de captura sobre [data-rs], se libera en finally",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "real.js publicado (curl https://sides-preview.vercel.app/real.js, v184): dspLock, DSPB y el guard de clics en captura siguen presentes línea por línea igual que en el commit de la PR; index.html carga real.js?v=136 en el commit y la web publicada ya va por v184 (PRs posteriores lo extendieron con dspErr y relLock, no lo revirtieron)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: home del mercado carga sin sesión, botón 'Sign in' visible, sin acceso a Orders/disputa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/390_visitante_mercado_home.png"
+   },
+   {
+    "que": "Visitante: home del mercado carga sin sesión, botón 'Sign in' visible, sin acceso a Orders/disputa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/1280_visitante_mercado_home.png"
+   },
+   {
+    "que": "Login con storage_state de comprador (realLogin() + esperar S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Login con storage_state de comprador (realLogin() + esperar S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas guardada del comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json) tiene el token de Privy caducado; realLogin() se quedó esperando sin resolver (probado con timeout explícito de 8 s en el navegador: 'timeout_js'). No pude abrir con clics reales la hoja 'Ask Dentro to step in' de la orden en estado issue (id 2195c4d1-a0f5-46ca-9c5f-9ea1cb0f2bc2) ni reproducir el tap a otro motivo durante «Sending…».",
+   "Por la misma caducidad de sesión no pude comprobar con taps reales en 390 y 1280 los 4 tipos de tarjeta/hoja (entrada/QR, con/sin colateral, propia/de otro, vendida) en el flujo de disputa; el juicio se apoya en que el código fuente publicado contiene exactamente la función que la PR describe, sin cambios de terceros que la hayan tocado.",
+   "No pulsé nada que mueva dinero ni intenté generar una orden nueva en estado issue (eso requeriría 'QR didn't work', una acción que congela el escrow) para no mover fondos de prueba sin que fuera estrictamente necesario.",
+   "Las pruebas de Playwright con red interceptada (prepare → 400 simulado) que planeaba ejecutar no llegaron a correr por el bloqueo de login; quedan documentadas en el script /tmp/jefe_pr473.py por si se repite la prueba con una sesión válida.",
+   "Sin sesión de comprador válida (token de Privy caducado en base y jefe) no se abrió con clics reales la hoja «Ask Dentro to step in» ni se tocó otro motivo durante «Sending…», en 390 ni 1280; el juicio sobre el comportamiento se apoya en el código publicado y en el Playwright del trabajador (sesión simulada, 3 tamaños, main FAIL → rama PASS).",
+   "No se pulsó Send request en ningún caso: congela el escrow (dinero de prueba).",
+   "La PR no enlaza feedback; se juzga contra su descripción."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/390_visitante_mercado_home.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/1280_visitante_mercado_home.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/390_visitante_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-473/390_visitante_mercado_home.jpg",
+   "direccion/pruebas/PR-473/1280_visitante_mercado_home.jpg",
+   "direccion/pruebas/PR-473/390_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-473/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-473/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-473/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-473/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-473/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-10",
+   "C-12"
+  ],
+  "linea": "El bloqueo de 'Ask Dentro to step in' durante «Sending…» está hecho tal y como se describe, sigue intacto en la app publicada y las PR posteriores lo reforzaron en vez de romperlo.",
+  "motivos": [],
+  "ojo": "No pude recorrer con clics reales el envío completo (motivo → Details → Send request → bloqueo) porque la sesión de pruebas del comprador guardada (estado_comprador.json) tiene el token de Privy caducado y realLogin() no completa; el resto de la prueba se apoya en lectura directa del código publicado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff del commit fusionado 588786d9 vs. la descripción de la PR: dspLock() bloquea botón+aria-busy, radiogroup aria-disabled, #rsTxt readOnly+aria-busy, guardia de captura sobre [data-rs], se libera en finally",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "real.js publicado (curl https://sides-preview.vercel.app/real.js, v184): dspLock, DSPB y el guard de clics en captura siguen presentes línea por línea igual que en el commit de la PR; index.html carga real.js?v=136 en el commit y la web publicada ya va por v184 (PRs posteriores lo extendieron con dspErr y relLock, no lo revirtieron)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: home del mercado carga sin sesión, botón 'Sign in' visible, sin acceso a Orders/disputa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/390_visitante_mercado_home.png"
+   },
+   {
+    "que": "Visitante: home del mercado carga sin sesión, botón 'Sign in' visible, sin acceso a Orders/disputa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/1280_visitante_mercado_home.png"
+   },
+   {
+    "que": "Login con storage_state de comprador (realLogin() + esperar S.user.real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Login con storage_state de comprador (realLogin() + esperar S.user.real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas guardada del comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json) tiene el token de Privy caducado; realLogin() se quedó esperando sin resolver (probado con timeout explícito de 8 s en el navegador: 'timeout_js'). No pude abrir con clics reales la hoja 'Ask Dentro to step in' de la orden en estado issue (id 2195c4d1-a0f5-46ca-9c5f-9ea1cb0f2bc2) ni reproducir el tap a otro motivo durante «Sending…».",
+   "Por la misma caducidad de sesión no pude comprobar con taps reales en 390 y 1280 los 4 tipos de tarjeta/hoja (entrada/QR, con/sin colateral, propia/de otro, vendida) en el flujo de disputa; el juicio se apoya en que el código fuente publicado contiene exactamente la función que la PR describe, sin cambios de terceros que la hayan tocado.",
+   "No pulsé nada que mueva dinero ni intenté generar una orden nueva en estado issue (eso requeriría 'QR didn't work', una acción que congela el escrow) para no mover fondos de prueba sin que fuera estrictamente necesario.",
+   "Las pruebas de Playwright con red interceptada (prepare → 400 simulado) que planeaba ejecutar no llegaron a correr por el bloqueo de login; quedan documentadas en el script /tmp/jefe_pr473.py por si se repite la prueba con una sesión válida."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-10",
+   "C-12"
+  ],
+  "linea": "El arreglo está publicado tal cual (mientras «Sending…» corre, motivos, Details y botón quedan bloqueados y vuelven si falla), pero nadie puede probarlo desde la app: no hay punto en la 🧪 Test guide que lleve a «Ask Dentro to step in».",
+  "motivos": [
+   "C-54: la PR cambia algo que se prueba con el dedo (hoja «Ask Dentro to step in» del comprador con un ticket en estado issue) y no toca web/guide.js. En la guía publicada solo están «Report a problem», «Add evidence: empty», «Take back a complaint» y «Admin › Disputes»; ninguno abre esta hoja ni dice qué debe pasar. Añadir un punto (p. ej. id «dispute-steps-in», grupo orders, who signed, need signin + ticket reportado en issue) con: qué hacer «elige un motivo, escribe en Details, pulsa Send request y, mientras dice Sending…, toca otro motivo y escribe en Details»; qué debe pasar «el motivo marcado no cambia, Details no deja escribir, el botón sigue gris con Sending…; si falla, vuelve Send request con el motivo bajo el botón y todo se desbloquea»; y un Go que abra EXACTAMENTE esa hoja. Poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>."
+  ],
+  "ojo": "🎬 Ojo: el código publicado (real.js v184, SW v19.960) conserva el bloqueo de la PR y las PR posteriores lo ampliaron (aviso de error bajo el botón con dspErr y bloqueo conjunto con «Pay the seller?» vía relLock), sin romperlo. Ni el jefe ni la pasada base pudieron entrar con sesión de comprador (token de Privy caducado: la hoja de Sign in se queda abierta), así que nadie lo ha visto funcionar con clics reales en la app publicada (C-01); hay que renovar estado_comprador.json antes de la próxima revisión. Alertas de Feedback abiertas (C-70): 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09; 3e87aef0 es el origen de C-12 «nunca Sending… para siempre», cercano a esta hoja), el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "💡 Si la sesión de pruebas de comprador/vendedor no entra, la pasada base debe avisar en sus alertas y bloquear los ✅ que dependan de sesión hasta renovarla, en vez de que cada jefe lo descubra por su cuenta.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff de 588786d9: dspLock (botón disabled+aria-busy, radiogroup aria-disabled, Details readOnly+aria-busy), guardia de taps en captura sobre motivos, liberado en finally; real.js?v=136 y SW v18.310 subidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "real.js publicado en sides-preview (curl): dspLock, DSPB y la guardia siguen; añadidos posteriores dspErr y relLock; sw.js publicado sides-shell-v19.960",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guide.js publicado: buscar un punto que abra «Ask Dentro to step in» (Send request / motivos / issue): no existe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Mercado sin sesión carga bien",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/390_visitante_mercado_home.png"
+   },
+   {
+    "que": "Mercado sin sesión carga bien",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-473/jefe/1280_visitante_mercado_home.png"
+   },
+   {
+    "que": "My tickets sin sesión: pide Sign in, no se llega a la orden ni a la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "Entrar como comprador (pasada base): se queda en la hoja «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-bc6d2b0a6668/390_comprador_mercado.png"
+   },
+   {
+    "que": "Pasada base: 0 errores de JS en consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador válida (token de Privy caducado en base y jefe) no se abrió con clics reales la hoja «Ask Dentro to step in» ni se tocó otro motivo durante «Sending…», en 390 ni 1280; el juicio sobre el comportamiento se apoya en el código publicado y en el Playwright del trabajador (sesión simulada, 3 tamaños, main FAIL → rama PASS).",
+   "No se pulsó Send request en ningún caso: congela el escrow (dinero de prueba).",
+   "La PR no enlaza feedback; se juzga contra su descripción."
+  ]
+ },
+ "fecha": "2026-12-12T07:38:11Z",
+ "salida": "🔁"
+}
