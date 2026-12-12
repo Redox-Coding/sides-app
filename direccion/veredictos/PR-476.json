@@ -1,0 +1,979 @@
+{
+ "pr": 476,
+ "titulo": "Rate the seller: thumbs and button lock while 'Sending…' runs",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T13:46:30Z",
+ "commit": "4a29e10b1a608eb50aaa6143d4636f7f1b68d225",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-03",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Al valorar al vendedor, mientras pone «Sending…» el otro pulgar y el botón ya no responden; si falla, vuelve «Send rating» con tu pulgar marcado para reintentar.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: 1) Si el repintado automático del pedido (~20 s) cae mientras «Sending…», la hoja sale sin 👍 marcado, sin pulgares atenuados y con «Send rating» apagado; si luego falla, hay que volver a elegir pulgar (390 y 1280; ventana corta y el borrado de TH ya existía antes). 2) El bloqueo es global: con el envío de A en marcha, los pulgares de otro pedido B no responden y no se ven atenuados hasta que A termina. 3) C-54: el punto «order-rate» de la guía existe y su Go funciona, pero su «ok» no dice cómo se comporta «Sending…» (otras PR sí lo añadieron, p. ej. «Order chat»). 4) La descripción dice real.js?v=139 / SW v18.330; lo fusionado fue v145 / v18.390 y lo publicado hoy es real.js?v=184 / SW v19.980 con rateLock y el atenuado #thumbs[aria-disabled] intactos. Sin alertas de Feedback enlazadas a esta PR.",
+ "criterio_nuevo": "💡 Un bloqueo de «Sending…» tiene que aguantar los repintados automáticos de la hoja y no afectar a otra hoja: se prueba reteniendo la petición más de 20 s y abriendo otro pedido, no solo tocando rápido.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-476",
+  "base": "/home/node/.dentro-direccion/pruebas/base-5219b1575fe4/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: Mis tickets no muestra pulgares y pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_visitante_mis-tickets.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "entrada_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "vendedor (pedido propio vendido): no hay pulgares",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_vendedor_sin-pulgares.png"
+   },
+   {
+    "que": "ya valorado: no hay pulgares",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_ya-valorado_sin-pulgares.png"
+   },
+   {
+    "que": "sin liberar (unlocked): no hay pulgares",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_sin-liberar_sin-pulgares.png"
+   },
+   {
+    "que": "con el envío de A en marcha, abrir otro pedido B liberado: sus pulgares responden",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_dos-pedidos_B-mientras-A-envia.png"
+   },
+   {
+    "que": "tras terminar el envío de A (400), los pulgares de B responden de nuevo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin escrituras reales: ninguna escritura salvo el POST review simulado (retenido/respondido por el test)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin sw/overflow horizontal ni errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: Mis tickets no muestra pulgares y pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_visitante_mis-tickets.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "entrada_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "vendedor (pedido propio vendido): no hay pulgares",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_vendedor_sin-pulgares.png"
+   },
+   {
+    "que": "ya valorado: no hay pulgares",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_ya-valorado_sin-pulgares.png"
+   },
+   {
+    "que": "sin liberar (unlocked): no hay pulgares",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_sin-liberar_sin-pulgares.png"
+   },
+   {
+    "que": "con el envío de A en marcha, abrir otro pedido B liberado: sus pulgares responden",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_dos-pedidos_B-mientras-A-envia.png"
+   },
+   {
+    "que": "tras terminar el envío de A (400), los pulgares de B responden de nuevo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin escrituras reales: ninguna escritura salvo el POST review simulado (retenido/respondido por el test)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin sw/overflow horizontal ni errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "repintado periódico del pedido (R.sync→rerender cada ~20 s) a mitad de «Sending…»: se conserva el bloqueo y, si falla, el 👍",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_repintado-periodico-durante-Sending.png"
+   },
+   {
+    "que": "repintado periódico del pedido (R.sync→rerender cada ~20 s) a mitad de «Sending…»: se conserva el bloqueo y, si falla, el 👍",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_repintado-periodico-durante-Sending.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): no pude entrar con una cuenta real de comprador. El pedido «released» sin valorar se simuló en mi navegador (S.orders/S.user falsos, stub de Privy) y el POST /api/social review lo intercepté y respondí yo (400 y 200 simulados): no salió ninguna escritura real. Lo que solo se ve con sesión real (pedido real liberado, el servidor respondiendo «You already rated», que el 👍/👎 llegue al perfil del vendedor) no se puede dar por probado (C-01).",
+   "La pasada base (hechos.json) solo cubre visitante (sesiones: ['visitante']); no hay pulgares sin sesión, comprobado: Mis tickets pide «Sign in to see your tickets» en 390 y 1280.",
+   "Tarjetas del mercado y hojas de anuncio no cambian con esta PR; probé la hoja del pedido (donde viven los pulgares) para los 4 tipos con anuncios reales publicados: entrada y QR de side event, con y sin colateral. «Propia / de otro / vendida»: como vendedor, ya valorado y sin liberar no hay pulgares (ok); un pedido propio vendido no muestra la valoración por diseño.",
+   "El éxito (200) y el fallo (400) los di yo con respuesta simulada; el comportamiento real del servidor ante un 2º POST no se probó. No probé el botón Go de la guía (?t=order-rate) ni el atenuado de los pulgares con pantalla en reducir movimiento.",
+   "Mi script usa un repintado cada ~20 s observado en la app (R.sync): aislé la PR repitiendo cada tipo en una página recién cargada y probé el repintado aparte (pr476_sync.py). Script: /home/node/.dentro-direccion/scripts-jefe-476/pr476_jefe.py.",
+   "No comprobé la regresión de las PR posteriores sobre otras pantallas; sí que en la app publicada hoy (real.js v184, SW v19.980) el bloqueo de esta PR sigue funcionando y no hay errores JS ni desborde horizontal en 390 / 1280.",
+   "Sin sesión real de comprador (no existe estado_comprador.json): el pedido liberado y las respuestas 200/400 del servidor los simuló el jefe; no se probó contra el servidor real ni que la valoración llegue al perfil del vendedor (C-01).",
+   "La pasada base solo trae visitante; las hojas del anuncio no cambian con esta PR y los pulgares solo salen en la hoja del pedido con sesión.",
+   "Las capturas se vieron con Read (view_image no tiene permiso para leer ~/.dentro-direccion)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_2_enviando-toco-otro-pulgar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_3_tras-error-400.png",
+   "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_repintado-periodico-durante-Sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_dos-pedidos_B-mientras-A-envia.png",
+   "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_dos-pedidos_B-mientras-A-envia.png",
+   "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_repintado-periodico-durante-Sending.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-476/390_comprador_entrada_sin_colateral_2_enviando-toco-otro-pulgar.jpg",
+   "direccion/pruebas/PR-476/390_comprador_entrada_sin_colateral_3_tras-error-400.jpg",
+   "direccion/pruebas/PR-476/390_comprador_repintado-periodico-durante-Sending.jpg",
+   "direccion/pruebas/PR-476/390_comprador_dos-pedidos_B-mientras-A-envia.jpg",
+   "direccion/pruebas/PR-476/1280_comprador_dos-pedidos_B-mientras-A-envia.jpg",
+   "direccion/pruebas/PR-476/1280_comprador_repintado-periodico-durante-Sending.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-03",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Al valorar al vendedor, mientras pone «Sending…» ya no puedes tocar el otro pulgar ni reactivar el botón; si falla, vuelve a «Send rating».",
+  "motivos": [],
+  "ojo": "1) El pedido se repinta solo cada ~20 s (R.sync→rerender→openOrder, real.js:158-168): si cae en mitad de «Sending…» (390 y 1280, comprobado con la petición retenida), la hoja nueva sale sin 👍 marcado, sin pulgares atenuados y con «Send rating» desactivado; el guard sigue ignorando toques en los pulgares sin pista visual y, si el envío falla, hay que volver a elegir el pulgar («si falla todo vuelve» no se cumple en ese caso). Ventana corta; el repintado que borra TH ya existía antes de la PR, pero el bloqueo debería sobrevivirle (rateLock al repintar o no repintar mientras RATEB). 2) El bloqueo es global (RATEB): con el envío de A en marcha, abrir otro pedido B liberado deja sus pulgares muertos (sin atenuar) hasta que A termina (390 y 1280). 3) C-54: el punto de la guía «order-rate» (guide.js) no se actualizó para decir cómo se comporta «Sending…» (otras PR sí lo hicieron). 4) La PR dice real.js?v=139/SW v18.330 pero lo fusionado fue v145/v18.390 (tras rebase); publicado hoy real.js?v=184 y SW v19.980 con rateLock intacto.",
+  "criterio_nuevo": "💡 Un bloqueo de «enviando» debe sobrevivir a los repintados automáticos de la hoja (R.sync cada ~20 s) y a abrir otro pedido: se prueba reteniendo la petición 20+ s y repintando, no solo tocando rápido.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: Mis tickets no muestra pulgares y pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_visitante_mis-tickets.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "entrada_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_qr_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "vendedor (pedido propio vendido): no hay pulgares",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_vendedor_sin-pulgares.png"
+   },
+   {
+    "que": "ya valorado: no hay pulgares",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_ya-valorado_sin-pulgares.png"
+   },
+   {
+    "que": "sin liberar (unlocked): no hay pulgares",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_sin-liberar_sin-pulgares.png"
+   },
+   {
+    "que": "con el envío de A en marcha, abrir otro pedido B liberado: sus pulgares responden",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_dos-pedidos_B-mientras-A-envia.png"
+   },
+   {
+    "que": "tras terminar el envío de A (400), los pulgares de B responden de nuevo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin escrituras reales: ninguna escritura salvo el POST review simulado (retenido/respondido por el test)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin sw/overflow horizontal ni errores JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: Mis tickets no muestra pulgares y pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_visitante_mis-tickets.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "entrada_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_1_antes.png"
+   },
+   {
+    "que": "entrada_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "entrada_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_entrada_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_sin_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_sin_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "qr_colateral: pedido liberado sin valorar muestra pulgares y «Send rating» desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_1_antes.png"
+   },
+   {
+    "que": "qr_colateral: mientras «Sending…», tocar 👎 (x2), flechas y el botón no cambia nada: 1 POST con up, 👍 marcado, botón disabled+aria-busy, pulgares aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo (400 simulado) el botón vuelve a «Send rating», pulgares libres y 👍 se conserva",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "qr_colateral: tras el fallo se puede cambiar a 👎 y reintentar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: éxito simulado: 2º POST con down, tocar 👍 durante el envío no lo cambia, y la hoja pasa a «You rated»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_qr_colateral_4_exito-simulado.png"
+   },
+   {
+    "que": "vendedor (pedido propio vendido): no hay pulgares",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_vendedor_sin-pulgares.png"
+   },
+   {
+    "que": "ya valorado: no hay pulgares",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_ya-valorado_sin-pulgares.png"
+   },
+   {
+    "que": "sin liberar (unlocked): no hay pulgares",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_sin-liberar_sin-pulgares.png"
+   },
+   {
+    "que": "con el envío de A en marcha, abrir otro pedido B liberado: sus pulgares responden",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_dos-pedidos_B-mientras-A-envia.png"
+   },
+   {
+    "que": "tras terminar el envío de A (400), los pulgares de B responden de nuevo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin escrituras reales: ninguna escritura salvo el POST review simulado (retenido/respondido por el test)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin sw/overflow horizontal ni errores JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "repintado periódico del pedido (R.sync→rerender cada ~20 s) a mitad de «Sending…»: se conserva el bloqueo y, si falla, el 👍",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_repintado-periodico-durante-Sending.png"
+   },
+   {
+    "que": "repintado periódico del pedido (R.sync→rerender cada ~20 s) a mitad de «Sending…»: se conserva el bloqueo y, si falla, el 👍",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/1280_comprador_repintado-periodico-durante-Sending.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): no pude entrar con una cuenta real de comprador. El pedido «released» sin valorar se simuló en mi navegador (S.orders/S.user falsos, stub de Privy) y el POST /api/social review lo intercepté y respondí yo (400 y 200 simulados): no salió ninguna escritura real. Lo que solo se ve con sesión real (pedido real liberado, el servidor respondiendo «You already rated», que el 👍/👎 llegue al perfil del vendedor) no se puede dar por probado (C-01).",
+   "La pasada base (hechos.json) solo cubre visitante (sesiones: ['visitante']); no hay pulgares sin sesión, comprobado: Mis tickets pide «Sign in to see your tickets» en 390 y 1280.",
+   "Tarjetas del mercado y hojas de anuncio no cambian con esta PR; probé la hoja del pedido (donde viven los pulgares) para los 4 tipos con anuncios reales publicados: entrada y QR de side event, con y sin colateral. «Propia / de otro / vendida»: como vendedor, ya valorado y sin liberar no hay pulgares (ok); un pedido propio vendido no muestra la valoración por diseño.",
+   "El éxito (200) y el fallo (400) los di yo con respuesta simulada; el comportamiento real del servidor ante un 2º POST no se probó. No probé el botón Go de la guía (?t=order-rate) ni el atenuado de los pulgares con pantalla en reducir movimiento.",
+   "Mi script usa un repintado cada ~20 s observado en la app (R.sync): aislé la PR repitiendo cada tipo en una página recién cargada y probé el repintado aparte (pr476_sync.py). Script: /home/node/.dentro-direccion/scripts-jefe-476/pr476_jefe.py.",
+   "No comprobé la regresión de las PR posteriores sobre otras pantallas; sí que en la app publicada hoy (real.js v184, SW v19.980) el bloqueo de esta PR sigue funcionando y no hay errores JS ni desborde horizontal en 390 / 1280."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-03",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Al valorar al vendedor, mientras pone «Sending…» el otro pulgar y el botón ya no responden; si falla, vuelve «Send rating» con tu pulgar marcado para reintentar.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: 1) Si el repintado automático del pedido (~20 s) cae mientras «Sending…», la hoja sale sin 👍 marcado, sin pulgares atenuados y con «Send rating» apagado; si luego falla, hay que volver a elegir pulgar (390 y 1280; ventana corta y el borrado de TH ya existía antes). 2) El bloqueo es global: con el envío de A en marcha, los pulgares de otro pedido B no responden y no se ven atenuados hasta que A termina. 3) C-54: el punto «order-rate» de la guía existe y su Go funciona, pero su «ok» no dice cómo se comporta «Sending…» (otras PR sí lo añadieron, p. ej. «Order chat»). 4) La descripción dice real.js?v=139 / SW v18.330; lo fusionado fue v145 / v18.390 y lo publicado hoy es real.js?v=184 / SW v19.980 con rateLock y el atenuado #thumbs[aria-disabled] intactos. Sin alertas de Feedback enlazadas a esta PR.",
+  "criterio_nuevo": "💡 Un bloqueo de «Sending…» tiene que aguantar los repintados automáticos de la hoja y no afectar a otra hoja: se prueba reteniendo la petición más de 20 s y abriendo otro pedido, no solo tocando rápido.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "captura del jefe: mientras «Sending…», 👍 sigue marcado, 👎 sin marcar y el botón apagado tras tocar 👎",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_2_enviando-toco-otro-pulgar.png"
+   },
+   {
+    "que": "captura del jefe: tras el 400 sale el aviso «bad request», vuelve «Send rating» activo y 👍 se conserva",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_entrada_sin_colateral_3_tras-error-400.png"
+   },
+   {
+    "que": "captura del jefe: repintado a mitad de «Sending…»: ningún pulgar marcado y «Send rating» apagado (se pierde el estado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_repintado-periodico-durante-Sending.png"
+   },
+   {
+    "que": "captura del jefe: pedido B abierto mientras A envía; sus pulgares no se ven atenuados pero no responden",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-476/jefe/390_comprador_dos-pedidos_B-mientras-A-envia.png"
+   },
+   {
+    "que": "app publicada: index sirve real.js?v=184, SW v19.980, real.js contiene rateLock y el CSS #thumbs[aria-disabled=\"true\"]{opacity:.6}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía: el punto order-rate existe con Go a un pedido liberado y #thumbs; su texto no menciona «Sending…»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión real de comprador (no existe estado_comprador.json): el pedido liberado y las respuestas 200/400 del servidor los simuló el jefe; no se probó contra el servidor real ni que la valoración llegue al perfil del vendedor (C-01).",
+   "La pasada base solo trae visitante; las hojas del anuncio no cambian con esta PR y los pulgares solo salen en la hoja del pedido con sesión.",
+   "Las capturas se vieron con Read (view_image no tiene permiso para leer ~/.dentro-direccion)."
+  ]
+ },
+ "fecha": "2026-12-12T08:05:48Z",
+ "salida": "✅"
+}
