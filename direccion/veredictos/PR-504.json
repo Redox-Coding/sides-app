@@ -1,0 +1,451 @@
+{
+ "pr": 504,
+ "titulo": "Sell › Publish: leaving Sell during 'Publishing…' no longer drags you to Market/Orders",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T20:42:10Z",
+ "commit": "781617a86eef8192c5d72b797e4a78aac5c3e16f",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si sales de Vender mientras publica un QR, te quedas donde fuiste y ves el aviso «Published» o «Sent for review»; si te quedas en Vender, te lleva a Market/Orders como antes.",
+ "motivos": [
+  "C-54: la 🧪 Test guide no tiene ningún punto para esto (web/guide.js publicado: sell-qr, sell-first-lock y sell-coll-lock hablan de bloquear el formulario durante «Publishing…», ninguno de irse a otra pestaña o pulsar Atrás) y la PR no trae enlace ?t=. Añadir un punto, p. ej. «sell-publish-leave» (cuenta con sesión): Sell › side event › Use a sample QR › precio › Publish y, mientras dice Publishing…, tocar Chats (o Atrás). OK: te quedas en Chats, sale el toast «Published…» (o «Sent for review…»), no te lleva a Market ni a Orders; quedándote en Sell sí va a Market. Decir que en entrada principal (transfer) sigue llevando a Orders a propósito. Botón Go a #sell con el QR de ejemplo resaltado, y poner el enlace https://sides-preview.vercel.app/?t=sell-publish-leave en la PR de seguimiento."
+ ],
+ "ojo": "🎬 Ojo: la parte declarada funciona en la app publicada (real.js v196 lleva el guard): QR sin/con colateral y en revisión, pestaña y Atrás, 390 y 1280, sin errores JS; #484 (bloqueo del colateral) no lo rompe. Pero el título «no longer drags you» promete más de lo que hace: con entrada principal (subir ticket, Luma transfer apagado) sales de Vender a Chats y al terminar te lleva a Orders sin ningún aviso (toast vacío, 390 y 1280). Está declarado y tiene motivo (falta entregar el ticket), pero al menos debería decir por qué te mueve («Listed · hand over your ticket to go live»); si Redox lo quiere sin mover, falta un guard + aviso como en #507. Menor: en 1280 tras «Sent for review» la pantalla dice «My tickets» con la píldora Sales activa y el texto «Tickets you bought…» (rol vendedor a medias); puede ser de la sesión simulada.",
+ "criterio_nuevo": "💡 C-n: si un flujo largo (Publishing…, Sending…) acaba en una navegación, esa navegación solo se hace si el usuario sigue en la pantalla de origen; si no, avisa con un toast y no mueve. Si hay que moverle igualmente, el aviso dice por qué.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-504",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante: Vender › Publish pide cuenta («Sign in») y no rompe — hash=#sell · hoja='Sign in to sell |  Selling needs a free account: it's where you get paid. It's free and takes a minute: your email and a code. | Your account comes with your ow' · pantalla='Sell a ticket | Event | ETHDenver 2027 | TOKEN2049 Dubai | Digital Asset Summit NYC 2027 | EthCC[10] | Hong Kong Web3 Festival 2027 | BTC",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_visitante_vender_publish_tap.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y back — #sell→→ · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_back.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_stay.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y tab-orders — #sell→#orders→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_revision_tab-orders.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y stay — #sell→#sell→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_revision_stay.png"
+   },
+   {
+    "que": "Publicar qr con colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr con colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_colateral_stay.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y tab-chats — #sell→#chats→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[] (transfer: se espera que siga arrastrando a #orders+hoja, declarado por el trabajador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_transfer_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y stay — #sell→#sell→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_transfer_sin-colateral_stay.png"
+   },
+   {
+    "que": "Visitante: Vender › Publish pide cuenta («Sign in») y no rompe — hash=#sell · hoja='Sign in to sell |  Selling needs a free account: it's where you get paid. It's free and takes a minute: your email and a code. | Your account comes with your ow' · pantalla='Sell a ticket | How selling works | Pick the event and your price. | Side-event QR or a main ticket. You set the price; buyers pay it plu",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_visitante_vender_publish_tap.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y back — #sell→→ · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_back.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_stay.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y tab-orders — #sell→#orders→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_revision_tab-orders.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y stay — #sell→#sell→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_revision_stay.png"
+   },
+   {
+    "que": "Publicar qr con colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr con colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_colateral_stay.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y tab-chats — #sell→#chats→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[] (transfer: se espera que siga arrastrando a #orders+hoja, declarado por el trabajador)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_transfer_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y stay — #sell→#sell→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_transfer_sin-colateral_stay.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacía (sin estado_comprador.json), así que no se pudo usar storage_state ni realLogin(). La pasada base también quedó solo en visitante. «Con sesión» se simuló en la app publicada: RealUI.enter con usuario falso y loadPrivy sustituido, igual que la prueba del trabajador; no se probó el login real.",
+   "POST /api/listings se interceptó en el navegador (respuesta ok tras 3 s, existing/review según el caso) para no crear anuncios reales; no se probó la respuesta real del servidor ni la verificación real del QR (check=1 también simulado como match).",
+   "QR con colateral: se simuló /api/listings?collateral=prepare con error 400 (insufficient_funds) para llegar al final sin mover nada; el bloqueo real de colateral y la firma no se probaron (dinero, aunque sea de prueba).",
+   "Entrada principal: solo la rama con subida de ticket (Luma transfer apagado, ETHPrague) de R.publish; no se probó el flujo «ticket first» (Luma transfer encendido, sellfirst.js, #507) ni la hoja de custodia real (el anuncio simulado no está en S.listings, por eso 'hoja abierta' sale falso).",
+   "Los tipos de tarjeta (propia/de otro, vendida, con oferta) no aplican a esta PR: solo toca el final de Publish; no se probó 320 px ni Pixel (solo 390 táctil y 1280).",
+   "No existe feedback enlazado; la sección #feedback no se revisó (sin sesión).",
+   "Sin sesión de pruebas real (/home/node/.dentro-sesion/ vacía): «con sesión» es simulada por el jefe (RealUI.enter con usuario falso); login real no probado.",
+   "POST /api/listings y collateral=prepare simulados: no se creó ningún anuncio ni se bloqueó colateral; la respuesta real del servidor no se probó.",
+   "Flujo «ticket first» (Luma transfer encendido, #507) y hoja de custodia real no probados.",
+   "Solo 390 y 1280; 320 px y Pixel solo en las pruebas del trabajador.",
+   "No hay feedback enlazado ni alertas de #feedback en el mensaje; #feedback no se revisó (sin sesión)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_tab-chats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_revision_tab-orders.png",
+   "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_transfer_sin-colateral_tab-chats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_visitante_vender_publish_tap.png",
+   "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_transfer_sin-colateral_tab-chats.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-504/390_comprador_publicar_qr_sin-colateral_tab-chats.jpg",
+   "direccion/pruebas/PR-504/1280_comprador_publicar_qr_sin-colateral_revision_tab-orders.jpg",
+   "direccion/pruebas/PR-504/390_comprador_publicar_transfer_sin-colateral_tab-chats.jpg",
+   "direccion/pruebas/PR-504/390_visitante_vender_publish_tap.jpg",
+   "direccion/pruebas/PR-504/1280_comprador_publicar_transfer_sin-colateral_tab-chats.jpg",
+   "direccion/pruebas/PR-504/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-504/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-51",
+   "C-50"
+  ],
+  "linea": "Si sales de Vender mientras publica un QR, te quedas donde fuiste y ves el aviso de «Published» o «Sent for review».",
+  "motivos": [],
+  "ojo": "Con entrada principal (subir el ticket, Luma transfer apagado) sigue pasando lo mismo: sales de Vender durante «Publishing…» y al terminar te lleva a #orders (y abre la hoja de custodia encima). La PR lo declara y lo justifica (el anuncio aún no está en vivo), pero el título «no longer drags you» promete más; confirmado en 390 y 1280 (#chats→#orders). Lo hermano de «ticket first» sí lo arregló #507 el mismo día; si Redox lo quiere igual en esta rama, falta un guard o un aviso sin mover. Después de esta PR: #484 (bloqueo del colateral) no la rompe (QR con colateral, pestaña y quedarse OK en 390/1280) y no hay errores JS.",
+  "criterio_nuevo": "💡 C-n: si un flujo largo (Publishing…, Sending…) acaba en una navegación, esa navegación solo se hace si el usuario sigue en la pantalla de origen; si no, avisa con el toast y no mueve.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante: Vender › Publish pide cuenta («Sign in») y no rompe — hash=#sell · hoja='Sign in to sell |  Selling needs a free account: it's where you get paid. It's free and takes a minute: your email and a code. | Your account comes with your ow' · pantalla='Sell a ticket | Event | ETHDenver 2027 | TOKEN2049 Dubai | Digital Asset Summit NYC 2027 | EthCC[10] | Hong Kong Web3 Festival 2027 | BTC",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_visitante_vender_publish_tap.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y back — #sell→→ · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_back.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_stay.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y tab-orders — #sell→#orders→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_revision_tab-orders.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y stay — #sell→#sell→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_revision_stay.png"
+   },
+   {
+    "que": "Publicar qr con colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr con colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_colateral_stay.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y tab-chats — #sell→#chats→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[] (transfer: se espera que siga arrastrando a #orders+hoja, declarado por el trabajador)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_transfer_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y stay — #sell→#sell→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_transfer_sin-colateral_stay.png"
+   },
+   {
+    "que": "Visitante: Vender › Publish pide cuenta («Sign in») y no rompe — hash=#sell · hoja='Sign in to sell |  Selling needs a free account: it's where you get paid. It's free and takes a minute: your email and a code. | Your account comes with your ow' · pantalla='Sell a ticket | How selling works | Pick the event and your price. | Side-event QR or a main ticket. You set the price; buyers pay it plu",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_visitante_vender_publish_tap.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y back — #sell→→ · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_back.png"
+   },
+   {
+    "que": "Publicar qr sin colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_stay.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y tab-orders — #sell→#orders→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_revision_tab-orders.png"
+   },
+   {
+    "que": "Publicar qr sin colateral (revisión) y stay — #sell→#sell→#orders · botón='Publishing…' · toast='Sent for review · Dentro checks this QR before buyers can see it (usually within 24 h)' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_revision_stay.png"
+   },
+   {
+    "que": "Publicar qr con colateral y tab-chats — #sell→#chats→#chats · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar qr con colateral y stay — #sell→#sell→#market · botón='Publishing…' · toast='Published · Luma QR verified · live for everyone' · hoja abierta=False · posts=['listing', 'collateral_prepare(mock 400)'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_colateral_stay.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y tab-chats — #sell→#chats→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[] (transfer: se espera que siga arrastrando a #orders+hoja, declarado por el trabajador)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_transfer_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar transfer sin colateral y stay — #sell→#sell→#orders · botón='Publishing…' · toast='' · hoja abierta=False · posts=['listing'] · bloqueados=[] · jserr=[]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_transfer_sin-colateral_stay.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacía (sin estado_comprador.json), así que no se pudo usar storage_state ni realLogin(). La pasada base también quedó solo en visitante. «Con sesión» se simuló en la app publicada: RealUI.enter con usuario falso y loadPrivy sustituido, igual que la prueba del trabajador; no se probó el login real.",
+   "POST /api/listings se interceptó en el navegador (respuesta ok tras 3 s, existing/review según el caso) para no crear anuncios reales; no se probó la respuesta real del servidor ni la verificación real del QR (check=1 también simulado como match).",
+   "QR con colateral: se simuló /api/listings?collateral=prepare con error 400 (insufficient_funds) para llegar al final sin mover nada; el bloqueo real de colateral y la firma no se probaron (dinero, aunque sea de prueba).",
+   "Entrada principal: solo la rama con subida de ticket (Luma transfer apagado, ETHPrague) de R.publish; no se probó el flujo «ticket first» (Luma transfer encendido, sellfirst.js, #507) ni la hoja de custodia real (el anuncio simulado no está en S.listings, por eso 'hoja abierta' sale falso).",
+   "Los tipos de tarjeta (propia/de otro, vendida, con oferta) no aplican a esta PR: solo toca el final de Publish; no se probó 320 px ni Pixel (solo 390 táctil y 1280).",
+   "No existe feedback enlazado; la sección #feedback no se revisó (sin sesión)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si sales de Vender mientras publica un QR, te quedas donde fuiste y ves el aviso «Published» o «Sent for review»; si te quedas en Vender, te lleva a Market/Orders como antes.",
+  "motivos": [
+   "C-54: la 🧪 Test guide no tiene ningún punto para esto (web/guide.js publicado: sell-qr, sell-first-lock y sell-coll-lock hablan de bloquear el formulario durante «Publishing…», ninguno de irse a otra pestaña o pulsar Atrás) y la PR no trae enlace ?t=. Añadir un punto, p. ej. «sell-publish-leave» (cuenta con sesión): Sell › side event › Use a sample QR › precio › Publish y, mientras dice Publishing…, tocar Chats (o Atrás). OK: te quedas en Chats, sale el toast «Published…» (o «Sent for review…»), no te lleva a Market ni a Orders; quedándote en Sell sí va a Market. Decir que en entrada principal (transfer) sigue llevando a Orders a propósito. Botón Go a #sell con el QR de ejemplo resaltado, y poner el enlace https://sides-preview.vercel.app/?t=sell-publish-leave en la PR de seguimiento."
+  ],
+  "ojo": "🎬 Ojo: la parte declarada funciona en la app publicada (real.js v196 lleva el guard): QR sin/con colateral y en revisión, pestaña y Atrás, 390 y 1280, sin errores JS; #484 (bloqueo del colateral) no lo rompe. Pero el título «no longer drags you» promete más de lo que hace: con entrada principal (subir ticket, Luma transfer apagado) sales de Vender a Chats y al terminar te lleva a Orders sin ningún aviso (toast vacío, 390 y 1280). Está declarado y tiene motivo (falta entregar el ticket), pero al menos debería decir por qué te mueve («Listed · hand over your ticket to go live»); si Redox lo quiere sin mover, falta un guard + aviso como en #507. Menor: en 1280 tras «Sent for review» la pantalla dice «My tickets» con la píldora Sales activa y el texto «Tickets you bought…» (rol vendedor a medias); puede ser de la sesión simulada.",
+  "criterio_nuevo": "💡 C-n: si un flujo largo (Publishing…, Sending…) acaba en una navegación, esa navegación solo se hace si el usuario sigue en la pantalla de origen; si no, avisa con un toast y no mueve. Si hay que moverle igualmente, el aviso dice por qué.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Publicar QR sin colateral y tocar Chats durante Publishing…: se queda en Chats con toast «Published · Luma QR verified · live for everyone»",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_qr_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicar QR en revisión y tocar Orders: toast «Sent for review…» visible; cabecera «My tickets» con píldora Sales y texto de compras (menor)",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/1280_comprador_publicar_qr_sin-colateral_revision_tab-orders.png"
+   },
+   {
+    "que": "Publicar entrada principal (transfer) y tocar Chats: acaba en Sales/Orders sin ningún aviso (declarado por la PR)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-504/jefe/390_comprador_publicar_transfer_sin-colateral_tab-chats.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve real.js?v=196 con el guard /^#sell/ antes de ir a #market y #orders (C-52)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Test guide publicada (guide.js): sin punto para salir de Vender durante Publishing… (C-54)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas real (/home/node/.dentro-sesion/ vacía): «con sesión» es simulada por el jefe (RealUI.enter con usuario falso); login real no probado.",
+   "POST /api/listings y collateral=prepare simulados: no se creó ningún anuncio ni se bloqueó colateral; la respuesta real del servidor no se probó.",
+   "Flujo «ticket first» (Luma transfer encendido, #507) y hoja de custodia real no probados.",
+   "Solo 390 y 1280; 320 px y Pixel solo en las pruebas del trabajador.",
+   "No hay feedback enlazado ni alertas de #feedback en el mensaje; #feedback no se revisó (sin sesión)."
+  ]
+ },
+ "fecha": "2026-12-12T21:12:12Z",
+ "salida": "🔁"
+}
