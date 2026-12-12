@@ -1,0 +1,266 @@
+{
+ "pr": 460,
+ "titulo": "Add collateral: lock the button while it signs, so a double tap can't lock twice (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T09:55:55Z",
+ "commit": "50be3070f1766466ec415cd92ea7bfca98f5548e",
+ "ficheros": [
+  "web/collateral.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En Sales, «Add collateral» se queda bloqueado con «Locking…» mientras firmas y envías; un segundo toque ya no abre otra firma ni bloquea dos veces, y si falla el botón vuelve a su texto.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión (la sesión de pruebas no entra, igual que en la pasada base), así que se aprueba por el diff, la prueba del trabajador (3 toques = 1 firma en iPhone 13, Pixel 7 y 320 px) y porque la guardia sigue en lo publicado, reforzada después con sheetLock (la hoja no se cierra mientras bloquea) y el error dentro de la hoja; cuando vuelva la sesión, pasar el punto coll-add de la guía con doble toque. Feedback (C-70) sigue con alertas abiertas: 3a2efd85, 3e87aef0 y f6095d09 parados >24 h, tools/estado_feedback.py sin correr >20 min y PR #257 (c8adbe5c) sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d84d7fb25d55/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_mercado_collateral_check.png"
+   },
+   {
+    "que": "hoja de tarjeta de otro: el botón 'Add collateral' (solo del vendedor) no aparece para un visitante",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_hoja_card_0.png"
+   },
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_mercado_collateral_check.png"
+   },
+   {
+    "que": "hoja de tarjeta de otro: el botón 'Add collateral' no aparece para un visitante",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_hoja_card_0.png"
+   },
+   {
+    "que": "login con storage_state de comprador + realLogin() para llegar a Sales > Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "login con storage_state de comprador + realLogin() para llegar a Sales > Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "sección Feedback sin sesión: pide iniciar sesión, no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_feedback.png"
+   }
+  ],
+  "limites": [
+   "No se pudo entrar con la sesión guardada (estado_comprador.json) ni en 390 ni en 1280: tras realLogin() la app siguió pidiendo 'Sign in to Dentro' (Privy no reconoció la sesión). Es el mismo fallo que ya mostraba la pasada base ('390_comprador entra con sesión': false, '1280_comprador entra con sesión': false), no algo nuevo de esta prueba.",
+   "Por eso no pude reproducir en vivo, con clics reales, el doble toque sobre 'Add collateral' en Sales (mi propio listing sin colateral): no hay forma de llegar a esa pantalla sin sesión. Juzgo el cambio por el diff del commit 50be3070 (guardia ADDING + disabled + texto 'Locking…' + restauración en error, igual que describe la PR) y porque esa misma guardia sigue intacta y reforzada (sheetLock) en el código actual de origin/main, señal de que ninguna PR posterior la rompió.",
+   "La sección Feedback (#feedback) exige sesión para listar los feedback con captura/estado/responsable (C-70); sin poder loguear, no pude comprobar ahí los ids de esta PR (no hay ninguno enlazado según la descripción).",
+   "No se pulsó ningún botón que mueva dinero real ni de prueba: no llegué a firmar ni enviar ningún bloqueo de colateral.",
+   "La sesión de pruebas (estado_comprador.json) no entra ni en 390 ni en 1280 (mismo fallo en la pasada base base-d84d7fb25d55): no se pudo tocar dos veces «Add collateral» en Sales en la app publicada; queda juzgado por diff, la prueba del trabajador y el código vigente.",
+   "No se firmó ni bloqueó colateral (mueve dinero de prueba).",
+   "Sin feedback enlazado a la PR; juzgada contra su descripción."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_mercado_collateral_check.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_hoja_card_0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_mercado_collateral_check.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_hoja_card_0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_comprador_tras_login.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-460/390_visitante_mercado_collateral_check.jpg",
+   "direccion/pruebas/PR-460/390_visitante_hoja_card_0.jpg",
+   "direccion/pruebas/PR-460/1280_visitante_mercado_collateral_check.jpg",
+   "direccion/pruebas/PR-460/1280_visitante_hoja_card_0.jpg",
+   "direccion/pruebas/PR-460/390_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-460/1280_comprador_tras_login.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-05",
+   "C-10",
+   "C-50"
+  ],
+  "linea": "El botón 'Add collateral' de Sales ahora se bloquea y dice «Locking…» mientras firma y envía el bloqueo, y vuelve a su texto si falla; dos toques rápidos ya no abren dos firmas.",
+  "motivos": [],
+  "ojo": "⚠️ Sección Feedback (C-70): 3 ids parados >24h sin moverse (3a2efd85, 3e87aef0, f6095d09), tools/estado_feedback.py sin correr desde hace >20 min, y PR #257 (c8adbe5c) fusionada antes de la Dirección sigue sin veredicto. Ninguna toca directamente a esta PR, pero siguen abiertas.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_mercado_collateral_check.png"
+   },
+   {
+    "que": "hoja de tarjeta de otro: el botón 'Add collateral' (solo del vendedor) no aparece para un visitante",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_hoja_card_0.png"
+   },
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_mercado_collateral_check.png"
+   },
+   {
+    "que": "hoja de tarjeta de otro: el botón 'Add collateral' no aparece para un visitante",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_hoja_card_0.png"
+   },
+   {
+    "que": "login con storage_state de comprador + realLogin() para llegar a Sales > Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "login con storage_state de comprador + realLogin() para llegar a Sales > Add collateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "sección Feedback sin sesión: pide iniciar sesión, no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_feedback.png"
+   }
+  ],
+  "limites": [
+   "No se pudo entrar con la sesión guardada (estado_comprador.json) ni en 390 ni en 1280: tras realLogin() la app siguió pidiendo 'Sign in to Dentro' (Privy no reconoció la sesión). Es el mismo fallo que ya mostraba la pasada base ('390_comprador entra con sesión': false, '1280_comprador entra con sesión': false), no algo nuevo de esta prueba.",
+   "Por eso no pude reproducir en vivo, con clics reales, el doble toque sobre 'Add collateral' en Sales (mi propio listing sin colateral): no hay forma de llegar a esa pantalla sin sesión. Juzgo el cambio por el diff del commit 50be3070 (guardia ADDING + disabled + texto 'Locking…' + restauración en error, igual que describe la PR) y porque esa misma guardia sigue intacta y reforzada (sheetLock) en el código actual de origin/main, señal de que ninguna PR posterior la rompió.",
+   "La sección Feedback (#feedback) exige sesión para listar los feedback con captura/estado/responsable (C-70); sin poder loguear, no pude comprobar ahí los ids de esta PR (no hay ninguno enlazado según la descripción).",
+   "No se pulsó ningún botón que mueva dinero real ni de prueba: no llegué a firmar ni enviar ningún bloqueo de colateral."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En Sales, «Add collateral» se queda bloqueado con «Locking…» mientras firmas y envías; un segundo toque ya no abre otra firma ni bloquea dos veces, y si falla el botón vuelve a su texto.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión (la sesión de pruebas no entra, igual que en la pasada base), así que se aprueba por el diff, la prueba del trabajador (3 toques = 1 firma en iPhone 13, Pixel 7 y 320 px) y porque la guardia sigue en lo publicado, reforzada después con sheetLock (la hoja no se cierra mientras bloquea) y el error dentro de la hoja; cuando vuelva la sesión, pasar el punto coll-add de la guía con doble toque. Feedback (C-70) sigue con alertas abiertas: 3a2efd85, 3e87aef0 y f6095d09 parados >24 h, tools/estado_feedback.py sin correr >20 min y PR #257 (c8adbe5c) sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado sin sesión tras la PR y las posteriores: carga, sin errores visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_mercado_collateral_check.png"
+   },
+   {
+    "que": "hoja de anuncio de otro: no aparece «Add collateral» (solo del vendedor)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_visitante_hoja_card_0.png"
+   },
+   {
+    "que": "mercado sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_mercado_collateral_check.png"
+   },
+   {
+    "que": "hoja de anuncio de otro sin «Add collateral»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_hoja_card_0.png"
+   },
+   {
+    "que": "entrar con sesión para llegar a Sales › Add collateral: se queda en «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "entrar con sesión: se queda en «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "sección Feedback sin sesión pide Sign in sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-460/jefe/1280_visitante_feedback.png"
+   },
+   {
+    "que": "código publicado (origin/main): addLater mantiene ADDING + disabled + «Locking…» y restaura en error; guía tiene el punto coll-add",
+    "tamano": "",
+    "sesion": "",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas (estado_comprador.json) no entra ni en 390 ni en 1280 (mismo fallo en la pasada base base-d84d7fb25d55): no se pudo tocar dos veces «Add collateral» en Sales en la app publicada; queda juzgado por diff, la prueba del trabajador y el código vigente.",
+   "No se firmó ni bloqueó colateral (mueve dinero de prueba).",
+   "Sin feedback enlazado a la PR; juzgada contra su descripción."
+  ]
+ },
+ "fecha": "2026-12-12T03:16:43Z",
+ "salida": "✅"
+}
