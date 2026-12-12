@@ -1,0 +1,242 @@
+{
+ "pr": 480,
+ "titulo": "Change price: lock the box and Cancel while 'Saving…'",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T13:57:00Z",
+ "commit": "8518a46af3d388221487a4d7e416e157ce959e60",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-12",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "El arreglo hace lo que promete (mientras sale «Saving…» en Change price, la caja y Cancel se bloquean y, si falla, el error se ve) y sigue en lo publicado hoy, pero nadie puede comprobarlo con el dedo: la guía de pruebas no tiene ese paso.",
+ "motivos": [
+  "C-54: la PR cambia algo que se puede probar (Change price › Save price › mientras sale «Saving…» la caja no deja escribir y Cancel no responde; si falla, todo vuelve y el error sale bajo la caja), pero no añadió su punto a la 🧪 Test guide. El punto publicado «price-change» (guide.js) solo prueba 1.500, 25, 25.5555 y 30 y no dice nada de «Saving…». Qué cambiar: ampliar «price-change» (o crear un punto «Change price: locked while it saves», como ya existen «dispute-steps-in» y «fb-send-lock») con: «tap Save price y, mientras dice Saving…, intenta escribir otra cifra y toca Cancel». Lo que debe pasar: «la cifra no cambia, Cancel no hace nada y la hoja sigue abierta; sale Price changed con la cifra enviada; si falla, vuelve Save price, el error sale bajo la caja y puedes volver a escribir». Poner en la PR el enlace https://sides-preview.vercel.app/?t=price-change.",
+  "C-01: no hay ninguna prueba con clics reales en la app publicada. La del trabajador se hizo en su rama con sesión simulada. La del jefe y la mía (Playwright con sesión de comprador y el PATCH interceptado para no tocar datos) se colgaron al cargar sides-preview en este servidor. Con el punto en la guía, Mano, Morlito o el siguiente revisor podrán probarlo en 390 y 1280 con sesión."
+ ],
+ "ojo": "🎬 Ojo: el código está bien y es pequeño: readOnly + aria-busy en la caja, Cancel deshabilitado, todo vuelve si hay error y el error sale en un aviso si la hoja ya se cerró. Lo publicado hoy (lprice.js v15, SW v20.140) lo conserva, y #487, #499, #526 y #553 construyen encima sin revertirlo. En la pasada base de hoy, la sesión de comprador cae en «Sign in to Dentro» (390 y 1280): conviene renovar estado_comprador.json antes de volver a probar. Alertas de Feedback (C-70) abiertas, ninguna ligada a esta PR: hay 6 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09; 3e87aef0 es el de «Sending… para siempre», C-12, primo de este arreglo); el cálculo de estados lleva >20 min sin correr; y #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "💡 Que los jefes de área comprueben también C-54 (punto en la guía de pruebas) aunque no esté en su lista de criterios: el jefe de Pagos aprobó sin mirarlo.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-480",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/hechos.json",
+  "jefe": [
+   {
+    "que": "cargar la app sin sesión (visitante), chromium con --no-proxy-server --disable-dev-shm-usage",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "cargar la app con storage_state de comprador y esperar autologin/realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "diagnóstico: cargar la app sin storage_state ni --no-proxy-server (aislar causa)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "revisión de código: diff del commit 8518a46 en web/lprice.js (lock() añadido, usado en save()/catch, versiones ?v=10 y SW v18.410)",
+    "tamano": "390",
+    "sesion": "n/a",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que lprice.js publicado hoy (curl) coincide con origin/main (v15) y conserva lock() del commit de esta PR sin romperlo",
+    "tamano": "390",
+    "sesion": "n/a",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude ejecutar mi script de Playwright con clics reales contra https://sides-preview.vercel.app/: en 8 intentos (chromium headless, con y sin --no-proxy-server, con y sin storage_state de comprador, timeouts de 25 a 90 s) la navegación se colgó y expiró en todos salvo uno; en paralelo, curl a la misma URL siempre respondió 200 en <1 s. Es un bloqueo de infraestructura de este sandbox (probable contención de memoria/CPU del host compartido: free -h mostraba 4.2-4.3 GiB/7.8 GiB usados y 2.1 GiB de swap, y hasta comandos simples como `free`/`pkill` fueron matados por el OOM-killer durante la sesión), no un fallo de la app ni de la PR.",
+   "Por el mismo bloqueo no pude entrar con la sesión comprador (estado_comprador.json, 9-dic) ni confirmar si sigue viva o caducada, ni abrir 'My listing' → 'Change price' para tocar con el dedo el bloqueo de #lpIn y Cancel durante «Saving…», que es el corazón de esta PR.",
+   "No pude probar en 1280 (escritorio) ni en los distintos tipos de tarjeta (entrada/QR, con/sin colateral, propia/de otro, vendida) porque el bloqueo ocurrió ya en la primera carga de la página, antes de llegar a ningún anuncio.",
+   "No se pudo verificar con mis propios ojos el PATCH fallando con 400 'reserved' que describe el trabajador (sides-review/lpricelock1211.cjs); me baso en su descripción y en que el manejo de ese error (ERR.reserved) ya existía en el código antes de esta PR y la PR no lo tocó.",
+   "Recomiendo repetir esta prueba con clics reales en cuanto el entorno de este sandbox tenga red/CPU estables para chromium headless; mientras tanto el aprobado se apoya solo en revisión de código y en que 4 PR posteriores siguen usando lock() sin romperlo.",
+   "Mi script de Playwright (chromium headless, --no-proxy-server, sin proxy) se colgó al cargar sides-preview, tanto en 390 como en 1280: pasó más de 3 minutos sin llegar a la primera captura, igual que le ocurrió al jefe, y lo paré. Es un problema del servidor de revisión, no de la app (curl sí responde).",
+   "En la pasada base de hoy, la sesión de comprador aparece con la hoja «Sign in to Dentro»: parece caducada, así que tampoco hay captura de «My listing › Change price».",
+   "No hay captura de la hoja Change price ni de «Saving…» en ninguna fuente: lo que digo del comportamiento se apoya en el código y en las pruebas que el trabajador declaró en su rama."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-480/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-480/1280_comprador_mercado.jpg",
+   "direccion/pruebas/PR-480/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-480/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-480/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-480/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-480/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-480/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-01",
+   "C-52",
+   "C-50"
+  ],
+  "linea": "Mientras cambias el precio de tu anuncio y sale «Saving…», la caja y Cancel se quedan bloqueados para que no se pierda lo que tecleabas ni el error si falla; sigue así en lo publicado hoy.",
+  "motivos": [],
+  "ojo": "No pude completar mi prueba obligatoria con clics reales (Playwright/chromium se quedó colgado al cargar https://sides-preview.vercel.app/ en 8 intentos distintos, con y sin sesión, con y sin --no-proxy-server; curl a la misma URL sí respondía 200 siempre) — ver «limites». Aprobado solo con revisión de código: el diff de la PR es pequeño y hace exactamente lo que dice (readOnly + aria-busy en #lpIn, disabled + aria-disabled en Cancel durante «Saving…», vuelve en el catch, y el error va a un toast si la hoja se cerró); lo publicado hoy (lprice.js?v=15, SW v20.120) conserva ese bloqueo intacto y 4 PR posteriores (#487, #499, #526, #553) construyen encima de la misma función lock() sin revertirla, lo que es una señal fuerte de que sigue funcionando en producción.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "cargar la app sin sesión (visitante), chromium con --no-proxy-server --disable-dev-shm-usage",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "cargar la app con storage_state de comprador y esperar autologin/realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "diagnóstico: cargar la app sin storage_state ni --no-proxy-server (aislar causa)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "revisión de código: diff del commit 8518a46 en web/lprice.js (lock() añadido, usado en save()/catch, versiones ?v=10 y SW v18.410)",
+    "tamano": "390",
+    "sesion": "n/a",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que lprice.js publicado hoy (curl) coincide con origin/main (v15) y conserva lock() del commit de esta PR sin romperlo",
+    "tamano": "390",
+    "sesion": "n/a",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude ejecutar mi script de Playwright con clics reales contra https://sides-preview.vercel.app/: en 8 intentos (chromium headless, con y sin --no-proxy-server, con y sin storage_state de comprador, timeouts de 25 a 90 s) la navegación se colgó y expiró en todos salvo uno; en paralelo, curl a la misma URL siempre respondió 200 en <1 s. Es un bloqueo de infraestructura de este sandbox (probable contención de memoria/CPU del host compartido: free -h mostraba 4.2-4.3 GiB/7.8 GiB usados y 2.1 GiB de swap, y hasta comandos simples como `free`/`pkill` fueron matados por el OOM-killer durante la sesión), no un fallo de la app ni de la PR.",
+   "Por el mismo bloqueo no pude entrar con la sesión comprador (estado_comprador.json, 9-dic) ni confirmar si sigue viva o caducada, ni abrir 'My listing' → 'Change price' para tocar con el dedo el bloqueo de #lpIn y Cancel durante «Saving…», que es el corazón de esta PR.",
+   "No pude probar en 1280 (escritorio) ni en los distintos tipos de tarjeta (entrada/QR, con/sin colateral, propia/de otro, vendida) porque el bloqueo ocurrió ya en la primera carga de la página, antes de llegar a ningún anuncio.",
+   "No se pudo verificar con mis propios ojos el PATCH fallando con 400 'reserved' que describe el trabajador (sides-review/lpricelock1211.cjs); me baso en su descripción y en que el manejo de ese error (ERR.reserved) ya existía en el código antes de esta PR y la PR no lo tocó.",
+   "Recomiendo repetir esta prueba con clics reales en cuanto el entorno de este sandbox tenga red/CPU estables para chromium headless; mientras tanto el aprobado se apoya solo en revisión de código y en que 4 PR posteriores siguen usando lock() sin romperlo."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "El arreglo hace lo que promete (mientras sale «Saving…» en Change price, la caja y Cancel se bloquean y, si falla, el error se ve) y sigue en lo publicado hoy, pero nadie puede comprobarlo con el dedo: la guía de pruebas no tiene ese paso.",
+  "motivos": [
+   "C-54: la PR cambia algo que se puede probar (Change price › Save price › mientras sale «Saving…» la caja no deja escribir y Cancel no responde; si falla, todo vuelve y el error sale bajo la caja), pero no añadió su punto a la 🧪 Test guide. El punto publicado «price-change» (guide.js) solo prueba 1.500, 25, 25.5555 y 30 y no dice nada de «Saving…». Qué cambiar: ampliar «price-change» (o crear un punto «Change price: locked while it saves», como ya existen «dispute-steps-in» y «fb-send-lock») con: «tap Save price y, mientras dice Saving…, intenta escribir otra cifra y toca Cancel». Lo que debe pasar: «la cifra no cambia, Cancel no hace nada y la hoja sigue abierta; sale Price changed con la cifra enviada; si falla, vuelve Save price, el error sale bajo la caja y puedes volver a escribir». Poner en la PR el enlace https://sides-preview.vercel.app/?t=price-change.",
+   "C-01: no hay ninguna prueba con clics reales en la app publicada. La del trabajador se hizo en su rama con sesión simulada. La del jefe y la mía (Playwright con sesión de comprador y el PATCH interceptado para no tocar datos) se colgaron al cargar sides-preview en este servidor. Con el punto en la guía, Mano, Morlito o el siguiente revisor podrán probarlo en 390 y 1280 con sesión."
+  ],
+  "ojo": "🎬 Ojo: el código está bien y es pequeño: readOnly + aria-busy en la caja, Cancel deshabilitado, todo vuelve si hay error y el error sale en un aviso si la hoja ya se cerró. Lo publicado hoy (lprice.js v15, SW v20.140) lo conserva, y #487, #499, #526 y #553 construyen encima sin revertirlo. En la pasada base de hoy, la sesión de comprador cae en «Sign in to Dentro» (390 y 1280): conviene renovar estado_comprador.json antes de volver a probar. Alertas de Feedback (C-70) abiertas, ninguna ligada a esta PR: hay 6 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09; 3e87aef0 es el de «Sending… para siempre», C-12, primo de este arreglo); el cálculo de estados lleva >20 min sin correr; y #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "💡 Que los jefes de área comprueben también C-54 (punto en la guía de pruebas) aunque no esté en su lista de criterios: el jefe de Pagos aprobó sin mirarlo.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "revisión del diff 8518a46 en web/lprice.js: lock() bloquea #lpIn (readOnly, aria-busy) y Cancel (disabled) al pasar a «Saving…» y lo libera en el catch; si la hoja ya no está, el error sale en un toast",
+    "tamano": "390",
+    "sesion": "n/a",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "lo publicado hoy: index.html sirve lprice.js?v=15, el SW es sides-shell-v20.140 y lprice.js conserva lock(id,true) en Saving y lock(id,false) en el error",
+    "tamano": "390",
+    "sesion": "n/a",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía de pruebas publicada (guide.js): el punto price-change no incluye el bloqueo durante «Saving…»",
+    "tamano": "390",
+    "sesion": "n/a",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "pasada base: mercado con sesión de comprador (sale Sign in to Dentro)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/390_comprador_mercado.png"
+   },
+   {
+    "que": "pasada base: mercado con sesión de comprador (sale Sign in to Dentro)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7bb188382813/1280_comprador_mercado.png"
+   },
+   {
+    "que": "mi Playwright: ?t=price-change con sesión de comprador, PATCH interceptado (2,5 s → 400 reserved, sin tocar datos); teclear y tocar Cancel durante Saving…",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "mismo script en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Mi script de Playwright (chromium headless, --no-proxy-server, sin proxy) se colgó al cargar sides-preview, tanto en 390 como en 1280: pasó más de 3 minutos sin llegar a la primera captura, igual que le ocurrió al jefe, y lo paré. Es un problema del servidor de revisión, no de la app (curl sí responde).",
+   "En la pasada base de hoy, la sesión de comprador aparece con la hoja «Sign in to Dentro»: parece caducada, así que tampoco hay captura de «My listing › Change price».",
+   "No hay captura de la hoja Change price ni de «Saving…» en ninguna fuente: lo que digo del comportamiento se apoya en el código y en las pruebas que el trabajador declaró en su rama."
+  ]
+ },
+ "fecha": "2026-12-12T10:03:27Z",
+ "salida": "🔁"
+}
