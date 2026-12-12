@@ -1,0 +1,281 @@
+{
+ "pr": 468,
+ "titulo": "Admin dispute: lock the decision box while 'Resolve on-chain' is sending (no 2nd resolve with another %)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T11:52:11Z",
+ "commit": "e819e01d82020112b163a8723c507f7a14b482a8",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En una disputa, mientras el admin manda «Resolve on-chain», To buyer / To seller / Split, el slider y el propio Resolve quedan bloqueados hasta que termina: ya no se puede mandar una 2.ª resolución con otro reparto; si falla, todo vuelve a estar activo. Lo único que hay que mirar: el panel de un caso con sesión de admin.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie de la Dirección ha visto el bloqueo con clics propios en la app publicada (solo hay admin del trabajador y Resolve mueve dinero de prueba); el ✅ se apoya en el diff y en la prueba del trabajador (2 POST en main → 1 POST en la rama, 3 tamaños, y con error vuelve todo). Lo publicado hoy (real.js v184, SW v19.840) conserva el bloqueo intacto; una PR posterior incluso mejora el final (solo vuelve a la cola si sigues en ese caso). Alertas de Feedback abiertas (C-70), ninguna de esta PR: 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09), el cálculo de estados no corre desde hace >20 min y #257 (c8adbe5c) sin veredicto.",
+ "criterio_nuevo": "💡 Las acciones de admin que mueven dinero (Resolve on-chain) necesitan una cuenta admin de pruebas para la Dirección y un caso fijo que se pueda resolver en devnet sin efectos, para que C-01 se pueda cumplir con clics propios.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b3e95644acc/hechos.json",
+  "jefe": [
+   {
+    "que": "Diff del commit fusionado e819e01d: AD.res bloquea data-radmode/data-radgo/#radPct con aria-busy, se reactiva en error/giveUp/éxito, slider ignora input con AD.res activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Diff e819e01d..origin/main en web/real.js: el bloqueo AD.res (líneas de radmode/radgo) sigue exactamente igual tras las PR posteriores (#470…#539), ninguna lo tocó ni lo rompió",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "index.html subió real.js de v124 a v127 y sw.js subió sides-shell-v18.190 a v18.210 en el MISMO commit fusionado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante sin sesión navega a #admin: ve una cola de demo pública (sin controles de admin), sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_sin_sesion.png"
+   },
+   {
+    "que": "visitante sin sesión navega a #admin (escritorio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/1280_visitante_admin_sin_sesion.png"
+   },
+   {
+    "que": "visitante abre caso de disputa #admin/D-1044 sin sesión admin: se ve el detalle (Evidence, buyer/seller) pero SIN botones data-radmode/data-radgo (correctamente ocultos sin permiso admin, 0 errores JS)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_caso_D1044.png"
+   },
+   {
+    "que": "regresión: el mercado sigue abriendo y cargando tarjetas tras volver de #admin",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_mercado_regresion.png"
+   },
+   {
+    "que": "intento de iniciar sesión real de comprador (realLogin + storage_state) para probar la caja de decisión con permisos reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No tengo credenciales de admin (ADMIN_DIDS) ni una cuenta autorizada con ese rol: no pude abrir la caja de decisión real (To buyer/To seller/Split + Resolve) con clics propios, solo la vi oculta correctamente a un visitante/comprador normal.",
+   "Aunque tuviera admin, no iba a pulsar «Resolve on-chain» igualmente: mueve fondos del escrow (aunque sean test USDC en devnet) y la instrucción de esta revisión prohíbe tocar nada que mueva dinero.",
+   "El propio realLogin() con el storage_state de comprador (estado_comprador.json) no terminó de autenticar en dos intentos (~50-80 s cada uno, sin pasar S.user.real); no se pudo comprobar nada específico de esta PR en sesión de comprador autenticada (tampoco era el objetivo: esta pantalla es solo para admin).",
+   "Por lo anterior, mi 'ok' de que el bloqueo funciona de verdad en producción se apoya en: (a) revisión línea a línea del diff fusionado, que coincide con lo descrito, y (b) que ese mismo código de bloqueo sigue intacto, sin tocar, en todas las PR posteriores que tocaron real.js hasta hoy. No es un clic mío reproduciendo el bloqueo en vivo.",
+   "Sin cuenta admin de la Dirección: no se abrió la caja de decisión real ni se tocaron To buyer/To seller/Split durante un envío.",
+   "Resolve on-chain mueve fondos (aunque sean de prueba): no se pulsa; se juzga con la prueba del trabajador (sides-review/reslock1211.cjs).",
+   "La sesión de comprador del jefe no llegó a autenticar; para esta pantalla (solo admin) no cambia el juicio."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/1280_visitante_admin_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_caso_D1044.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_mercado_regresion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b3e95644acc/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b3e95644acc/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b3e95644acc/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5b3e95644acc/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-468/390_visitante_admin_sin_sesion.jpg",
+   "direccion/pruebas/PR-468/1280_visitante_admin_sin_sesion.jpg",
+   "direccion/pruebas/PR-468/390_visitante_admin_caso_D1044.jpg",
+   "direccion/pruebas/PR-468/390_visitante_mercado_regresion.jpg",
+   "direccion/pruebas/PR-468/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-468/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-468/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-468/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-12",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Mientras se manda «Resolve on-chain» en una disputa, toda la caja de decisión (To buyer/To seller/Split, el slider y el propio botón Resolve) se bloquea hasta que termina, así que ya no se puede mandar una 2ª resolución con otro reparto; si falla, todo vuelve.",
+  "motivos": [],
+  "ojo": "No es un fallo de esta PR, pero no pude probar el bloqueo con clics reales contra un admin de verdad: mi sesión autorizada (comprador) no tiene permisos de admin, y la propia acción «Resolve on-chain» mueve fondos (aunque sean de test), así que me quedé en el código y en la prueba que dejó el trabajador (sides-review/reslock1211.cjs).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff del commit fusionado e819e01d: AD.res bloquea data-radmode/data-radgo/#radPct con aria-busy, se reactiva en error/giveUp/éxito, slider ignora input con AD.res activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Diff e819e01d..origin/main en web/real.js: el bloqueo AD.res (líneas de radmode/radgo) sigue exactamente igual tras las PR posteriores (#470…#539), ninguna lo tocó ni lo rompió",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "index.html subió real.js de v124 a v127 y sw.js subió sides-shell-v18.190 a v18.210 en el MISMO commit fusionado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante sin sesión navega a #admin: ve una cola de demo pública (sin controles de admin), sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_sin_sesion.png"
+   },
+   {
+    "que": "visitante sin sesión navega a #admin (escritorio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/1280_visitante_admin_sin_sesion.png"
+   },
+   {
+    "que": "visitante abre caso de disputa #admin/D-1044 sin sesión admin: se ve el detalle (Evidence, buyer/seller) pero SIN botones data-radmode/data-radgo (correctamente ocultos sin permiso admin, 0 errores JS)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_caso_D1044.png"
+   },
+   {
+    "que": "regresión: el mercado sigue abriendo y cargando tarjetas tras volver de #admin",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_mercado_regresion.png"
+   },
+   {
+    "que": "intento de iniciar sesión real de comprador (realLogin + storage_state) para probar la caja de decisión con permisos reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No tengo credenciales de admin (ADMIN_DIDS) ni una cuenta autorizada con ese rol: no pude abrir la caja de decisión real (To buyer/To seller/Split + Resolve) con clics propios, solo la vi oculta correctamente a un visitante/comprador normal.",
+   "Aunque tuviera admin, no iba a pulsar «Resolve on-chain» igualmente: mueve fondos del escrow (aunque sean test USDC en devnet) y la instrucción de esta revisión prohíbe tocar nada que mueva dinero.",
+   "El propio realLogin() con el storage_state de comprador (estado_comprador.json) no terminó de autenticar en dos intentos (~50-80 s cada uno, sin pasar S.user.real); no se pudo comprobar nada específico de esta PR en sesión de comprador autenticada (tampoco era el objetivo: esta pantalla es solo para admin).",
+   "Por lo anterior, mi 'ok' de que el bloqueo funciona de verdad en producción se apoya en: (a) revisión línea a línea del diff fusionado, que coincide con lo descrito, y (b) que ese mismo código de bloqueo sigue intacto, sin tocar, en todas las PR posteriores que tocaron real.js hasta hoy. No es un clic mío reproduciendo el bloqueo en vivo."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En una disputa, mientras el admin manda «Resolve on-chain», To buyer / To seller / Split, el slider y el propio Resolve quedan bloqueados hasta que termina: ya no se puede mandar una 2.ª resolución con otro reparto; si falla, todo vuelve a estar activo. Lo único que hay que mirar: el panel de un caso con sesión de admin.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie de la Dirección ha visto el bloqueo con clics propios en la app publicada (solo hay admin del trabajador y Resolve mueve dinero de prueba); el ✅ se apoya en el diff y en la prueba del trabajador (2 POST en main → 1 POST en la rama, 3 tamaños, y con error vuelve todo). Lo publicado hoy (real.js v184, SW v19.840) conserva el bloqueo intacto; una PR posterior incluso mejora el final (solo vuelve a la cola si sigues en ese caso). Alertas de Feedback abiertas (C-70), ninguna de esta PR: 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09), el cálculo de estados no corre desde hace >20 min y #257 (c8adbe5c) sin veredicto.",
+  "criterio_nuevo": "💡 Las acciones de admin que mueven dinero (Resolve on-chain) necesitan una cuenta admin de pruebas para la Dirección y un caso fijo que se pueda resolver en devnet sin efectos, para que C-01 se pueda cumplir con clics propios.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff de e819e01d: AD.res bloquea .adm-res button y #radPct con aria-busy; radmode, radgo y slider ignoran toques con AD.res; al error/22 s se desbloquea y vuelve la etiqueta; al redibujar (Send en el chat) sigue bloqueado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Lo publicado en sides-preview sirve origin/main (sides-shell-v19.840, real.js?v=184) y ese real.js contiene el bloqueo AD.res (6 apariciones, mismas líneas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Versiones subidas en la misma PR: real.js v124→v127, SW v18.190→v18.210",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Captura del jefe: #admin sin sesión muestra la cola de demo (Arbitration), sin controles de decisión, bien en 390",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_sin_sesion.png"
+   },
+   {
+    "que": "Captura del jefe: #admin en escritorio, cola e History sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/1280_visitante_admin_sin_sesion.png"
+   },
+   {
+    "que": "Captura del jefe: caso D-1044 sin admin, se ve evidencia y partes, sin botones de resolver",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_admin_caso_D1044.png"
+   },
+   {
+    "que": "Regresión: mercado carga tras volver de #admin",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-468/jefe/390_visitante_mercado_regresion.png"
+   },
+   {
+    "que": "Guía de pruebas tiene el punto admin-disputes («the button never stays on Sending…»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin cuenta admin de la Dirección: no se abrió la caja de decisión real ni se tocaron To buyer/To seller/Split durante un envío.",
+   "Resolve on-chain mueve fondos (aunque sean de prueba): no se pulsa; se juzga con la prueba del trabajador (sides-review/reslock1211.cjs).",
+   "La sesión de comprador del jefe no llegó a autenticar; para esta pantalla (solo admin) no cambia el juicio."
+  ]
+ },
+ "fecha": "2026-12-12T06:18:48Z",
+ "salida": "✅"
+}
