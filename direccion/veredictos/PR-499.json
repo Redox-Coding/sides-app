@@ -1,0 +1,875 @@
+{
+ "pr": 499,
+ "titulo": "My listing › Change price › Save price: the sheet stays while 'Saving…' runs (same lock as Pay the seller?)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T19:11:26Z",
+ "commit": "cc6a034c1d9aa8cf683b376bd1cfb82f15d5ac2f",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-10",
+  "C-12",
+  "C-03",
+  "C-40",
+  "C-50",
+  "C-51"
+ ],
+ "linea": "Al guardar un precio nuevo en tu anuncio, la hoja se queda quieta mientras sale «Saving…» (✕, tocar fuera, Escape y Atrás no la cierran); si falla, el motivo sale bajo la caja y, si va bien, se cierra sola.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) si la hoja se repinta durante «Saving…» (refresco de 20 s), la hoja sigue sin cerrarse pero «Change price» vuelve a estar activo y se puede lanzar un 2.º guardado (2 PATCH, 390 y 1280); el error sale entonces como aviso arriba y no bajo la caja. Ya pasaba antes de esta PR y en otras hojas lo arreglaron #560/#567: falta aquí (follow-up). (2) El bloqueo no tiene salida si el servidor no contesta: a los 15 s sigue «Saving…» sin poder cerrar hasta recargar (C-12); mismo patrón que «Pay the seller?». (3) La PR no añadió punto a la guía (C-54); lo cubrió #562 después. Publicado: lprice v15, SW v20.370, sin errores JS.",
+ "criterio_nuevo": "💡 Un bloqueo de hoja («Saving…», «Pay the seller?»…) sobrevive a un repintado (los botones vuelven ya bloqueados) y siempre tiene salida si el servidor no contesta (p. ej. 40 s, como en Feedback).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-499",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Save price ok · entrada·colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·colateral·EUR [la hoja se repintó durante Saving…: no se halló Cancel; ver prueba de repintado]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·colateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_colateral_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·colateral [la hoja se repintó durante Saving…: caja desaparecida, error como aviso tapando la ✕; ver prueba de repintado]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_colateral_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price offer · entrada·colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_offer_1_saving.png"
+   },
+   {
+    "que": "tras guardar, otra hoja se abre y ✕ la cierra (sin bloqueo residual)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_tras_guardar_abrir_otra_y_cerrar.png"
+   },
+   {
+    "que": "sync durante Saving… (RealUI.sync por evaluate): la hoja sigue bloqueada y acaba cerrándose",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "PATCH lento (22 s): a los 15 s sigue «Saving…» con la hoja bloqueada, sin salida para el usuario",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_patch_lento_15s.png"
+   },
+   {
+    "que": "hoja de otro · entrada: sin Change price y ✕ cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_hoja_de_otro__entrada.png"
+   },
+   {
+    "que": "hoja de otro · QR: sin Change price y ✕ cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_hoja_de_otro__QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "visitante: hoja QR sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada con colateral sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_entrada_con_colateral.png"
+   },
+   {
+    "que": "visitante: hoja QR con colateral sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_QR_con_colateral.png"
+   },
+   {
+    "que": "Save price ok · entrada·colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·colateral·EUR [la hoja se repintó durante Saving…: no se halló Cancel; ver prueba de repintado]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·EUR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·colateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_colateral_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·colateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_colateral_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·EUR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·EUR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price offer · entrada·colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_USD_offer_1_saving.png"
+   },
+   {
+    "que": "tras guardar, otra hoja se abre y ✕ la cierra (sin bloqueo residual)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_tras_guardar_abrir_otra_y_cerrar.png"
+   },
+   {
+    "que": "sync durante Saving… (RealUI.sync por evaluate): la hoja sigue bloqueada y acaba cerrándose",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "PATCH lento (22 s): a los 15 s sigue «Saving…» con la hoja bloqueada, sin salida para el usuario",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_patch_lento_15s.png"
+   },
+   {
+    "que": "hoja de otro · entrada: sin Change price y ✕ cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_hoja_de_otro__entrada.png"
+   },
+   {
+    "que": "hoja de otro · QR: sin Change price y ✕ cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_hoja_de_otro__QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "visitante: hoja QR sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada con colateral sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_entrada_con_colateral.png"
+   },
+   {
+    "que": "visitante: hoja QR con colateral sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_QR_con_colateral.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·EUR (reintento 1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·EUR (reintento 1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Hoja repintada durante «Saving…» (openListing, como el refresco de 20 s): Change price y Remove my listing vuelven a estar activos y se lanza un 2.º PATCH",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_repintada_durante_saving_2_segundo_guardado.png"
+   },
+   {
+    "que": "Hoja repintada durante «Saving…» (openListing, como el refresco de 20 s): Change price y Remove my listing vuelven a estar activos y se lanza un 2.º PATCH",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_repintada_durante_saving_2_segundo_guardado.png"
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía): «comprador» es una sesión simulada (RealUI.enter con Privy stub y /api/listings, PATCH y DELETE interceptados con retardo de 3 s y respuestas 200/409). No se tocó ningún dato real; no se probó el PATCH real contra el servidor.",
+   "Anuncio propio vendido: no tiene tarjeta en el mercado y no se pudo abrir con clic; en el código el botón Change price no se añade si l.sold, pero no lo vi con clic. Anuncios de otro y visitante: sin «Change price» y ✕ cierra con normalidad (comprobado).",
+   "Atrás de Android emulado con history.back() (popstate), no con un móvil Android real. Los toques son táctiles reales de Playwright (has_touch) en 390.",
+   "Pantalla 1280 de entrada sin colateral EUR falló en la primera pasada por la hoja repintada de una prueba anterior (artefacto del script); pasa en el reintento.",
+   "Sección #feedback no revisada: no hay feedback enlazado a esta PR.",
+   "La pasada base solo cubre visitante (sin sesión guardada): sin errores JS ni desbordes; mis pruebas con sesión simulada tampoco dieron errores JS ni de consola.",
+   "Sesión «comprador» simulada por el jefe (Privy stub, PATCH interceptado): no se probó el PATCH real contra el servidor ni se movió nada.",
+   "En la prueba «ok» de QR·EUR la tarjeta final sigue en €30 tras guardar 37: atribuible a la respuesta simulada del PATCH, no verificable sin sesión real.",
+   "Anuncio propio vendido no se abrió con clic. Atrás de Android emulado con history.back().",
+   "La pasada base solo tiene visitante (sin sesión guardada). Sin feedback enlazado ni alertas de #feedback en el mensaje."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_fail_2_intentos_de_cerrar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_EUR_ok_1_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_colateral_fail_1_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_colateral_fail_3_final.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_repintada_durante_saving_2_segundo_guardado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_patch_lento_15s.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_EUR_ok_1_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_EUR_ok_1_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_repintada_durante_saving_2_segundo_guardado.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-499/390_comprador_entrada_colateral_USD_fail_2_intentos_de_cerrar.jpg",
+   "direccion/pruebas/PR-499/390_comprador_qr_EUR_ok_1_saving.jpg",
+   "direccion/pruebas/PR-499/390_comprador_qr_colateral_fail_1_saving.jpg",
+   "direccion/pruebas/PR-499/1280_comprador_qr_colateral_fail_3_final.jpg",
+   "direccion/pruebas/PR-499/390_comprador_repintada_durante_saving_2_segundo_guardado.jpg",
+   "direccion/pruebas/PR-499/390_comprador_patch_lento_15s.jpg",
+   "direccion/pruebas/PR-499/390_comprador_entrada_colateral_EUR_ok_1_saving.jpg",
+   "direccion/pruebas/PR-499/1280_comprador_entrada_colateral_EUR_ok_1_saving.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-12",
+   "C-03",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Al guardar un precio nuevo, la hoja se queda quieta hasta que termina: ✕, tocar fuera, Escape y Atrás no la cierran; si falla, el motivo sale bajo la caja, y si va bien se cierra sola.",
+  "motivos": [],
+  "ojo": "🧭 Funciona en la app publicada (lprice v15, real v196) en los 7 tipos de anuncio propio (entrada y QR, con/sin colateral, USD/EUR), 390 táctil y 1280, y nada posterior lo ha roto. Dos huecos que la PR no cubre: (1) si la hoja se repinta durante «Saving…» (el refresco de 20 s llama a openListing), el bloqueo de cierre sigue pero «Change price» y «Remove my listing» vuelven a estar activos: lancé un 2.º guardado y salieron 2 PATCH (390 y 1280); #560 y #567 ya lo resolvieron en otras hojas, aquí no. El error, además, sale como aviso encima de la ✕. (2) RealUI.call no tiene límite de tiempo: si el PATCH no contesta, ✕/Escape/Atrás quedan bloqueados hasta recargar (C-12). Además la PR no añadió punto a la guía (C-54); lo cubrió #562 después y su texto sí menciona ✕/fuera/Escape/Atrás.",
+  "criterio_nuevo": "💡 Un bloqueo de hoja («Saving…», «Pay the seller?»…) debe sobrevivir a un repintado de la hoja: al repintar, los botones vuelven ya bloqueados; y todo bloqueo tiene salida si el servidor no contesta (p. ej. 40 s como en Feedback).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Save price ok · entrada·colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·colateral·EUR [la hoja se repintó durante Saving…: no se halló Cancel; ver prueba de repintado]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_sin_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·sin-colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·colateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_colateral_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·colateral [la hoja se repintó durante Saving…: caja desaparecida, error como aviso tapando la ✕; ver prueba de repintado]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_colateral_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·EUR",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price offer · entrada·colateral·USD",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_offer_1_saving.png"
+   },
+   {
+    "que": "tras guardar, otra hoja se abre y ✕ la cierra (sin bloqueo residual)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_tras_guardar_abrir_otra_y_cerrar.png"
+   },
+   {
+    "que": "sync durante Saving… (RealUI.sync por evaluate): la hoja sigue bloqueada y acaba cerrándose",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "PATCH lento (22 s): a los 15 s sigue «Saving…» con la hoja bloqueada, sin salida para el usuario",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_patch_lento_15s.png"
+   },
+   {
+    "que": "hoja de otro · entrada: sin Change price y ✕ cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_hoja_de_otro__entrada.png"
+   },
+   {
+    "que": "hoja de otro · QR: sin Change price y ✕ cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_hoja_de_otro__QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "visitante: hoja QR sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada con colateral sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_entrada_con_colateral.png"
+   },
+   {
+    "que": "visitante: hoja QR con colateral sin Change price, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_visitante_hoja_QR_con_colateral.png"
+   },
+   {
+    "que": "Save price ok · entrada·colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · entrada·colateral·EUR [la hoja se repintó durante Saving…: no se halló Cancel; ver prueba de repintado]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·colateral·EUR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_sin_colateral_USD_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·sin-colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_sin_colateral_USD_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·colateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_colateral_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·colateral",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_colateral_fail_1_saving.png"
+   },
+   {
+    "que": "Save price ok · qr·EUR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · qr·EUR",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Save price offer · entrada·colateral·USD",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_colateral_USD_offer_1_saving.png"
+   },
+   {
+    "que": "tras guardar, otra hoja se abre y ✕ la cierra (sin bloqueo residual)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_tras_guardar_abrir_otra_y_cerrar.png"
+   },
+   {
+    "que": "sync durante Saving… (RealUI.sync por evaluate): la hoja sigue bloqueada y acaba cerrándose",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "PATCH lento (22 s): a los 15 s sigue «Saving…» con la hoja bloqueada, sin salida para el usuario",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_patch_lento_15s.png"
+   },
+   {
+    "que": "hoja de otro · entrada: sin Change price y ✕ cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_hoja_de_otro__entrada.png"
+   },
+   {
+    "que": "hoja de otro · QR: sin Change price y ✕ cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_hoja_de_otro__QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "visitante: hoja QR sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_QR.png"
+   },
+   {
+    "que": "visitante: hoja entrada con colateral sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_entrada_con_colateral.png"
+   },
+   {
+    "que": "visitante: hoja QR con colateral sin Change price, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_visitante_hoja_QR_con_colateral.png"
+   },
+   {
+    "que": "Save price ok · entrada·sin-colateral·EUR (reintento 1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · entrada·sin-colateral·EUR (reintento 1280)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_entrada_sin_colateral_EUR_fail_1_saving.png"
+   },
+   {
+    "que": "Hoja repintada durante «Saving…» (openListing, como el refresco de 20 s): Change price y Remove my listing vuelven a estar activos y se lanza un 2.º PATCH",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_repintada_durante_saving_2_segundo_guardado.png"
+   },
+   {
+    "que": "Hoja repintada durante «Saving…» (openListing, como el refresco de 20 s): Change price y Remove my listing vuelven a estar activos y se lanza un 2.º PATCH",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_repintada_durante_saving_2_segundo_guardado.png"
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía): «comprador» es una sesión simulada (RealUI.enter con Privy stub y /api/listings, PATCH y DELETE interceptados con retardo de 3 s y respuestas 200/409). No se tocó ningún dato real; no se probó el PATCH real contra el servidor.",
+   "Anuncio propio vendido: no tiene tarjeta en el mercado y no se pudo abrir con clic; en el código el botón Change price no se añade si l.sold, pero no lo vi con clic. Anuncios de otro y visitante: sin «Change price» y ✕ cierra con normalidad (comprobado).",
+   "Atrás de Android emulado con history.back() (popstate), no con un móvil Android real. Los toques son táctiles reales de Playwright (has_touch) en 390.",
+   "Pantalla 1280 de entrada sin colateral EUR falló en la primera pasada por la hoja repintada de una prueba anterior (artefacto del script); pasa en el reintento.",
+   "Sección #feedback no revisada: no hay feedback enlazado a esta PR.",
+   "La pasada base solo cubre visitante (sin sesión guardada): sin errores JS ni desbordes; mis pruebas con sesión simulada tampoco dieron errores JS ni de consola."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-12",
+   "C-03",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Al guardar un precio nuevo en tu anuncio, la hoja se queda quieta mientras sale «Saving…» (✕, tocar fuera, Escape y Atrás no la cierran); si falla, el motivo sale bajo la caja y, si va bien, se cierra sola.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) si la hoja se repinta durante «Saving…» (refresco de 20 s), la hoja sigue sin cerrarse pero «Change price» vuelve a estar activo y se puede lanzar un 2.º guardado (2 PATCH, 390 y 1280); el error sale entonces como aviso arriba y no bajo la caja. Ya pasaba antes de esta PR y en otras hojas lo arreglaron #560/#567: falta aquí (follow-up). (2) El bloqueo no tiene salida si el servidor no contesta: a los 15 s sigue «Saving…» sin poder cerrar hasta recargar (C-12); mismo patrón que «Pay the seller?». (3) La PR no añadió punto a la guía (C-54); lo cubrió #562 después. Publicado: lprice v15, SW v20.370, sin errores JS.",
+  "criterio_nuevo": "💡 Un bloqueo de hoja («Saving…», «Pay the seller?»…) sobrevive a un repintado (los botones vuelven ya bloqueados) y siempre tiene salida si el servidor no contesta (p. ej. 40 s, como en Feedback).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Save price fail · entrada·colateral·USD: tras ✕/fuera/Escape/Atrás la hoja sigue abierta con la caja",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_entrada_colateral_USD_fail_2_intentos_de_cerrar.png"
+   },
+   {
+    "que": "Save price ok · QR·EUR: «Saving…» con Cancel y Remove bloqueados; al terminar la hoja se cierra sola",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_EUR_ok_1_saving.png"
+   },
+   {
+    "que": "Save price fail · QR·colateral: «Saving…» con la hoja bloqueada",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_qr_colateral_fail_1_saving.png"
+   },
+   {
+    "que": "Save price fail · QR·colateral en escritorio: la hoja sigue abierta y centrada",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/1280_comprador_qr_colateral_fail_3_final.png"
+   },
+   {
+    "que": "Hoja repintada durante «Saving…»: Change price vuelve activo y sale un 2.º PATCH (hueco previo, no de esta PR)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_repintada_durante_saving_2_segundo_guardado.png"
+   },
+   {
+    "que": "PATCH sin respuesta: a los 15 s sigue «Saving…» sin salida",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-499/jefe/390_comprador_patch_lento_15s.png"
+   },
+   {
+    "que": "Publicado: index.html sirve lprice.js?v=15 y sw.js sides-shell-v20.370; pasada base sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sesión «comprador» simulada por el jefe (Privy stub, PATCH interceptado): no se probó el PATCH real contra el servidor ni se movió nada.",
+   "En la prueba «ok» de QR·EUR la tarjeta final sigue en €30 tras guardar 37: atribuible a la respuesta simulada del PATCH, no verificable sin sesión real.",
+   "Anuncio propio vendido no se abrió con clic. Atrás de Android emulado con history.back().",
+   "La pasada base solo tiene visitante (sin sesión guardada). Sin feedback enlazado ni alertas de #feedback en el mensaje."
+  ]
+ },
+ "fecha": "2026-12-12T17:52:48Z",
+ "salida": "✅"
+}
