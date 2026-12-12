@@ -1109,9 +1109,10 @@ R.click = (d, t, e) => {
     // 11-dic (Vacas): while it saved, tapping Email/Telegram redrew the box with a NEW live Notify me (2nd POST) and dropped the @ being sent → all locked (WANTB)
     // 12-dic (Vacas): ✕, a tap outside, Escape and Android Back closed the sheet mid-save and openSide() then reopened it by itself on top of
     // whatever you were doing; a failure was only a toast. Now the sheet stays until it settles (same lock as «Pay the seller?», relLock).
-    if (WANTB[s1]) return true; const mail = !!NT.mail; WANTB[s1] = 1; wantLock(s1, true); relLock(true);
+    // 12-dic (Vacas, #486): if the sheet redrew during «Saving…» (loadWL on open) the @ box came back empty and stayed empty after an error → keep it in NT.tv (app.js paints it)
+    if (WANTB[s1]) return true; const mail = !!NT.mail; if (NT.tg) NT.tv = tg; WANTB[s1] = 1; wantLock(s1, true); relLock(true);
     call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: mail, telegram: tg || null }, auth: "need" })
-      .then(async () => { delete WANTB[s1]; relLock(false); S.want[s1] = { mail: mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); if (sideOn(e1, s1)) { openSide._same = 1; openSide(e1, s1); openSide._same = 0; } toast("<i class=i-bell></i> You're on the list"); }).catch(er => { delete WANTB[s1]; relLock(false); wantLock(s1, false); toast(emsg(er)); });
+      .then(async () => { delete WANTB[s1]; relLock(false); S.want[s1] = { mail: mail ? "account" : "", tg }; wantOpen = null; NT.tv = null; save(); await loadWL(e1); if (sideOn(e1, s1)) { openSide._same = 1; openSide(e1, s1); openSide._same = 0; } toast("<i class=i-bell></i> You're on the list"); }).catch(er => { delete WANTB[s1]; relLock(false); wantLock(s1, false); const i = $("ntTg"); if (i && tg && !i.value) i.value = tg; toast(emsg(er)); });
     return true; }
   return false;
 };
