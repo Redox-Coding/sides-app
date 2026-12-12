@@ -547,6 +547,9 @@ document.addEventListener("mousedown", e => { if (e.target && e.target.closest &
 document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "rchatIn") { e.preventDefault(); const b = document.querySelector("[data-rsend]"); if (b) sendMsg(b.dataset.rsend); } else if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "radQ") { e.preventDefault(); const b = document.querySelector("[data-radsearch]"); if (b) b.click(); } else if (e.key === "Enter" && !e.isComposing && e.target && (e.target.id === "rName" || e.target.id === "radSay")) { e.preventDefault(); const b = document.querySelector(e.target.id === "rName" ? "[data-rname]" : "[data-radsay]"); if (b) b.click(); } });
 
 // ---------- side events: real waitlist + chat ----------
+// 12-dic (Vacas): after Notify me / Leave the list the lock ends before the list reloads; closing the sheet (or opening another side event)
+// in that gap made openSide() reopen it by itself on top → only redraw if that same side event sheet is still open.
+const sideOn = (e, s) => $("m").classList.contains("on") && $("mBody").dataset.s === e + "|" + s;
 async function loadWL(eid) { try { WL[eid] = await call("/api/social?waitlist=" + eid); S.want = S.want || {}; for (const s of WL[eid].mine || []) if (!S.want[s]) S.want[s] = { mail: true, tg: "" }; } catch (_) {} }
 const _openSide = openSide;
 window.openSide = function (eid, sid) {
@@ -1040,7 +1043,7 @@ document.addEventListener("click", async e => {
   if (d.rname) { if (t.disabled) return; const v = ($("rName").value || "").trim().replace(/\s+/g, " "), why = nameErr(v); if (why) { nameMsg(why, true); return; } nameLock(t, true); try { const j = await call("/api/me", { method: "PATCH", body: { display_name: v }, auth: "need" }); NBUSY = 0; relLock(false); S.user.rawName = j.profile.display_name; S.user.name = esc(j.profile.display_name); save(); renderTop(); openAccount(); nameMsg("<i class=i-ok></i> Name saved", false); toast("Name saved"); } catch (er) { nameMsg(er.message === "bad_display_name" ? esc(nameErr(v) || "2–32 characters") : esc(emsg(er)), true); nameLock(t, false); } return; } // 11-dic: Save locks while it runs, so a double tap (or Enter + tap) sends one PATCH
   // 12-dic (Vacas): ✕, a tap outside, Escape and Android Back closed the sheet mid-«Leaving…» and openSide() then reopened it by itself on top of
   // whatever you were doing. Now the sheet stays until it settles (same lock as «Notify me» / «Pay the seller?», relLock).
-  if (d.runwant) { if (t.disabled) return; const [e1, s1] = d.runwant.split(":"); t.disabled = true; t.setAttribute("aria-busy", "true"); t.textContent = "Leaving…"; relLock(true); try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); relLock(false); delete S.want[s1]; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("Removed from the list"); } catch (er) { relLock(false); t.disabled = false; t.removeAttribute("aria-busy"); t.textContent = "Leave the list"; toast(emsg(er)); } return; }
+  if (d.runwant) { if (t.disabled) return; const [e1, s1] = d.runwant.split(":"); t.disabled = true; t.setAttribute("aria-busy", "true"); t.textContent = "Leaving…"; relLock(true); try { await call("/api/social", { method: "POST", body: { action: "unwant", event_id: e1, side_id: s1 }, auth: "need" }); relLock(false); delete S.want[s1]; save(); await loadWL(e1); if (sideOn(e1, s1)) { openSide._same = 1; openSide(e1, s1); openSide._same = 0; } toast("Removed from the list"); } catch (er) { relLock(false); t.disabled = false; t.removeAttribute("aria-busy"); t.textContent = "Leave the list"; toast(emsg(er)); } return; }
   if (d.radtab) { AD.tab = d.radtab; renderAdmin(null); return; }
   if (d.radcase) { renderAdmin(d.radcase); return; }
   if (d.radm) { AD.mode = null; AD.pct = 50; location.hash = "#admin/" + d.radm; return; }
@@ -1103,7 +1106,7 @@ R.click = (d, t, e) => {
     // whatever you were doing; a failure was only a toast. Now the sheet stays until it settles (same lock as «Pay the seller?», relLock).
     if (WANTB[s1]) return true; const mail = !!NT.mail; WANTB[s1] = 1; wantLock(s1, true); relLock(true);
     call("/api/social", { method: "POST", body: { action: "want", event_id: e1, side_id: s1, email: mail, telegram: tg || null }, auth: "need" })
-      .then(async () => { delete WANTB[s1]; relLock(false); S.want[s1] = { mail: mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); openSide._same = 1; openSide(e1, s1); openSide._same = 0; toast("<i class=i-bell></i> You're on the list"); }).catch(er => { delete WANTB[s1]; relLock(false); wantLock(s1, false); toast(emsg(er)); });
+      .then(async () => { delete WANTB[s1]; relLock(false); S.want[s1] = { mail: mail ? "account" : "", tg }; wantOpen = null; save(); await loadWL(e1); if (sideOn(e1, s1)) { openSide._same = 1; openSide(e1, s1); openSide._same = 0; } toast("<i class=i-bell></i> You're on the list"); }).catch(er => { delete WANTB[s1]; relLock(false); wantLock(s1, false); toast(emsg(er)); });
     return true; }
   return false;
 };
