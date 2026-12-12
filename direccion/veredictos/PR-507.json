@@ -1,0 +1,248 @@
+{
+ "pr": 507,
+ "titulo": "Sell ticket-first › Publish: leaving during 'Publishing…' no longer sends you to Market",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T21:52:41Z",
+ "commit": "c1d5b4e696a3c0ac87e807daefde649e6a170d76",
+ "ficheros": [
+  "web/index.html",
+  "web/sellfirst.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-05",
+  "C-01"
+ ],
+ "linea": "Si sales de Vender mientras sale «Publishing…», ya no te lleva a Market (probado), pero la guía de pruebas no tiene ese punto.",
+ "motivos": [
+  "C-54: la PR cambia algo que se puede probar (Vender ticket-first › Publish › salir con otra pestaña o Atrás mientras pone «Publishing…») y no toca web/guide.js ni da enlace ?t=. En la guía publicada (guide.js en origin/main) no hay ningún punto que mencione salir durante «Publishing…»: los de «sell-first-lock» y «sell-luma-first» solo prueban que las casillas se bloquean. Añadir un punto (p. ej. sell-first-leave) con Go a #sell: «Con un ticket de Luma ya recibido, pon precio, pulsa Publish y, mientras pone Publishing…, toca Chats o Atrás» → «te quedas en Chats/Tickets, sale el aviso Published y no vuelves a Market; si te quedas en Vender, sí vas a Market», y poner su enlace ?t= en la PR."
+ ],
+ "ojo": "La parte de código que cambió sí funciona en lo publicado (sellfirst.js ya va por v7 y conserva la guarda /^#sell/). Matiz: aunque te hayas ido, S.ev y S.kind siguen fijándose al evento del ticket (en mi prueba quedó S.ev=token27, kind=all), así que el siguiente Market que abras puede salir ya filtrado por ese evento; la PR lo declara «sin cambios», pero ahora es un cambio de filtro silencioso en otra pantalla. Sesión simulada, no real (ver limites).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-507",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Vender sin sesión: abre Sell y pide entrar (no rompe) · hash=#sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_visitante_vender.png"
+   },
+   {
+    "que": "Mercado: 8 tarjetas, hoja abre con clic en 6",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_visitante_hoja_0.png"
+   },
+   {
+    "que": "Vender sin sesión: abre Sell y pide entrar (no rompe) · hash=#sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_vender.png"
+   },
+   {
+    "que": "Mercado: 8 tarjetas, hoja abre con clic en 6",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_hoja_0.png"
+   },
+   {
+    "que": "Publish ticket-first, tab: h0=#sell busy='Publishing…' h1=#chats h2=#chats PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_SIM_comprador_vender_tab_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, back: h0=#sell busy='Publishing…' h1=#orders h2=#orders PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_SIM_comprador_vender_back_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, stay: h0=#sell busy='Publishing…' h1=#sell h2=#market PATCH=1 toast=' Published · your ticket is li' · SESIÓN SIMULADA",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_SIM_comprador_vender_stay_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, tab: h0=#sell busy='Publishing…' h1=#chats h2=#chats PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_SIM_comprador_vender_tab_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, back: h0=#sell busy='Publishing…' h1=#orders h2=#orders PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_SIM_comprador_vender_back_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, stay: h0=#sell busy='Publishing…' h1=#sell h2=#market PATCH=1 toast=' Published · your ticket is li' · SESIÓN SIMULADA",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_SIM_comprador_vender_stay_2despues.png"
+   },
+   {
+    "que": "Errores JS en toda mi pasada (visitante y sesión simulada, 6 flujos de Publish + mercado + Vender)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío): no pude entrar con la sesión real de comprador (C-01). La parte «con sesión» la hice con sesión SIMULADA sobre la app publicada (Privy sustituido, RealUI.enter, borrador «held» de Luma inyectado, red de /api/me, wallet, listings?mine y orders simulada), como hizo el trabajador; sobre el código real de sellfirst.js publicado.",
+   "El PATCH de publicar lo simulé en el navegador con 3 s de retraso y NO se envió nada al servidor: no se publicó ningún anuncio ni se movió dinero; la publicación real de un ticket de Luma (borrador, transferencia, custodia) no se pudo probar.",
+   "El camino de Vender con QR de side event y el flujo de una página (#504) no usan este código (on() es falso y va a R.publish original); no los probé, salvo que Vender sin sesión abre y pide entrar en 390 y 1280.",
+   "Atrás lo hice con page.go_back() (historial real del navegador headless), no con el botón físico del móvil.",
+   "La pasada base (hechos.json del 12-dic) solo tiene sesión de visitante: 0 errores JS y 0 fallos; no cubre Vender con sesión ni este flujo.",
+   "Sección #feedback (C-70) no revisada: no hay feedback enlazado a esta PR y no hay sesión real para abrirla."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_visitante_vender.png",
+   "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_visitante_hoja_0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_vender.png",
+   "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_hoja_0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_hoja_1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_hoja_2.png",
+   "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_hoja_3.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-507/390_visitante_vender.jpg",
+   "direccion/pruebas/PR-507/390_visitante_hoja_0.jpg",
+   "direccion/pruebas/PR-507/1280_visitante_vender.jpg",
+   "direccion/pruebas/PR-507/1280_visitante_hoja_0.jpg",
+   "direccion/pruebas/PR-507/1280_visitante_hoja_1.jpg",
+   "direccion/pruebas/PR-507/1280_visitante_hoja_2.jpg",
+   "direccion/pruebas/PR-507/1280_visitante_hoja_3.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-05",
+   "C-01"
+  ],
+  "linea": "Si sales de Vender mientras sale «Publishing…», ya no te lleva a Market (probado), pero la guía de pruebas no tiene ese punto.",
+  "motivos": [
+   "C-54: la PR cambia algo que se puede probar (Vender ticket-first › Publish › salir con otra pestaña o Atrás mientras pone «Publishing…») y no toca web/guide.js ni da enlace ?t=. En la guía publicada (guide.js en origin/main) no hay ningún punto que mencione salir durante «Publishing…»: los de «sell-first-lock» y «sell-luma-first» solo prueban que las casillas se bloquean. Añadir un punto (p. ej. sell-first-leave) con Go a #sell: «Con un ticket de Luma ya recibido, pon precio, pulsa Publish y, mientras pone Publishing…, toca Chats o Atrás» → «te quedas en Chats/Tickets, sale el aviso Published y no vuelves a Market; si te quedas en Vender, sí vas a Market», y poner su enlace ?t= en la PR."
+  ],
+  "ojo": "La parte de código que cambió sí funciona en lo publicado (sellfirst.js ya va por v7 y conserva la guarda /^#sell/). Matiz: aunque te hayas ido, S.ev y S.kind siguen fijándose al evento del ticket (en mi prueba quedó S.ev=token27, kind=all), así que el siguiente Market que abras puede salir ya filtrado por ese evento; la PR lo declara «sin cambios», pero ahora es un cambio de filtro silencioso en otra pantalla. Sesión simulada, no real (ver limites).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Vender sin sesión: abre Sell y pide entrar (no rompe) · hash=#sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_visitante_vender.png"
+   },
+   {
+    "que": "Mercado: 8 tarjetas, hoja abre con clic en 6",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_visitante_hoja_0.png"
+   },
+   {
+    "que": "Vender sin sesión: abre Sell y pide entrar (no rompe) · hash=#sell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_vender.png"
+   },
+   {
+    "que": "Mercado: 8 tarjetas, hoja abre con clic en 6",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_visitante_hoja_0.png"
+   },
+   {
+    "que": "Publish ticket-first, tab: h0=#sell busy='Publishing…' h1=#chats h2=#chats PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_SIM_comprador_vender_tab_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, back: h0=#sell busy='Publishing…' h1=#orders h2=#orders PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_SIM_comprador_vender_back_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, stay: h0=#sell busy='Publishing…' h1=#sell h2=#market PATCH=1 toast=' Published · your ticket is li' · SESIÓN SIMULADA",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/390_SIM_comprador_vender_stay_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, tab: h0=#sell busy='Publishing…' h1=#chats h2=#chats PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_SIM_comprador_vender_tab_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, back: h0=#sell busy='Publishing…' h1=#orders h2=#orders PATCH=1 toast=' Published · your ticket is li' S.ev=token27 kind=all · SESIÓN SIMULADA",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_SIM_comprador_vender_back_2despues.png"
+   },
+   {
+    "que": "Publish ticket-first, stay: h0=#sell busy='Publishing…' h1=#sell h2=#market PATCH=1 toast=' Published · your ticket is li' · SESIÓN SIMULADA",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-507/jefe/1280_SIM_comprador_vender_stay_2despues.png"
+   },
+   {
+    "que": "Errores JS en toda mi pasada (visitante y sesión simulada, 6 flujos de Publish + mercado + Vender)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío): no pude entrar con la sesión real de comprador (C-01). La parte «con sesión» la hice con sesión SIMULADA sobre la app publicada (Privy sustituido, RealUI.enter, borrador «held» de Luma inyectado, red de /api/me, wallet, listings?mine y orders simulada), como hizo el trabajador; sobre el código real de sellfirst.js publicado.",
+   "El PATCH de publicar lo simulé en el navegador con 3 s de retraso y NO se envió nada al servidor: no se publicó ningún anuncio ni se movió dinero; la publicación real de un ticket de Luma (borrador, transferencia, custodia) no se pudo probar.",
+   "El camino de Vender con QR de side event y el flujo de una página (#504) no usan este código (on() es falso y va a R.publish original); no los probé, salvo que Vender sin sesión abre y pide entrar en 390 y 1280.",
+   "Atrás lo hice con page.go_back() (historial real del navegador headless), no con el botón físico del móvil.",
+   "La pasada base (hechos.json del 12-dic) solo tiene sesión de visitante: 0 errores JS y 0 fallos; no cubre Vender con sesión ni este flujo.",
+   "Sección #feedback (C-70) no revisada: no hay feedback enlazado a esta PR y no hay sesión real para abrirla."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T22:26:38Z",
+ "salida": "🔁"
+}
