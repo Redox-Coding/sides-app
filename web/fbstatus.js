@@ -71,7 +71,10 @@ function tabs() {
 const when = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 const ago = t => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return !isFinite(m) ? "" : m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
 const stage = f => (f.track && SM[f.track.stage]) ? f.track.stage : "received";
-const badge = k => '<span class="fsbdg" style="color:' + SM[k].c + '">' + SM[k].e + " " + esc(SM[k].t) + "</span>";
+// 12-dic (Vacas): a status the app doesn't know yet (a new one from the server job, in a verdict or the history) showed nothing:
+// SM[k].c threw and «Details» never opened. Now it shows as «• <key>» in grey and the rest of the card still draws.
+const sm = k => SM[k] || { e: "•", t: String(k || "?"), c: "#a1a1aa" };
+const badge = k => { const m = sm(k); return '<span class="fsbdg" style="color:' + m.c + '">' + m.e + " " + esc(m.t) + "</span>"; };
 
 function head() {
   return '<h1 style="margin:14px 0 0">Feedback</h1><div class="small mut" style="white-space:normal;margin-top:4px">Everything the team sent with the golden bubble, newest first. '
@@ -117,7 +120,7 @@ function card(f) {
     if (f.state) h += "<h3>Status line in FEEDBACK.md</h3><div class=\"fstx small\">" + esc(f.state) + "</div>";
     h += "<h3>Direction's verdict</h3>" + ((t.verdicts || []).length ? (t.verdicts || []).map(v => '<div style="margin-top:6px">' + badge(v.stage) + ' <span class="small mut">PR #' + v.pr + " · " + esc(when(v.fecha)) + (v.por ? " · reviewed by " + esc(v.por) : "") + '</span><div class="fstx small" style="margin-top:4px">' + esc(v.nota || v.linea) + "</div></div>").join("")
       : '<div class="small mut">' + (prs.some(p => p.state === "merged") ? "Not reviewed yet: the Direction reviews merged PRs one by one (cross review, about 15 min each)." : "No PR yet.") + "</div>");
-    h += "<h3>History</h3><ol class=\"fshist\">" + (t.history || []).map(x => "<li>" + SM[x.stage].e + ' <span class="mut small">' + esc(when(x.at)) + "</span> " + esc(x.text) + "</li>").join("") + "</ol>";
+    h += "<h3>History</h3><ol class=\"fshist\">" + (t.history || []).map(x => "<li>" + esc(sm(x.stage).e) + ' <span class="mut small">' + esc(when(x.at)) + "</span> " + esc(x.text) + "</li>").join("") + "</ol>";
     h += '<div class="fsimg" data-fsimg="' + esc(f.id) + '"' + (SHOTS.has(f.id) ? ' data-done="1">' + SHOTS.get(f.id) : LOADING.has(f.id) ? ' data-done="1" aria-busy="true"><div class="small mut">Loading…</div>' : ">") + "</div>";
     h += '<div class="fsb">' + (f.point && window.SidesGuide ? '<button class="btn" data-gpgo="go:' + esc(f.point) + '">Try it ▸</button>' : f.path ? '<a class="btn" href="' + esc(f.path) + '">Try it ▸</a>' : "")
       + (shots ? '<button class="btn sec" data-fsshot="' + esc(f.id) + '">Show ' + (shots > 1 ? shots + " screenshots" : "screenshot") + "</button>" : "") + "</div></div>";
