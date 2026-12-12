@@ -63,7 +63,8 @@ function boxH() {
   let h = '<label class="ck"><input type="checkbox" id="sCollOn"' + (ST.on ? " checked" : "") + '> 🛡️ Add collateral <span class="small mut" style="font-weight:400">(optional)</span></label>'
     + '<div class="small mut" style="margin-top:4px">Lock some ' + UNIT + " from your Dentro wallet so buyers can trust your ticket is real. Never required.</div>";
   if (!ST.on) return h;
-  if (noRate()) return h + '<div class="small mut" id="sCollWait" style="margin-top:8px">Loading the live ' + esc(curNow()) + " rate to work out the collateral in USDC…</div>";
+  // 12-dic (Vacas): after 20 s without the rate (offline, /api/pay?rates failed) say so instead of «Loading…» forever; paint() keeps checking
+  if (noRate()) return h + '<div class="small mut" id="sCollWait" style="margin-top:8px">' + (ST.tries > 40 ? "Couldn't load the live " + esc(curNow()) + " rate yet · Dentro keeps trying. You can also publish without collateral and add it later from Sales." : "Loading the live " + esc(curNow()) + " rate to work out the collateral in USDC…") + "</div>";
   if (p && p < MINC) return h + '<div class="small" role="alert" id="sCollLow" style="color:var(--warn,#f59e0b);margin-top:8px">Collateral needs a ticket price of at least ' + MINC + " USDC.</div>";
   if (ST.pct && p && sugg(ST.pct) < MINC) ST.pct = [50, 100].find(x => sugg(x) >= MINC) || 100;
   h += '<div class="opts" role="group" aria-label="Collateral amount">' + [25, 50, 100].map(x => { const off = p && sugg(x) < MINC; return '<button type="button" class="btn sec' + (ST.pct === x ? " on" : "") + '" data-collpct="' + x + '" aria-pressed="' + (ST.pct === x) + '"' + (off ? ' disabled title="Less than ' + MINC + ' USDC"' : "") + ">" + x + "%" + (p ? '<br><span class="small">' + money(sugg(x)) + "</span>" : "") + "</button>"; }).join("")
@@ -82,8 +83,10 @@ function paint() {
   let b = $("sColl"); if (!b) { (($("sNoteWrap") || $("sPayTo"))).insertAdjacentHTML("beforebegin", '<div id="sColl" aria-live="polite"></div>'); b = $("sColl"); }
   // 10-dic (Redox, feedback 230ba61b): a ticket transferred to Dentro on Luma needs no collateral (Dentro sees it in its Luma account: it's legit)
   if (lumaTransfer()) { ST.on = false; b.innerHTML = '<div class="small mut" id="sCollNo"><i class=i-ok></i> No collateral needed · Dentro receives this ticket on Luma and checks it before it goes on sale.</div>'; return; }
+  if (ST.on && noRate()) ST.tries = (ST.tries || 0) + 1; else if (!noRate()) ST.tries = 0;
   b.innerHTML = boxH();
-  clearTimeout(ST.rt); if (ST.on && noRate() && (ST.tries = (ST.tries || 0) + 1) <= 40) ST.rt = setTimeout(paint, 500); else if (!noRate()) ST.tries = 0; // repaint once the rate arrives (pay.js loads it async)
+  // repaint once the rate arrives (pay.js loads it async); after 20 s check every 3 s without repainting (keeps focus): pay.js retries every 60 s
+  clearTimeout(ST.rt); if (ST.on && noRate()) ST.rt = ST.tries <= 40 ? setTimeout(paint, 500) : setTimeout(function wait() { if (!$("sCollWait")) return; if (noRate()) ST.rt = setTimeout(wait, 3000); else paint(); }, 3000);
 }
 const _rs = window.renderSell;
 window.renderSell = function () { _rs.apply(this, arguments); setTimeout(paint, 0); };
