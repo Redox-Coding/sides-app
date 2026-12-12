@@ -42,6 +42,7 @@ const canReport = (o, l) => o.state === "unlocked" && Date.now() < relOf(o, l) -
 const here = () => { const h = location.hash, m = $("m"), f = m && m.classList.contains("on") ? $("mBody").firstElementChild : null; return () => location.hash === h && (m && m.classList.contains("on") ? $("mBody").firstElementChild : null) === f; };
 const WAIT = {}; // "qr:<id>" while it loads · a 2nd tap doesn't fetch again
 const DET = {}; // GET /api/orders?id= extras (opens, claims, lost) by order id
+const DERR = {}; // 12-dic (Vacas): that GET failed (500, no signal) → say so with Try again instead of an endless "Loading your QR…"
 const QM = {};  // QR images in memory
 const QO = {}, OT = {}, SHOWO = {}; // 3-dic: crop of the original QR (memory), "already asked the server for it", shown on screen
 
@@ -57,7 +58,7 @@ async function qrLocal(oid) {
 // withQr: also the crop of the original QR (3-dic, "Show original QR"), saved on the device next to the clean QR (offline)
 async function fetchDetail(oid, withQr) {
   const j = await call("/api/orders?id=" + oid + (withQr ? "&qr=1&orig=1" : ""), { auth: "need" });
-  const o = j.order || {}; DET[oid] = { opens: o.opens || { n: 0, list: [] }, claims: o.claims || [], lost: o.lost || 0, ct: o.custody_ticket || null, at: Date.now() };
+  const o = j.order || {}; delete DERR[oid]; DET[oid] = { opens: o.opens || { n: 0, list: [] }, claims: o.claims || [], lost: o.lost || 0, ct: o.custody_ticket || null, at: Date.now() };
   if (withQr && typeof o.qr === "string" && IMGRE.test(o.qr)) {
     QM[oid] = o.qr; OT[oid] = true; if (typeof o.qr_orig === "string" && IMGRE.test(o.qr_orig)) QO[oid] = o.qr_orig;
     await idb("readwrite", s => s.put({ img: o.qr, orig: QO[oid] || null, ot: 1, at: Date.now() }, qkey(oid)));
@@ -158,7 +159,7 @@ async function draw(o, l) {
   const box = $("ordList"); $("ordTitle").style.display = "none"; $("roleSeg").style.display = "none";
   const img = await qrLocal(o.id), d = DET[o.id], sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev), m = money(o, l), rel = relOf(o, l);
   let h = '<div><a href="#orders" class="back"><i class=i-left></i>My tickets</a><h1 style="margin:14px 0 2px">' + title(l) + '</h1><div class="small mut">' + e.name + " · " + placeOf(l) + '</div>';
-  if (o.state !== "refunded") h += '<div class="tkq">' + (img ? '<img src="' + img + '" alt="Your ticket QR" data-qr="' + esc(o.id) + '">' : '<div class="ph">' + (navigator.onLine ? (l.kind === "transfer" && d ? '<span class="tkhold"><i class=i-shield></i><b>Held by Dentro for you</b>Dentro sends you the ticket before the event. It will show up right here.</span>' : '<span><i class="i-spin"></i> Loading your QR…</span>') : "Your QR isn't saved on this phone yet. Open this ticket once with internet.") + "</div>")
+  if (o.state !== "refunded") h += '<div class="tkq">' + (img ? '<img src="' + img + '" alt="Your ticket QR" data-qr="' + esc(o.id) + '">' : '<div class="ph">' + (navigator.onLine ? (l.kind === "transfer" && d ? '<span class="tkhold"><i class=i-shield></i><b>Held by Dentro for you</b>Dentro sends you the ticket before the event. It will show up right here.</span>' : DERR[o.id] ? '<span class="tkhold" role="alert"><b>Couldn\'t load your ticket</b><span class="small">' + esc(DERR[o.id]) + '</span><button class="btn sec" data-tkload="' + esc(o.id) + '">Try again</button></span>' : '<span><i class="i-spin"></i> Loading your QR…</span>') : "Your QR isn't saved on this phone yet. Open this ticket once with internet.") + "</div>")
     + (img ? '<button class="btn" data-qr="' + esc(o.id) + '"><i class=i-qr></i> Show QR full screen</button>' + (o.state === "released" ? '<div class="tkoff">Event over · kept as your receipt</div>' : '<div class="tkoff"><i class=i-ok></i>Saved on this phone · works offline</div>') : "")
     // 3-dic: the clean QR above is the default; the crop of the seller's original QR is one tap away (same content)
     + (img && (QO[o.id] || (!OT[o.id] && navigator.onLine)) ? '<button class="btn sec" data-tkorig="' + esc(o.id) + '" aria-expanded="' + !!(SHOWO[o.id] && QO[o.id]) + '">' + (SHOWO[o.id] && QO[o.id] ? "Hide original QR" : "Show original QR") + "</button>" : "")
@@ -182,7 +183,7 @@ async function draw(o, l) {
   box.innerHTML = h; if (wasOpen) { const dd = box.querySelector("details.tkd"); if (dd) dd.open = true; }
   if (R.afterTicket) R.afterTicket(o, l, box); // 4-dic: the ticket Dentro held (custody.js)
   // 9-dic (QA humana M3): visiting the order page is not "opening the QR": only full screen / original QR count (proof in disputes)
-  if (!img && navigator.onLine && !DET[o.id]) fetchDetail(o.id, true).then(() => { if (location.hash === "#orders/" + o.id) draw(o, l); }).catch(er => toast("Couldn't load the QR · " + emsg(er)));
+  if (!img && navigator.onLine && !DET[o.id] && !DERR[o.id]) fetchDetail(o.id, true).then(() => { if (location.hash === "#orders/" + o.id) draw(o, l); }).catch(er => { if (DET[o.id]) return; DERR[o.id] = emsg(er); if (location.hash === "#orders/" + o.id) draw(o, l); });
 }
 function disputeBox(o, d, who) {
   const dAt = o.dispAt || Date.now(), evDue = o.evDue || dAt + 72 * H, rev = o.revDue || dAt + 7 * 864e5;
@@ -293,9 +294,10 @@ document.addEventListener("change", async e => {
   try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; if (t.id === "tkEvPh") evBad(""); else phBad(""); } catch (_) { RP.photo = null; toast(R.ERR.bad_photo); }
 });
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-tkload],[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
   if (d.tkr !== undefined) { if (RP.lock) { e.preventDefault(); return; } RP.r = +d.tkr; document.querySelectorAll(".tkrep label.o").forEach(x => x.classList.toggle("on", +x.dataset.tkr === RP.r)); const b = document.querySelector("[data-tkgo]"); if (b) b.disabled = false; return; }
   e.preventDefault(); e.stopPropagation();
+  if (d.tkload) { delete DERR[d.tkload]; t.disabled = true; t.textContent = "Loading…"; return window.openOrder(d.tkload); }
   if (d.tkrep) return openReportSheet(d.tkrep);
   if (d.tkgo) return reportGo(d.tkgo);
   if (d.tkev) return openEvidence(d.tkev);
