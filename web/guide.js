@@ -13,7 +13,7 @@ const KEY = "sides_guide_v2", ACT = "sides_guide_active";
 const FIXED_NOTE = /fixed data for reviews/i;          // direccion/DATOS-DE-PRUEBA.md (a): Morlito's fixed listing
 const MY_NOTE = "Dentro test guide · my test listing";  // the listing "Go" creates for whoever is testing
 // who: any · signed (signed in) · visitor (signed out / private tab) · admin (Redox's account)
-// need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, order, dispute, myoffer, admin, visitor, rated, dentroorder
+// need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, nocoll, order, dispute, myoffer, admin, visitor, rated, dentroorder
 // go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released|dentro) · {chat} · {side} free side event (Map)
 //     {evlink} open a shared event link ?e= like a fresh visit (empty: an event with 0 listings · gone: an id that isn't on Dentro)
 //     {click} selector (waits until visible; soft = optional) · {fill} selector + v (types it) · {check} ticks a checkbox · {hl} highlight selector · {acct} account sheet · {fb} feedback · {login}
@@ -35,6 +35,7 @@ const P = [
   { id: "sell-draft", g: "sell", t: "Draft is kept", who: "signed", need: ["signin"], what: "Start a listing (price, note), reload the page and come back to Sell.", ok: "\"Draft restored · Clear\" with your price and note (never the QR).", go: [{ h: "#sell" }, { hl: "#sPrice" }] },
   { id: "sell-wrongqr", g: "sell", t: "A wrong QR is refused", who: "signed", need: ["signin"], what: "Sell a side event with a screenshot of any QR that isn't Luma's.", ok: "Refused with a clear reason; nothing goes on sale.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }] },
   { id: "sell-coll", g: "sell", t: "Sell with collateral", who: "signed", need: ["signin", "bal:10"], what: "This opens Sell with price 30 and Add collateral › Other ready. Type 3, 40, 10.555 and then leave it empty, tapping Publish each time; then 10 (or 12,5) and Publish.", ok: "3, 40, 10.555 and empty: Publish doesn't publish, a red line under the amount says what's wrong and the cursor goes there. 10 or 12,5: it publishes, your listing shows 🛡️ and your balance goes down by that collateral.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }, { fill: "#sPrice", v: "30" }, { check: "#sCollOn" }, { click: '#sColl [data-collpct="0"]' }, { hl: "#sCollAmt" }] },
+  { id: "coll-add", g: "sell", t: "Add collateral from Sales", who: "signed", need: ["signin", "bal:20", "nocoll"], what: "This opens My tickets › Sales on your $30 listing without collateral and taps Add collateral. Type 3, then abc, then 10.555, then leave it empty, tapping OK each time; then 12,5 and OK. Try once more with 3 and Cancel.", ok: "3, abc, 10.555 and empty: it asks again with ⚠️, what you typed and why (\"3\" · Between 5 and 30…, Type a number, Use at most 2 decimals, Enter an amount). 12,5 locks 12.5 and the listing shows 🛡️ 12.50. Cancel locks nothing.", go: [{ h: "#orders" }, { click: '[data-r="seller"]', soft: 1 }, { lc: "nocoll" }, { click: "#mBody [data-colladd]", once: 1 }] },
   { id: "sell-remove", g: "sell", t: "Remove my listing", who: "signed", need: ["signin", "mylisting"], what: "This opens your test listing: Remove my listing.", ok: "It asks first; then it leaves the Market (and pending offers on it are refunded).", go: [{ open: "mine" }, { hl: "#mBody [data-rcancel]" }] },
   // ---------- change price ----------
   { id: "price-change", g: "price", t: "Change price", who: "signed", need: ["signin", "mylisting"], what: "This opens your test listing and taps Change price. Type 1.500 and tap Save price; then 25.5555 and save; then 30 and save.", ok: "1.500: \"Did you mean 1,500?\" in red and nothing is saved. 25.5555: \"Use at most 2 decimals\" and nothing is saved. 30: \"Price changed to $30\", the new price shows at once in the sheet and the Market, and stays after a refresh.", go: [{ open: "mine" }, { click: "#mBody [data-lpopen]" }] },
@@ -93,7 +94,7 @@ const GROUPS = [["start", "Before you start", "Each of you on your own phone and
   ["orders", "Orders and complaints", "Needs a ticket you bought: Go tells you how to get one if you have none."], ["chat", "Chat", ""], ["balance", "Balance and test USDC", ""], ["map", "Map", ""],
   ["market", "Filters and Activity", ""], ["profile", "Profiles", ""], ["admin", "Admin (Redox's account)", "Only the admin account sees Admin."], ["feedback", "Feedback", ""]];
 const WHO = { any: "Any account or none", signed: "Signed in", visitor: "Signed out (private tab)", admin: "Admin: Redox's account" };
-const NEEDTXT = { "bal:10": "test USDC (Go adds 100 if you have less than 10)", mylisting: "your own listing (Go creates a $5 test one)", order: "a ticket you bought", dispute: "a ticket you reported", myoffer: "an offer of yours waiting", rated: "a finished ticket", dentroorder: "an entry delivered by Dentro you bought" };
+const NEEDTXT = { "bal:10": "test USDC (Go adds 100 if you have less than 10)", "bal:20": "test USDC (Go adds 100 if you have less than 20)", mylisting: "your own listing (Go creates a $5 test one)", nocoll: "your own listing of $30 without collateral (Go creates one)", order: "a ticket you bought", dispute: "a ticket you reported", myoffer: "an offer of yours waiting", rated: "a finished ticket", dentroorder: "an entry delivered by Dentro you bought" };
 
 const extra = []; // other files can add points: window.SidesGuide.add({...})
 const all = () => P.concat(extra);
@@ -139,6 +140,8 @@ const F = {
   cheap: () => L().filter(l => buyable(l) && l.kind === "qr" && !FIXED_NOTE.test(l.note || "")).sort((a, b) => a.price - b.price)[0] || F.fixed(),
   coll: () => L().find(l => buyable(l) && (l.coll || l.collateral || l.bond)),
   dentro: () => L().filter(l => buyable(l) && l.kind === "transfer" && l.flow === "platform").sort((a, b) => a.price - b.price)[0],
+  // your own $30+ listing still for sale with no collateral on it (or taken back), so «Add collateral» shows in Sales
+  nocoll: () => L().filter(l => live(l) && l.real && l.seller === ME_() && !l.review && +l.price >= 30 && !(l.kind === "transfer" && l.luma && l.luma.transfer) && (!l.coll || ["returned", "gone"].includes(l.coll.state))).sort((a, b) => (b.note === MY_NOTE) - (a.note === MY_NOTE))[0],
   mine: () => L().filter(l => live(l) && l.real && l.seller === ME_()).sort((a, b) => (b.note === MY_NOTE) - (a.note === MY_NOTE))[0],
   myoffer: () => { const m = window.DentroOffers && DentroOffers.mine ? DentroOffers.mine() : []; const o = m.find(x => x.listing && L().some(l => l.id === x.listing)); return o ? L().find(l => l.id === o.listing) : null; },
 };
@@ -169,17 +172,18 @@ async function faucet(min) {
   closeSheet();
   return !!ok;
 }
-async function makeMyListing() {
-  say("Creating your $5 test listing…");
+async function makeMyListing(price, pick) {
+  price = price || 5; pick = pick || F.mine;
+  say("Creating your $" + price + " test listing…");
   closeSheet(); location.hash = "#sell"; await sleep(500);
   const k = await until(() => find('#sKind [data-k="qr"]'), 6000); if (!k) return null; k.click(); await sleep(400);
   const smp = await until(() => find("#qrSample"), 6000); if (!smp) return null; smp.click();
   await until(() => { const v = document.getElementById("sGo"); const box = document.querySelector("#qrBox"); return v && box && box.querySelector("img"); }, 15000);
   await sleep(800);
-  const pr = document.getElementById("sPrice"); if (pr) { pr.value = "5"; pr.dispatchEvent(new Event("input", { bubbles: true })); pr.dispatchEvent(new Event("change", { bubbles: true })); }
+  const pr = document.getElementById("sPrice"); if (pr) { pr.value = String(price); pr.dispatchEvent(new Event("input", { bubbles: true })); pr.dispatchEvent(new Event("change", { bubbles: true })); }
   const nt = document.getElementById("sNote"); if (nt) { nt.value = MY_NOTE; nt.dispatchEvent(new Event("input", { bubbles: true })); }
   const go = find("#sGo"); if (!go) return null; go.click();
-  return await until(() => F.mine(), 25000);
+  return await until(() => pick(), 25000);
 }
 async function prepare(p) {
   for (const n of p.need || []) {
@@ -188,6 +192,7 @@ async function prepare(p) {
     if (n === "admin" && !isAdmin()) { explain(p, "Admin only", "Only the admin account (Redox's) sees Admin. Sign in with it to try this."); return false; }
     if (/^bal:/.test(n) && N.faucet && !(await faucet(+n.slice(4)))) say("Couldn't add test USDC · Account › Get 100 test USDC");
     if (n === "mylisting" && !F.mine()) { const l = await makeMyListing(); if (!l) { explain(p, "Couldn't create your test listing", "Sell › a side event › Use a sample QR › price 5 › Publish, then try again.", ["go:sell-qr", "Open Sell"]); return false; } }
+    if (n === "nocoll" && !F.nocoll()) { const l = await makeMyListing(30, F.nocoll); if (!l) { explain(p, "Couldn't create your test listing", "Sell › a side event › Use a sample QR › price 30 › Publish (no collateral), then try again.", ["go:sell-qr", "Open Sell"]); return false; } }
     if (n === "order" && !ORD.any()) { explain(p, "You need a ticket first", "Buy the cheapest test QR (a few dollars of test money). Then come back to this test.", ["go:buy-pay", "Buy a test QR"]); return false; }
     if (n === "dispute" && !ORD.dispute()) { explain(p, "Report a ticket first", "This needs a ticket you reported. Report a problem on one of your tickets first.", ["go:order-report", "Report a problem"]); return false; }
     if (n === "myoffer" && !F.myoffer()) { explain(p, "Make an offer first", "This needs an offer of yours that is still waiting.", ["go:offer-make", "Make an offer"]); return false; }
@@ -229,6 +234,13 @@ async function step(s, p) {
     if (!c) { explain(p, "No side event to open", "You're already on the list of every side event shown on the Map. Open one, Leave the list, and try again."); return false; }
     try { c.scrollIntoView({ block: "center" }); } catch (_) {} c.click(); await until(() => document.getElementById("m").classList.contains("on"), 4000); await sleep(300); return true;
   }
+  // {lc: "nocoll"} taps that listing's card in My tickets › Sales (it opens the same sheet the seller sees there)
+  if (s.lc) {
+    const l = F[s.lc] && F[s.lc](); if (!l) return false;
+    const c = await until(() => [...document.querySelectorAll("#ordList [data-lc]")].find(c => c.dataset.lc === l.id), 8000);
+    if (!c) { explain(p, "Your listing isn't in Sales yet", "Pull to refresh or open My tickets › Sales and tap your $" + l.price + " listing."); return false; }
+    try { c.scrollIntoView({ block: "center" }); } catch (_) {} c.click(); await until(() => document.getElementById("m").classList.contains("on"), 4000); await sleep(300); return true;
+  }
   if (s.chat) { const o = ORD.any(); if (!o) return false; closeSheet(); location.hash = "#chats/" + o.id; await sleep(600); return true; }
   if (s.acct) { if (typeof openAccount === "function") openAccount(); await sleep(400); return true; }
   if (s.fb) { if (window.DentroFeedback) DentroFeedback.open({ point: p.id, title: p.t }); return true; }
@@ -236,6 +248,8 @@ async function step(s, p) {
   if (s.click) {
     const el = await until(() => find(s.click), s.soft ? 2500 : 8000); if (!el) return !!s.soft; try { el.scrollIntoView({ block: "center" }); } catch (_) {} el.click();
     // a sync right after opening can repaint the sheet and undo the tap (e.g. Change price closed again): tap the new one once more
+    // ({once}: the tap opens a dialog the tester answers, e.g. Add collateral; never tap it again behind their back)
+    if (s.once) return true;
     await sleep(1500); if (!el.isConnected) { const again = find(s.click); if (again) { try { again.scrollIntoView({ block: "center" }); } catch (_) {} again.click(); await sleep(450); } }
     return true;
   }
