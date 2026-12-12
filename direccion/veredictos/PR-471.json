@@ -1,0 +1,191 @@
+{
+ "pr": 471,
+ "titulo": "Market grid: 'Local-currency prices converted with live rates' is back next to 'Data by CoinGecko API' (lost in #407)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T12:36:22Z",
+ "commit": "f5e41a04437587c4a6e38f1ac2f9aa2dd133c1e4",
+ "ficheros": [
+  "web/index.html",
+  "web/pay.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Al final de la lista del mercado vuelve a salir «Local-currency prices converted with live rates · Data by CoinGecko API», así quien ve un precio en euros (p. ej. €30 ≈ $32.36) sabe que la conversión es en vivo; no cambia ningún precio ni paso de pago.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la sesión de comprador no entró ni en la prueba del jefe ni en la pasada base (sale «Sign in to Dentro»); el aviso se ve igual detrás del modal y no depende de la sesión, pero la vista 100 % logueada no está vista. En 390 la nota ocupa dos líneas y se lee bien. Las PR fusionadas después no la tocan: sides-preview sirve pay.js?v=31 con el texto. Alertas de #feedback abiertas y ajenas a esta PR: 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09), el cálculo de estados lleva >20 min sin correr (tools/estado_feedback.py) y #257 (c8adbe5c) sigue sin veredicto (C-70).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b96192aaac78/hechos.json",
+  "jefe": [
+   {
+    "que": "Grilla de mercado (home, ETHDenver 2027): el pie de la lista de listings muestra 'Local-currency prices converted with live rates · Data by CoinGecko API' en una sola línea, junto a listings con precio en moneda local (EUR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_visitante_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Grilla de mercado (home, ETHDenver 2027): mismo aviso, scroll táctil real hasta el final de la lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/390_visitante_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Grilla de mercado con storage_state de comprador cargado: el aviso sigue presente en el DOM aunque la app mostró el modal 'Sign in to Dentro' (la sesión guardada no re-autenticó); confirma que el fix no depende del estado de sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_comprador_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Mismo caso en móvil 390 con storage_state de comprador: aviso presente detrás del modal de login",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/390_comprador_mercado_sideevents_atribucion.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) no logró autenticar S.user.real en sides-preview: la app pidió 'Sign in to Dentro' en vez de restaurar la sesión; no se pudo ver la grilla de mercado completamente 'logueado como comprador', aunque el texto de atribución se confirmó igual presente en el DOM detrás del modal.",
+   "El selector #kindTabs/'Side events' que probé primero es de la hoja de un evento concreto, no de la grilla de mercado de home; usé directamente la grilla de mercado (home), que es donde vive el cambio de esta PR y donde ya aparecían listings con precio en moneda local (EUR) sin necesidad de cambiar de pestaña.",
+   "No se pulsó Buy ni ningún botón que mueva dinero: se llegó hasta verlo en la grilla y se paró ahí.",
+   "No encontré ningún feedback (bocadillo dorado) enlazado a esta PR en la descripción ni en #feedback; juzgo solo contra la descripción de la PR y el commit mergeado, como indica el caso.",
+   "No se pudo ver con una sesión de comprador autenticada de verdad (ni el jefe ni la pasada base: «entra con sesión» falla en 390 y 1280).",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_visitante_mercado_sideevents_atribucion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/390_visitante_mercado_sideevents_atribucion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_comprador_mercado_sideevents_atribucion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b96192aaac78/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b96192aaac78/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b96192aaac78/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b96192aaac78/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-471/1280_visitante_mercado_sideevents_atribucion.jpg",
+   "direccion/pruebas/PR-471/390_visitante_mercado_sideevents_atribucion.jpg",
+   "direccion/pruebas/PR-471/1280_comprador_mercado_sideevents_atribucion.jpg",
+   "direccion/pruebas/PR-471/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-471/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-471/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-471/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-50"
+  ],
+  "linea": "El aviso 'Local-currency prices converted with live rates' vuelve a verse junto a 'Data by CoinGecko API' al final de la grilla de mercado, en escritorio (1280) y móvil (390), con y sin sesión; no toca precios, comisiones ni confirmaciones de pago.",
+  "motivos": [],
+  "ojo": "La sesión guardada de comprador no completó el login real en sides-preview (siguió pidiendo 'Sign in to Dentro'); el aviso se vio igual, visible detrás del modal, pero no pude confirmarlo con una cuenta 100% autenticada. Las alertas de #feedback (ids 3a2efd85, 3e87aef0, 57f42ac4, f6095d09, c8adbe5c/#257) son generales del tablero y no tocan a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Grilla de mercado (home, ETHDenver 2027): el pie de la lista de listings muestra 'Local-currency prices converted with live rates · Data by CoinGecko API' en una sola línea, junto a listings con precio en moneda local (EUR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_visitante_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Grilla de mercado (home, ETHDenver 2027): mismo aviso, scroll táctil real hasta el final de la lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/390_visitante_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Grilla de mercado con storage_state de comprador cargado: el aviso sigue presente en el DOM aunque la app mostró el modal 'Sign in to Dentro' (la sesión guardada no re-autenticó); confirma que el fix no depende del estado de sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_comprador_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Mismo caso en móvil 390 con storage_state de comprador: aviso presente detrás del modal de login",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/390_comprador_mercado_sideevents_atribucion.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) no logró autenticar S.user.real en sides-preview: la app pidió 'Sign in to Dentro' en vez de restaurar la sesión; no se pudo ver la grilla de mercado completamente 'logueado como comprador', aunque el texto de atribución se confirmó igual presente en el DOM detrás del modal.",
+   "El selector #kindTabs/'Side events' que probé primero es de la hoja de un evento concreto, no de la grilla de mercado de home; usé directamente la grilla de mercado (home), que es donde vive el cambio de esta PR y donde ya aparecían listings con precio en moneda local (EUR) sin necesidad de cambiar de pestaña.",
+   "No se pulsó Buy ni ningún botón que mueva dinero: se llegó hasta verlo en la grilla y se paró ahí.",
+   "No encontré ningún feedback (bocadillo dorado) enlazado a esta PR en la descripción ni en #feedback; juzgo solo contra la descripción de la PR y el commit mergeado, como indica el caso."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Al final de la lista del mercado vuelve a salir «Local-currency prices converted with live rates · Data by CoinGecko API», así quien ve un precio en euros (p. ej. €30 ≈ $32.36) sabe que la conversión es en vivo; no cambia ningún precio ni paso de pago.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la sesión de comprador no entró ni en la prueba del jefe ni en la pasada base (sale «Sign in to Dentro»); el aviso se ve igual detrás del modal y no depende de la sesión, pero la vista 100 % logueada no está vista. En 390 la nota ocupa dos líneas y se lee bien. Las PR fusionadas después no la tocan: sides-preview sirve pay.js?v=31 con el texto. Alertas de #feedback abiertas y ajenas a esta PR: 4 parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09), el cálculo de estados lleva >20 min sin correr (tools/estado_feedback.py) y #257 (c8adbe5c) sigue sin veredicto (C-70).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Mercado ETHDenver sin sesión: al pie de la lista, «Local-currency prices converted with live rates · Data by CoinGecko API», con un anuncio en EUR (€30 ≈ $32.36) en la grilla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_visitante_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Mismo pie de lista en móvil tras bajar con el dedo hasta el final; nada cortado ni tapado por la barra inferior",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/390_visitante_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Con estado de comprador cargado: el aviso está detrás del modal de login (la sesión no se restauró)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-471/jefe/1280_comprador_mercado_sideevents_atribucion.png"
+   },
+   {
+    "que": "Lo publicado hoy: sides-preview sirve pay.js?v=31 con el texto nuevo y SW sides-shell-v19.900 (posterior a v18.270)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo ver con una sesión de comprador autenticada de verdad (ni el jefe ni la pasada base: «entra con sesión» falla en 390 y 1280).",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-12T07:09:28Z",
+ "salida": "✅"
+}
