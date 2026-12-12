@@ -505,7 +505,7 @@ window.renderChats = function (id) {
     const os = S.orders.filter(o => o.state !== "pending");
     let h = "<h1>Chats</h1>" + BETA + '<h2 style="margin:8px 0">Events</h2><div class="lst">' + EVENTS.map(e => '<div class="card cl" role="button" tabindex="0" data-rroom="ev:' + e.id + '"><span class="av" style="width:36px;height:36px;font-size:14px"><i class=i-chat></i></span><div class="inf"><b>' + e.name + '</b><div class="small mut">Everyone going · ask, share, meet up</div></div></div>').join("") + "</div>";
     h += '<div class="small mut" style="margin-top:6px">Side event chats: open a side event on the Map.</div><h2 style="margin:14px 0 8px">Your orders</h2>';
-    h += os.length ? '<div class="lst">' + os.map(o => { const l = S.listings.find(x => x.id === o.listing); const other = o.buyer === ME ? rep(o.seller).n : rep(o.buyer).n; return '<div class="card cl" data-chat="' + esc(o.id) + '"><span class="av" style="width:36px;height:36px;font-size:14px">' + esc(String(other)[0] || "?").toUpperCase() + '</span><div class="inf"><b>' + other + " · " + (l ? title(l) : "Order") + '</b><div class="small mut">' + (o.buyer === ME ? "You bought" : "You sold") + " · " + usd(o.price) + '</div></div><span class="st">' + LABEL[o.state] + "</span></div>"; }).join("") + "</div>"
+    h += os.length ? '<div class="lst">' + os.map(o => { const l = S.listings.find(x => x.id === o.listing); const other = o.buyer === ME ? rep(o.seller).n : rep(o.buyer).n; return '<div class="card cl" data-chat="' + esc(o.id) + '"><span class="av" style="width:36px;height:36px;font-size:14px">' + esc(av1(other)) + '</span><div class="inf"><b>' + other + " · " + (l ? title(l) : "Order") + '</b><div class="small mut">' + (o.buyer === ME ? "You bought" : "You sold") + " · " + usd(o.price) + '</div></div><span class="st">' + LABEL[o.state] + "</span></div>"; }).join("") + "</div>"
       : waiting() ? holdH(2) : emptyH("chat", "No order chats yet", "When you buy or sell, a private chat with the other side lives here.");
     B.innerHTML = h; return;
   }
@@ -784,7 +784,7 @@ function renderPublicProfile(k) {
     return;
   }
   const u = P.u, tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
-  let h = back + '<div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (!u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
+  let h = back + '<div class="prof" style="margin-top:14px"><span class="av">' + esc(av1(u.n)) + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (!u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
   h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Verified email or wallet</span></div>';
   h += '<div class="kpis k3" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div></div>';
   // since #166 the signed-out market shows the real listings (visitor.js): list this seller's here too, as the market does
@@ -800,7 +800,7 @@ window.renderProfile = function (k) {
   if (!S.real || !S.user || !(k === ME || /^u:[0-9a-f-]{36}$/.test(k))) return _renderProfile(k);
   const pid = k === ME ? S.user.pid : k.slice(2), u = S.users[k] || { n: k === ME ? S.user.name : "…", u: 0, d: 0, sales: 0, since: "—" };
   const tot = u.u + u.d, pct = tot ? Math.round(u.u / tot * 100) : null;
-  let h = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a><div class="prof" style="margin-top:14px"><span class="av">' + esc(String(u.n)[0] || "?").toUpperCase() + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (k !== ME && S.users[k] && !u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
+  let h = '<a href="#market" data-back="1" class="back"><i class=i-left></i>Back</a><div class="prof" style="margin-top:14px"><span class="av">' + esc(av1(u.n)) + '</span><div style="min-width:0"><h1 style="margin:0">' + u.n + '</h1><div class="small mut">Member since ' + esc(u.since) + (u.u >= 10 && u.u / tot >= .9 ? ' · <span style="color:var(--ok)"><i class=i-shield></i> Trusted seller</span>' : "") + "</div>" + (k !== ME && S.users[k] && !u.sales && !tot ? '<div style="margin-top:6px">' + NEWSELLER + "</div>" : "") + "</div></div>";
   h += '<div class="badges" style="margin-top:12px"><span class="vb"><i class=i-check></i>Verified email or wallet</span></div>';
   h += '<div class="kpis k3" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div></div>';
   if (k === ME) h += '<div class="acts" style="margin-top:8px"><button class="btn sec" data-acct="1"><i class=i-user></i> Edit name & wallet</button></div>';
@@ -851,7 +851,7 @@ function refreshBal() {
 const _renderTop = renderTop;
 window.renderTop = function () {
   _renderTop();
-  if (S.real && S.user) { const lk = lockedSum(); $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0"><span class="vh">Account, </span><span class="av" aria-hidden="true">' + esc(String(S.user.rawName || "y")[0]).toUpperCase() + "</span>" + (lk > 0 ? '<span class="bal2"><span>' + usd(S.user.bal || 0) + '</span><small><i class=i-lock></i>' + usd(lk) + '<span class="vh"> locked in your offers</span></small></span>' : usd(S.user.bal || 0)) + '<span class="vh"> ' + NET.usdc + '</span>' + "" + "</span>"; }
+  if (S.real && S.user) { const lk = lockedSum(); $("acctBtn").innerHTML = '<span class="acct" data-acct="1" role="button" tabindex="0"><span class="vh">Account, </span><span class="av" aria-hidden="true">' + esc(av1(S.user.rawName || "y")) + "</span>" + (lk > 0 ? '<span class="bal2"><span>' + usd(S.user.bal || 0) + '</span><small><i class=i-lock></i>' + usd(lk) + '<span class="vh"> locked in your offers</span></small></span>' : usd(S.user.bal || 0)) + '<span class="vh"> ' + NET.usdc + '</span>' + "" + "</span>"; }
 };
 
 // ---------- reports ----------
