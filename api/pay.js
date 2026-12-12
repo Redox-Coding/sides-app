@@ -74,7 +74,7 @@ async function holdings(owner) {
 // One token: can it pay "need" USDC? Plain-language reason when it can't.
 function judge(t, info, agg, need) {
   const o = { mint: t.mint, amount: t.amount, decimals: t.decimals, symbol: (info && info.symbol) || "", name: (info && info.name) || "", image: info && info.image || null,
-    price_usd: null, price_source: null, onchain_price_usd: info ? info.price_usd : null, aggregated_price_usd: agg ? agg.usd : null,
+    price_usd: null, price_source: null, onchain_price_usd: info ? info.price_usd : null, aggregated_price_usd: agg ? agg.usd : null, change_24h_pct: agg && agg.change_24h != null ? agg.change_24h : null,
     liquidity_usd: info ? info.liquidity_usd : null, volume_24h_usd: info ? info.volume_24h_usd : null, pool: info && info.top_pool ? { address: info.top_pool.address, name: info.top_pool.name, liquidity_usd: info.top_pool.reserve_usd } : null,
     value_usd: null, status: "ok", reason: "", estimate_in: null, data_source: info ? info.source : null };
   if (t.mint === USDC) { o.symbol = "USDC"; o.name = "USD Coin"; o.price_usd = 1; o.price_source = "stable"; o.value_usd = t.amount;
@@ -111,8 +111,8 @@ async function walletView(addr, need) {
   // cross-check the most valuable ones with CoinGecko's aggregated price (keyless API: 1 address per call)
   const byVal = others.map(m => ({ m, v: list.find(t => t.mint === m).amount * ((info[m] && info[m].price_usd) || 0) })).sort((a, b) => b.v - a.v).slice(0, 6);
   const agg = {};
-  const solUsd = await G.solUsd().catch(() => null);
-  await Promise.all(byVal.map(async x => { try { agg[x.m] = x.m === SOL_MINT ? (solUsd ? { usd: solUsd } : null) : await G.aggregatedPrice(x.m); } catch (_) { agg[x.m] = undefined; } }));
+  const solP = await G.solPrice().catch(() => null), solUsd = solP ? solP.usd : null;
+  await Promise.all(byVal.map(async x => { try { agg[x.m] = x.m === SOL_MINT ? solP : await G.aggregatedPrice(x.m); } catch (_) { agg[x.m] = undefined; } }));
   const out = list.map(t => judge(t, info[t.mint], agg[t.mint], need));
   const rank = { usdc: 0, ok: 1, over_beta_limit: 2, not_enough: 3, low_liquidity: 4, unreliable: 5, no_liquidity_data: 6, no_price: 7 };
   out.sort((a, b) => (rank[a.status] - rank[b.status]) || ((b.value_usd || 0) - (a.value_usd || 0)));
@@ -131,7 +131,7 @@ async function quote(mint, usdc) {
 async function checkedQuote(mint, usdc) {
   if (!isAddr(mint) || mint === USDC) throw A.err("bad_mint", 400);
   if (!(usdc >= 0.5 && usdc <= 10000)) throw A.err("bad_amount", 400);
-  const [info, agg] = await Promise.all([G.onchainTokens([mint]).then(x => x[mint]), (mint === SOL_MINT ? G.solUsd().then(u => u ? { usd: u } : null) : G.aggregatedPrice(mint)).catch(() => null)]);
+  const [info, agg] = await Promise.all([G.onchainTokens([mint]).then(x => x[mint]), (mint === SOL_MINT ? G.solPrice() : G.aggregatedPrice(mint)).catch(() => null)]);
   const dec = info && Number.isInteger(info.decimals) ? info.decimals : mint === SOL_MINT ? 9 : null;
   if (dec === null) { const e = A.err("no_price", 409); e.reason = "CoinGecko has no data for this token."; throw e; }
   const j = judge({ mint, amount: 1e30, decimals: dec }, info, agg, usdc);
