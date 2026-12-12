@@ -1,0 +1,236 @@
+{
+ "pr": 491,
+ "titulo": "Top bar 820–959 px signed in: Chats and Feedback icon-only so 'Feedback' no longer hides under the bubble and bell (follow-up to #428)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T15:47:42Z",
+ "commit": "6f753090b0b980f6af5dad02588a167ad40fa3b0",
+ "ficheros": [
+  "web/fbstatus.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En tablet y móvil horizontal (820–959 px) «Chats» y «Feedback» de la barra de arriba pasan a icono, así ya no se meten bajo el bocadillo y la cuenta aunque el saldo sea largo; desde 960 px vuelven con su nombre.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el icono «Feedback» (solo cuentas de equipo) no se ha visto con una sesión real, solo por código idéntico al de Chats y por la prueba 40/40 del trabajador; la sesión guardada de comprador está caducada desde el 9-dic y conviene renovarla. A 820–959 px «Chats» también sale en icono sin sesión, donde cabía con texto: aceptable, pero no es solo «signed in» como dice el título. C-70: siguen abiertas las alertas de 6 feedback parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09) y c8adbe5c «aplicado» sin PR fusionada; no tocan a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ceb714f1a9c2/hechos.json",
+  "jefe": [
+   {
+    "que": "Medir en vivo el enlace Chats (nav.top .links) y el hueco hasta el botón de cuenta en todo el rango 820-959 px, con un estado de interfaz firmado (avatar+saldo+campana) inyectado solo para ver el layout, ya que la sesión guardada de comprador está caducada",
+    "tamano": "820,844,860,880,900,932,959",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/900_simulado_topbar.png"
+   },
+   {
+    "que": "Confirmar que a 960 px el enlace Chats recupera el texto completo (81 px de ancho) en vez de quedarse en icono",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/960_visitante_topbar.png"
+   },
+   {
+    "que": "Clic real en el icono Chats a 844 px: navega a #chats sin errores de consola ni de página",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/844_comprador_topbar.png"
+   },
+   {
+    "que": "Intentar entrar con la sesión guardada de comprador (storage_state) para ver el estado firmado real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/900_comprador_topbar.png"
+   },
+   {
+    "que": "Visitante sin sesión: la barra en 820-1024 px se ve completa, sin scroll lateral, sin solapes, botón Sign in intacto",
+    "tamano": "390,1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/820_visitante_topbar.png"
+   },
+   {
+    "que": "Móvil 390 táctil (fuera del rango que toca esta PR): tap en Chats de la tabbar inferior abre #chats sin romper nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/390_visitante_tabbar_chats.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) tiene el cookie de Privy caducado desde el 9-dic; no pude entrar de verdad con ella, así que no vi el estado firmado REAL, solo uno simulado inyectando S.user en el navegador solo para medir el layout (no es una cuenta de equipo ni mueve nada).",
+   "No tengo ninguna cuenta de equipo/admin autorizada para ver el enlace Feedback en la barra superior (solo aparece para esas cuentas); su comportamiento con icono lo doy por bueno por código (misma regla CSS que Chats, verificada igual en origin/main) y por la prueba 40/40 que aporta el trabajador, no por una captura mía con Feedback visible.",
+   "No se me enlazó ningún feedback concreto para esta PR (es un follow-up técnico de #428, sin feedback de usuario detrás), así que no hay nada que contrastar en la sección Feedback.",
+   "Las alertas de la sección Feedback (6 parados >24h, cálculo sin correr, aplicado sin PR, PRs huérfanas #257) son generales del sistema de feedback, no de esta PR; las señalo pero no bloquean este veredicto.",
+   "Sin cuenta de equipo/admin: el enlace Feedback de la barra superior no se ha visto en la app; se da por bueno por la misma regla CSS publicada y la prueba del trabajador.",
+   "La sesión real de comprador está caducada; el estado con sesión se vio inyectado solo para medir la barra.",
+   "No hay feedback de usuario enlazado: es un follow-up técnico de #428."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/820_simulado2_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/959_simulado2_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/820_visitante_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/390_visitante_tabbar_chats.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/900_comprador_topbar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ceb714f1a9c2/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ceb714f1a9c2/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ceb714f1a9c2/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-491/820_simulado2_topbar.jpg",
+   "direccion/pruebas/PR-491/959_simulado2_topbar.jpg",
+   "direccion/pruebas/PR-491/820_visitante_topbar.jpg",
+   "direccion/pruebas/PR-491/390_visitante_tabbar_chats.jpg",
+   "direccion/pruebas/PR-491/900_comprador_topbar.jpg",
+   "direccion/pruebas/PR-491/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-491/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-491/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-40"
+  ],
+  "linea": "Entre 820 y 959 px, con sesión, el enlace Chats pasa a icono (40 px) sin tocar ni acercarse al avatar/campana de cuenta (hueco de 150-160 px de margen medido en vivo), y a 960 px recupera el texto completo; el clic en el icono sigue abriendo #chats sin errores.",
+  "motivos": [],
+  "ojo": "No pude reproducir una sesión real de equipo (team/admin) para ver el icono Feedback al lado del de Chats: mi sesión de comprador guardada está caducada y no es cuenta de equipo, así que Feedback nunca aparece con ella (es normal, ese enlace solo sale para cuentas internas). Confío en que la misma regla CSS que arregla Chats (comprobada en vivo) se aplica letra a letra a Feedback (comprobado en el código origin/main), más la prueba 40/40 que aporta el propio trabajador con sesión de equipo simulada.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Medir en vivo el enlace Chats (nav.top .links) y el hueco hasta el botón de cuenta en todo el rango 820-959 px, con un estado de interfaz firmado (avatar+saldo+campana) inyectado solo para ver el layout, ya que la sesión guardada de comprador está caducada",
+    "tamano": "820,844,860,880,900,932,959",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/900_simulado_topbar.png"
+   },
+   {
+    "que": "Confirmar que a 960 px el enlace Chats recupera el texto completo (81 px de ancho) en vez de quedarse en icono",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/960_visitante_topbar.png"
+   },
+   {
+    "que": "Clic real en el icono Chats a 844 px: navega a #chats sin errores de consola ni de página",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/844_comprador_topbar.png"
+   },
+   {
+    "que": "Intentar entrar con la sesión guardada de comprador (storage_state) para ver el estado firmado real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/900_comprador_topbar.png"
+   },
+   {
+    "que": "Visitante sin sesión: la barra en 820-1024 px se ve completa, sin scroll lateral, sin solapes, botón Sign in intacto",
+    "tamano": "390,1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/820_visitante_topbar.png"
+   },
+   {
+    "que": "Móvil 390 táctil (fuera del rango que toca esta PR): tap en Chats de la tabbar inferior abre #chats sin romper nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/390_visitante_tabbar_chats.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada de comprador (estado_comprador.json) tiene el cookie de Privy caducado desde el 9-dic; no pude entrar de verdad con ella, así que no vi el estado firmado REAL, solo uno simulado inyectando S.user en el navegador solo para medir el layout (no es una cuenta de equipo ni mueve nada).",
+   "No tengo ninguna cuenta de equipo/admin autorizada para ver el enlace Feedback en la barra superior (solo aparece para esas cuentas); su comportamiento con icono lo doy por bueno por código (misma regla CSS que Chats, verificada igual en origin/main) y por la prueba 40/40 que aporta el trabajador, no por una captura mía con Feedback visible.",
+   "No se me enlazó ningún feedback concreto para esta PR (es un follow-up técnico de #428, sin feedback de usuario detrás), así que no hay nada que contrastar en la sección Feedback.",
+   "Las alertas de la sección Feedback (6 parados >24h, cálculo sin correr, aplicado sin PR, PRs huérfanas #257) son generales del sistema de feedback, no de esta PR; las señalo pero no bloquean este veredicto."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En tablet y móvil horizontal (820–959 px) «Chats» y «Feedback» de la barra de arriba pasan a icono, así ya no se meten bajo el bocadillo y la cuenta aunque el saldo sea largo; desde 960 px vuelven con su nombre.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el icono «Feedback» (solo cuentas de equipo) no se ha visto con una sesión real, solo por código idéntico al de Chats y por la prueba 40/40 del trabajador; la sesión guardada de comprador está caducada desde el 9-dic y conviene renovarla. A 820–959 px «Chats» también sale en icono sin sesión, donde cabía con texto: aceptable, pero no es solo «signed in» como dice el título. C-70: siguen abiertas las alertas de 6 feedback parados >24 h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09) y c8adbe5c «aplicado» sin PR fusionada; no tocan a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Barra superior con sesión (estado firmado simulado, saldo $123,456.78 y 2 chats sin leer) a 820 y 900 px: los 5 enlaces enteros, Chats en icono con el aviso en su esquina, nada bajo el bocadillo ni la cuenta",
+    "tamano": "820,900",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/820_simulado2_topbar.png"
+   },
+   {
+    "que": "A 959 px sigue en icono sin solapes y a 960 px «Chats» recupera el texto",
+    "tamano": "959,960",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/959_simulado2_topbar.png"
+   },
+   {
+    "que": "Sin sesión a 820–960 px: barra completa, Sign in intacto, sin scroll lateral",
+    "tamano": "820,960",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/820_visitante_topbar.png"
+   },
+   {
+    "que": "Móvil 390: la barra inferior no cambia y el tap en Chats abre #chats",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-491/jefe/390_visitante_tabbar_chats.png"
+   },
+   {
+    "que": "Lo publicado hoy en sides-preview mantiene la regla 820–959 px para chats y feedback (SW v20.320, fbstatus v10 posteriores): nada posterior lo rompió",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin cuenta de equipo/admin: el enlace Feedback de la barra superior no se ha visto en la app; se da por bueno por la misma regla CSS publicada y la prueba del trabajador.",
+   "La sesión real de comprador está caducada; el estado con sesión se vio inyectado solo para medir la barra.",
+   "No hay feedback de usuario enlazado: es un follow-up técnico de #428."
+  ]
+ },
+ "fecha": "2026-12-12T12:25:58Z",
+ "salida": "✅"
+}
