@@ -1,0 +1,202 @@
+{
+ "pr": 453,
+ "titulo": "Add collateral from Sales: a wrong amount asks again saying why instead of closing on a toast (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T08:24:09Z",
+ "commit": "12e9c68b0fdb4dc89ed0555260cb0c228bb73393",
+ "ficheros": [
+  "web/collateral.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-02",
+  "C-20",
+  "C-50"
+ ],
+ "linea": "El arreglo está publicado y es correcto (en Sales › «Add collateral», un importe malo vuelve a preguntar con el motivo y lo que escribiste), pero no hay forma guiada de probarlo: falta su punto en la 🧪 Test guide y nadie lo ha visto funcionar con sesión en la app publicada.",
+ "motivos": [
+  "C-54: la PR cambia algo que se prueba en la app (Sales › anuncio propio › «Add collateral» / «Add collateral again») y no añade su punto en la 🧪 Test guide (guide.js v21 publicado solo tiene el de Sell › Other). Añadir un punto: qué probar (en un anuncio propio de 30 test USDC sin colateral, escribir 3, abc, 10.555, vacío y luego 12,5; y 3 → Cancel), qué debe pasar (vuelve a preguntar con «⚠️ \"3\" · Between 5 and 30…» y lo escrito; 12,5 bloquea 12.5; Cancel no bloquea nada), con qué cuenta, y un botón Go que abra My tickets › Sales en ese anuncio con el diálogo listo; poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>. Subir guide.js ?v= y la versión del SW (C-50).",
+  "C-01: ni el jefe ni la pasada base han llegado con sesión de vendedor a ese diálogo en sides-preview (390 táctil y 1280); el punto de la guía con Go debe permitir esa prueba con clic real antes del ✅."
+ ],
+ "ojo": "🎬 Ojo: el código publicado (collateral.js v16, SW v19.230) contiene el cambio intacto y reforzado por PR posteriores (anti doble-tap); el fallo es de prueba y guía, no de comportamiento. Alertas de Feedback abiertas: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y PR #257 (c8adbe5c) sin veredicto; ninguna es de esta PR.",
+ "criterio_nuevo": "💡 La pasada base debería incluir una sesión de vendedor con un anuncio propio de prueba (Sales) para poder revisar con clic real lo que solo ve el vendedor.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f77e63c649cd/hechos.json",
+  "jefe": [
+   {
+    "que": "cargar Market y abrir Sell como visitante (sin sesión) tras el despliegue de collateral.js?v=16/sw v19.210 (incluye el cambio de esta PR): la app arranca sin errores de consola ni roturas visuales",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "cargar Market y abrir Sell como visitante (sin sesión) tras el despliegue de collateral.js?v=16/sw v19.210 (incluye el cambio de esta PR): la app arranca sin errores de consola ni roturas visuales",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "comparar por código (curl) el collateral.js servido en producción con el diff fusionado del commit 12e9c68: addLater() sigue con el bucle que llama a amtBad(v,p) y reprompta con «⚠️ \"valor\" · motivo» hasta un valor válido o Cancel; ninguna PR posterior lo revirtió, solo le añadieron bloqueo anti doble-tap",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "cargar la sesión comprador (storage_state estado_comprador.json) y llamar a realLogin() para llegar a un anuncio propio sin colateral y pulsar «Add collateral» con tap real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude autenticar la sesión comprador en el tiempo de la revisión (realLogin() no resolvió S.user.real tras varios intentos de 15-20 s), así que no llegué con clic/tap real al diálogo de addLater() en Sales ni comprobé en vivo el caso del precio con coma de miles (1.250→1,250) en listados ≥1000 USDC. Lo juzgo por el código publicado (idéntico al fusionado) y por las pruebas con dispositivos reales que el trabajador adjuntó en la PR.",
+   "No comprobé con clic real la doble confirmación de 'Take it back' (takeBack) ni el bloqueo anti doble-tap (ADDING) añadido por una PR posterior, por la misma falta de sesión de vendedor; no son cambios de esta PR.",
+   "Sin sesión de vendedor operativa (al jefe no le entró realLogin) no se vio el diálogo en la app publicada; la pasada base solo trae visitante.",
+   "No se probó el caso de anuncios ≥1000 (coma de miles) en vivo; solo por código."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/390_visitante_sell.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/1280_visitante_sell.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f77e63c649cd/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f77e63c649cd/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f77e63c649cd/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f77e63c649cd/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-453/390_visitante_sell.jpg",
+   "direccion/pruebas/PR-453/1280_visitante_sell.jpg",
+   "direccion/pruebas/PR-453/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-453/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-453/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-453/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-20",
+   "C-50",
+   "C-01"
+  ],
+  "linea": "En Sales, al pulsar «Add collateral» o «Add collateral again» en un anuncio propio, escribir un importe inválido (3, abc, 10.555 o vacío) ya no cierra el diálogo con un simple toast: vuelve a preguntar mostrando el motivo exacto y lo que habías escrito, igual que en Sell; lo comprobé en el código publicado hoy (collateral.js?v=16) y sigue intacto tras las PR posteriores, que además añadieron un bloqueo para no pulsar dos veces mientras se firma.",
+  "motivos": [],
+  "ojo": "No conseguí autenticar la sesión comprador (storage_state) dentro del tiempo de la revisión: realLogin() no resolvió S.user.real ni esperando su promesa ni disparándola en segundo plano (probé 15-20 s varias veces), así que no llegué con tap/clic real al diálogo de addLater() en un anuncio propio. El veredicto se apoya en la comparación código fusionado↔código publicado (idéntico, reforzado después) y en las pruebas con dispositivos reales que el trabajador adjuntó en la PR (colladd1211.cjs, PASS en iPhone 13/Pixel 7/320px).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "cargar Market y abrir Sell como visitante (sin sesión) tras el despliegue de collateral.js?v=16/sw v19.210 (incluye el cambio de esta PR): la app arranca sin errores de consola ni roturas visuales",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "cargar Market y abrir Sell como visitante (sin sesión) tras el despliegue de collateral.js?v=16/sw v19.210 (incluye el cambio de esta PR): la app arranca sin errores de consola ni roturas visuales",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "comparar por código (curl) el collateral.js servido en producción con el diff fusionado del commit 12e9c68: addLater() sigue con el bucle que llama a amtBad(v,p) y reprompta con «⚠️ \"valor\" · motivo» hasta un valor válido o Cancel; ninguna PR posterior lo revirtió, solo le añadieron bloqueo anti doble-tap",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "cargar la sesión comprador (storage_state estado_comprador.json) y llamar a realLogin() para llegar a un anuncio propio sin colateral y pulsar «Add collateral» con tap real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude autenticar la sesión comprador en el tiempo de la revisión (realLogin() no resolvió S.user.real tras varios intentos de 15-20 s), así que no llegué con clic/tap real al diálogo de addLater() en Sales ni comprobé en vivo el caso del precio con coma de miles (1.250→1,250) en listados ≥1000 USDC. Lo juzgo por el código publicado (idéntico al fusionado) y por las pruebas con dispositivos reales que el trabajador adjuntó en la PR.",
+   "No comprobé con clic real la doble confirmación de 'Take it back' (takeBack) ni el bloqueo anti doble-tap (ADDING) añadido por una PR posterior, por la misma falta de sesión de vendedor; no son cambios de esta PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-02",
+   "C-20",
+   "C-50"
+  ],
+  "linea": "El arreglo está publicado y es correcto (en Sales › «Add collateral», un importe malo vuelve a preguntar con el motivo y lo que escribiste), pero no hay forma guiada de probarlo: falta su punto en la 🧪 Test guide y nadie lo ha visto funcionar con sesión en la app publicada.",
+  "motivos": [
+   "C-54: la PR cambia algo que se prueba en la app (Sales › anuncio propio › «Add collateral» / «Add collateral again») y no añade su punto en la 🧪 Test guide (guide.js v21 publicado solo tiene el de Sell › Other). Añadir un punto: qué probar (en un anuncio propio de 30 test USDC sin colateral, escribir 3, abc, 10.555, vacío y luego 12,5; y 3 → Cancel), qué debe pasar (vuelve a preguntar con «⚠️ \"3\" · Between 5 and 30…» y lo escrito; 12,5 bloquea 12.5; Cancel no bloquea nada), con qué cuenta, y un botón Go que abra My tickets › Sales en ese anuncio con el diálogo listo; poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>. Subir guide.js ?v= y la versión del SW (C-50).",
+   "C-01: ni el jefe ni la pasada base han llegado con sesión de vendedor a ese diálogo en sides-preview (390 táctil y 1280); el punto de la guía con Go debe permitir esa prueba con clic real antes del ✅."
+  ],
+  "ojo": "🎬 Ojo: el código publicado (collateral.js v16, SW v19.230) contiene el cambio intacto y reforzado por PR posteriores (anti doble-tap); el fallo es de prueba y guía, no de comportamiento. Alertas de Feedback abiertas: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y PR #257 (c8adbe5c) sin veredicto; ninguna es de esta PR.",
+  "criterio_nuevo": "💡 La pasada base debería incluir una sesión de vendedor con un anuncio propio de prueba (Sales) para poder revisar con clic real lo que solo ve el vendedor.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "revisar captura del jefe: Market en 390 sin sesión tras el despliegue (collateral.js v16) carga bien",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "revisar captura del jefe: Sell en 1280 sin sesión, sin roturas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-453/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "comprobar lo servido: index.html pide collateral.js?v=16, SW v19.230, y collateral.js publicado contiene amtBad y el bucle de addLater() con «⚠️ \"valor\" · motivo»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "buscar en guide.js publicado (v21) un punto para «Add collateral» desde Sales",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "llegar con sesión de vendedor a Sales › anuncio propio › «Add collateral» con tap real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de vendedor operativa (al jefe no le entró realLogin) no se vio el diálogo en la app publicada; la pasada base solo trae visitante.",
+   "No se probó el caso de anuncios ≥1000 (coma de miles) en vivo; solo por código."
+  ]
+ },
+ "fecha": "2026-12-12T00:38:14Z",
+ "salida": "🔁"
+}
