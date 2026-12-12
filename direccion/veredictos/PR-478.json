@@ -1,0 +1,189 @@
+{
+ "pr": 478,
+ "titulo": "Report sheet: stays open while 'Sending…' runs (✕/outside/Esc/Android Back locked), error under the box",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T13:36:53Z",
+ "commit": "6dead9c33baf5b25edcb8439dbab5622bfffea1d",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-54",
+  "C-01"
+ ],
+ "linea": "El arreglo del candado del Report sheet parece correcto por código, pero esta PR no deja constancia probada en la app publicada (no pude completarla por un bloqueo de red del entorno) y no añadió ni enlazó su punto en la guía de pruebas.",
+ "motivos": [
+  "C-54: la PR cambia un comportamiento probable (hoja de Report bloqueada durante 'Sending…', texto de solo lectura, error bajo la caja) pero no toca web/guide.js ni actualiza el 'ok' del punto existente 'report-listing' (que hoy solo describe la validación de 3+ caracteres, sin mencionar el candado ni el error bajo la caja) ni incluye en el cuerpo de la PR el enlace https://sides-preview.vercel.app/?t=report-listing. Sin ese punto al día no hay ✅ según C-54."
+ ],
+ "ojo": "La sección Feedback muestra 4 ítems parados >24h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09) y el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr; no es de esta PR pero sigue abierto. También la PR #257 (c8adbe5c) sigue sin veredicto de Dirección.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-478",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/hechos.json",
+  "jefe": [
+   {
+    "que": "revisión estática del diff de la PR (real.js repLock/relLock, app.js popstate mPop, versiones)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que sides-preview.vercel.app sirve versiones iguales o posteriores a las de la PR (app.js?v=283, real.js?v=142, sw v18.370)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir mercado y localizar tarjeta con [data-e]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-478/jefe/390_visitante_no_report_btn.png"
+   },
+   {
+    "que": "abrir hoja de listing y localizar botón 'Report this listing', escribir en #rRepTxt, enviar con red simulada lenta (2.5s) y probar ✕/tap fuera/Escape/Atrás durante 'Sending…'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "mismo flujo de bloqueo del Report sheet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "mismo flujo de bloqueo del Report sheet",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "mismo flujo de bloqueo del Report sheet",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar mi propio script de Playwright con clics reales contra la app publicada: Chromium se quedó colgado en la navegación HTTPS a sides-preview.vercel.app en este entorno (probado con --no-proxy-server, con el proxy de salida explícito del entorno, con --ignore-certificate-errors, con --disable-quic, y hasta con Firefox como alternativa); curl a la misma URL sí responde en <0.1s, así que es un bloqueo específico del navegador automatizado en esta sandbox, no un fallo de la app. Un primer intento sí llegó a cargar el mercado (captura 390_visitante_no_report_btn.png) pero no localizó el botón 'Report this listing' antes de que el scroll se corrigiera; las repeticiones posteriores ya no completaron la navegación.",
+   "Por lo anterior no pude verificar con mis propios clics el candado de ✕/tap fuera/Escape/Atrás durante 'Sending…', el texto de solo lectura, ni el error bajo la caja tras un fallo simulado; juzgo esa parte solo por el código (correcto por lectura) y por las pruebas que el propio trabajador declaró en la descripción de la PR (socrep1211.cjs, 2.5s de retardo → 400, PASS x3 en rama local), que no pude reproducir yo mismo.",
+   "No abrí sesión de comprador con realLogin() porque no llegué a esa fase del script antes del bloqueo de red.",
+   "No se tocó dinero ni se envió ninguna denuncia real en ningún intento: las pocas veces que la hoja llegó a abrirse, la petición POST /api/social estaba interceptada y simulada (nunca llegó al backend real)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-478/jefe/390_visitante_no_report_btn.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a7a9057da015/1280_visitante_tarjeta_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-478/390_visitante_no_report_btn.jpg",
+   "direccion/pruebas/PR-478/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-478/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-478/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-478/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-478/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-478/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-478/1280_visitante_tarjeta_qr_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01"
+  ],
+  "linea": "El arreglo del candado del Report sheet parece correcto por código, pero esta PR no deja constancia probada en la app publicada (no pude completarla por un bloqueo de red del entorno) y no añadió ni enlazó su punto en la guía de pruebas.",
+  "motivos": [
+   "C-54: la PR cambia un comportamiento probable (hoja de Report bloqueada durante 'Sending…', texto de solo lectura, error bajo la caja) pero no toca web/guide.js ni actualiza el 'ok' del punto existente 'report-listing' (que hoy solo describe la validación de 3+ caracteres, sin mencionar el candado ni el error bajo la caja) ni incluye en el cuerpo de la PR el enlace https://sides-preview.vercel.app/?t=report-listing. Sin ese punto al día no hay ✅ según C-54."
+  ],
+  "ojo": "La sección Feedback muestra 4 ítems parados >24h (3a2efd85, 3e87aef0, 57f42ac4, f6095d09) y el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr; no es de esta PR pero sigue abierto. También la PR #257 (c8adbe5c) sigue sin veredicto de Dirección.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "revisión estática del diff de la PR (real.js repLock/relLock, app.js popstate mPop, versiones)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que sides-preview.vercel.app sirve versiones iguales o posteriores a las de la PR (app.js?v=283, real.js?v=142, sw v18.370)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir mercado y localizar tarjeta con [data-e]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-478/jefe/390_visitante_no_report_btn.png"
+   },
+   {
+    "que": "abrir hoja de listing y localizar botón 'Report this listing', escribir en #rRepTxt, enviar con red simulada lenta (2.5s) y probar ✕/tap fuera/Escape/Atrás durante 'Sending…'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "mismo flujo de bloqueo del Report sheet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "mismo flujo de bloqueo del Report sheet",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "mismo flujo de bloqueo del Report sheet",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude completar mi propio script de Playwright con clics reales contra la app publicada: Chromium se quedó colgado en la navegación HTTPS a sides-preview.vercel.app en este entorno (probado con --no-proxy-server, con el proxy de salida explícito del entorno, con --ignore-certificate-errors, con --disable-quic, y hasta con Firefox como alternativa); curl a la misma URL sí responde en <0.1s, así que es un bloqueo específico del navegador automatizado en esta sandbox, no un fallo de la app. Un primer intento sí llegó a cargar el mercado (captura 390_visitante_no_report_btn.png) pero no localizó el botón 'Report this listing' antes de que el scroll se corrigiera; las repeticiones posteriores ya no completaron la navegación.",
+   "Por lo anterior no pude verificar con mis propios clics el candado de ✕/tap fuera/Escape/Atrás durante 'Sending…', el texto de solo lectura, ni el error bajo la caja tras un fallo simulado; juzgo esa parte solo por el código (correcto por lectura) y por las pruebas que el propio trabajador declaró en la descripción de la PR (socrep1211.cjs, 2.5s de retardo → 400, PASS x3 en rama local), que no pude reproducir yo mismo.",
+   "No abrí sesión de comprador con realLogin() porque no llegué a esa fase del script antes del bloqueo de red.",
+   "No se tocó dinero ni se envió ninguna denuncia real en ningún intento: las pocas veces que la hoja llegó a abrirse, la petición POST /api/social estaba interceptada y simulada (nunca llegó al backend real)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T09:25:42Z",
+ "salida": "🔁"
+}
