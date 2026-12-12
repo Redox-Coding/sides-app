@@ -52,6 +52,9 @@ function lock(id, on) {
 }
 async function save(id, btn) {
   const l = L(id), i = $("lpIn"), v = +(i && i.value.trim()), m = $("lpMsg");
+  // 12-dic (Vacas): if the listing left the list while the box was open (removed on another phone, paused by moderation), l.cur threw
+  // and Save did nothing at all. Say so and stop offering Save.
+  if (!l) { if (m) { m.textContent = ERR.not_found; m.style.color = "var(--neg)"; } btn.disabled = true; btn.setAttribute("aria-disabled", "true"); if (i) i.readOnly = true; return; }
   // 11-dic: same checks as the sell price, so "1.500" asks "Did you mean 1,500?" instead of saving 1.50, and "25.555" isn't rounded quietly
   const er = i && typeof amtErr === "function" ? amtErr(i) : "";
   if (er || !(v >= 1)) { if (m) { m.textContent = er || ERR.bad_price; m.style.color = "var(--neg)"; } if (i) { i.setAttribute("aria-invalid", "true"); i.focus(); } return; }
