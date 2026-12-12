@@ -1,0 +1,430 @@
+{
+ "pr": 494,
+ "titulo": "Notifications › received offer › Yes, sell / Yes, decline: the sheet stays open while it's sent (inbox.js v39, SW v18.730)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T18:26:42Z",
+ "commit": "3bb45abd73240a4c2348b8143f972df96078aeaa",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-10",
+  "C-12",
+  "C-03",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Al vender o rechazar una oferta desde la campana, la hoja ya no se cierra mientras sale «Selling…»/«Declining…», pero esta PR no añadió el punto de la guía de pruebas.",
+ "motivos": [
+  "C-54 (único fallo): la PR no toca web/guide.js ni pone en la descripción el enlace https://sides-preview.vercel.app/?t=<punto>. El punto que existe, «offer-receive» («Accept or decline an offer»), sigue sin decir que durante «Selling…»/«Declining…» no cierran ✕, tocar fuera, Escape ni Atrás de Android (comprobado en origin/main, ninguna PR posterior lo añadió). Las demás PR de bloqueo sí lo hicieron (price-change-lock, listing-remove-lock, offer-make-lock, sell-coll-lock…). Añadir un punto «offer-decide-lock» (who: signed, need: signin + mylisting; what: abrir 🔔, Accept, Yes, sell y, mientras diga Selling…, tocar ✕, fuera, Escape y Atrás; ok: la hoja se queda, un solo envío, y ✕ vuelve a cerrar al terminar; igual con Decline/Declining…; go: click #bellBtn) y poner su ?t= en la PR."
+ ],
+ "ojo": "Funcionalidad correcta y sin regresiones con las PR posteriores (publicado: inbox.js v44, SW v20.370, 0 errores JS). Menor: tras redibujarse la hoja al empezar y al fallar, el foco pasa a BODY (teclado/lector pierden el sitio; ya era así antes). La descripción dice «closes after», pero al terminar la hoja se queda abierta con la lista (y ✕ ya cierra): comportamiento correcto, solo texto impreciso.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-494",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante: no hay campana y el mercado carga sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante: hoja de anuncio se cierra con Escape (sin bloqueo residual de relLock)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante: sin campana y mercado sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante: hoja de anuncio se cierra con Escape",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_vender_exito_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_rechazar_exito_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_vender_exito_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_rechazar_exito_3_enviando.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hay sesión real. La sesión «comprador» es SIMULADA en la app publicada (RealUI.enter con usuario falso) y las respuestas de /api/me?inbox=1 (una oferta recibida inventada por tipo de anuncio) y /api/listings?offer=decide (retenida y liberada a mano con 400 offer_closed o 200) las interceptó Playwright; ninguna petición decide llegó al servidor y no pulsé nada con dinero real. El resultado real del servidor al vender/rechazar no está probado; se juzga con las pruebas de la PR.",
+   "Anuncios usados: los 4 tipos publicados (entrada y QR, con y sin colateral, de otro/de muestra). No hay anuncio propio ni vendido publicado para enlazar en la oferta: caso «vendida» y «sin anuncio en la lista» (nombre «your ticket») no probados.",
+   "No probado: servidor que nunca contesta (fetch sin timeout → hoja bloqueada hasta que el navegador falle), sesión caducada a mitad de «Selling…», ni la sección #feedback (la PR no enlaza feedback y no hay sesión real).",
+   "Los toques «fuera» se hicieron en la primera zona libre del fondo de la hoja (#m), 390 táctil y 1280 con ratón; Atrás con page.go_back(); Escape con teclado."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-494/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-494/1280_visitante_mercado.jpg",
+   "direccion/pruebas/PR-494/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-494/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-494/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-494/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-10",
+   "C-12",
+   "C-03",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Al vender o rechazar una oferta desde la campana, la hoja ya no se cierra mientras sale «Selling…»/«Declining…», pero esta PR no añadió el punto de la guía de pruebas.",
+  "motivos": [
+   "C-54 (único fallo): la PR no toca web/guide.js ni pone en la descripción el enlace https://sides-preview.vercel.app/?t=<punto>. El punto que existe, «offer-receive» («Accept or decline an offer»), sigue sin decir que durante «Selling…»/«Declining…» no cierran ✕, tocar fuera, Escape ni Atrás de Android (comprobado en origin/main, ninguna PR posterior lo añadió). Las demás PR de bloqueo sí lo hicieron (price-change-lock, listing-remove-lock, offer-make-lock, sell-coll-lock…). Añadir un punto «offer-decide-lock» (who: signed, need: signin + mylisting; what: abrir 🔔, Accept, Yes, sell y, mientras diga Selling…, tocar ✕, fuera, Escape y Atrás; ok: la hoja se queda, un solo envío, y ✕ vuelve a cerrar al terminar; igual con Decline/Declining…; go: click #bellBtn) y poner su ?t= en la PR."
+  ],
+  "ojo": "Funcionalidad correcta y sin regresiones con las PR posteriores (publicado: inbox.js v44, SW v20.370, 0 errores JS). Menor: tras redibujarse la hoja al empezar y al fallar, el foco pasa a BODY (teclado/lector pierden el sitio; ya era así antes). La descripción dice «closes after», pero al terminar la hoja se queda abierta con la lista (y ✕ ya cierra): comportamiento correcto, solo texto impreciso.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante: no hay campana y el mercado carga sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante: hoja de anuncio se cierra con Escape (sin bloqueo residual de relLock)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante: sin campana y mercado sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Visitante: hoja de anuncio se cierra con Escape",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_entrada·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_vender_exito_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/390_comprador_campana_qr·sin-colateral_rechazar_exito_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·sin-colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › entrada·sin-colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_entrada·sin-colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, sell · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·colateral_vender_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·colateral · Yes, decline · error · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·colateral_rechazar_error_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, sell · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_vender_exito_3_enviando.png"
+   },
+   {
+    "que": "Campana (sesión simulada) › qr·sin-colateral · Yes, decline · ok · intenta ✕, fuera, Escape, Atrás y 2º toque con el envío retenido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-494/jefe/1280_comprador_campana_qr·sin-colateral_rechazar_exito_3_enviando.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hay sesión real. La sesión «comprador» es SIMULADA en la app publicada (RealUI.enter con usuario falso) y las respuestas de /api/me?inbox=1 (una oferta recibida inventada por tipo de anuncio) y /api/listings?offer=decide (retenida y liberada a mano con 400 offer_closed o 200) las interceptó Playwright; ninguna petición decide llegó al servidor y no pulsé nada con dinero real. El resultado real del servidor al vender/rechazar no está probado; se juzga con las pruebas de la PR.",
+   "Anuncios usados: los 4 tipos publicados (entrada y QR, con y sin colateral, de otro/de muestra). No hay anuncio propio ni vendido publicado para enlazar en la oferta: caso «vendida» y «sin anuncio en la lista» (nombre «your ticket») no probados.",
+   "No probado: servidor que nunca contesta (fetch sin timeout → hoja bloqueada hasta que el navegador falle), sesión caducada a mitad de «Selling…», ni la sección #feedback (la PR no enlaza feedback y no hay sesión real).",
+   "Los toques «fuera» se hicieron en la primera zona libre del fondo de la hoja (#m), 390 táctil y 1280 con ratón; Atrás con page.go_back(); Escape con teclado."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T14:29:16Z",
+ "salida": "🔁"
+}
