@@ -144,6 +144,14 @@ function sheetLock(btn, on, txt) {
   if (txt) btn.textContent = txt;
   if (on) { const x = btn.parentNode && btn.parentNode.querySelector(".collerr"); if (x) x.remove(); }
 }
+// 12-dic (Vacas, 🔁 #492 C-12/C-34): R.sync (every 20 s, and when you come back from approving in the wallet) redraws «My listing»; the new
+// buttons came back live mid-operation (Remove listing, a 2nd Take it back) and the error went to a toast → while COLL is set the lock is put back
+// on every redraw, and the end/error targets the button that is on screen now, not the one tapped
+let COLL = null;
+const collBtn = () => COLL && [...document.querySelectorAll("#m [" + COLL.sel + "]")].find(b => b.getAttribute(COLL.sel) === COLL.lid);
+new MutationObserver(() => { if (!COLL) return; const b = collBtn(); if ((b && b.getAttribute("aria-busy") !== "true") || document.querySelector("#m button:not([disabled]):not([data-close])") || document.querySelector("#m [data-close]:not([aria-disabled])")) sheetLock(b, true, COLL.txt); }).observe($("m"), { childList: true, subtree: true });
+function collStart(lid, sel, btn, txt) { COLL = { lid, sel, txt }; sheetLock(btn, true, txt); }
+function collEnd(label) { const b = collBtn() || null; COLL = null; sheetLock(b, false, label); return b; }
 function boxErr(btn, msg) {
   const box = btn && btn.isConnected && btn.parentNode; if (!box) return toast(msg);
   let x = box.querySelector(".collerr"); if (!x) { x = document.createElement("div"); x.className = "small collerr"; x.setAttribute("role", "alert"); x.style.cssText = "color:#f87171;margin-top:8px;white-space:normal"; box.appendChild(x); }
@@ -152,7 +160,7 @@ function boxErr(btn, msg) {
 // 11-dic (Vacas): the button stayed live while prepare + sign + submit ran, so a second tap opened another prompt and could lock collateral twice → one lock at a time
 let ADDING = false;
 async function addLater(lid, btn) {
-  if (ADDING || (btn && btn.disabled)) return;
+  if (ADDING || COLL || (btn && btn.disabled)) return;
   const l = S.listings.find(x => x.id === lid); if (!l) return;
   if (!(+l.price >= MINC)) return toast(R.ERR.collateral_price_too_low);
   const sg = [25, 50, 100].map(x => Math.round(l.price * x) / 100).filter(x => x >= MINC);
@@ -164,17 +172,19 @@ async function addLater(lid, btn) {
     why = s === "" ? "Enter an amount, like " + MINC : amtBad(s.replace(",", "."), +l.price); if (!why) break; // "12,5" is fine here
   }
   const a = Math.round(+s.replace(",", ".") * 100) / 100;
-  const label = btn ? btn.textContent : ""; ADDING = true; sheetLock(btn, true, "Locking…");
-  try { const r = await lock(lid, a); sheetLock(btn, false); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
-  catch (e) { sheetLock(btn, false, label); boxErr(btn, collErr(e)); }
+  const label = btn ? btn.textContent : ""; ADDING = true; collStart(lid, "data-colladd", btn, "Locking…");
+  try { const r = await lock(lid, a); collEnd(label); toast("🛡️ Collateral " + money(a) + " " + UNIT + (r.state === "locked" ? " locked" : " sent · confirming")); closeM(); await R.sync(); }
+  catch (e) { boxErr(collEnd(label), collErr(e)); }
   finally { ADDING = false; }
 }
+let TAKING = false; // 12-dic (Vacas, 🔁 #492): like ADDING, one return at a time even if the sheet was redrawn under the tap
 async function takeBack(lid, btn) {
-  if (btn && btn.disabled) return;
+  if (TAKING || COLL || (btn && btn.disabled)) return;
   if (!confirm("Take your collateral back? Your listing stays for sale without the 🛡️ badge.")) return;
-  const label = btn && btn.textContent; sheetLock(btn, true, "Returning…"); // 11-dic (Vacas): it only greyed out, no sign it was working
-  try { const j = await call("/api/listings?collateral=withdraw", { method: "POST", body: { id: lid }, auth: "need" }); sheetLock(btn, false); toast(j.collateral && j.collateral.state === "returned" ? "Collateral back in your wallet" : "Returning your collateral · confirming"); closeM(); await R.sync(); }
-  catch (e) { sheetLock(btn, false, label); boxErr(btn, collErr(e)); }
+  const label = btn && btn.textContent; TAKING = true; collStart(lid, "data-collback", btn, "Returning…"); // 11-dic (Vacas): it only greyed out, no sign it was working
+  try { const j = await call("/api/listings?collateral=withdraw", { method: "POST", body: { id: lid }, auth: "need" }); collEnd(label); toast(j.collateral && j.collateral.state === "returned" ? "Collateral back in your wallet" : "Returning your collateral · confirming"); closeM(); await R.sync(); }
+  catch (e) { boxErr(collEnd(label), collErr(e)); }
+  finally { TAKING = false; }
 }
 
 // ------------------------------------------------------------------------------------------------------------ Market
