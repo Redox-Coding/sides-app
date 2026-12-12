@@ -1,0 +1,391 @@
+{
+ "pr": 486,
+ "titulo": "Side event › Notify me: lock chips, @ and button while saving",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T14:56:57Z",
+ "commit": "fb293eecc24a3f7dd59973395e9a6cac990618d8",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-01",
+  "C-05"
+ ],
+ "linea": "El bloqueo funciona: en «Saving…» los chips, el @ y Notify me no responden y solo sale un envío; falta la Test guide y que el @ no se borre si la caja se redibuja.",
+ "motivos": [
+  "C-54: la Test guide no recoge el cambio. En la app publicada (guide.js de sides-preview) el punto side-notify sigue diciendo solo «Notify me puts you on the list once»; no explica que mientras dice «Saving…» los chips Email/Telegram, el @ y el botón no responden ni que, si falla, todo vuelve. Añadir eso al punto side-notify (qué tocar durante «Saving…» y qué debe pasar), como se hizo en los otros bloqueos (#480-#483), y poner en la PR el enlace https://sides-preview.vercel.app/?t=side-notify.",
+  "Si la hoja del side event se redibuja durante «Saving…» (la carrera de loadWL al abrirla), el campo @Telegram se ve vacío mientras guarda y, si el servidor dice que no, queda vacío y hay que reescribirlo (390 y 1280, los 8 side events; captura B4). El envío sí lleva el @ correcto, pero el usuario ve que su @ desapareció. Guardar el @ escrito antes de bloquear y volver a ponerlo en la caja tras el redibujo y tras el error."
+ ],
+ "ojo": "🎬 Ojo: los chips bloqueados no se ven distintos (solo el botón «Saving…» se atenúa); un usuario puede creer que el toque no entró. Sin feedback enlazado y sin alertas de la sección Feedback en el mensaje.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-486",
+  "base": "/home/node/.dentro-direccion/pruebas/base-18781679dc8e/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante: tocar «I want a QR» en los 8 side events (con y sin QR a la venta) abre «Sign in to get alerts», no rompe y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "Email solo, POST retenido: en «Saving…» chips aria-disabled, botón disabled+aria-busy; toques reales en Telegram/Email, Enter/Espacio sobre el chip, 2.º «Notify me» y Escape no cambian nada: 1 POST y la hoja sigue abierta (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "Tras error 400: botón vuelve a «Notify me», chips tocables (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_A3_tras_error.png"
+   },
+   {
+    "que": "Email+Telegram @good_handle: durante «Saving…» tocar/teclear en el @, Enter y tocar chip no cambian el @; 1 POST con telegram=@good_handle (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B1_telegram_guardando.png"
+   },
+   {
+    "que": "Tras error el @ sigue escrito, editable, chips y botón vuelven (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "Redibujo forzado de la hoja durante «Saving…» (openSide): caja sigue bloqueada, 1 POST (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "Mismo redibujo forzado: el campo @ queda VACÍO mientras se guarda y tras el error hay que reescribirlo (8 side events; el POST sí lleva el @ correcto)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png"
+   },
+   {
+    "que": "Éxito: 1 POST, queda «You're on the list», sin restos de bloqueo (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "Visitante: tocar «I want a QR» en los 8 side events (con y sin QR a la venta) abre «Sign in to get alerts», no rompe y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "Email solo, POST retenido: en «Saving…» chips aria-disabled, botón disabled+aria-busy; toques reales en Telegram/Email, Enter/Espacio sobre el chip, 2.º «Notify me» y Escape no cambian nada: 1 POST y la hoja sigue abierta (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "Tras error 400: botón vuelve a «Notify me», chips tocables (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_A3_tras_error.png"
+   },
+   {
+    "que": "Email+Telegram @good_handle: durante «Saving…» tocar/teclear en el @, Enter y tocar chip no cambian el @; 1 POST con telegram=@good_handle (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B1_telegram_guardando.png"
+   },
+   {
+    "que": "Tras error el @ sigue escrito, editable, chips y botón vuelven (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "Redibujo forzado de la hoja durante «Saving…» (openSide): caja sigue bloqueada, 1 POST (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "Mismo redibujo forzado: el campo @ queda VACÍO mientras se guarda y tras el error hay que reescribirlo (8 side events; el POST sí lleva el @ correcto)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png"
+   },
+   {
+    "que": "Éxito: 1 POST, queda «You're on the list», sin restos de bloqueo (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "320 px, @good_handle en «Saving…»: sin desborde horizontal (scrollWidth 320), botón 278×48, tras error 400 vuelve y el @ se conserva",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/320_comprador_hoja_qr_guardando.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía) y la pasada base solo cubrió visitante. «Comprador» = sesión simulada en el navegador (Privy stub + S.user) y /api/social action want interceptado y retenido por el script (nunca llegó al servidor); las GET que daban 401 con el token falso se devolvieron como {}.",
+   "No se probó un POST real de «want» contra el servidor ni la lista real de espera (alta/baja en servidor); solo el comportamiento de la interfaz ante respuesta 400 y 200 simulada.",
+   "Esta PR solo toca la hoja de side event (Notify me); las tarjetas y hojas de entrada/QR de anuncio (con/sin colateral, propia, vendida, con oferta) no cambian, por eso se probaron los 8 side events (con y sin «N QR for sale») y no tarjetas de anuncio.",
+   "Comprobado en el publicado (real.js?v=187, SW v20.240, lo que incluye los cambios posteriores relLock/sideOn): el bloqueo de #486 sigue vigente; Escape durante «Saving…» no cierra la hoja (arreglo posterior de Vacas). 0 errores JS (pageerror); los 55 «Failed to load resource» de consola son los 400 simulados por mi script.",
+   "Sin feedback enlazado: no se revisó la sección #feedback.",
+   "Probado con ratón (1280) y tap (390 y 320); no probado con teclado virtual/lector de pantalla reales.",
+   "Sesión simulada por el jefe (stub de Privy, POST want interceptado); no hubo alta real en la lista de espera.",
+   "No pude abrir todas las capturas: vi B1 y B4 de 390; el resto lo tomo de las pruebas del jefe.",
+   "Lo publicado incluye PR posteriores (hasta #564); ninguna arregla ni rompe este bloqueo según el jefe, y la guía sigue sin el punto."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B1_telegram_guardando.png",
+   "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_visitante_s1_con-qr-a-la-venta_signin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_A2_toques_durante_guardado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-486/jefe/320_comprador_hoja_qr_guardando.png",
+   "/home/node/.dentro-direccion/pruebas/base-18781679dc8e/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-486/390_comprador_s1_con-qr-a-la-venta_B1_telegram_guardando.jpg",
+   "direccion/pruebas/PR-486/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.jpg",
+   "direccion/pruebas/PR-486/390_visitante_s1_con-qr-a-la-venta_signin.jpg",
+   "direccion/pruebas/PR-486/390_comprador_s1_con-qr-a-la-venta_A2_toques_durante_guardado.jpg",
+   "direccion/pruebas/PR-486/1280_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.jpg",
+   "direccion/pruebas/PR-486/320_comprador_hoja_qr_guardando.jpg",
+   "direccion/pruebas/PR-486/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Mientras Notify me dice «Saving…», los chips Email/Telegram, el @ y el botón no responden: solo se envía una vez y, si falla, todo vuelve.",
+  "motivos": [],
+  "ojo": "Si la caja se redibuja durante «Saving…» (forzado con openSide; en la práctica solo en la carrera de loadWL al abrir el side event), el campo @Telegram se ve vacío mientras guarda y, si falla, hay que reescribirlo, aunque el POST sí lleva el @ correcto (390 y 1280, los 8 side events): guardar NT.tv antes de bloquear lo arreglaría. Además los chips bloqueados no se ven distintos (solo atenúa el botón «Saving…»). La Test guide (punto side-notify) no menciona este bloqueo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante: tocar «I want a QR» en los 8 side events (con y sin QR a la venta) abre «Sign in to get alerts», no rompe y no envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "Email solo, POST retenido: en «Saving…» chips aria-disabled, botón disabled+aria-busy; toques reales en Telegram/Email, Enter/Espacio sobre el chip, 2.º «Notify me» y Escape no cambian nada: 1 POST y la hoja sigue abierta (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "Tras error 400: botón vuelve a «Notify me», chips tocables (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_A3_tras_error.png"
+   },
+   {
+    "que": "Email+Telegram @good_handle: durante «Saving…» tocar/teclear en el @, Enter y tocar chip no cambian el @; 1 POST con telegram=@good_handle (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B1_telegram_guardando.png"
+   },
+   {
+    "que": "Tras error el @ sigue escrito, editable, chips y botón vuelven (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "Redibujo forzado de la hoja durante «Saving…» (openSide): caja sigue bloqueada, 1 POST (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "Mismo redibujo forzado: el campo @ queda VACÍO mientras se guarda y tras el error hay que reescribirlo (8 side events; el POST sí lleva el @ correcto)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png"
+   },
+   {
+    "que": "Éxito: 1 POST, queda «You're on the list», sin restos de bloqueo (8 side events)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "Visitante: tocar «I want a QR» en los 8 side events (con y sin QR a la venta) abre «Sign in to get alerts», no rompe y no envía nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "Email solo, POST retenido: en «Saving…» chips aria-disabled, botón disabled+aria-busy; toques reales en Telegram/Email, Enter/Espacio sobre el chip, 2.º «Notify me» y Escape no cambian nada: 1 POST y la hoja sigue abierta (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "Tras error 400: botón vuelve a «Notify me», chips tocables (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_A3_tras_error.png"
+   },
+   {
+    "que": "Email+Telegram @good_handle: durante «Saving…» tocar/teclear en el @, Enter y tocar chip no cambian el @; 1 POST con telegram=@good_handle (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B1_telegram_guardando.png"
+   },
+   {
+    "que": "Tras error el @ sigue escrito, editable, chips y botón vuelven (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "Redibujo forzado de la hoja durante «Saving…» (openSide): caja sigue bloqueada, 1 POST (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "Mismo redibujo forzado: el campo @ queda VACÍO mientras se guarda y tras el error hay que reescribirlo (8 side events; el POST sí lleva el @ correcto)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png"
+   },
+   {
+    "que": "Éxito: 1 POST, queda «You're on the list», sin restos de bloqueo (8 side events)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/1280_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "320 px, @good_handle en «Saving…»: sin desborde horizontal (scrollWidth 320), botón 278×48, tras error 400 vuelve y el @ se conserva",
+    "tamano": "320",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/320_comprador_hoja_qr_guardando.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía) y la pasada base solo cubrió visitante. «Comprador» = sesión simulada en el navegador (Privy stub + S.user) y /api/social action want interceptado y retenido por el script (nunca llegó al servidor); las GET que daban 401 con el token falso se devolvieron como {}.",
+   "No se probó un POST real de «want» contra el servidor ni la lista real de espera (alta/baja en servidor); solo el comportamiento de la interfaz ante respuesta 400 y 200 simulada.",
+   "Esta PR solo toca la hoja de side event (Notify me); las tarjetas y hojas de entrada/QR de anuncio (con/sin colateral, propia, vendida, con oferta) no cambian, por eso se probaron los 8 side events (con y sin «N QR for sale») y no tarjetas de anuncio.",
+   "Comprobado en el publicado (real.js?v=187, SW v20.240, lo que incluye los cambios posteriores relLock/sideOn): el bloqueo de #486 sigue vigente; Escape durante «Saving…» no cierra la hoja (arreglo posterior de Vacas). 0 errores JS (pageerror); los 55 «Failed to load resource» de consola son los 400 simulados por mi script.",
+   "Sin feedback enlazado: no se revisó la sección #feedback.",
+   "Probado con ratón (1280) y tap (390 y 320); no probado con teclado virtual/lector de pantalla reales."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-01",
+   "C-05"
+  ],
+  "linea": "El bloqueo funciona: en «Saving…» los chips, el @ y Notify me no responden y solo sale un envío; falta la Test guide y que el @ no se borre si la caja se redibuja.",
+  "motivos": [
+   "C-54: la Test guide no recoge el cambio. En la app publicada (guide.js de sides-preview) el punto side-notify sigue diciendo solo «Notify me puts you on the list once»; no explica que mientras dice «Saving…» los chips Email/Telegram, el @ y el botón no responden ni que, si falla, todo vuelve. Añadir eso al punto side-notify (qué tocar durante «Saving…» y qué debe pasar), como se hizo en los otros bloqueos (#480-#483), y poner en la PR el enlace https://sides-preview.vercel.app/?t=side-notify.",
+   "Si la hoja del side event se redibuja durante «Saving…» (la carrera de loadWL al abrirla), el campo @Telegram se ve vacío mientras guarda y, si el servidor dice que no, queda vacío y hay que reescribirlo (390 y 1280, los 8 side events; captura B4). El envío sí lleva el @ correcto, pero el usuario ve que su @ desapareció. Guardar el @ escrito antes de bloquear y volver a ponerlo en la caja tras el redibujo y tras el error."
+  ],
+  "ojo": "🎬 Ojo: los chips bloqueados no se ven distintos (solo el botón «Saving…» se atenúa); un usuario puede creer que el toque no entró. Sin feedback enlazado y sin alertas de la sección Feedback en el mensaje.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Email+Telegram @good_handle en «Saving…»: chips, @ y botón bloqueados; 1 envío",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B1_telegram_guardando.png"
+   },
+   {
+    "que": "Redibujo durante «Saving…» y error: «server said no», Notify me vuelve, pero el @ queda vacío",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-486/jefe/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png"
+   },
+   {
+    "que": "Test guide publicada (guide.js, real.js?v=190, SW v20.260): punto side-notify sin mención al bloqueo de «Saving…»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sesión simulada por el jefe (stub de Privy, POST want interceptado); no hubo alta real en la lista de espera.",
+   "No pude abrir todas las capturas: vi B1 y B4 de 390; el resto lo tomo de las pruebas del jefe.",
+   "Lo publicado incluye PR posteriores (hasta #564); ninguna arregla ni rompe este bloqueo según el jefe, y la guía sigue sin el punto."
+  ]
+ },
+ "fecha": "2026-12-12T11:18:35Z",
+ "salida": "🔁"
+}
