@@ -311,7 +311,7 @@ let CURO=null;
 const dirUrl=ll=>IOS?'https://maps.apple.com/?daddr='+ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+ll.join(",");
 const linkU=k=>'<a class="ul" href="#u/'+k+'">'+(k===ME?'you':rep(k).n)+'</a>';
 function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.hash="#orders/"+oid;return}TH=null;CURO=oid;
- const o=S.orders.find(x=>x.id===oid);if(!o){location.hash="#orders";return}
+ const o=S.orders.find(x=>x.id===oid);if(!o){if(!(S.real&&S.synced)&&/^[0-9a-f-]{36}$/i.test(oid))window.SIDES_WANTO=oid;location.hash="#orders";return} // 12-dic: a real order link opened before your orders are in (not signed in yet, session loading): real.js opens it after the first sync
  // the order decides the view, not the last tab: Back after switching to My tickets must not show your own sale as a purchase
  const own=o.seller===ME?"seller":o.buyer===ME?"buyer":null;if(own&&S.role!==own){S.role=own;save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r===own))}
  const l=S.listings.find(x=>x.id===o.listing);const buyer=S.role==="buyer";

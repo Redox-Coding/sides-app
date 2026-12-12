@@ -150,6 +150,7 @@ R.sync = () => {
       S.users = users; S.listings = L; S.orders = O; S.synced = Date.now();
       for (const l of L) if (QRC["l:" + l.id]) l.qr = QRC["l:" + l.id];
       SERR = ""; save(); dispatchEvent(new Event("sides:listings")); // app.js: a shared link (?l=) to a gone listing is told at once
+      const wo = window.SIDES_WANTO; window.SIDES_WANTO = null; if (wo && location.hash === "#orders") setTimeout(() => { if (location.hash === "#orders") location.hash = "#orders/" + wo; }, 0); // app.js kept the #orders/<id> link
     } catch (e) {
       if (e.status === 401 || e.message === "no_session") return R.leave("Session ended · sign in again");
       if (e.status === 403 && e.message === "account_blocked") { S.user.blocked = true; banner(); if (!S.synced) SERR = ERR.account_blocked; }
@@ -297,6 +298,7 @@ const ORDACT = { ask: 1, released: 1, issue: 1 };
 const _openOrder = openOrder;
 window.openOrder = function (oid) {
   const o = S.orders.find(x => x.id === oid);
+  if (!o && S.real && S.synced && location.hash === "#orders/" + oid) toast("This order isn't in your account · showing your tickets"); // 12-dic: was a silent jump to the list
   if (!S.real || !o || !o.real) return _openOrder(oid);
   if (location.hash !== "#orders/" + oid) { closeM(); location.hash = "#orders/" + oid; return; }
   S.role = o.buyer === ME ? "buyer" : "seller";
