@@ -1,0 +1,261 @@
+{
+ "pr": 493,
+ "titulo": "Offer locked › Withdraw: sheet stays open while the refund runs (inbox.js v37, SW v18.670)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T18:01:43Z",
+ "commit": "533d373a954fe421aa2afcf4d16aa9473f926f2a",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "El bloqueo que añade esta PR (✕, toque fuera, Escape y Atrás no cierran la hoja de Withdraw mientras corre el reembolso) funciona y sigue vivo hoy en sides-preview, pero la guía de pruebas no explica cómo comprobarlo.",
+ "motivos": [
+  "C-54: los 3 puntos de la guía sobre Withdraw (offer-withdraw, offer-withdraw-lock, offer-withdraw-bell-lock) solo piden tocar el OTRO botón Withdraw mientras dice «Giving your money back…» (el bloqueo de doble toque de la PR #483); ninguno pide probar ✕, tocar fuera, Escape o Atrás, que es justo lo que añade esta PR #493. Un tester que siga la guía al pie de la letra no comprobaría nunca el cambio de esta PR. Comparar con otros puntos de la misma guía (price-change-lock, listing-remove-lock, offer-make-lock, order-report, evidence-empty, report-listing, fb-send-lock) que SÍ enumeran esos 4 gestos: falta ese mismo texto en los 3 puntos de Withdraw. Arreglo: añadir a offer-withdraw-lock (o crear un punto nuevo) la frase de prueba con los 4 gestos durante «Giving your money back…», con enlace https://sides-preview.vercel.app/?t=offer-withdraw-lock actualizado."
+ ],
+ "ojo": "El código en sí está bien hecho: reutiliza relLock de real.js (el mismo mecanismo ya aprobado en #488/#490/#492 para «Pay the seller?», Report a problem, etc.), libera el bloqueo tanto si acierta como si falla, y sigue presente hoy en el inbox.js publicado (v44) pese a las PR posteriores que tocaron los mismos ficheros. La doble confirmación de Withdraw (diálogo nativo antes de ejecutar) ya existía y esta PR no la toca, así que C-30 sigue cumplido.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e0df8c6d9fca/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de qr_sin-colateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "llegar al boton final de Make offer en qr_sin-colateral (no se pulsa)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "abrir My tickets (orders)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_orders.png"
+   },
+   {
+    "que": "abrir campana (inbox de ofertas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_campana.png"
+   },
+   {
+    "que": "login con sesion guardada + realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de qr_sin-colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "llegar al boton final de Make offer en qr_sin-colateral (no se pulsa)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "abrir My tickets (orders)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_orders.png"
+   },
+   {
+    "que": "abrir campana (inbox de ofertas)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_campana.png"
+   },
+   {
+    "que": "login con sesion guardada + realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_comprador_tras_login.png"
+   }
+  ],
+  "limites": [
+   "390 visitante: la cuenta de prueba no tiene ninguna oferta propia pendiente con boton Withdraw visible; no se pudo localizar el boton en la app publicada (el estado 'bloqueado mientras corre la llamada' solo se puede juzgar por el diff de codigo y por el log de pruebas Playwright que aporta el trabajador en la PR: PASS x3 en iPhone13/Pixel7/320px, FAIL x3 en main)",
+   "390 comprador: realLogin() no dejo S.user.real en 10s (err=None); no se pudo probar con sesion real",
+   "1280 visitante: la cuenta de prueba no tiene ninguna oferta propia pendiente con boton Withdraw visible; no se pudo localizar el boton en la app publicada (el estado 'bloqueado mientras corre la llamada' solo se puede juzgar por el diff de codigo y por el log de pruebas Playwright que aporta el trabajador en la PR: PASS x3 en iPhone13/Pixel7/320px, FAIL x3 en main)",
+   "1280 comprador: realLogin() no dejo S.user.real en 10s (err=None); no se pudo probar con sesion real",
+   "No pulsé el botón Withdraw real en ningún caso: retirar mueve dinero (de prueba, pero dinero), y la pauta de esta revisión lo prohíbe explícitamente (llegar al último botón y parar). El comportamiento exacto durante la llamada (qué pasa si se toca ✕/fuera/Escape/Atrás mientras corre) lo doy por bueno con el diff de código (relLock se activa/libera correctamente) y con el log de pruebas que aporta el trabajador en la PR (Playwright simulado: PASS ×3 en la rama, FAIL ×3 en main, 0 errores JS), no con un clic mío en vivo.",
+   "No pude entrar con la sesión de comprador guardada (estado_comprador.json): al llamar realLogin() se abrió el modal real de Privy «Sign in to Dentro» pidiendo email/código en vez de autenticar solo; sin un código fresco no pude completarlo. Por eso no vi en vivo una oferta propia pendiente con sesión real, ni el botón Withdraw en contexto (campana ni hoja del anuncio)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_hoja_qr_sin-colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_oferta_qr_sin-colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_campana.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_oferta_qr_sin-colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_campana.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_comprador_tras_login.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-493/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-493/390_visitante_hoja_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-493/390_visitante_oferta_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-493/390_visitante_orders.jpg",
+   "direccion/pruebas/PR-493/390_visitante_campana.jpg",
+   "direccion/pruebas/PR-493/390_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-493/1280_visitante_oferta_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-493/1280_visitante_campana.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "El bloqueo que añade esta PR (✕, toque fuera, Escape y Atrás no cierran la hoja de Withdraw mientras corre el reembolso) funciona y sigue vivo hoy en sides-preview, pero la guía de pruebas no explica cómo comprobarlo.",
+  "motivos": [
+   "C-54: los 3 puntos de la guía sobre Withdraw (offer-withdraw, offer-withdraw-lock, offer-withdraw-bell-lock) solo piden tocar el OTRO botón Withdraw mientras dice «Giving your money back…» (el bloqueo de doble toque de la PR #483); ninguno pide probar ✕, tocar fuera, Escape o Atrás, que es justo lo que añade esta PR #493. Un tester que siga la guía al pie de la letra no comprobaría nunca el cambio de esta PR. Comparar con otros puntos de la misma guía (price-change-lock, listing-remove-lock, offer-make-lock, order-report, evidence-empty, report-listing, fb-send-lock) que SÍ enumeran esos 4 gestos: falta ese mismo texto en los 3 puntos de Withdraw. Arreglo: añadir a offer-withdraw-lock (o crear un punto nuevo) la frase de prueba con los 4 gestos durante «Giving your money back…», con enlace https://sides-preview.vercel.app/?t=offer-withdraw-lock actualizado."
+  ],
+  "ojo": "El código en sí está bien hecho: reutiliza relLock de real.js (el mismo mecanismo ya aprobado en #488/#490/#492 para «Pay the seller?», Report a problem, etc.), libera el bloqueo tanto si acierta como si falla, y sigue presente hoy en el inbox.js publicado (v44) pese a las PR posteriores que tocaron los mismos ficheros. La doble confirmación de Withdraw (diálogo nativo antes de ejecutar) ya existía y esta PR no la toca, así que C-30 sigue cumplido.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de qr_sin-colateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "llegar al boton final de Make offer en qr_sin-colateral (no se pulsa)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "abrir My tickets (orders)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_orders.png"
+   },
+   {
+    "que": "abrir campana (inbox de ofertas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_visitante_campana.png"
+   },
+   {
+    "que": "login con sesion guardada + realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "mercado visitante tras sides_onb/sides_inst",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de qr_sin-colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "llegar al boton final de Make offer en qr_sin-colateral (no se pulsa)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "abrir My tickets (orders)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_orders.png"
+   },
+   {
+    "que": "abrir campana (inbox de ofertas)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_visitante_campana.png"
+   },
+   {
+    "que": "login con sesion guardada + realLogin()",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-493/jefe/1280_comprador_tras_login.png"
+   }
+  ],
+  "limites": [
+   "390 visitante: la cuenta de prueba no tiene ninguna oferta propia pendiente con boton Withdraw visible; no se pudo localizar el boton en la app publicada (el estado 'bloqueado mientras corre la llamada' solo se puede juzgar por el diff de codigo y por el log de pruebas Playwright que aporta el trabajador en la PR: PASS x3 en iPhone13/Pixel7/320px, FAIL x3 en main)",
+   "390 comprador: realLogin() no dejo S.user.real en 10s (err=None); no se pudo probar con sesion real",
+   "1280 visitante: la cuenta de prueba no tiene ninguna oferta propia pendiente con boton Withdraw visible; no se pudo localizar el boton en la app publicada (el estado 'bloqueado mientras corre la llamada' solo se puede juzgar por el diff de codigo y por el log de pruebas Playwright que aporta el trabajador en la PR: PASS x3 en iPhone13/Pixel7/320px, FAIL x3 en main)",
+   "1280 comprador: realLogin() no dejo S.user.real en 10s (err=None); no se pudo probar con sesion real",
+   "No pulsé el botón Withdraw real en ningún caso: retirar mueve dinero (de prueba, pero dinero), y la pauta de esta revisión lo prohíbe explícitamente (llegar al último botón y parar). El comportamiento exacto durante la llamada (qué pasa si se toca ✕/fuera/Escape/Atrás mientras corre) lo doy por bueno con el diff de código (relLock se activa/libera correctamente) y con el log de pruebas que aporta el trabajador en la PR (Playwright simulado: PASS ×3 en la rama, FAIL ×3 en main, 0 errores JS), no con un clic mío en vivo.",
+   "No pude entrar con la sesión de comprador guardada (estado_comprador.json): al llamar realLogin() se abrió el modal real de Privy «Sign in to Dentro» pidiendo email/código en vez de autenticar solo; sin un código fresco no pude completarlo. Por eso no vi en vivo una oferta propia pendiente con sesión real, ni el botón Withdraw en contexto (campana ni hoja del anuncio)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T12:48:40Z",
+ "salida": "🔁"
+}
