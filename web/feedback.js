@@ -556,7 +556,7 @@ function openDialog(shot, ctx) {
       + '<span class="fbsp"></span><button type="button" id="fbUndo" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button type="button" id="fbRedo" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>'
       + '<div class="fbtip" id="fbTip" aria-live="polite"></div>'
       + '<div class="fbshot" id="fbShot"><canvas id="fbCv" aria-label="Screenshot of this screen. Mark it with the tools above. Pinch or use + and − to zoom."></canvas></div>'
-      + '<div id="fbTxtBox" class="fbrow" hidden><input id="fbTxtIn" maxlength="60" placeholder="Short text" aria-label="Text to put on the picture"><button type="button" data-fbtxtok="1">OK</button></div>'
+      + '<div id="fbTxtBox" class="fbrow" hidden><input id="fbTxtIn" maxlength="60" enterkeyhint="done" placeholder="Short text" aria-label="Text to put on the picture"><button type="button" data-fbtxtok="1">OK</button></div>'
       + '<div class="fbzoom" role="toolbar" aria-label="Zoom"><button type="button" id="fbZout" aria-label="Zoom out">−</button><span id="fbZoomV" aria-live="polite">100%</span><button type="button" id="fbZin" aria-label="Zoom in">+</button>'
       + '<button type="button" id="fbZfit" title="See the whole screenshot">Fit</button><button type="button" id="fbHand" data-fbtool="move" aria-pressed="false" title="Move the zoomed picture (two fingers also move it)">✋ Move</button><button type="button" id="fbBig">Bigger</button></div>'
       + '<div class="fbshots" id="fbShots"></div>'
