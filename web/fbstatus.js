@@ -31,27 +31,28 @@ const css = document.createElement("style");
 css.textContent = ".tabbar.fb6{grid-template-columns:repeat(6,minmax(0,1fr))}[data-s=feedback][hidden]{display:none!important}"
   // 11-dic (Vacas): at 320 px each of the 6 tabs is 53 px and "Feedback" (11 px) filled it edge to edge, touching the screen edge
   + "@media(max-width:359px){.tabbar.fb6 a{font-size:10px;letter-spacing:0}}"
-  + "#fsBody{padding-bottom:24px}#fsBody .fsc{border:1px solid var(--bd,#2a2a33);border-radius:16px;padding:12px;margin-top:10px;background:var(--bg2,#18181d)}"
-  + "#fsBody .fsrow{display:flex;gap:12px;align-items:flex-start}#fsBody .fsth{flex:none;width:64px;height:86px;border-radius:10px;border:1px solid var(--bd2,#333);overflow:hidden;background:#0e0e12;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mut,#999);font-size:11px;text-align:center}"
-  + "#fsBody .fsth img{width:100%;height:100%;object-fit:cover;object-position:top}#fsBody .fsmain{min-width:0;flex:1}"
-  + "#fsBody .fsbdg{display:inline-block;font-size:13px;border-radius:99px;padding:2px 10px;font-weight:700;border:1px solid currentColor;background:color-mix(in srgb,currentColor 14%,transparent);text-transform:none;letter-spacing:0}#fsBody .fsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}@media(min-width:820px){#fsBody .fsg{grid-template-columns:repeat(9,minmax(0,1fr))}}#fsBody .fsg button{min-height:56px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:12px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}#fsBody .fsg button b{font-size:19px}#fsBody .fsg button.on{background:#f2c14e;color:#1a1408;border-color:#f2c14e}#fsBody .fsg button.zero{opacity:.5}"
-  + "#fsBody .fssum{font-weight:600;margin-top:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
-  + "#fsBody .fsmeta{font-size:13px;color:var(--mut,#999);margin-top:4px;overflow-wrap:anywhere}#fsBody .fsown{font-size:13px;margin-top:4px;overflow-wrap:anywhere}"
-  + "#fsBody .fsf{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#fsBody .fsf button{min-height:44px;border-radius:99px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:14px;padding:0 12px;cursor:pointer}"
-  + "#fsBody .fsf button.on{background:#f2c14e;color:#1a1408;border-color:#f2c14e;font-weight:700}#fsBody .fsf button.zero{opacity:.55}"
-  + "#fsBody .fsaud{border-radius:14px;padding:10px 12px;margin-top:12px;font-size:14px;border:1px solid}#fsBody .fsaud.ok{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.08)}#fsBody .fsaud.bad{border-color:rgba(251,146,60,.6);background:rgba(251,146,60,.1)}"
-  + "#fsBody .fsaud button{min-height:44px;margin-top:6px;text-align:left;width:100%;border-radius:10px;border:1px solid rgba(251,146,60,.5);background:transparent;color:var(--tx,#eee);font:inherit;padding:6px 10px;cursor:pointer}"
-  + "#fsBody .fsmore{min-height:44px;margin-top:8px;border:0;background:transparent;color:var(--acc,#8ab4ff);font:inherit;padding:0;cursor:pointer}"
-  + "#fsBody .fsdet{margin-top:8px;border-top:1px solid var(--bd,#2a2a33);padding-top:8px;font-size:14px}#fsBody .fsdet h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut,#999);margin:12px 0 4px}"
-  + "#fsBody .fstx{white-space:pre-wrap;overflow-wrap:anywhere}#fsBody .fspr a{display:inline-flex;align-items:center;min-height:44px;margin-right:12px}"
-  + "#fsBody .fshist{list-style:none;padding:0;margin:0}#fsBody .fshist li{padding:4px 0 4px 10px;border-left:2px solid var(--bd2,#333);margin-left:4px;overflow-wrap:anywhere}"
-  + "#fsBody .fsimg img{display:block;max-width:100%;border-radius:10px;border:1px solid var(--bd2,#333);margin-top:8px}#fsBody .fsb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#fsBody .fsb .btn,#fsBody .fsb button{min-height:44px}";
+  + "#fbsBody{padding-bottom:24px}#fbsBody .fsc{border:1px solid var(--bd,#2a2a33);border-radius:16px;padding:12px;margin-top:10px;background:var(--bg2,#18181d)}"
+  + "#fbsBody .fsrow{display:flex;gap:12px;align-items:flex-start}#fbsBody .fsth{flex:none;width:64px;height:86px;border-radius:10px;border:1px solid var(--bd2,#333);overflow:hidden;background:#0e0e12;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mut,#999);font-size:11px;text-align:center}"
+  + "#fbsBody .fsth img{width:100%;height:100%;object-fit:cover;object-position:top}#fbsBody .fsmain{min-width:0;flex:1}"
+  + "#fbsBody .fsbdg{display:inline-block;font-size:13px;border-radius:99px;padding:2px 10px;font-weight:700;border:1px solid currentColor;background:color-mix(in srgb,currentColor 14%,transparent);text-transform:none;letter-spacing:0}#fbsBody .fsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}@media(min-width:820px){#fbsBody .fsg{grid-template-columns:repeat(9,minmax(0,1fr))}}#fbsBody .fsg button{min-height:56px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:12px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}#fbsBody .fsg button b{font-size:19px}#fbsBody .fsg button.on{background:#f2c14e;color:#1a1408;border-color:#f2c14e}#fbsBody .fsg button.zero{opacity:.5}"
+  + "#fbsBody .fssum{font-weight:600;margin-top:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+  + "#fbsBody .fsmeta{font-size:13px;color:var(--mut,#999);margin-top:4px;overflow-wrap:anywhere}#fbsBody .fsown{font-size:13px;margin-top:4px;overflow-wrap:anywhere}"
+  + "#fbsBody .fsf{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#fbsBody .fsf button{min-height:44px;border-radius:99px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:14px;padding:0 12px;cursor:pointer}"
+  + "#fbsBody .fsf button.on{background:#f2c14e;color:#1a1408;border-color:#f2c14e;font-weight:700}#fbsBody .fsf button.zero{opacity:.55}"
+  + "#fbsBody .fsaud{border-radius:14px;padding:10px 12px;margin-top:12px;font-size:14px;border:1px solid}#fbsBody .fsaud.ok{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.08)}#fbsBody .fsaud.bad{border-color:rgba(251,146,60,.6);background:rgba(251,146,60,.1)}"
+  + "#fbsBody .fsaud button{min-height:44px;margin-top:6px;text-align:left;width:100%;border-radius:10px;border:1px solid rgba(251,146,60,.5);background:transparent;color:var(--tx,#eee);font:inherit;padding:6px 10px;cursor:pointer}"
+  + "#fbsBody .fsmore{min-height:44px;margin-top:8px;border:0;background:transparent;color:var(--acc,#8ab4ff);font:inherit;padding:0;cursor:pointer}"
+  + "#fbsBody .fsdet{margin-top:8px;border-top:1px solid var(--bd,#2a2a33);padding-top:8px;font-size:14px}#fbsBody .fsdet h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut,#999);margin:12px 0 4px}"
+  + "#fbsBody .fstx{white-space:pre-wrap;overflow-wrap:anywhere}#fbsBody .fspr a{display:inline-flex;align-items:center;min-height:44px;margin-right:12px}"
+  + "#fbsBody .fshist{list-style:none;padding:0;margin:0}#fbsBody .fshist li{padding:4px 0 4px 10px;border-left:2px solid var(--bd2,#333);margin-left:4px;overflow-wrap:anywhere}"
+  + "#fbsBody .fsimg img{display:block;max-width:100%;border-radius:10px;border:1px solid var(--bd2,#333);margin-top:8px}#fbsBody .fsb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#fbsBody .fsb .btn,#fbsBody .fsb button{min-height:44px}";
 document.head.appendChild(css);
 
 const on = () => { const h = (location.hash || "").split("/")[0]; return h === "#feedback" || h === "#feedback-status"; };
+// 12-dic (Vacas): #fbsBody, not #fsBody — the Filters sheet (market.js) uses #fsBody, and the copy here came first in the page, so the sheet stopped repainting
 function ensure() {
   if (!document.getElementById("s-feedback")) {
-    const s = document.createElement("section"); s.id = "s-feedback"; s.innerHTML = '<div id="fsBody"></div>';
+    const s = document.createElement("section"); s.id = "s-feedback"; s.innerHTML = '<div id="fbsBody"></div>';
     const ref = document.getElementById("s-u"); ref.parentNode.insertBefore(s, ref);
   }
   const tb = document.querySelector("nav.tabbar");
@@ -124,7 +125,7 @@ function card(f) {
   return h + "</article>";
 }
 function draw() {
-  const b = document.getElementById("fsBody"); if (!b || !on()) return;
+  const b = document.getElementById("fbsBody"); if (!b || !on()) return;
   if (!signed()) { b.innerHTML = head() + '<div class="small" style="margin-top:14px">Sign in on the test app to see the team\'s feedback.</div><button class="btn" style="margin-top:10px;min-height:44px" data-acct="1">Sign in</button>'; return; }
   if (ERR && !D) { b.innerHTML = head() + '<div class="small" style="color:var(--neg);margin-top:14px">Couldn\'t load · ' + esc(ERR) + '</div><div class="fsf"><button data-fsre="1">↻ Try again</button></div>'; return; }
   if (!D) { b.innerHTML = head() + '<div class="small mut" style="margin-top:14px">Loading…</div>'; load(); return; }
