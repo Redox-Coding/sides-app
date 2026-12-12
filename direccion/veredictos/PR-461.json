@@ -1,0 +1,292 @@
+{
+ "pr": 461,
+ "titulo": "Get test USDC / Ask Dentro: lock the button while it runs, so a 2nd tap isn't silently ignored (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T10:05:42Z",
+ "commit": "b311d550d997c8a1813b8f8f23442f5d6335edf5",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "«Get 100 test USDC» y «Send request» (Ask Dentro to step in) ya no se quedan quietos: se bloquean con «Getting test USDC…» / «Sending…» mientras trabajan y vuelven si falla; mirar que el saldo sube y que un 2.º toque no hace nada raro.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie lo ha visto con sesión real en la app publicada; la sesión de pruebas de comprador está caducada (Privy) tanto para el jefe como para la pasada base, así que el ✅ se apoya en el código publicado (real.js sirve ya el candado, SW v19.530) y en el test de clics del trabajador con sesión simulada (FAIL×3 en main → PASS×3). Hay que renovar estado_comprador.json para cumplir C-01. Además, la PR no enlazó punto de la guía (C-54): «faucet» ya existía, pero «Ask Dentro to step in» no tiene punto propio. Después: #473/#495 reforzaron el mismo candado de Send request (motivos y hoja bloqueados, dspLock) sin romperlo. Alertas Feedback abiertas (C-70), ajenas a esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y #257 (c8adbe5c) sin veredicto.",
+ "criterio_nuevo": "💡 Si la sesión de pruebas (estado_comprador.json) no entra, la pasada base debe avisar en rojo y renovarse antes de revisar PR que solo se ven con sesión, en vez de dejar que cada jefe lo descubra.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d7283586263d/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante abre tarjeta y pulsa Buy sin sesión → debe pedir 'Sign in'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/390_visitante_signin_prompt.png"
+   },
+   {
+    "que": "visitante abre tarjeta y pulsa Buy sin sesión → debe pedir 'Sign in'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/1280_visitante_signin_prompt.png"
+   },
+   {
+    "que": "sin errores de consola al abrir mercado y hoja de tarjeta sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores de consola al abrir mercado y hoja de tarjeta sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar si la sesión guardada de comprador se restaura sola (storage_state + espera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/diag_acct_state.png"
+   },
+   {
+    "que": "revisión de código: faucet() bloquea [data-faucet] con 'Getting test USDC…' y lo restaura en el finally (con y sin error)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "revisión de código: disputeFlow() bloquea [data-rsgo] con 'Sending…' y lo restaura si falla el prepare/sign/submit",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versiones de caché subidas: real.js v108→v109, SW v18.035→v18.050, index.html referencia v109",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "el candado de faucet/disputeFlow de esta PR sigue vivo y se reutiliza en PRs posteriores (#473 reasons, #486 Notify me, #495 Ask Dentro reforzado con dspLock) sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude iniciar sesión real de comprador: el storage_state de prueba (estado_comprador.json) tiene el refresh token de Privy caducado/ inválido; la cuenta carga como visitante tras 8s de espera y el botón superior sigue en 'Sign in'. Por eso no vi con clics reales el candado del faucet en la hoja de cuenta ni el botón 'Send request' dentro de 'Ask Dentro to step in' con una orden real en estado 'issue'.",
+   "No encontré ninguna orden en estado 'issue' para abrir 'Ask Dentro to step in' aunque hubiera tenido sesión: ese botón solo aparece en una orden concreta con un problema reportado.",
+   "Juicio de disputeFlow()/Send request se apoya en lectura de código + el test del propio trabajador (busybtns1211.cjs, FAIL x3 en main / PASS x3 en rama) más la reutilización confirmada del mismo candado en PRs posteriores, no en una prueba en vivo propia con sesión.",
+   "Alertas de la sección Feedback (C-70) no corregidas por esta PR, siguen abiertas: 3 feedback parados >24h (3a2efd85, 3e87aef0, f6095d09), cálculo de estados sin correr >20 min, y PR #257 (c8adbe5c) pendiente de veredicto de Dirección.",
+   "Sin sesión real de comprador (token Privy caducado en estado_comprador.json, también en la pasada base): no se vio con clics el candado del faucet en Cuenta/hoja de compra ni «Send request» en una orden con problema.",
+   "«Send request» solo aparece en una orden propia en estado issue; no hay ninguna disponible para el revisor.",
+   "No se pulsa el faucet ni se envía una disputa: mueven dinero de prueba; se juzga con el test del trabajador (busybtns1211.cjs) y el código publicado."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/390_visitante_signin_prompt.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/1280_visitante_signin_prompt.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/390_visitante_hoja_tarjeta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d7283586263d/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/diag_acct_state.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/1280_visitante_hoja_tarjeta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d7283586263d/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-461/390_visitante_signin_prompt.jpg",
+   "direccion/pruebas/PR-461/1280_visitante_signin_prompt.jpg",
+   "direccion/pruebas/PR-461/390_visitante_hoja_tarjeta.jpg",
+   "direccion/pruebas/PR-461/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-461/diag_acct_state.jpg",
+   "direccion/pruebas/PR-461/1280_visitante_hoja_tarjeta.jpg",
+   "direccion/pruebas/PR-461/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Get 100 test USDC y Send request (Ask Dentro) ahora se bloquean con texto de progreso mientras cargan y vuelven a su estado si falla; un segundo toque ya no se pierde en silencio.",
+  "motivos": [],
+  "ojo": "No pude probar con sesión real de comprador: el token de Privy guardado en estado_comprador.json está caducado (consola: 'Unable to refresh tokens - token is missing or no longer valid', /api/me devuelve 401), así que la cuenta carga como visitante. El candado del faucet y el de 'Send request' se validan por código (coinciden con la descripción y con el test del trabajador busybtns1211.cjs: FAIL x3 en main, PASS x3 en la rama) y porque PRs posteriores (#495, #473, #486…) reutilizan y refuerzan el mismo candado sin romperlo, pero no los vi con mis propios ojos con clics en sesión real. Alertas vigentes de Feedback (C-70) no ligadas a esta PR: 3 feedback parados >24h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min sin correr, y #257 sigue sin veredicto de Dirección.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante abre tarjeta y pulsa Buy sin sesión → debe pedir 'Sign in'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/390_visitante_signin_prompt.png"
+   },
+   {
+    "que": "visitante abre tarjeta y pulsa Buy sin sesión → debe pedir 'Sign in'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/1280_visitante_signin_prompt.png"
+   },
+   {
+    "que": "sin errores de consola al abrir mercado y hoja de tarjeta sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores de consola al abrir mercado y hoja de tarjeta sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar si la sesión guardada de comprador se restaura sola (storage_state + espera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/diag_acct_state.png"
+   },
+   {
+    "que": "revisión de código: faucet() bloquea [data-faucet] con 'Getting test USDC…' y lo restaura en el finally (con y sin error)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "revisión de código: disputeFlow() bloquea [data-rsgo] con 'Sending…' y lo restaura si falla el prepare/sign/submit",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versiones de caché subidas: real.js v108→v109, SW v18.035→v18.050, index.html referencia v109",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "el candado de faucet/disputeFlow de esta PR sigue vivo y se reutiliza en PRs posteriores (#473 reasons, #486 Notify me, #495 Ask Dentro reforzado con dspLock) sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude iniciar sesión real de comprador: el storage_state de prueba (estado_comprador.json) tiene el refresh token de Privy caducado/ inválido; la cuenta carga como visitante tras 8s de espera y el botón superior sigue en 'Sign in'. Por eso no vi con clics reales el candado del faucet en la hoja de cuenta ni el botón 'Send request' dentro de 'Ask Dentro to step in' con una orden real en estado 'issue'.",
+   "No encontré ninguna orden en estado 'issue' para abrir 'Ask Dentro to step in' aunque hubiera tenido sesión: ese botón solo aparece en una orden concreta con un problema reportado.",
+   "Juicio de disputeFlow()/Send request se apoya en lectura de código + el test del propio trabajador (busybtns1211.cjs, FAIL x3 en main / PASS x3 en rama) más la reutilización confirmada del mismo candado en PRs posteriores, no en una prueba en vivo propia con sesión.",
+   "Alertas de la sección Feedback (C-70) no corregidas por esta PR, siguen abiertas: 3 feedback parados >24h (3a2efd85, 3e87aef0, f6095d09), cálculo de estados sin correr >20 min, y PR #257 (c8adbe5c) pendiente de veredicto de Dirección."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "«Get 100 test USDC» y «Send request» (Ask Dentro to step in) ya no se quedan quietos: se bloquean con «Getting test USDC…» / «Sending…» mientras trabajan y vuelven si falla; mirar que el saldo sube y que un 2.º toque no hace nada raro.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie lo ha visto con sesión real en la app publicada; la sesión de pruebas de comprador está caducada (Privy) tanto para el jefe como para la pasada base, así que el ✅ se apoya en el código publicado (real.js sirve ya el candado, SW v19.530) y en el test de clics del trabajador con sesión simulada (FAIL×3 en main → PASS×3). Hay que renovar estado_comprador.json para cumplir C-01. Además, la PR no enlazó punto de la guía (C-54): «faucet» ya existía, pero «Ask Dentro to step in» no tiene punto propio. Después: #473/#495 reforzaron el mismo candado de Send request (motivos y hoja bloqueados, dspLock) sin romperlo. Alertas Feedback abiertas (C-70), ajenas a esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y #257 (c8adbe5c) sin veredicto.",
+  "criterio_nuevo": "💡 Si la sesión de pruebas (estado_comprador.json) no entra, la pasada base debe avisar en rojo y renovarse antes de revisar PR que solo se ven con sesión, en vez de dejar que cada jefe lo descubra.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante abre hoja de tarjeta QR y pulsa Buy → «Sign in to buy», sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/390_visitante_signin_prompt.png"
+   },
+   {
+    "que": "visitante pulsa Buy → «Sign in to buy»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/1280_visitante_signin_prompt.png"
+   },
+   {
+    "que": "hoja de tarjeta QR (Solana Builders Breakfast) se ve entera, Buy y Make offer juntos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-461/jefe/390_visitante_hoja_tarjeta.png"
+   },
+   {
+    "que": "sesión de comprador guardada no entra (sigue «Sign in»); en la pasada base tampoco (sale el login de Privy)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d7283586263d/390_comprador_mercado.png"
+   },
+   {
+    "que": "lo publicado (sides-preview real.js, sw.js v19.530) contiene el candado «Getting test USDC…» y el de «Sending…» en Send request; restaura el botón al fallar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versiones de caché subidas en la PR: real.js v109, SW v18.050",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base: 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión real de comprador (token Privy caducado en estado_comprador.json, también en la pasada base): no se vio con clics el candado del faucet en Cuenta/hoja de compra ni «Send request» en una orden con problema.",
+   "«Send request» solo aparece en una orden propia en estado issue; no hay ninguna disponible para el revisor.",
+   "No se pulsa el faucet ni se envía una disputa: mueven dinero de prueba; se juzga con el test del trabajador (busybtns1211.cjs) y el código publicado."
+  ]
+ },
+ "fecha": "2026-12-12T03:45:20Z",
+ "salida": "✅"
+}
