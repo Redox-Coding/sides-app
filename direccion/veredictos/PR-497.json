@@ -1,0 +1,588 @@
+{
+ "pr": 497,
+ "titulo": "Side event › Leave the list: the sheet stays while 'Leaving…' runs (no self-reopen)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T18:46:48Z",
+ "commit": "194f1e15196c04422220856c43c53866a8e785a4",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-54"
+ ],
+ "linea": "Al pulsar «Leave the list» la hoja ya no se cierra ni se reabre sola mientras sale «Leaving…»; falta la guía de pruebas y hay un botón gemelo «Stop notifying me» que no hace nada en el servidor.",
+ "motivos": [
+  "La promesa de la PR se cumple en la app publicada (real.js v196, SW actual): con clics reales en 390 táctil y 1280, sin sesión y con sesión simulada, en 3 side events (con y sin QR a la venta, de ETHDenver y TOKEN2049), durante «Leaving…» ✕, toque fuera, Escape y Atrás no cierran la hoja, hay 1 solo POST, con 400 el botón vuelve a «Leave the list» con su toast y con 200 la hoja se redibuja en «I want a QR»; ✕ cierra normal y nada se reabre. Lo fusionado después (guarda sideOn de #486 y siguientes) no lo rompe.",
+  "C-54: la PR no toca web/guide.js ni enlaza un ?t=. El punto «side-notify» de la guía solo explica el bloqueo de «Saving…» (Notify me); ninguno menciona «Leave the list» / «Leaving…». Añadir a la guía (con sesión y ya en la lista de un side event) qué probar: tocar Leave the list y, mientras pone «Leaving…», ✕/fuera/Escape/Atrás no cierran; con éxito la hoja pasa a «I want a QR»; con error vuelve el botón. Botón Go que abra ese side event, y el enlace https://sides-preview.vercel.app/?t=<punto> en la PR.",
+  "Hoja de un side event cuando ya estás en la lista (390 y 1280, con y sin QR): hay DOS botones para lo mismo, «Leave the list» (pequeño, dentro del aviso) y «Stop notifying me» (grande). «Stop notifying me» es el handler de la demo (app.js data-unwant): 0 POST al servidor, toast «Notifications off for this event», sin bloqueo; durante «Leaving…» sigue activo y, al tocarlo, redibuja la hoja con «I want a QR» y quita «Leaving…» con la petición aún en vuelo. Dejar un solo botón de salir de la lista: en modo con sesión quitar «Stop notifying me» o hacer que llame a unwant con el mismo relLock; el de acción, con el tamaño de acción.",
+  "C-40 en «Leave the list»: a 390 mide 37×46 px y el texto se parte en 3 líneas («Leave / the / list»), «Leaving…» sobresale hasta el borde de la tarjeta; a 1280 mide 50×32 px. Pasarlo a botón de ancho completo bajo el aviso (como «Stop notifying me») o dar ≥44 px de ancho."
+ ],
+ "ojo": "Con sesión de comprador simulada (el fichero /home/node/.dentro-sesion/estado_comprador.json no existe): en lo que ve el usuario no cambia nada, pero no se probó contra el servidor real. Durante «Leaving…» el botón «N QR for sale» sí cierra la hoja y navega a #market (el bloqueo no cubre navegaciones; la rama actual no la reabre al acabar).",
+ "criterio_nuevo": "💡 C-10: cuando una hoja se bloquea con relLock, todo control de la hoja que redibuje o navegue (botón gemelo «Stop notifying me», «N QR for sale») debe quedar bloqueado también o apuntar a la misma acción.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-497",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Hoja del side event «Solana Builders Breakfast» (con QR a la venta) sin sesión: abre con clic real en su fila del mapa, ofrece «I want a QR» y NO «Leave the list»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s1_hoja.png"
+   },
+   {
+    "que": "Hoja «Restaking Coffee» (sin QR) sin sesión: ofrece «I want a QR», sin «Leave the list»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s5_hoja.png"
+   },
+   {
+    "que": "Visitante toca «I want a QR»: abre «Sign in to get alerts», no rompe, 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s1_tras_want.png"
+   },
+   {
+    "que": "Hoja del side event «Solana Builders Breakfast» (con QR a la venta) sin sesión: abre con clic real en su fila del mapa, ofrece «I want a QR» y NO «Leave the list»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_visitante_s1_hoja.png"
+   },
+   {
+    "que": "Hoja «Restaking Coffee» (sin QR) sin sesión: ofrece «I want a QR», sin «Leave the list»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_visitante_s5_hoja.png"
+   },
+   {
+    "que": "Visitante toca «I want a QR»: abre «Sign in to get alerts», no rompe, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_visitante_s1_tras_want.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_fail_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_fail_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_ok_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Stablecoin Summit Afterparty (TOKEN2049, con QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_t1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Stablecoin Summit Afterparty (TOKEN2049, con QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_t1_ok_4_despues.png"
+   },
+   {
+    "que": "Durante «Leaving…» tocar «4 QR for sale»: la hoja se cierra y va a #market (el bloqueo solo cubre ✕/fuera/Esc/Atrás); al acabar la petición no se reabre sola (guarda sideOn de la rama actual)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_ok_3_goqr_durante.png"
+   },
+   {
+    "que": "«Stop notifying me» (botón gemelo, handler demo de app.js) en modo con sesión: 0 POST al servidor, toast «Notifications off for this event»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_stop_notifying_idle.png"
+   },
+   {
+    "que": "Durante «Leaving…» «Stop notifying me» sigue activo: al tocarlo la hoja se redibuja con «I want a QR» y desaparece «Leaving…» con el bloqueo aún puesto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_stop_durante_leaving.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_fail_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_fail_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_ok_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Stablecoin Summit Afterparty (TOKEN2049, con QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_t1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Stablecoin Summit Afterparty (TOKEN2049, con QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_t1_ok_4_despues.png"
+   },
+   {
+    "que": "Durante «Leaving…» tocar «4 QR for sale»: la hoja se cierra y va a #market (el bloqueo solo cubre ✕/fuera/Esc/Atrás); al acabar la petición no se reabre sola (guarda sideOn de la rama actual)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_3_goqr_durante.png"
+   },
+   {
+    "que": "«Stop notifying me» (botón gemelo, handler demo de app.js) en modo con sesión: 0 POST al servidor, toast «Notifications off for this event»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_stop_notifying_idle.png"
+   },
+   {
+    "que": "Durante «Leaving…» «Stop notifying me» sigue activo: al tocarlo la hoja se redibuja con «I want a QR» y desaparece «Leaving…» con el bloqueo aún puesto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_stop_durante_leaving.png"
+   },
+   {
+    "que": "«Leave the list» a 390: botón 37×46 px con el texto en 3 líneas («Leave / the / list») y «Leaving…» roza el borde de la tarjeta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_ok_2_leaving.png"
+   },
+   {
+    "que": "«Leave the list» a 1280: botón 50×32 px; «Leaving…» pegado al borde derecho de la tarjeta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_2_leaving.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude entrar con la cuenta real de comprador. «Con sesión» = sesión simulada en la app publicada (RealUI.enter con Privy y /api/me, /orders, /listings?mine y /api/social falsos, igual que el test del trabajador); el POST unwant lo responde mi script (3 s → 400 o 200) y nunca llega al servidor real. Los efectos reales del servidor (que unwant borre de verdad la lista, qué devuelve la lista tras recargar) quedan POR VERIFICAR.",
+   "El efecto en servidor de «Stop notifying me» no está probado con cuenta real: lo comprobado es que no envía ningún POST (0 en mi script) y que su handler es el de app.js; en mi recarga de comprobación la hoja salió sin lista porque el mock no la restableció, así que no afirmo que la lista real vuelva.",
+   "Moví cero dinero: unwant/want no mueven fondos y ni siquiera se enviaron al servidor real. Notify me (#496/#486) y «Pay the seller?» no se re-probaron; solo se comparó el bloqueo relLock.",
+   "Pasada base sin IA: mercado/tarjetas/hojas de compra sin cambios que toque esta PR (todas las tarjetas publicadas eran de otro y a la venta; no hay propia/vendida/con oferta en la pasada base). «Leave the list» solo aparece en la hoja de side event, no en tarjetas de entrada/QR, por eso no apliqué la matriz entrada/QR.",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback (el comprador simulado no tiene /api/feedback).",
+   "Android Back lo probé con history.back() (Chromium escritorio), no con un Android físico.",
+   "Errores de consola: solo recursos 400 (mi POST unwant fallado a propósito) y 401 (token falso del login simulado); 0 pageerror."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s1_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s5_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s1_tras_want.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_visitante_s1_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_stop_notifying_idle.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_stop_durante_leaving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_stop_notifying_idle.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_stop_durante_leaving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_ok_2_leaving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_2_leaving.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-497/390_visitante_s1_hoja.jpg",
+   "direccion/pruebas/PR-497/390_visitante_s5_hoja.jpg",
+   "direccion/pruebas/PR-497/390_visitante_s1_tras_want.jpg",
+   "direccion/pruebas/PR-497/1280_visitante_s1_hoja.jpg",
+   "direccion/pruebas/PR-497/390_comprador-simulada_s5_stop_notifying_idle.jpg",
+   "direccion/pruebas/PR-497/390_comprador-simulada_s5_stop_durante_leaving.jpg",
+   "direccion/pruebas/PR-497/1280_comprador-simulada_s5_stop_notifying_idle.jpg",
+   "direccion/pruebas/PR-497/1280_comprador-simulada_s5_stop_durante_leaving.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-54"
+  ],
+  "linea": "Al pulsar «Leave the list» la hoja ya no se cierra ni se reabre sola mientras sale «Leaving…»; falta la guía de pruebas y hay un botón gemelo «Stop notifying me» que no hace nada en el servidor.",
+  "motivos": [
+   "La promesa de la PR se cumple en la app publicada (real.js v196, SW actual): con clics reales en 390 táctil y 1280, sin sesión y con sesión simulada, en 3 side events (con y sin QR a la venta, de ETHDenver y TOKEN2049), durante «Leaving…» ✕, toque fuera, Escape y Atrás no cierran la hoja, hay 1 solo POST, con 400 el botón vuelve a «Leave the list» con su toast y con 200 la hoja se redibuja en «I want a QR»; ✕ cierra normal y nada se reabre. Lo fusionado después (guarda sideOn de #486 y siguientes) no lo rompe.",
+   "C-54: la PR no toca web/guide.js ni enlaza un ?t=. El punto «side-notify» de la guía solo explica el bloqueo de «Saving…» (Notify me); ninguno menciona «Leave the list» / «Leaving…». Añadir a la guía (con sesión y ya en la lista de un side event) qué probar: tocar Leave the list y, mientras pone «Leaving…», ✕/fuera/Escape/Atrás no cierran; con éxito la hoja pasa a «I want a QR»; con error vuelve el botón. Botón Go que abra ese side event, y el enlace https://sides-preview.vercel.app/?t=<punto> en la PR.",
+   "Hoja de un side event cuando ya estás en la lista (390 y 1280, con y sin QR): hay DOS botones para lo mismo, «Leave the list» (pequeño, dentro del aviso) y «Stop notifying me» (grande). «Stop notifying me» es el handler de la demo (app.js data-unwant): 0 POST al servidor, toast «Notifications off for this event», sin bloqueo; durante «Leaving…» sigue activo y, al tocarlo, redibuja la hoja con «I want a QR» y quita «Leaving…» con la petición aún en vuelo. Dejar un solo botón de salir de la lista: en modo con sesión quitar «Stop notifying me» o hacer que llame a unwant con el mismo relLock; el de acción, con el tamaño de acción.",
+   "C-40 en «Leave the list»: a 390 mide 37×46 px y el texto se parte en 3 líneas («Leave / the / list»), «Leaving…» sobresale hasta el borde de la tarjeta; a 1280 mide 50×32 px. Pasarlo a botón de ancho completo bajo el aviso (como «Stop notifying me») o dar ≥44 px de ancho."
+  ],
+  "ojo": "Con sesión de comprador simulada (el fichero /home/node/.dentro-sesion/estado_comprador.json no existe): en lo que ve el usuario no cambia nada, pero no se probó contra el servidor real. Durante «Leaving…» el botón «N QR for sale» sí cierra la hoja y navega a #market (el bloqueo no cubre navegaciones; la rama actual no la reabre al acabar).",
+  "criterio_nuevo": "💡 C-10: cuando una hoja se bloquea con relLock, todo control de la hoja que redibuje o navegue (botón gemelo «Stop notifying me», «N QR for sale») debe quedar bloqueado también o apuntar a la misma acción.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Hoja del side event «Solana Builders Breakfast» (con QR a la venta) sin sesión: abre con clic real en su fila del mapa, ofrece «I want a QR» y NO «Leave the list»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s1_hoja.png"
+   },
+   {
+    "que": "Hoja «Restaking Coffee» (sin QR) sin sesión: ofrece «I want a QR», sin «Leave the list»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s5_hoja.png"
+   },
+   {
+    "que": "Visitante toca «I want a QR»: abre «Sign in to get alerts», no rompe, 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_visitante_s1_tras_want.png"
+   },
+   {
+    "que": "Hoja del side event «Solana Builders Breakfast» (con QR a la venta) sin sesión: abre con clic real en su fila del mapa, ofrece «I want a QR» y NO «Leave the list»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_visitante_s1_hoja.png"
+   },
+   {
+    "que": "Hoja «Restaking Coffee» (sin QR) sin sesión: ofrece «I want a QR», sin «Leave the list»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_visitante_s5_hoja.png"
+   },
+   {
+    "que": "Visitante toca «I want a QR»: abre «Sign in to get alerts», no rompe, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_visitante_s1_tras_want.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_fail_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_fail_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_ok_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Stablecoin Summit Afterparty (TOKEN2049, con QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_t1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Stablecoin Summit Afterparty (TOKEN2049, con QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_t1_ok_4_despues.png"
+   },
+   {
+    "que": "Durante «Leaving…» tocar «4 QR for sale»: la hoja se cierra y va a #market (el bloqueo solo cubre ✕/fuera/Esc/Atrás); al acabar la petición no se reabre sola (guarda sideOn de la rama actual)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s1_ok_3_goqr_durante.png"
+   },
+   {
+    "que": "«Stop notifying me» (botón gemelo, handler demo de app.js) en modo con sesión: 0 POST al servidor, toast «Notifications off for this event»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_stop_notifying_idle.png"
+   },
+   {
+    "que": "Durante «Leaving…» «Stop notifying me» sigue activo: al tocarlo la hoja se redibuja con «I want a QR» y desaparece «Leaving…» con el bloqueo aún puesto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_stop_durante_leaving.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_fail_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Solana Builders Breakfast (con QR a la venta)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Solana Builders Breakfast (con QR a la venta)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 400 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_fail_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 400: la hoja sigue, «Leave the list» vuelve activo, sale el toast «Too many requests…», ✕ cierra y no se reabre",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_fail_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Restaking Coffee (sin QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_ok_2_leaving.png"
+   },
+   {
+    "que": "«Restaking Coffee (sin QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_ok_4_despues.png"
+   },
+   {
+    "que": "«Leave the list» en «Stablecoin Summit Afterparty (TOKEN2049, con QR)», POST unwant 200 a los 3 s: durante «Leaving…» ✕, toque fuera, Escape y Atrás NO cierran la hoja; botón deshabilitado con aria-busy; el 2.º toque no envía otro POST (1 POST)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_t1_ok_2_leaving.png"
+   },
+   {
+    "que": "«Stablecoin Summit Afterparty (TOKEN2049, con QR)», tras el 200: la hoja se redibuja sola en el mismo side event con «I want a QR», ✕ la cierra y no se reabre tras 1,5 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_t1_ok_4_despues.png"
+   },
+   {
+    "que": "Durante «Leaving…» tocar «4 QR for sale»: la hoja se cierra y va a #market (el bloqueo solo cubre ✕/fuera/Esc/Atrás); al acabar la petición no se reabre sola (guarda sideOn de la rama actual)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_3_goqr_durante.png"
+   },
+   {
+    "que": "«Stop notifying me» (botón gemelo, handler demo de app.js) en modo con sesión: 0 POST al servidor, toast «Notifications off for this event»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_stop_notifying_idle.png"
+   },
+   {
+    "que": "Durante «Leaving…» «Stop notifying me» sigue activo: al tocarlo la hoja se redibuja con «I want a QR» y desaparece «Leaving…» con el bloqueo aún puesto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s5_stop_durante_leaving.png"
+   },
+   {
+    "que": "«Leave the list» a 390: botón 37×46 px con el texto en 3 líneas («Leave / the / list») y «Leaving…» roza el borde de la tarjeta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/390_comprador-simulada_s5_ok_2_leaving.png"
+   },
+   {
+    "que": "«Leave the list» a 1280: botón 50×32 px; «Leaving…» pegado al borde derecho de la tarjeta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-497/jefe/1280_comprador-simulada_s1_ok_2_leaving.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude entrar con la cuenta real de comprador. «Con sesión» = sesión simulada en la app publicada (RealUI.enter con Privy y /api/me, /orders, /listings?mine y /api/social falsos, igual que el test del trabajador); el POST unwant lo responde mi script (3 s → 400 o 200) y nunca llega al servidor real. Los efectos reales del servidor (que unwant borre de verdad la lista, qué devuelve la lista tras recargar) quedan POR VERIFICAR.",
+   "El efecto en servidor de «Stop notifying me» no está probado con cuenta real: lo comprobado es que no envía ningún POST (0 en mi script) y que su handler es el de app.js; en mi recarga de comprobación la hoja salió sin lista porque el mock no la restableció, así que no afirmo que la lista real vuelva.",
+   "Moví cero dinero: unwant/want no mueven fondos y ni siquiera se enviaron al servidor real. Notify me (#496/#486) y «Pay the seller?» no se re-probaron; solo se comparó el bloqueo relLock.",
+   "Pasada base sin IA: mercado/tarjetas/hojas de compra sin cambios que toque esta PR (todas las tarjetas publicadas eran de otro y a la venta; no hay propia/vendida/con oferta en la pasada base). «Leave the list» solo aparece en la hoja de side event, no en tarjetas de entrada/QR, por eso no apliqué la matriz entrada/QR.",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback (el comprador simulado no tiene /api/feedback).",
+   "Android Back lo probé con history.back() (Chromium escritorio), no con un Android físico.",
+   "Errores de consola: solo recursos 400 (mi POST unwant fallado a propósito) y 401 (token falso del login simulado); 0 pageerror."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T15:48:29Z",
+ "salida": "🔁"
+}
