@@ -1,0 +1,249 @@
+{
+ "pr": 462,
+ "titulo": "Bell: answering a received offer shows 'Selling…'/'Declining…' and locks Yes + Back while it's sent",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T10:22:06Z",
+ "commit": "4caf001b7dd986efda43abaaea13d8f13f80d807",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-12",
+  "C-30",
+  "C-10",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En la campana, al pulsar «Yes, sell for $X» o «Yes, decline» el botón dice «Selling…»/«Declining…» y Yes y Back quedan bloqueados hasta que termina (vuelven si falla): ya no se puede mandar una segunda respuesta con Back ni con el refresco.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie de la Dirección ha visto «Selling…» en pantalla en la app publicada: la sesión de pruebas del comprador está caducada (401, cae a «Sign in to Dentro» en 390 y 1280) y no hay oferta recibida pendiente sin mover dinero de prueba; se aprueba por el test de clics del trabajador (FAIL en main, PASS en la rama en iPhone 13/Pixel 7/320) y porque el inbox.js publicado hoy (v43) conserva el candado intacto y lo refuerza con relLock (la campana no se cierra a media respuesta). Hay que renovar la sesión de pruebas del comprador: ya van dos PR (#461, #462) sin verse con sesión. Alertas Feedback (C-70) abiertas, no ligadas a esta PR: 3 feedback parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados no corre desde hace >20 min y la PR #257 sigue sin veredicto.",
+ "criterio_nuevo": "💡 Si la sesión de pruebas con cuenta falla en dos revisiones seguidas, la Dirección lo marca como alerta propia (como las de Feedback) para que se renueve antes de la siguiente PR que solo se ve con sesión.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-cd05d8849a5a/hechos.json",
+  "jefe": [
+   {
+    "que": "diff del commit fusionado 4caf001b (web/inbox.js, index.html, sw.js) coincide con lo descrito: nuevo DEC, confH() con disabled/aria-busy/Selling…/Declining…, decide() ignora 2ª llamada y limpia DEC en éxito/error, click router corta Accept/Decline/Back/Yes mientras DEC está puesto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "el código publicado hoy (web/inbox.js vivo en sides-preview) conserva intacta esa lógica y la refuerza con R.relLock() añadido el 12-dic alrededor de decide(), sin romper el candado de #462",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante sin sesión: la campana (🔔) no existe en el DOM (solo aparece con sesión, por diseño previo a esta PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_visitante_sin_campana.png"
+   },
+   {
+    "que": "visitante sin sesión: la campana (🔔) no existe en el DOM",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_visitante_sin_campana.png"
+   },
+   {
+    "que": "clic real con Playwright: cargar sides-preview con sides_onb=1/sides_inst=yes y storage_state de comprador, llamar realLogin() y esperar S.user.real para llegar a la campana con una oferta recibida pendiente",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "clic real con Playwright: mismo intento en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "0 errores de consola nuevos al cargar la app sin sesión en 390/1280 (solo el 401 esperado de la sesión caducada al intentar S.user.real)",
+    "tamano": "390/1280",
+    "sesion": "visitante y comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude ejecutar el flujo con clics reales hasta ver 'Selling…'/'Declining…' en pantalla: el storage_state del comprador tiene el token de Privy caducado (401 en /api/me), la app cae a modo visitante y no hay forma de generar una oferta recibida pendiente sin enviar una oferta real (prohibido: mueve dinero de prueba). El veredicto de la parte 'en vivo' se apoya en revisión de código línea a línea del diff fusionado + comprobación de que el código publicado hoy la conserva intacta, no en una captura de la pantalla con el botón 'Selling…' puesto.",
+   "No pude comprobar la sección #feedback (C-70) con sesión real por el mismo motivo de token caducado; uso las alertas ya dadas en el mensaje (3 feedback parados >24h: 3a2efd85, 3e87aef0, f6095d09; cálculo de estados sin correr >20 min; PR #257 sin veredicto) en vez de verlas yo mismo.",
+   "No probé el flujo de 2 ofertas simultáneas en la bandeja (una en DEC mientras otra está pendiente) con clics reales por falta de datos de oferta; la garantía de que drawList() solo pinta la confirmación de la oferta activa (y no la lista completa) mientras CONF está puesto se verificó leyendo el código, no viéndolo en pantalla.",
+   "No se vio en la app publicada el botón «Selling…»/«Declining…» con clics reales: token del comprador caducado (401) y sin oferta recibida pendiente; responder una oferta mueve dinero de prueba y no se pulsa.",
+   "La parte con sesión se juzga por el test del trabajador (ofdec1211.cjs) y por lectura del código publicado, no por captura propia.",
+   "Sección #feedback no revisada con sesión por el mismo motivo; se usan las alertas del mensaje."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_visitante_sin_campana.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_visitante_sin_campana.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-cd05d8849a5a/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-cd05d8849a5a/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-462/390_visitante_sin_campana.jpg",
+   "direccion/pruebas/PR-462/1280_visitante_sin_campana.jpg",
+   "direccion/pruebas/PR-462/390_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-462/1280_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-462/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-462/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12"
+  ],
+  "linea": "En la campana, al responder una oferta recibida el botón pasa a «Selling…»/«Declining…» y Yes+Back se bloquean hasta que termina (y vuelven si falla), así que ya no se puede mandar una segunda respuesta con el refresco de 5,5 s o con Back.",
+  "motivos": [],
+  "ojo": "No pude ver el botón 'Selling…/Declining…' en vivo: el token de Privy del comprador guardado (estado_comprador.json) sigue caducado (consola: 401 en /api/me, S.user.real nunca llega aunque llamo realLogin()), igual que en la revisión de la PR #461, así que la sesión cae a visitante y no hay ninguna oferta recibida pendiente que responder. Lo verifiqué por lectura de código: confH() calcula busy = DEC === o.id y añade disabled aria-busy a Yes y Back con el texto correcto; el click router corta Accept/Decline/Yes/Back mientras DEC está puesto (y drawList() solo pinta el panel de confirmación de esa oferta, así que no hay forma de tocar otra oferta a la vez); decide() ignora una 2.ª llamada si DEC ya está puesto y limpia DEC en éxito y en error. El código publicado hoy en inbox.js coincide exactamente con el diff del commit fusionado y con la descripción de la PR, y PRs posteriores del 12-dic (Vacas) construyen encima sin romperlo: añaden R.relLock(true/false) alrededor de decide() para que ✕/tocar fuera/Escape/Atrás ya no cierren la campana a media respuesta, reforzando la misma protección. Esto coincide con el propio test del trabajador (ofdec1211.cjs: FAIL en main, PASS en la rama) y con que nadie lo ha corregido en los commits posteriores sobre el mismo fichero. Alertas vigentes de Feedback (C-70) no ligadas a esta PR: 3 feedback parados >24h sin movimiento (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva más de 20 min sin correr, y la PR #257 sigue fusionada sin veredicto de Dirección.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "diff del commit fusionado 4caf001b (web/inbox.js, index.html, sw.js) coincide con lo descrito: nuevo DEC, confH() con disabled/aria-busy/Selling…/Declining…, decide() ignora 2ª llamada y limpia DEC en éxito/error, click router corta Accept/Decline/Back/Yes mientras DEC está puesto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "el código publicado hoy (web/inbox.js vivo en sides-preview) conserva intacta esa lógica y la refuerza con R.relLock() añadido el 12-dic alrededor de decide(), sin romper el candado de #462",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante sin sesión: la campana (🔔) no existe en el DOM (solo aparece con sesión, por diseño previo a esta PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_visitante_sin_campana.png"
+   },
+   {
+    "que": "visitante sin sesión: la campana (🔔) no existe en el DOM",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_visitante_sin_campana.png"
+   },
+   {
+    "que": "clic real con Playwright: cargar sides-preview con sides_onb=1/sides_inst=yes y storage_state de comprador, llamar realLogin() y esperar S.user.real para llegar a la campana con una oferta recibida pendiente",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "clic real con Playwright: mismo intento en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "0 errores de consola nuevos al cargar la app sin sesión en 390/1280 (solo el 401 esperado de la sesión caducada al intentar S.user.real)",
+    "tamano": "390/1280",
+    "sesion": "visitante y comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude ejecutar el flujo con clics reales hasta ver 'Selling…'/'Declining…' en pantalla: el storage_state del comprador tiene el token de Privy caducado (401 en /api/me), la app cae a modo visitante y no hay forma de generar una oferta recibida pendiente sin enviar una oferta real (prohibido: mueve dinero de prueba). El veredicto de la parte 'en vivo' se apoya en revisión de código línea a línea del diff fusionado + comprobación de que el código publicado hoy la conserva intacta, no en una captura de la pantalla con el botón 'Selling…' puesto.",
+   "No pude comprobar la sección #feedback (C-70) con sesión real por el mismo motivo de token caducado; uso las alertas ya dadas en el mensaje (3 feedback parados >24h: 3a2efd85, 3e87aef0, f6095d09; cálculo de estados sin correr >20 min; PR #257 sin veredicto) en vez de verlas yo mismo.",
+   "No probé el flujo de 2 ofertas simultáneas en la bandeja (una en DEC mientras otra está pendiente) con clics reales por falta de datos de oferta; la garantía de que drawList() solo pinta la confirmación de la oferta activa (y no la lista completa) mientras CONF está puesto se verificó leyendo el código, no viéndolo en pantalla."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-30",
+   "C-10",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En la campana, al pulsar «Yes, sell for $X» o «Yes, decline» el botón dice «Selling…»/«Declining…» y Yes y Back quedan bloqueados hasta que termina (vuelven si falla): ya no se puede mandar una segunda respuesta con Back ni con el refresco.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie de la Dirección ha visto «Selling…» en pantalla en la app publicada: la sesión de pruebas del comprador está caducada (401, cae a «Sign in to Dentro» en 390 y 1280) y no hay oferta recibida pendiente sin mover dinero de prueba; se aprueba por el test de clics del trabajador (FAIL en main, PASS en la rama en iPhone 13/Pixel 7/320) y porque el inbox.js publicado hoy (v43) conserva el candado intacto y lo refuerza con relLock (la campana no se cierra a media respuesta). Hay que renovar la sesión de pruebas del comprador: ya van dos PR (#461, #462) sin verse con sesión. Alertas Feedback (C-70) abiertas, no ligadas a esta PR: 3 feedback parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados no corre desde hace >20 min y la PR #257 sigue sin veredicto.",
+  "criterio_nuevo": "💡 Si la sesión de pruebas con cuenta falla en dos revisiones seguidas, la Dirección lo marca como alerta propia (como las de Feedback) para que se renueve antes de la siguiente PR que solo se ve con sesión.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "diff fusionado 4caf001b: confH() pone disabled+aria-busy y «Selling…»/«Declining…» en Yes y Back mientras se envía; decide() ignora una 2.ª llamada; el router corta Accept/Decline/Back/Yes; en error vuelven los botones",
+    "tamano": "390/1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "inbox.js publicado en sides-preview (?v=43): misma lógica intacta + relLock(true) al enviar y relLock(false) en finally",
+    "tamano": "390/1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante sin sesión: no hay campana, la app carga bien",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_visitante_sin_campana.png"
+   },
+   {
+    "que": "visitante sin sesión: no hay campana, la app carga bien",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_visitante_sin_campana.png"
+   },
+   {
+    "que": "entrar con la sesión del comprador para llegar a una oferta recibida: cae en «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "igual en escritorio: cae en «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-462/jefe/1280_comprador_tras_login.png"
+   }
+  ],
+  "limites": [
+   "No se vio en la app publicada el botón «Selling…»/«Declining…» con clics reales: token del comprador caducado (401) y sin oferta recibida pendiente; responder una oferta mueve dinero de prueba y no se pulsa.",
+   "La parte con sesión se juzga por el test del trabajador (ofdec1211.cjs) y por lectura del código publicado, no por captura propia.",
+   "Sección #feedback no revisada con sesión por el mismo motivo; se usan las alertas del mensaje."
+  ]
+ },
+ "fecha": "2026-12-12T04:05:56Z",
+ "salida": "✅"
+}
