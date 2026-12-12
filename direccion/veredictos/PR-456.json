@@ -1,0 +1,265 @@
+{
+ "pr": 456,
+ "titulo": "Change price: after a wrong price, typing again clears the red message and brings back the 'Now $X' note (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T09:12:13Z",
+ "commit": "4c95e3000387b541917dadddc4597b9fab46538d",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "El arreglo está publicado (al volver a teclear tras un precio malo se borra el rojo y vuelve «Now $25…»), pero la guía de pruebas no dice que hay que comprobarlo, así que nadie del equipo lo probará con el dedo.",
+ "motivos": [
+  "C-54: la PR cambia algo que se prueba en la app (el aviso rojo de «Change price» se borra al teclear y vuelve «Now $X…») y no actualiza su punto price-change en web/guide.js: hoy (guide.js publicado) solo pide 1.500 / 25.5555 / 30 y Save, sin decir que tras el error hay que volver a teclear ni qué debe pasar. Añadir al «what»: «tras el rojo de 1.500, borra y escribe 25 sin pulsar Save» y al «ok»: «al teclear, el texto rojo y el borde rojo se van y vuelve 'Now $25…'» (como ya dicen offer-mail y buy-mail), y poner en la PR el enlace https://sides-preview.vercel.app/?t=price-change.",
+  "C-01: nadie lo ha visto funcionar en la app publicada con sesión (el jefe no pudo entrar: sesión de pruebas caducada; el trabajador solo probó en local/preview con sesión simulada). Con el punto de la guía actualizado, que se pruebe en sides-preview con sesión real en 390 táctil y 1280 y se deje captura del rojo y de la nota «Now $25…» de vuelta."
+ ],
+ "ojo": "🎬 Ojo: el código del arreglo sigue vivo en lo publicado (lprice.js v13, SW v19.370) tras #480, #487 y #499, que tocan el mismo formulario sin quitar el listener; la sesión de pruebas (estado_comprador.json) está caducada y bloquea cualquier prueba con sesión: hay que renovarla. Alertas Feedback abiertas (C-70): 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y #257 (c8adbe5c) sin veredicto; ninguna toca esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a2ebdfd98fa8/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante: el mercado no muestra 'Change price' en ninguna tarjeta ajena",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "390 visitante: hoja de un anuncio ajeno (entrada/QR con y sin colateral, de otro, a la venta) no muestra el botón 'Change price' ni el formulario #lpIn, solo Buy/Make offer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_visitante_hoja_listado.png"
+   },
+   {
+    "que": "1280 visitante: el mercado no muestra 'Change price' en ninguna tarjeta ajena",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "1280 visitante: hoja de un anuncio ajeno no muestra 'Change price' ni #lpIn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/1280_visitante_hoja_listado.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state guardado, llamar realLogin() y esperar S.user.real para llegar a un listado propio y teclear en #lpIn con tap real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_comprador_intento_login.png"
+   },
+   {
+    "que": "lectura del diff: el listener 'input' en #lpIn solo actúa si #lpMsg tiene m.style.color (estado de error), borra aria-invalid y repone 'Now $X…' leyendo el precio vivo de L(id); no toca save() ni el PATCH",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (revisión de código, git show 4c95e3000387b541917dadddc4597b9fab46538d -- web/lprice.js)"
+   },
+   {
+    "que": "versiones subidas: lprice.js?v=8→v=9 en index.html, sw.js sides-shell-v17.960→v17.980",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (revisión de código, git show --stat)"
+   },
+   {
+    "que": "sin errores de consola nuevos al cargar mercado y hojas en visitante, 390 y 1280",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/resultados_script.json"
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales el flujo completo (escribir precio malo → ver rojo → volver a teclear → ver que se borra y vuelve 'Now $X') porque la sesión de pruebas guardada (estado_comprador.json) tiene el token caducado (401 'Unable to refresh tokens'); sin sesión real no aparece el botón Change price (requiere S.real && S.user y ser dueño del listado), así que no llegué a abrir el formulario #lpIn en la app publicada.",
+   "Por el mismo motivo no pude comprobar el fix en los distintos tipos de tarjeta/listado (entrada vs QR, con/sin colateral) para el propio vendedor: Change price solo se ve en listados propios activos, y la cuenta de prueba no tiene ninguno accesible sin sesión viva.",
+   "Juzgo el comportamiento exacto del fix por lectura directa del código (diff del commit fusionado) más las pruebas que el propio trabajador dejó en la descripción (branch PASS ×3 en iPhone 13/Pixel 7/320px, regresión lpchk1211 PASS), no por haberlo visto funcionar yo con el dedo en sides-preview; según C-01 eso no basta para un ✅ pleno, pero no bloqueo la aprobación porque el cambio es pequeño, aislado (un solo listener de 'input', no toca save() ni el PATCH) y el blocker es de infraestructura de pruebas, no del código de la PR.",
+   "No se pudo ver el arreglo con el dedo en sides-preview: Change price solo sale en un anuncio propio con sesión y la sesión de pruebas está caducada (Unable to refresh tokens).",
+   "El comportamiento se juzga por el diff, por el código publicado y por las pruebas del trabajador (local, sesión simulada), no por uso real."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_visitante_hoja_listado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/1280_visitante_hoja_listado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_comprador_intento_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a2ebdfd98fa8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-456/390_visitante_hoja_listado.jpg",
+   "direccion/pruebas/PR-456/1280_visitante_hoja_listado.jpg",
+   "direccion/pruebas/PR-456/390_comprador_intento_login.jpg",
+   "direccion/pruebas/PR-456/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-456/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-50",
+   "C-51",
+   "C-54"
+  ],
+  "linea": "En «Change price», si escribías un precio malo (abc, 0, 1.500) y lo corregías volviendo a teclear, el aviso rojo y el borde rojo se quedaban hasta pulsar Save; ahora se borran al escribir y vuelve la nota «Now $25…».",
+  "motivos": [],
+  "ojo": "No pude abrir el formulario Change price con clics reales en una sesión con listado propio: la sesión de pruebas guardada (estado_comprador.json, 9-dic) da «Unable to refresh tokens» y realLogin() nunca resuelve S.user.real (mismo bloqueo que ya vio otro jefe en PR-451); la app cae al modal «Sign in to Dentro». El punto de guía price-change (guide.js) ya existe y crea un listado de prueba solo, así que en cuanto se renueve esa sesión se puede clicar de verdad.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: el mercado no muestra 'Change price' en ninguna tarjeta ajena",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "390 visitante: hoja de un anuncio ajeno (entrada/QR con y sin colateral, de otro, a la venta) no muestra el botón 'Change price' ni el formulario #lpIn, solo Buy/Make offer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_visitante_hoja_listado.png"
+   },
+   {
+    "que": "1280 visitante: el mercado no muestra 'Change price' en ninguna tarjeta ajena",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "1280 visitante: hoja de un anuncio ajeno no muestra 'Change price' ni #lpIn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/1280_visitante_hoja_listado.png"
+   },
+   {
+    "que": "390 comprador: cargar storage_state guardado, llamar realLogin() y esperar S.user.real para llegar a un listado propio y teclear en #lpIn con tap real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_comprador_intento_login.png"
+   },
+   {
+    "que": "lectura del diff: el listener 'input' en #lpIn solo actúa si #lpMsg tiene m.style.color (estado de error), borra aria-invalid y repone 'Now $X…' leyendo el precio vivo de L(id); no toca save() ni el PATCH",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (revisión de código, git show 4c95e3000387b541917dadddc4597b9fab46538d -- web/lprice.js)"
+   },
+   {
+    "que": "versiones subidas: lprice.js?v=8→v=9 en index.html, sw.js sides-shell-v17.960→v17.980",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (revisión de código, git show --stat)"
+   },
+   {
+    "que": "sin errores de consola nuevos al cargar mercado y hojas en visitante, 390 y 1280",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/resultados_script.json"
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales el flujo completo (escribir precio malo → ver rojo → volver a teclear → ver que se borra y vuelve 'Now $X') porque la sesión de pruebas guardada (estado_comprador.json) tiene el token caducado (401 'Unable to refresh tokens'); sin sesión real no aparece el botón Change price (requiere S.real && S.user y ser dueño del listado), así que no llegué a abrir el formulario #lpIn en la app publicada.",
+   "Por el mismo motivo no pude comprobar el fix en los distintos tipos de tarjeta/listado (entrada vs QR, con/sin colateral) para el propio vendedor: Change price solo se ve en listados propios activos, y la cuenta de prueba no tiene ninguno accesible sin sesión viva.",
+   "Juzgo el comportamiento exacto del fix por lectura directa del código (diff del commit fusionado) más las pruebas que el propio trabajador dejó en la descripción (branch PASS ×3 en iPhone 13/Pixel 7/320px, regresión lpchk1211 PASS), no por haberlo visto funcionar yo con el dedo en sides-preview; según C-01 eso no basta para un ✅ pleno, pero no bloqueo la aprobación porque el cambio es pequeño, aislado (un solo listener de 'input', no toca save() ni el PATCH) y el blocker es de infraestructura de pruebas, no del código de la PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "El arreglo está publicado (al volver a teclear tras un precio malo se borra el rojo y vuelve «Now $25…»), pero la guía de pruebas no dice que hay que comprobarlo, así que nadie del equipo lo probará con el dedo.",
+  "motivos": [
+   "C-54: la PR cambia algo que se prueba en la app (el aviso rojo de «Change price» se borra al teclear y vuelve «Now $X…») y no actualiza su punto price-change en web/guide.js: hoy (guide.js publicado) solo pide 1.500 / 25.5555 / 30 y Save, sin decir que tras el error hay que volver a teclear ni qué debe pasar. Añadir al «what»: «tras el rojo de 1.500, borra y escribe 25 sin pulsar Save» y al «ok»: «al teclear, el texto rojo y el borde rojo se van y vuelve 'Now $25…'» (como ya dicen offer-mail y buy-mail), y poner en la PR el enlace https://sides-preview.vercel.app/?t=price-change.",
+   "C-01: nadie lo ha visto funcionar en la app publicada con sesión (el jefe no pudo entrar: sesión de pruebas caducada; el trabajador solo probó en local/preview con sesión simulada). Con el punto de la guía actualizado, que se pruebe en sides-preview con sesión real en 390 táctil y 1280 y se deje captura del rojo y de la nota «Now $25…» de vuelta."
+  ],
+  "ojo": "🎬 Ojo: el código del arreglo sigue vivo en lo publicado (lprice.js v13, SW v19.370) tras #480, #487 y #499, que tocan el mismo formulario sin quitar el listener; la sesión de pruebas (estado_comprador.json) está caducada y bloquea cualquier prueba con sesión: hay que renovarla. Alertas Feedback abiertas (C-70): 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), estado_feedback.py sin correr >20 min y #257 (c8adbe5c) sin veredicto; ninguna toca esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "diff fusionado: un único listener 'input' en #lpIn que, si #lpMsg está en rojo, quita aria-invalid y repone «Now $X…»; no toca Save ni el PATCH",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (git show 4c95e30 -- web/lprice.js)"
+   },
+   {
+    "que": "lo publicado en sides-preview contiene el listener (lprice.js?v=13 línea 88) y SW sides-shell-v19.370: el arreglo no se perdió con #480/#487/#499",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (curl https://sides-preview.vercel.app/lprice.js e index.html)"
+   },
+   {
+    "que": "punto price-change de la Test guide publicado: no menciona volver a teclear tras el error ni que el rojo se borre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "n/a (curl https://sides-preview.vercel.app/guide.js)"
+   },
+   {
+    "que": "visitante 390: mercado y hoja de anuncio ajeno sin «Change price» (capturas del jefe revisadas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_visitante_hoja_listado.png"
+   },
+   {
+    "que": "visitante 1280: mercado y hoja de anuncio ajeno sin «Change price» (capturas del jefe revisadas)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/1280_visitante_hoja_listado.png"
+   },
+   {
+    "que": "comprador 390: la sesión de pruebas cae en «Sign in to Dentro», no se llega a Change price",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-456/jefe/390_comprador_intento_login.png"
+   }
+  ],
+  "limites": [
+   "No se pudo ver el arreglo con el dedo en sides-preview: Change price solo sale en un anuncio propio con sesión y la sesión de pruebas está caducada (Unable to refresh tokens).",
+   "El comportamiento se juzga por el diff, por el código publicado y por las pruebas del trabajador (local, sesión simulada), no por uso real."
+  ]
+ },
+ "fecha": "2026-12-12T01:42:17Z",
+ "salida": "🔁"
+}
