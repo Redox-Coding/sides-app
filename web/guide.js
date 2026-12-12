@@ -14,7 +14,7 @@ const FIXED_NOTE = /fixed data for reviews/i;          // direccion/DATOS-DE-PRU
 const MY_NOTE = "Dentro test guide · my test listing";  // the listing "Go" creates for whoever is testing
 // who: any · signed (signed in) · visitor (signed out / private tab) · admin (Redox's account)
 // need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, order, dispute, myoffer, admin, visitor, rated, dentroorder
-// go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released|dentro) · {chat}
+// go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released|dentro) · {chat} · {side} free side event (Map)
 //     {evlink} open a shared event link ?e= like a fresh visit (empty: an event with 0 listings · gone: an id that isn't on Dentro)
 //     {click} selector (waits until visible; soft = optional) · {fill} selector + v (types it) · {check} ticks a checkbox · {hl} highlight selector · {acct} account sheet · {fb} feedback · {login}
 const P = [
@@ -63,6 +63,7 @@ const P = [
   { id: "bal-locked", g: "balance", t: "Locked money 🔒", who: "signed", need: ["signin", "myoffer"], what: "With an offer waiting, look at the balance at the top and in Account.", ok: "Balance = what's in your wallet now, plus \"🔒 $X\" locked in offers (fee included).", go: [{ acct: 1 }] },
   // ---------- map ----------
   { id: "map-all", g: "map", t: "Map: everything first", who: "any", what: "Open Map.", ok: "All side events of the event (\"All · N\"); day cards filter; All goes back.", go: [{ h: "#map" }] },
+  { id: "side-notify", g: "map", t: "Side event: Notify me", who: "signed", need: ["signin"], what: "This opens a side event on the Map and taps I want a QR with Email on (nothing is sent yet). Look at the email box and try to type in it; then tap Notify me (or close it).", ok: "The email box shows your account email, you can't type in it and it says \"We write to your account email\"; Notify me puts you on the list once. With no email on your account it says \"Your account has no email · pick Telegram instead\" and, with only Email on, Notify me doesn't put you on the list.", go: [{ h: "#map" }, { side: "free" }, { click: "#mBody [data-want]" }, { click: '#ntf [data-nt="mail"]:not(.on)', soft: 1 }, { hl: "#ntMail" }] },
   { id: "map-month", g: "map", t: "Map: the whole month", who: "any", what: "Map › All of <month>.", ok: "Side events of every event that month, week cards with ‹ › and Whole month.", go: [{ h: "#map" }] },
   // ---------- market: filters and Activity ----------
   { id: "mk-filters", g: "market", t: "Filters", who: "any", what: "This opens the Filters sheet.", ok: "Filters by price, type, seller and collateral; active filters show as pills with Clear all.", go: [{ h: "#market" }, { click: "#fBtn" }] },
@@ -222,6 +223,12 @@ async function step(s, p) {
     closeSheet(); location.assign(location.pathname + "?e=" + encodeURIComponent(id) + "#market"); return false;
   }
   if (s.order) { const o = ORD[s.order] && ORD[s.order](); if (!o) return false; closeSheet(); openOrder(o.id); await until(() => location.hash === "#orders/" + o.id, 3000); await until(() => document.querySelector("#ordList h1"), 6000); await sleep(500); return true; }
+  // {side: "free"} opens a side event from the Map list that you aren't on the list of yet (so I want a QR is there)
+  if (s.side) {
+    const c = await until(() => [...document.querySelectorAll("#dayList [data-side]")].find(c => vis(c) && !(S.want || {})[c.dataset.side]), 8000);
+    if (!c) { explain(p, "No side event to open", "You're already on the list of every side event shown on the Map. Open one, Leave the list, and try again."); return false; }
+    try { c.scrollIntoView({ block: "center" }); } catch (_) {} c.click(); await until(() => document.getElementById("m").classList.contains("on"), 4000); await sleep(300); return true;
+  }
   if (s.chat) { const o = ORD.any(); if (!o) return false; closeSheet(); location.hash = "#chats/" + o.id; await sleep(600); return true; }
   if (s.acct) { if (typeof openAccount === "function") openAccount(); await sleep(400); return true; }
   if (s.fb) { if (window.DentroFeedback) DentroFeedback.open({ point: p.id, title: p.t }); return true; }
