@@ -1,0 +1,493 @@
+{
+ "pr": 472,
+ "titulo": "Account name: lock the field while 'Saving…' so typing can't re-enable Save (no 2nd PATCH)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T12:46:25Z",
+ "commit": "f9fd916f106c3fbb0d8f287c60f047b5d5edd569",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En Cuenta › Display name, mientras pone «Saving…» el campo no deja teclear y Save no se reactiva: sale un solo guardado; si falla vuelven Save y el campo editable con lo escrito.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Guardar el nombre no tiene tiempo máximo y, desde el cambio posterior que bloquea la hoja mientras guarda (✕/Escape ignorados), con la red colgada la hoja queda atrapada en «Saving…» (8 s probados, 390 y 1280); no lo causó esta PR, pero roza C-12: conviene un timeout que libere y diga «Try again». (2) El punto «Set your name» de la guía no menciona el bloqueo de «Saving…» (C-54, menor). (3) Sin teclado virtual real: falta ver si el campo readOnly cierra el teclado en iOS/Android.",
+ "criterio_nuevo": "💡 C-12 ampliado: toda petición que bloquea un botón o una hoja («Saving…», «Sending…») tiene tiempo máximo; al vencer, libera la hoja, vuelve el botón y dice qué pasó.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-472",
+  "base": "/home/node/.dentro-direccion/pruebas/base-1ef89c3aa112/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: abrir Cuenta no muestra el campo de nombre y pide «Sign in» (texto: Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign i)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_visitante_cuenta.png"
+   },
+   {
+    "que": "Saving…: campo readOnly+aria-busy, Save desactivado, teclear X no cambia el texto, 2º toque y Enter → 1 solo PATCH (n=1, estado={\"ro\": true, \"ib\": \"true\", \"val\": \"Tester Nuevo\", \"dis\": true, \"txt\": \"Saving…\", \"bb\": \"true\", \"help\":",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_saving.png"
+   },
+   {
+    "que": "tras el 400 vuelve Save, el campo se puede editar y conserva lo escrito; mensaje: server busy",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "tras el error se puede teclear de nuevo (valor 'Tester NuevoZ')",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "nombre con «<» desactiva Save y dice por qué",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "1 carácter: Save desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "✕ y Escape durante «Saving…» no cierran la hoja (sigue abierta=True)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_cerrar_mientras_guarda.png"
+   },
+   {
+    "que": "al terminar, la hoja queda usable (✕ vuelve a funcionar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "✕ cierra la hoja una vez libre",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "éxito: 1 PATCH (n=1), la hoja se redibuja con «Tester Nuevo» (h2='Tester Nuevo'), campo editable, Save activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_guardado.png"
+   },
+   {
+    "que": "sin red: vuelve Save y campo editable, mensaje: You're offline",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_sin_red.png"
+   },
+   {
+    "que": "petición colgada 8 s: «Saving…» sigue y ✕/Escape no dejan salir (hoja abierta=True, Save=Saving…). Sin tiempo máximo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_colgado_8s.png"
+   },
+   {
+    "que": "visitante: abrir Cuenta no muestra el campo de nombre y pide «Sign in» (texto: Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign i)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_visitante_cuenta.png"
+   },
+   {
+    "que": "Saving…: campo readOnly+aria-busy, Save desactivado, teclear X no cambia el texto, 2º toque y Enter → 1 solo PATCH (n=1, estado={\"ro\": true, \"ib\": \"true\", \"val\": \"Tester Nuevo\", \"dis\": true, \"txt\": \"Saving…\", \"bb\": \"true\", \"help\":",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_saving.png"
+   },
+   {
+    "que": "tras el 400 vuelve Save, el campo se puede editar y conserva lo escrito; mensaje: server busy",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "tras el error se puede teclear de nuevo (valor 'Tester NuevoZ')",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "nombre con «<» desactiva Save y dice por qué",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "1 carácter: Save desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "✕ y Escape durante «Saving…» no cierran la hoja (sigue abierta=True)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_cerrar_mientras_guarda.png"
+   },
+   {
+    "que": "al terminar, la hoja queda usable (✕ vuelve a funcionar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "✕ cierra la hoja una vez libre",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "éxito: 1 PATCH (n=1), la hoja se redibuja con «Tester Nuevo» (h2='Tester Nuevo'), campo editable, Save activo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_guardado.png"
+   },
+   {
+    "que": "sin red: vuelve Save y campo editable, mensaje: You're offline",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_sin_red.png"
+   },
+   {
+    "que": "petición colgada 8 s: «Saving…» sigue y ✕/Escape no dejan salir (hoja abierta=True, Save=Saving…). Sin tiempo máximo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_colgado_8s.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/estado_comprador.json no existe): «comprador» es una sesión SIMULADA en mi navegador (RealUI.enter + Privy y fetch de PATCH /api/me simulados en el cliente, con retardo 1,5–4 s). Prueba la lógica de la interfaz con toques/clics reales, NO el servidor ni Privy; el «$NaN» del saldo en las capturas es del simulacro (sin saldo), no de la app.",
+   "No se probó con el teclado virtual real de iOS/Android (Chromium emula el toque; un campo readOnly puede cerrar el teclado en el móvil, sin verificar).",
+   "La pasada base (hechos.json) solo cubrió visitante y no incluye Cuenta; esta PR solo toca la hoja de Cuenta, así que los tipos de tarjeta/hoja de anuncio (entrada/QR, con/sin colateral, propia/otra, vendida) no están afectados y no se re-probaron; la base no mostró errores JS.",
+   "No se guardó el nombre contra el servidor real (no se tocan datos); el éxito 200 y el 400 son respuestas simuladas.",
+   "No se abrió #feedback: la PR no enlaza ningún feedback (C-70 no aplica).",
+   "Versiones: la PR subió real.js v133 / SW v18.290; lo publicado hoy es real.js v184 / SW v19.920 y conserva nameLock/NBUSY (comprobado en el código servido y con las pruebas).",
+   "Sesión de comprador simulada en el navegador del jefe (Privy y PATCH /api/me simulados): prueba la interfaz, no el servidor; el «$NaN» del saldo en las capturas es del simulacro.",
+   "Sin teclado virtual real de iOS/Android.",
+   "La pasada base solo cubre visitante y no incluye Cuenta; la PR solo toca la hoja de Cuenta, así que tarjetas y hojas de anuncio no están afectadas.",
+   "La PR no enlaza feedback (C-70 no aplica); no hay alertas de Feedback en el mensaje."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png",
+   "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_guardado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_colgado_8s.png",
+   "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_colgado_8s.png",
+   "/home/node/.dentro-direccion/pruebas/base-1ef89c3aa112/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-1ef89c3aa112/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-472/390_comprador_cuenta_saving.jpg",
+   "direccion/pruebas/PR-472/390_comprador_cuenta_tras_400.jpg",
+   "direccion/pruebas/PR-472/1280_comprador_cuenta_guardado.jpg",
+   "direccion/pruebas/PR-472/390_comprador_cuenta_colgado_8s.jpg",
+   "direccion/pruebas/PR-472/1280_comprador_cuenta_colgado_8s.jpg",
+   "direccion/pruebas/PR-472/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-472/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50"
+  ],
+  "linea": "En Cuenta › Display name, mientras pone «Saving…» ya no se puede teclear ni volver a guardar: sale un solo envío, y si falla todo vuelve con lo escrito.",
+  "motivos": [],
+  "ojo": "🧭 Ojo: (1) la petición de guardar no tiene tiempo máximo y, desde el cambio posterior del 12-dic (relLock), mientras dura «Saving…» la hoja no se cierra (✕/Escape ignorados); con una red colgada 8 s sigue bloqueada (390 y 1280) — conviene un timeout que libere el bloqueo y muestre error. (2) El punto «Set your name» de la guía (id name) no menciona el bloqueo de «Saving…». Nada de esto invalida la PR #472.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: abrir Cuenta no muestra el campo de nombre y pide «Sign in» (texto: Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign i)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_visitante_cuenta.png"
+   },
+   {
+    "que": "Saving…: campo readOnly+aria-busy, Save desactivado, teclear X no cambia el texto, 2º toque y Enter → 1 solo PATCH (n=1, estado={\"ro\": true, \"ib\": \"true\", \"val\": \"Tester Nuevo\", \"dis\": true, \"txt\": \"Saving…\", \"bb\": \"true\", \"help\":",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_saving.png"
+   },
+   {
+    "que": "tras el 400 vuelve Save, el campo se puede editar y conserva lo escrito; mensaje: server busy",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "tras el error se puede teclear de nuevo (valor 'Tester NuevoZ')",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "nombre con «<» desactiva Save y dice por qué",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "1 carácter: Save desactivado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "✕ y Escape durante «Saving…» no cierran la hoja (sigue abierta=True)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_cerrar_mientras_guarda.png"
+   },
+   {
+    "que": "al terminar, la hoja queda usable (✕ vuelve a funcionar)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "✕ cierra la hoja una vez libre",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "éxito: 1 PATCH (n=1), la hoja se redibuja con «Tester Nuevo» (h2='Tester Nuevo'), campo editable, Save activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_guardado.png"
+   },
+   {
+    "que": "sin red: vuelve Save y campo editable, mensaje: You're offline",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_sin_red.png"
+   },
+   {
+    "que": "petición colgada 8 s: «Saving…» sigue y ✕/Escape no dejan salir (hoja abierta=True, Save=Saving…). Sin tiempo máximo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_colgado_8s.png"
+   },
+   {
+    "que": "visitante: abrir Cuenta no muestra el campo de nombre y pide «Sign in» (texto: Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign i)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_visitante_cuenta.png"
+   },
+   {
+    "que": "Saving…: campo readOnly+aria-busy, Save desactivado, teclear X no cambia el texto, 2º toque y Enter → 1 solo PATCH (n=1, estado={\"ro\": true, \"ib\": \"true\", \"val\": \"Tester Nuevo\", \"dis\": true, \"txt\": \"Saving…\", \"bb\": \"true\", \"help\":",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_saving.png"
+   },
+   {
+    "que": "tras el 400 vuelve Save, el campo se puede editar y conserva lo escrito; mensaje: server busy",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "tras el error se puede teclear de nuevo (valor 'Tester NuevoZ')",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "nombre con «<» desactiva Save y dice por qué",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "1 carácter: Save desactivado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_nombre_invalido.png"
+   },
+   {
+    "que": "✕ y Escape durante «Saving…» no cierran la hoja (sigue abierta=True)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_cerrar_mientras_guarda.png"
+   },
+   {
+    "que": "al terminar, la hoja queda usable (✕ vuelve a funcionar)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "✕ cierra la hoja una vez libre",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "éxito: 1 PATCH (n=1), la hoja se redibuja con «Tester Nuevo» (h2='Tester Nuevo'), campo editable, Save activo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_guardado.png"
+   },
+   {
+    "que": "sin red: vuelve Save y campo editable, mensaje: You're offline",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_sin_red.png"
+   },
+   {
+    "que": "petición colgada 8 s: «Saving…» sigue y ✕/Escape no dejan salir (hoja abierta=True, Save=Saving…). Sin tiempo máximo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_colgado_8s.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/estado_comprador.json no existe): «comprador» es una sesión SIMULADA en mi navegador (RealUI.enter + Privy y fetch de PATCH /api/me simulados en el cliente, con retardo 1,5–4 s). Prueba la lógica de la interfaz con toques/clics reales, NO el servidor ni Privy; el «$NaN» del saldo en las capturas es del simulacro (sin saldo), no de la app.",
+   "No se probó con el teclado virtual real de iOS/Android (Chromium emula el toque; un campo readOnly puede cerrar el teclado en el móvil, sin verificar).",
+   "La pasada base (hechos.json) solo cubrió visitante y no incluye Cuenta; esta PR solo toca la hoja de Cuenta, así que los tipos de tarjeta/hoja de anuncio (entrada/QR, con/sin colateral, propia/otra, vendida) no están afectados y no se re-probaron; la base no mostró errores JS.",
+   "No se guardó el nombre contra el servidor real (no se tocan datos); el éxito 200 y el 400 son respuestas simuladas.",
+   "No se abrió #feedback: la PR no enlaza ningún feedback (C-70 no aplica).",
+   "Versiones: la PR subió real.js v133 / SW v18.290; lo publicado hoy es real.js v184 / SW v19.920 y conserva nameLock/NBUSY (comprobado en el código servido y con las pruebas)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En Cuenta › Display name, mientras pone «Saving…» el campo no deja teclear y Save no se reactiva: sale un solo guardado; si falla vuelven Save y el campo editable con lo escrito.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Guardar el nombre no tiene tiempo máximo y, desde el cambio posterior que bloquea la hoja mientras guarda (✕/Escape ignorados), con la red colgada la hoja queda atrapada en «Saving…» (8 s probados, 390 y 1280); no lo causó esta PR, pero roza C-12: conviene un timeout que libere y diga «Try again». (2) El punto «Set your name» de la guía no menciona el bloqueo de «Saving…» (C-54, menor). (3) Sin teclado virtual real: falta ver si el campo readOnly cierra el teclado en iOS/Android.",
+  "criterio_nuevo": "💡 C-12 ampliado: toda petición que bloquea un botón o una hoja («Saving…», «Sending…») tiene tiempo máximo; al vencer, libera la hoja, vuelve el botón y dice qué pasó.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Saving…: campo readOnly+aria-busy, Save desactivado, teclear X no cambia el texto, 2º toque y Enter → 1 solo PATCH (revisada captura)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_saving.png"
+   },
+   {
+    "que": "tras el 400: vuelve «Save», campo editable con «Tester Nuevo» y mensaje «server busy» en rojo bajo el campo (revisada captura)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_tras_400.png"
+   },
+   {
+    "que": "éxito: 1 PATCH, la hoja se redibuja con título «Tester Nuevo», «Name saved» y Save activo (revisada captura)",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/1280_comprador_cuenta_guardado.png"
+   },
+   {
+    "que": "petición colgada 8 s: sigue «Saving…» y la hoja no se puede cerrar (bloqueo de un cambio posterior, sin timeout)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-472/jefe/390_comprador_cuenta_colgado_8s.png"
+   },
+   {
+    "que": "lo publicado (sides-preview) sirve real.js?v=184 con nameLock/NBUSY y SW sides-shell-v19.940; la PR subió real.js v133 y SW v18.290",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sesión de comprador simulada en el navegador del jefe (Privy y PATCH /api/me simulados): prueba la interfaz, no el servidor; el «$NaN» del saldo en las capturas es del simulacro.",
+   "Sin teclado virtual real de iOS/Android.",
+   "La pasada base solo cubre visitante y no incluye Cuenta; la PR solo toca la hoja de Cuenta, así que tarjetas y hojas de anuncio no están afectadas.",
+   "La PR no enlaza feedback (C-70 no aplica); no hay alertas de Feedback en el mensaje."
+  ]
+ },
+ "fecha": "2026-12-12T07:25:05Z",
+ "salida": "✅"
+}
