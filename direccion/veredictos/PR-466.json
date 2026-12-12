@@ -1,0 +1,424 @@
+{
+ "pr": 466,
+ "titulo": "Chat: Send keeps your text and the keyboard up and says 'Sending…' until it's sent (real.js v120, SW v18.170)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T11:21:49Z",
+ "commit": "cf2e8f90ff536d68ed0ab995a523f2eede148af5",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50"
+ ],
+ "linea": "En el chat, al tocar Send el texto se queda, el teclado no se cierra y el botón dice «Sending…» hasta que sale; si falla, el texto sigue para reintentar. Funciona bien, pero falta contarlo en la guía de pruebas.",
+ "motivos": [
+  "C-54: la PR cambia cómo se envía un mensaje en el chat y no actualiza la 🧪 Test guide. El punto «chat-order» (guide.js publicado, v de hoy) sigue diciendo solo «One message per send (no doubles)…»: nada de que el texto y el teclado se quedan, «Sending…» mientras sale, la caja se vacía al enviarse y, si falla, el texto sigue ahí con aviso. Añadirlo al «ok» de chat-order (y a un punto de chat de evento si se quiere probar sin pedido) y poner en la PR el enlace https://sides-preview.vercel.app/?t=chat-order."
+ ],
+ "ojo": "🎬 Ojo: (1) C-12: si la red no contesta, «Sending…» y la caja de solo lectura no tienen tiempo máximo (el jefe lo vio a 30 s en 390 y 320; call() no lleva AbortController). No es regresión —antes la caja quedaba deshabilitada igual—, pero ahora el usuario ve «Sending…» sin final: conviene un límite (~15 s, aviso y volver a «Send»), y se puede meter en la misma vuelta. (2) El botón crece de 73 a 109 px con «Sending…» y la caja se estrecha (320: 171 px) sin desbordar; aceptable, un ancho mínimo fijo evitaría el salto. Ninguna PR posterior tocó sendMsg: lo publicado (real.js v181, SW v19.800) es idéntico a lo fusionado. Sin alertas de Feedback en el mensaje.",
+ "criterio_nuevo": "💡 C-12: «un envío sin respuesta vuelve a su estado normal en ≤15 s con aviso y el texto intacto» (hoy ningún «Sending…» del chat tiene tiempo máximo).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-466",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0df90c17968b/hechos.json",
+  "jefe": [
+   {
+    "que": "Chats sin sesión: pide «Sign in to see your chats»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_visitante_chats.png"
+   },
+   {
+    "que": "Tocar «Sign in» en Chats abre el acceso sin romper · errores JS: []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_visitante_chats_signin.png"
+   },
+   {
+    "que": "Chat ev:ethdenver27: abre con caja y botón Send · sesión SIMULADA (rutas /api interceptadas)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_chat_ev.png"
+   },
+   {
+    "que": "Send: el texto se queda, foco en la caja, «Sending…» (no disabled) · focus=rchatIn ro=True txt=Sending…",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "2.º toque + Enter + teclear mientras envía: 1 solo POST, foco y texto intactos · POST=1 val3='hola desde el test r1'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "Éxito: caja vacía, mensaje en el hilo, Send vuelve, foco en la caja · val='' msgs=1 focus=rchatIn",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviado.png"
+   },
+   {
+    "que": "Fallo (400): el texto se queda, aviso, Send vuelve, foco en la caja · val='segundo mensaje fallido' aviso «Message: 1 to 1000 characters» visible en captura POST=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_fallo.png"
+   },
+   {
+    "que": "Maquetación con «Sending…»: Send dentro de pantalla y ≥44 px, sin desborde · w=109 h=48 right=374/390 docw=390",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "Chats sin sesión: pide «Sign in to see your chats»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_visitante_chats.png"
+   },
+   {
+    "que": "Tocar «Sign in» en Chats abre el acceso sin romper · errores JS: []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_visitante_chats_signin.png"
+   },
+   {
+    "que": "Chat ev:ethdenver27: abre con caja y botón Send · sesión SIMULADA (rutas /api interceptadas)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_chat_ev.png"
+   },
+   {
+    "que": "Send: el texto se queda, foco en la caja, «Sending…» (no disabled) · focus=rchatIn ro=True txt=Sending…",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "2.º toque + Enter + teclear mientras envía: 1 solo POST, foco y texto intactos · POST=1 val3='hola desde el test r1'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "Éxito: caja vacía, mensaje en el hilo, Send vuelve, foco en la caja · val='' msgs=1 focus=rchatIn",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviado.png"
+   },
+   {
+    "que": "Fallo (400): el texto se queda, aviso, Send vuelve, foco en la caja · val='segundo mensaje fallido' aviso «Message: 1 to 1000 characters» visible en captura POST=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_fallo.png"
+   },
+   {
+    "que": "Maquetación con «Sending…»: Send dentro de pantalla y ≥44 px, sin desborde · w=109 h=48 right=1160/1280 docw=1280",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "320 px: Send con «Sending…» dentro de pantalla, caja 171 px, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/320_comprador_simulada_enviando_colgado.png"
+   },
+   {
+    "que": "Petición que no contesta en 30 s (datos móviles malos): «Sending…» y caja de solo lectura siguen igual, sin tiempo máximo ni aviso (sesión SIMULADA; viewport 390 y 320)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_colgado_30s.png"
+   }
+  ],
+  "limites": [
+   "No había sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. El chat exige cuenta, así que lo probé con una sesión SIMULADA en la app publicada (Privy y /api interceptados con page.route; POST /api/chat retenido a mano; ronda 1 OK, ronda 2 → 400). Eso prueba el código publicado de real.js, no el backend real de chat ni la sesión real de Privy.",
+   "Sin sesión (visitante, backend real): solo se puede comprobar que Chats pide «Sign in to see your chats» y que «Sign in» abre sin errores JS; no se llega a la caja de mensaje.",
+   "Probado en el chat de evento (ev:ethdenver27). No probé el chat de un pedido (order:<id>) ni el de side event: no hay pedidos reales con esta sesión; comparten sendMsg y el mismo HTML de la caja.",
+   "Teclado virtual real de iPhone/Android no se puede simular: comprobé foco (document.activeElement), readOnly y aria-busy, no el teclado en sí. Con ratón en 1280 el mousedown-preventDefault también mantiene el foco.",
+   "No hay feedback enlazado: no se revisó #feedback (requiere sesión) ni C-70.",
+   "El navegador del sandbox no arranca con el driver incluido (falta libatomic): usé una copia de pw-lib en /tmp con el node del sistema; chromium con --no-proxy-server --disable-dev-shm-usage.",
+   "La pasada base no tenía sesión y marcó 2 fallos en el mercado de visitante (clic en tarjeta de entrada abre su hoja; tarjeta QR no visible): no tocan el chat y no los atribuyo a esta PR.",
+   "Me apoyo en las pruebas del jefe con sesión SIMULADA (/api y Privy interceptados): no prueban el backend real de chat ni la sesión real; no había estado_comprador.json.",
+   "No probado el chat de pedido (order:<id>) ni el de side event; comparten sendMsg y la misma caja.",
+   "El teclado virtual real no se puede simular: se comprobó foco, readOnly y aria-busy.",
+   "Sin feedback enlazado: juzgado contra la descripción de la PR; #feedback (requiere sesión) no revisado.",
+   "Las 2 fallas de la pasada base (mercado de visitante) no tocan el chat y no se atribuyen a esta PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png",
+   "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_fallo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-466/jefe/320_comprador_simulada_enviando_colgado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_colgado_30s.png",
+   "/home/node/.dentro-direccion/pruebas/base-0df90c17968b/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-0df90c17968b/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-0df90c17968b/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-466/390_comprador_simulada_enviando.jpg",
+   "direccion/pruebas/PR-466/390_comprador_simulada_fallo.jpg",
+   "direccion/pruebas/PR-466/320_comprador_simulada_enviando_colgado.jpg",
+   "direccion/pruebas/PR-466/390_comprador_simulada_colgado_30s.jpg",
+   "direccion/pruebas/PR-466/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-466/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-466/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "Al enviar un mensaje en el chat, el texto se queda, el teclado no se cierra y el botón dice «Sending…» hasta que sale; si falla, el texto sigue ahí para reintentar.",
+  "motivos": [],
+  "ojo": "(1) Si la petición nunca contesta, «Sending…» y la caja de solo lectura no tienen tiempo máximo (probado a 30 s en 390 y 320, sesión simulada): antes de la PR la caja también quedaba bloqueada, no es regresión, pero C-12 pide que nada se quede colgado → añadir un límite (p. ej. 15 s con AbortController, aviso y volver a «Send»). (2) El botón crece de 73 a 109 px al decir «Sending…» y la caja se estrecha (390: 241 px; 320: 171 px) sin desbordar; si molesta, fijar un ancho mínimo. (3) C-54: la PR no tocó guide.js; el punto «chat-order» no dice que el texto se queda ni «Sending…». Después de la PR, sendMsg publicado (real.js v181, SW v19.780) sigue idéntico a lo fusionado: ninguna PR posterior lo rompió ni lo cambió.",
+  "criterio_nuevo": "💡 C-12: añadir «un envío sin respuesta vuelve a su estado normal en ≤15 s con aviso» (hoy ningún botón con «Sending…» tiene tiempo máximo en el chat).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Chats sin sesión: pide «Sign in to see your chats»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_visitante_chats.png"
+   },
+   {
+    "que": "Tocar «Sign in» en Chats abre el acceso sin romper · errores JS: []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_visitante_chats_signin.png"
+   },
+   {
+    "que": "Chat ev:ethdenver27: abre con caja y botón Send · sesión SIMULADA (rutas /api interceptadas)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_chat_ev.png"
+   },
+   {
+    "que": "Send: el texto se queda, foco en la caja, «Sending…» (no disabled) · focus=rchatIn ro=True txt=Sending…",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "2.º toque + Enter + teclear mientras envía: 1 solo POST, foco y texto intactos · POST=1 val3='hola desde el test r1'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "Éxito: caja vacía, mensaje en el hilo, Send vuelve, foco en la caja · val='' msgs=1 focus=rchatIn",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviado.png"
+   },
+   {
+    "que": "Fallo (400): el texto se queda, aviso, Send vuelve, foco en la caja · val='segundo mensaje fallido' aviso «Message: 1 to 1000 characters» visible en captura POST=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_fallo.png"
+   },
+   {
+    "que": "Maquetación con «Sending…»: Send dentro de pantalla y ≥44 px, sin desborde · w=109 h=48 right=374/390 docw=390",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "Chats sin sesión: pide «Sign in to see your chats»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_visitante_chats.png"
+   },
+   {
+    "que": "Tocar «Sign in» en Chats abre el acceso sin romper · errores JS: []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_visitante_chats_signin.png"
+   },
+   {
+    "que": "Chat ev:ethdenver27: abre con caja y botón Send · sesión SIMULADA (rutas /api interceptadas)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_chat_ev.png"
+   },
+   {
+    "que": "Send: el texto se queda, foco en la caja, «Sending…» (no disabled) · focus=rchatIn ro=True txt=Sending…",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "2.º toque + Enter + teclear mientras envía: 1 solo POST, foco y texto intactos · POST=1 val3='hola desde el test r1'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "Éxito: caja vacía, mensaje en el hilo, Send vuelve, foco en la caja · val='' msgs=1 focus=rchatIn",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviado.png"
+   },
+   {
+    "que": "Fallo (400): el texto se queda, aviso, Send vuelve, foco en la caja · val='segundo mensaje fallido' aviso «Message: 1 to 1000 characters» visible en captura POST=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_fallo.png"
+   },
+   {
+    "que": "Maquetación con «Sending…»: Send dentro de pantalla y ≥44 px, sin desborde · w=109 h=48 right=1160/1280 docw=1280",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/1280_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "320 px: Send con «Sending…» dentro de pantalla, caja 171 px, sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/320_comprador_simulada_enviando_colgado.png"
+   },
+   {
+    "que": "Petición que no contesta en 30 s (datos móviles malos): «Sending…» y caja de solo lectura siguen igual, sin tiempo máximo ni aviso (sesión SIMULADA; viewport 390 y 320)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_colgado_30s.png"
+   }
+  ],
+  "limites": [
+   "No había sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. El chat exige cuenta, así que lo probé con una sesión SIMULADA en la app publicada (Privy y /api interceptados con page.route; POST /api/chat retenido a mano; ronda 1 OK, ronda 2 → 400). Eso prueba el código publicado de real.js, no el backend real de chat ni la sesión real de Privy.",
+   "Sin sesión (visitante, backend real): solo se puede comprobar que Chats pide «Sign in to see your chats» y que «Sign in» abre sin errores JS; no se llega a la caja de mensaje.",
+   "Probado en el chat de evento (ev:ethdenver27). No probé el chat de un pedido (order:<id>) ni el de side event: no hay pedidos reales con esta sesión; comparten sendMsg y el mismo HTML de la caja.",
+   "Teclado virtual real de iPhone/Android no se puede simular: comprobé foco (document.activeElement), readOnly y aria-busy, no el teclado en sí. Con ratón en 1280 el mousedown-preventDefault también mantiene el foco.",
+   "No hay feedback enlazado: no se revisó #feedback (requiere sesión) ni C-70.",
+   "El navegador del sandbox no arranca con el driver incluido (falta libatomic): usé una copia de pw-lib en /tmp con el node del sistema; chromium con --no-proxy-server --disable-dev-shm-usage.",
+   "La pasada base no tenía sesión y marcó 2 fallos en el mercado de visitante (clic en tarjeta de entrada abre su hoja; tarjeta QR no visible): no tocan el chat y no los atribuyo a esta PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "En el chat, al tocar Send el texto se queda, el teclado no se cierra y el botón dice «Sending…» hasta que sale; si falla, el texto sigue para reintentar. Funciona bien, pero falta contarlo en la guía de pruebas.",
+  "motivos": [
+   "C-54: la PR cambia cómo se envía un mensaje en el chat y no actualiza la 🧪 Test guide. El punto «chat-order» (guide.js publicado, v de hoy) sigue diciendo solo «One message per send (no doubles)…»: nada de que el texto y el teclado se quedan, «Sending…» mientras sale, la caja se vacía al enviarse y, si falla, el texto sigue ahí con aviso. Añadirlo al «ok» de chat-order (y a un punto de chat de evento si se quiere probar sin pedido) y poner en la PR el enlace https://sides-preview.vercel.app/?t=chat-order."
+  ],
+  "ojo": "🎬 Ojo: (1) C-12: si la red no contesta, «Sending…» y la caja de solo lectura no tienen tiempo máximo (el jefe lo vio a 30 s en 390 y 320; call() no lleva AbortController). No es regresión —antes la caja quedaba deshabilitada igual—, pero ahora el usuario ve «Sending…» sin final: conviene un límite (~15 s, aviso y volver a «Send»), y se puede meter en la misma vuelta. (2) El botón crece de 73 a 109 px con «Sending…» y la caja se estrecha (320: 171 px) sin desbordar; aceptable, un ancho mínimo fijo evitaría el salto. Ninguna PR posterior tocó sendMsg: lo publicado (real.js v181, SW v19.800) es idéntico a lo fusionado. Sin alertas de Feedback en el mensaje.",
+  "criterio_nuevo": "💡 C-12: «un envío sin respuesta vuelve a su estado normal en ≤15 s con aviso y el texto intacto» (hoy ningún «Sending…» del chat tiene tiempo máximo).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Send en chat de evento: texto se queda, foco en la caja, botón «Sending…» atenuado, sin desborde (captura del jefe revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_enviando.png"
+   },
+   {
+    "que": "Fallo 400: el texto «segundo mensaje fallido» sigue en la caja, aviso arriba, Send vuelve; el 1.er mensaje está en el hilo (captura revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_fallo.png"
+   },
+   {
+    "que": "320 px con «Sending…»: caja y botón dentro de pantalla, texto visible desplazado (captura revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/320_comprador_simulada_enviando_colgado.png"
+   },
+   {
+    "que": "Petición sin respuesta 30 s: «Sending…» sin límite ni aviso (prueba del jefe)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-466/jefe/390_comprador_simulada_colgado_30s.png"
+   },
+   {
+    "que": "sendMsg publicado (real.js?v=181) idéntico al diff fusionado; SW publicado sides-shell-v19.800 ≥ v18.170",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guide.js publicado: punto chat-order no menciona texto que se queda ni «Sending…»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Me apoyo en las pruebas del jefe con sesión SIMULADA (/api y Privy interceptados): no prueban el backend real de chat ni la sesión real; no había estado_comprador.json.",
+   "No probado el chat de pedido (order:<id>) ni el de side event; comparten sendMsg y la misma caja.",
+   "El teclado virtual real no se puede simular: se comprobó foco, readOnly y aria-busy.",
+   "Sin feedback enlazado: juzgado contra la descripción de la PR; #feedback (requiere sesión) no revisado.",
+   "Las 2 fallas de la pasada base (mercado de visitante) no tocan el chat y no se atribuyen a esta PR."
+  ]
+ },
+ "fecha": "2026-12-12T05:54:05Z",
+ "salida": "🔁"
+}
