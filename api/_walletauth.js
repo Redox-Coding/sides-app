@@ -168,4 +168,4 @@ function verifyClaim(address, b, now) {
   if (!sigs.some(s => crypto.verify(null, msg, key, s))) throw err("bad_signature", 401);
   return { address: addr, day };
 }
-module.exports = { challenge, login, verifyWalletToken, isWalletToken, format, parse, b58enc, b58dec, claimChallenge, verifyClaim, DOMAIN, TTL_MS, SESSION_S };
+module.exports = { secret, challenge, login, verifyWalletToken, isWalletToken, format, parse, b58enc, b58dec, claimChallenge, verifyClaim, DOMAIN, TTL_MS, SESSION_S };
