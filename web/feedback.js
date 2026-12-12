@@ -769,7 +769,8 @@ document.addEventListener("click", async e => {
     catch (er) { t.disabled = false; t.textContent = "Couldn't load · try again"; }
     return;
   }
-  if (t.dataset.fbst) { const [id, st] = t.dataset.fbst.split(":"); t.disabled = true; try { await api("/api/admin", { method: "POST", body: { action: "feedback_status", id, status: st }, auth: "need" }); adminList(); } catch (er) { t.disabled = false; say("Couldn't update · " + er.message); } }
+  // 12-dic (Vacas): if you switched to Reports/Disputes (or left Admin) while Done was saving, the feedback list was painted under that tab
+  if (t.dataset.fbst) { const [id, st] = t.dataset.fbst.split(":"); t.disabled = true; try { await api("/api/admin", { method: "POST", body: { action: "feedback_status", id, status: st }, auth: "need" }); if (location.hash === "#admin" && document.querySelector("[data-fbtab].on")) adminList(); } catch (er) { t.disabled = false; say("Couldn't update · " + er.message); } }
 }, true);
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target && e.target.dataset && e.target.dataset.fbtab) { e.preventDefault(); selectTab(e.target); } });
 

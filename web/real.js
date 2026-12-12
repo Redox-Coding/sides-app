@@ -961,7 +961,8 @@ async function adminAct(spec) {
   // 11-dic (Vacas): lock the whole row too, so Approve + Reject (or Done + Dismiss) of the same item can't both be sent
   const sib = [...new Set(bs.flatMap(x => [...(x.closest(".acts") || x.parentNode).querySelectorAll("button")]))].filter(x => !bs.includes(x) && !x.disabled);
   ADB[spec] = ADB[id] = 1; bs.forEach(x => { x.disabled = true; x.setAttribute("aria-busy", "true"); x.textContent = "Working…"; }); sib.forEach(x => { x.disabled = true; });
-  try { await call("/api/admin", { method: "POST", body, auth: "need" }); toast("<i class=i-ok></i> Done"); renderAdmin(null); }
+  // 12-dic (Vacas): if during «Working…» you opened a dispute case, went to the Feedback tab or left Admin, the end repainted the old list over it → only if you're still on that list (coming back to #admin reloads it anyway)
+  try { await call("/api/admin", { method: "POST", body, auth: "need" }); toast("<i class=i-ok></i> Done"); if (location.hash === "#admin" && !document.querySelector("[data-fbtab].on")) renderAdmin(null); }
   catch (e) { toast(emsg(e)); bs.forEach((x, i) => { x.disabled = false; x.removeAttribute("aria-busy"); x.textContent = lb[i]; }); sib.forEach(x => { x.disabled = false; }); }
   finally { delete ADB[spec]; delete ADB[id]; }
 }
