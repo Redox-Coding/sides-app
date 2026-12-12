@@ -55,16 +55,18 @@ async function usdcRates() {
   const o = { updated_at: x.last_updated_at || null }; for (const f of FIATS) o[f] = Number(x[f]); return o;
 }
 // SOL price in USD (SOL row + network fee hint)
-async function solUsd() {
-  const j = await cg("/simple/price?ids=solana&vs_currencies=usd", 60e3);
-  return j && j.solana && Number(j.solana.usd) > 0 ? Number(j.solana.usd) : null;
+async function solUsd() { const p = await solPrice(); return p ? p.usd : null; }
+// SOL price in USD + 24 h change in % (CoinGecko simple/price) -> { usd, change_24h } or null
+async function solPrice() {
+  const j = await cg("/simple/price?ids=solana&vs_currencies=usd&include_24hr_change=true", 60e3);
+  return j && j.solana && Number(j.solana.usd) > 0 ? { usd: Number(j.solana.usd), change_24h: num(j.solana.usd_24h_change) } : null;
 }
 // CoinGecko aggregated price (all markets) for one Solana token. null if CoinGecko doesn't list it.
 async function aggregatedPrice(mint) {
-  const j = await cg("/simple/token_price/" + NET + "?contract_addresses=" + mint + "&vs_currencies=usd&include_last_updated_at=true", 60e3);
+  const j = await cg("/simple/token_price/" + NET + "?contract_addresses=" + mint + "&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true", 60e3);
   const k = j && Object.keys(j).find(a => a.toLowerCase() === mint.toLowerCase());
   const v = k && j[k];
-  return v && Number(v.usd) > 0 ? { usd: Number(v.usd), updated_at: v.last_updated_at || null } : null;
+  return v && Number(v.usd) > 0 ? { usd: Number(v.usd), change_24h: num(v.usd_24h_change), updated_at: v.last_updated_at || null } : null;
 }
 // On-chain data (DEX price, total liquidity, 24 h volume, deepest pool). The API takes 30 mints per call;
 // we look at most at 60 (2 calls), in the order given (callers put the likely-valuable ones first).
@@ -89,4 +91,4 @@ async function onchainTokens(mints) {
   }
   return out;
 }
-module.exports = { FIATS, plan, usdcRates, solUsd, aggregatedPrice, onchainTokens, _cache: CACHE };
+module.exports = { FIATS, plan, usdcRates, solUsd, solPrice, aggregatedPrice, onchainTokens, _cache: CACHE };
