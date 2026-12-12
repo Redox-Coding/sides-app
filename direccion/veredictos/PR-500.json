@@ -1,0 +1,1478 @@
+{
+ "pr": 500,
+ "titulo": "Account › Display name › Save: while 'Saving…' runs the sheet can't close, so it doesn't reopen by itself (real.js v162, SW v18.830)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T19:29:00Z",
+ "commit": "5b7a61d3f84cdcb5c2f33aae298df7a7f222ef97",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-03"
+ ],
+ "linea": "Al guardar tu nombre en Cuenta, la hoja ya no se cierra ni se reabre sola y el error sale bajo el campo; funciona, pero falta actualizar el punto «Set your name» de la guía de pruebas.",
+ "motivos": [
+  "C-54: la PR cambia un comportamiento probable (Account › Display name › Save bloquea ✕ / fuera / Escape / Atrás mientras dice «Saving…», el error sale bajo el campo y «Name saved» queda en la misma hoja) pero no toca web/guide.js ni da el enlace ?t=name. En main el punto `name` (guide.js:24) sigue con what «Account › Display name › Save.» y ok «Your name shows on your listings and in chats; a wrong name explains why (n/32).»: no dice que se pruebe pulsar ✕ / tocar fuera / Escape durante «Saving…» ni que el fallo se ve bajo el campo. Cambiar el what y el ok del punto `name` (p. ej. «type a new name, tap Save and right away try ✕, outside, Escape» → «the sheet stays until it says Name saved or shows the reason under the field») y citar https://sides-preview.vercel.app/?t=name en la PR. Cambio solo en web/guide.js (+ su ?v= y la versión del SW)."
+ ],
+ "ojo": "El fix cumple lo prometido en la app publicada y ninguna PR posterior lo ha roto: Sign in (visitante), las hojas de entrada y QR (con y sin colateral) y Account abren y cierran bien con ✕, fuera y Escape antes y después de guardar. Sin feedback enlazado. Nota menor: «Name saved» sale en gris (no verde) bajo el campo; es coherente con el resto. Con mi sesión simulada el saldo muestra «Couldn't refresh · invalid token» por el token de prueba, no por la PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-500",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Sign in abre y se cierra con ✕ y Escape (el bloqueo no se queda pegado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_signin.png",
+    "nota": "texto='Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign in or create an account | With your e' x=True esc=True"
+   },
+   {
+    "que": "hoja entrada_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "texto del error bajo el campo en palabras llanas (C-20/C-23)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_3_resultado.png",
+    "nota": "texto='Too many requests · wait a moment and try again'"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=None esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=None esc=True"
+   },
+   {
+    "que": "Sign in abre y se cierra con ✕ y Escape (el bloqueo no se queda pegado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_signin.png",
+    "nota": "texto='Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign in or create an account | With your e' x=True esc=True"
+   },
+   {
+    "que": "hoja entrada_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "texto del error bajo el campo en palabras llanas (C-20/C-23)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "texto='Too many requests · wait a moment and try again'"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   }
+  ],
+  "limites": [
+   "Sesión comprador simulada, no la real: realLogin() con un stub de Privy + RealUI.enter y /api/me, /api/listings y /api/orders interceptados en el navegador; el PATCH /api/me lo respondí yo (3 s de espera → 400 rate_limited o 200 con el nombre nuevo). Así nada se escribió en el perfil real; lo que no se ha podido ver es el PATCH real contra el servidor.",
+   "Atrás de Android simulado con history.back() en Chromium de escritorio/táctil emulado, no en un Android real.",
+   "Anuncio propio probado marcando una de las entradas publicadas como mía en la respuesta simulada de /api/listings; no había anuncios vendidos publicados (0 con estado distinto de active) y no se ha probado la tarjeta vendida ni con oferta.",
+   "En 1280 mi primera pasada falló al localizar las hojas QR (la tarjeta estaba en otra pestaña de evento); lo repetí con otro script (pr500_qrsin.py y pr500_qrcol.py) y esas hojas pasan en visitante y comprador; en la lista solo van los resultados ok.",
+   "Con la hoja de Account abierta no se probó abrir otra hoja encima (no hay forma de abrirla sin cerrarla); el bloqueo es global (relLock) y se vio liberarse en éxito y en fallo.",
+   "No hay feedback enlazado a la PR, así que no se comprobó la sección #feedback (C-70). No se pulsó nada que mueva dinero.",
+   "Capturas en /home/node/.dentro-direccion/pruebas/PR-500/jefe/ (p. ej. 390_comprador_cuenta_ok_3_resultado.png y 390_comprador_cuenta_fail_3_resultado.png)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_signin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_sin-colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-500/390_visitante_signin.jpg",
+   "direccion/pruebas/PR-500/390_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-500/390_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-500/390_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-500/1280_comprador_fail_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-500/1280_comprador_fail_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-500/1280_comprador_fail_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-500/1280_comprador_fail_hoja_qr_sin-colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-03"
+  ],
+  "linea": "Al guardar tu nombre en Cuenta, la hoja ya no se cierra ni se reabre sola y el error sale bajo el campo; funciona, pero falta actualizar el punto «Set your name» de la guía de pruebas.",
+  "motivos": [
+   "C-54: la PR cambia un comportamiento probable (Account › Display name › Save bloquea ✕ / fuera / Escape / Atrás mientras dice «Saving…», el error sale bajo el campo y «Name saved» queda en la misma hoja) pero no toca web/guide.js ni da el enlace ?t=name. En main el punto `name` (guide.js:24) sigue con what «Account › Display name › Save.» y ok «Your name shows on your listings and in chats; a wrong name explains why (n/32).»: no dice que se pruebe pulsar ✕ / tocar fuera / Escape durante «Saving…» ni que el fallo se ve bajo el campo. Cambiar el what y el ok del punto `name` (p. ej. «type a new name, tap Save and right away try ✕, outside, Escape» → «the sheet stays until it says Name saved or shows the reason under the field») y citar https://sides-preview.vercel.app/?t=name en la PR. Cambio solo en web/guide.js (+ su ?v= y la versión del SW)."
+  ],
+  "ojo": "El fix cumple lo prometido en la app publicada y ninguna PR posterior lo ha roto: Sign in (visitante), las hojas de entrada y QR (con y sin colateral) y Account abren y cierran bien con ✕, fuera y Escape antes y después de guardar. Sin feedback enlazado. Nota menor: «Name saved» sale en gris (no verde) bajo el campo; es coherente con el resto. Con mi sesión simulada el saldo muestra «Couldn't refresh · invalid token» por el token de prueba, no por la PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sign in abre y se cierra con ✕ y Escape (el bloqueo no se queda pegado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_signin.png",
+    "nota": "texto='Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign in or create an account | With your e' x=True esc=True"
+   },
+   {
+    "que": "hoja entrada_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_visitante_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "texto del error bajo el campo en palabras llanas (C-20/C-23)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_3_resultado.png",
+    "nota": "texto='Too many requests · wait a moment and try again'"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_fail_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=None esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=None esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/390_comprador_ok_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=None esc=True"
+   },
+   {
+    "que": "Sign in abre y se cierra con ✕ y Escape (el bloqueo no se queda pegado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_signin.png",
+    "nota": "texto='Sign in to Dentro | Your account comes with your own wallet. Only you control it. | Sign in or create an account | With your e' x=True esc=True"
+   },
+   {
+    "que": "hoja entrada_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "texto del error bajo el campo en palabras llanas (C-20/C-23)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "texto='Too many requests · wait a moment and try again'"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: Save en Saving…, campo solo lectura, aria-busy, ✕ aria-disabled",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_1_saving.png",
+    "nota": "['true', 'Saving…', True, ['true']]"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "durante «Saving…»: Escape no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante «Saving…»: Atrás (history.back, Android Back) no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja entrada_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_entrada_colateral.png",
+    "nota": "abre=True h2='Three Day Pass' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja entrada_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_entrada_sin-colateral.png",
+    "nota": "abre=True h2='VIP' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_sin-colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_sin-colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_qr_sin-colateral.png",
+    "nota": "abre=True h2='Agents Hack Night' x=True fuera=True esc=True"
+   },
+   {
+    "que": "hoja qr_colateral : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_visitante_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (fail): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Too many requests · wait a moment and try again' color=rgb(248, 113, 113) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_fail_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_fail) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_fail_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   },
+   {
+    "que": "tap en el botón de cuenta abre la hoja Account con Display name",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_0_abierta.png"
+   },
+   {
+    "que": "durante «Saving…»: tap en ✕ no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_2_tras-x.png"
+   },
+   {
+    "que": "durante «Saving…»: toque fuera de la hoja no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "punto fuera encontrado=True"
+   },
+   {
+    "que": "tras resolverse el PATCH (ok): la hoja sigue abierta, 1 PATCH, 0 cierres/reaperturas, mensaje bajo el campo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_3_resultado.png",
+    "nota": "open=True cierres=0 patches=1 help='Name saved' color=rgb(161, 161, 170) btn=['Save', False] m_busy=false"
+   },
+   {
+    "que": "tras terminar, ✕ cierra la hoja (bloqueo liberado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_cuenta_ok_4_cerrada.png"
+   },
+   {
+    "que": "tras terminar, Escape y toque fuera cierran la hoja Account",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "",
+    "nota": "esc=True fuera=True (True)"
+   },
+   {
+    "que": "hoja qr_colateral tras guardar nombre (_ok) : abre, ✕ / fuera / Escape la cierran",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-500/jefe/1280_comprador_ok_hoja_qr_colateral.png",
+    "nota": "abre=True h2='Stablecoin Summit Afterparty' x=True fuera=True esc=True"
+   }
+  ],
+  "limites": [
+   "Sesión comprador simulada, no la real: realLogin() con un stub de Privy + RealUI.enter y /api/me, /api/listings y /api/orders interceptados en el navegador; el PATCH /api/me lo respondí yo (3 s de espera → 400 rate_limited o 200 con el nombre nuevo). Así nada se escribió en el perfil real; lo que no se ha podido ver es el PATCH real contra el servidor.",
+   "Atrás de Android simulado con history.back() en Chromium de escritorio/táctil emulado, no en un Android real.",
+   "Anuncio propio probado marcando una de las entradas publicadas como mía en la respuesta simulada de /api/listings; no había anuncios vendidos publicados (0 con estado distinto de active) y no se ha probado la tarjeta vendida ni con oferta.",
+   "En 1280 mi primera pasada falló al localizar las hojas QR (la tarjeta estaba en otra pestaña de evento); lo repetí con otro script (pr500_qrsin.py y pr500_qrcol.py) y esas hojas pasan en visitante y comprador; en la lista solo van los resultados ok.",
+   "Con la hoja de Account abierta no se probó abrir otra hoja encima (no hay forma de abrirla sin cerrarla); el bloqueo es global (relLock) y se vio liberarse en éxito y en fallo.",
+   "No hay feedback enlazado a la PR, así que no se comprobó la sección #feedback (C-70). No se pulsó nada que mueva dinero.",
+   "Capturas en /home/node/.dentro-direccion/pruebas/PR-500/jefe/ (p. ej. 390_comprador_cuenta_ok_3_resultado.png y 390_comprador_cuenta_fail_3_resultado.png)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T18:49:43Z",
+ "salida": "🔁"
+}
