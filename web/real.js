@@ -563,7 +563,10 @@ window.openSide = function (eid, sid) {
   if (WANTB[sid]) wantLock(sid, true);
   const b = $("mBody");
   const row = [...b.querySelectorAll(".row")].find(r => /Looking for a QR/.test(r.textContent)); if (row) row.lastElementChild.textContent = WL[eid].ld ? "…" : WL[eid].err ? "—" : (WL[eid].counts || {})[sid] || 0;
-  const lk = b.querySelector(".lock.rel.full"); if (lk && S.want[sid]) lk.innerHTML = '<i class=i-bell></i> You\'re on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon). <button class="mact" data-runwant="' + esc(eid + ":" + sid) + '">Leave the list</button>';
+  // 12-dic (Vacas, #497): signed in there were two buttons to leave — a 37 px «Leave the list» inside the notice (text split in 3 lines) and the
+  // demo's «Stop notifying me», which sent nothing to the server and, tapped during «Leaving…», redrew the sheet with the request still in flight.
+  // Now one full-width «Leave the list» where «Stop notifying me» was (real unwant, same relLock).
+  const lk = b.querySelector(".lock.rel.full"); if (lk && S.want[sid]) { lk.innerHTML = '<i class=i-bell></i> You\'re on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).'; const ub = b.querySelector("[data-unwant]"); if (ub) ub.outerHTML = '<button class="btn sec full" data-runwant="' + esc(eid + ":" + sid) + '">Leave the list</button>'; else lk.insertAdjacentHTML("afterend", '<button class="btn sec full" data-runwant="' + esc(eid + ":" + sid) + '">Leave the list</button>'); }
   const acts = b.querySelector(".acts"); if (acts) acts.insertAdjacentHTML("beforeend", '<button class="btn sec full" data-rroom="side:' + esc(eid + ":" + sid) + '"><i class=i-chat></i> Side event chat</button>');
 };
 
