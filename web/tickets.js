@@ -180,8 +180,11 @@ async function draw(o, l) {
     + '<div class="row"><span>Order</span><span class="m">' + esc(o.id.slice(0, 8)) + "…</span></div></details>";
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sec" data-chat="' + esc(o.id) + '"><i class=i-chat></i> Chat with the seller</button></div></div>';
   const wasOpen = !!box.querySelector("details.tkd[open]");
+  // 12-dic (Vacas, devolución #479): the 20 s sync redraw took the cursor out of the ticket email box while typing → put it back (caret at the end; email inputs have no selection API, hence the type swap)
+  const fa = document.activeElement, fid = fa && fa.id && box.contains(fa) && fa.matches("input,textarea") ? fa.id : "";
   box.innerHTML = h; if (wasOpen) { const dd = box.querySelector("details.tkd"); if (dd) dd.open = true; }
   if (R.afterTicket) R.afterTicket(o, l, box); // 4-dic: the ticket Dentro held (custody.js)
+  if (fid) { const x = $(fid); if (x && x !== document.activeElement && !x.readOnly) { x.focus({ preventScroll: true }); const ty = x.type; try { if (ty === "email") x.type = "text"; x.setSelectionRange(x.value.length, x.value.length); } catch (_) {} x.type = ty; } }
   // 9-dic (QA humana M3): visiting the order page is not "opening the QR": only full screen / original QR count (proof in disputes)
   if (!img && navigator.onLine && !DET[o.id] && !DERR[o.id]) fetchDetail(o.id, true).then(() => { if (location.hash === "#orders/" + o.id) draw(o, l); }).catch(er => { if (DET[o.id]) return; DERR[o.id] = emsg(er); if (location.hash === "#orders/" + o.id) draw(o, l); });
 }
