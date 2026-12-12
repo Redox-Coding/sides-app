@@ -61,6 +61,7 @@ for 60 s, and the key never reaches the browser.
 | "€25 ≈ 27.16 USDC", escrow amount for local-currency listings | `GET /simple/price?ids=usd-coin&vs_currencies=usd,eur,aed,gbp&include_last_updated_at=true` |
 | Value of each token in the buyer's wallet, cross-check of DEX prices | `GET /simple/token_price/solana?contract_addresses=…&vs_currencies=usd&include_last_updated_at=true` |
 | SOL value and network-fee hint | `GET /simple/price?ids=solana&vs_currencies=usd` |
+| 24 h price change under each token (Account › Your tokens, checkout › Pay with any token) | `GET /simple/token_price/solana?…&include_24hr_change=true` and `GET /simple/price?ids=solana&vs_currencies=usd&include_24hr_change=true` |
 | Liquidity, 24 h volume, deepest pool, on-chain price, token logo | `GET /onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` |
 
 Where users see CoinGecko data, each with the "Data by CoinGecko API" attribution (`web/pay.js`):
