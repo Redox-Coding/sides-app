@@ -294,9 +294,10 @@ document.addEventListener("change", async e => {
   try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; if (t.id === "tkEvPh") evBad(""); else phBad(""); } catch (_) { RP.photo = null; toast(R.ERR.bad_photo); }
 });
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tkload],[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-tkload],[data-tkadm],[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
   if (d.tkr !== undefined) { if (RP.lock) { e.preventDefault(); return; } RP.r = +d.tkr; document.querySelectorAll(".tkrep label.o").forEach(x => x.classList.toggle("on", +x.dataset.tkr === RP.r)); const b = document.querySelector("[data-tkgo]"); if (b) b.disabled = false; return; }
   e.preventDefault(); e.stopPropagation();
+  if (d.tkadm) { const z = $("tkAdm"); if (z) z.remove(); if (ADMX && ADMX.id === d.tkadm && location.hash === "#admin/" + d.tkadm) R.adminCase(ADMX); return; }
   if (d.tkload) { delete DERR[d.tkload]; t.disabled = true; t.textContent = "Loading…"; return window.openOrder(d.tkload); }
   if (d.tkrep) return openReportSheet(d.tkrep);
   if (d.tkgo) return reportGo(d.tkgo);
@@ -330,12 +331,13 @@ R.afterOrder = (o, box) => {
 };
 
 // ---------- Admin: one case with both sides ----------
+let ADMX = null; // 12-dic (Vacas): the open case, for Try again on the evidence
 R.adminCase = async x => {
-  const B = $("admBody"); if (!B) return;
+  const B = $("admBody"); if (!B) return; ADMX = x;
   const dec = [...B.querySelectorAll("h2")].find(x => x.textContent === "Decision"); // evidence first, then the decision buttons
   const ph = '<div id="tkAdm"><div class="small mut" style="margin-top:12px"><i class="i-spin"></i> Loading evidence and QR log…</div></div>';
   if (dec) dec.insertAdjacentHTML("beforebegin", ph); else B.insertAdjacentHTML("beforeend", ph);
-  let c; try { c = (await call("/api/admin?view=case&id=" + x.id, { auth: "need" })).case; } catch (e) { const z = $("tkAdm"); if (z && location.hash === "#admin/" + x.id) z.innerHTML = '<div class="small" style="color:var(--neg)">Couldn\'t load the evidence · ' + esc(emsg(e)) + "</div>"; return; }
+  let c; try { c = (await call("/api/admin?view=case&id=" + x.id, { auth: "need" })).case; } catch (e) { const z = $("tkAdm"); if (z && location.hash === "#admin/" + x.id) z.innerHTML = '<div class="small" style="color:var(--neg)">Couldn\'t load the evidence · ' + esc(emsg(e)) + '</div><button class="btn sec" data-tkadm="' + esc(x.id) + '" style="margin-top:8px">Try again</button>'; return; }
   const z = $("tkAdm"); if (!z || location.hash !== "#admin/" + x.id) return;
   const t = s => s ? fdt(Date.parse(s)) : "—", end = Date.parse(c.event_end || ""), rel = ms => ms >= 48 * H ? Math.round(ms / 864e5) + " days" : ms >= H ? Math.round(ms / H) + " h" : Math.round(ms / 6e4) + " min";
   let h = "";
