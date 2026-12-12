@@ -1,0 +1,632 @@
+{
+ "pr": 484,
+ "titulo": "Sell › Publish (side event QR): lock the form while 'Publishing…' runs",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T14:36:56Z",
+ "commit": "9c8248705c57bd2810315f8b74c26f7e3cf0077c",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-03",
+  "C-05",
+  "C-54"
+ ],
+ "linea": "Mientras sale «Publishing…» el formulario del QR ya no deja cambiar precio, nota, evento, tipo ni QR, pero si añades colateral aún puedes cambiar su importe y se bloquea otra cantidad de la que viste.",
+ "motivos": [
+  "Hueco en lo que la PR prometía (C-03, todo el formulario): con «Add collateral» marcado, durante «Publishing…» la casilla #sCollOn, los botones 25/50/100 % y el campo #sCollAmt siguen activos y cambian el valor (probado en 390 táctil y 1280: precio 30, 50 % = 15 pasó a 100 % = 30 con el botón aún en «Publishing…»). DentroCollateral.afterPublish lee amount() DESPUÉS del POST, así que se bloquearía en la wallet un importe distinto del que había al pulsar Publish. Es el mismo fallo que la PR corrige («lo que cambias no se envía / el aviso no coincide»), y aquí toca dinero (de prueba). Cambiar: incluir #sCollOn, [data-collpct] y #sCollAmt en pubLock (disabled+aria-busy, o que collateral.js ignore change/input/click si PUBLK) y que paint() de collateral.js respete el bloqueo cuando se redibuja.",
+  "C-54: la PR no añade ni actualiza punto en la 🧪 Test guide para el QR de side event. Lo publicado después (#561, punto sell-first-lock) cubre solo el camino ticket-first (precio, moneda, nota); el punto sell-qr sigue sin decir que al pulsar Publish se bloquea el formulario ni cómo probarlo (Use a sample QR › precio › Publish › teclear 9, tocar Transfer / Remove). Añadir ese paso a sell-qr con su Go.",
+  "Nada de esta PR fue arreglado ni roto después: a origin/main (SW v20.200) PUBLK/pubLock siguen igual (lista PUBRO/PUBDIS sin colateral) y lo publicado (real.js v187) lo incluye. Las PR posteriores (#478/#481 ticket email, #561, #562) no tocan este bloqueo."
+ ],
+ "ojo": "Sin sesión real de pruebas (/home/node/.dentro-sesion vacío): el flujo con sesión se probó con login simulado en mi navegador y el POST de publicar interceptado ahí (nunca llegó al servidor). Lo que la PR promete (precio, nota, evento, side event, tipo, QR, botón, vuelta tras 400, 1 solo POST con el precio original) funciona en las dos medidas y con redibujado a mitad. Esto es bueno: el arreglo del colateral es pequeño.",
+ "criterio_nuevo": "💡 C-03 añadir: al bloquear un formulario mientras algo se envía, bloquear TODOS sus bloques (también los módulos que lo amplían, p. ej. colateral) y comprobar con clics que ningún control sigue activo.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-484",
+  "base": "/home/node/.dentro-direccion/pruebas/base-7449887e8bdd/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante: Vender (QR de side event) carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "Visitante: Publish pide «Sign in…», no deja el botón bloqueado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] QR enviado a revisión (respuesta simulada en el navegador): el formulario se desbloquea, sin «Published» con el 7 perdido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_ok_1_tras_respuesta.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: durante «Publishing…» precio/tipo/archivo bloqueados y botón activo=false, tras redibujado sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_entrada_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: tras el 400 vuelve todo y hubo 1 POST con precio 50",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_entrada_3_tras_error.png"
+   },
+   {
+    "que": "Visitante: Vender (QR de side event) carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "Visitante: Publish pide «Sign in…», no deja el botón bloqueado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_visitante_vender_qr_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] QR enviado a revisión (respuesta simulada en el navegador): el formulario se desbloquea, sin «Published» con el 7 perdido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_ok_1_tras_respuesta.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: durante «Publishing…» precio/tipo/archivo bloqueados y botón activo=false, tras redibujado sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_entrada_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: tras el 400 vuelve todo y hubo 1 POST con precio 50",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_entrada_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: sin errores JS ni dinero movido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr_colateral: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Con colateral: durante «Publishing…» el casilla/botones/importe de colateral NO cambian (el depósito se lee DESPUÉS del POST) — antes={\"on\": true, \"dis\": false, \"pct\": 50, \"amt\": \"\"} durante={\"on\": true, \"dis\": false, \"pct\": 100, \"amt\": \"\"} controles={\"dis\": false, \"ib\": null, \"pctBtn\": ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: sin errores JS ni dinero movido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: sin errores JS ni dinero movido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr_colateral: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Con colateral: durante «Publishing…» el casilla/botones/importe de colateral NO cambian (el depósito se lee DESPUÉS del POST) — antes={\"on\": true, \"dis\": false, \"pct\": 50, \"amt\": \"\"} durante={\"on\": true, \"dis\": false, \"pct\": 100, \"amt\": \"\"} controles={\"dis\": false, \"ib\": null, \"pctBtn\": ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: sin errores JS ni dinero movido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   }
+  ],
+  "limites": [
+   "No hay feedback enlazado a la PR: juzgado contra la descripción.",
+   "Sin sesión real: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía). Con sesión se usó login simulado (RealUI.enter con usuario falso) y el POST /api/listings se respondió desde el propio navegador (400 y una respuesta «review»); no se publicó ni se movió dinero y las llamadas de colateral estaban bloqueadas. Lo que dependa de la respuesta real del servidor no se probó.",
+   "Tarjetas del mercado (entrada/QR, con y sin colateral, propia, de otro, vendida, con oferta): la PR solo toca el formulario de Vender, no las tarjetas ni las hojas; no se pulsó nada de compra/oferta. La pasada base solo tiene visitante (sin sesión guardada).",
+   "Camino ticket-first (Luma, sellfirst.js) no tocado por la PR y no repetido aquí (lo cubren #561 y su punto de guía). Entrada con archivo probada en ETHPrague 2027 con un PNG de 1 px.",
+   "Con sesión no se pudo mirar #feedback ni confirmar el aviso ⚠️ (sin sesión real).",
+   "Al escribir en la nota justo después del precio en 390 táctil se perdían las teclas en mi emulación (el foco queda pero no entra texto); con 1,5 s de pausa funciona. Lo trato como artefacto del táctil simulado, no de la PR; si lo ve alguien con un dedo real, mirarlo aparte.",
+   "El selector del lado se comprobó como disabled (no se pudo abrir con clic, p.select_option expiró), no abriéndolo con un dedo."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_1_publish.png",
+   "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_ok_1_tras_respuesta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_2_intentos_durante.png",
+   "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_2_intentos_durante.png",
+   "/home/node/.dentro-direccion/pruebas/base-7449887e8bdd/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-7449887e8bdd/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-484/390_visitante_vender_qr_0.jpg",
+   "direccion/pruebas/PR-484/390_visitante_vender_qr_1_publish.jpg",
+   "direccion/pruebas/PR-484/390_comprador-simulado_vender_qr_ok_1_tras_respuesta.jpg",
+   "direccion/pruebas/PR-484/390_comprador-simulado_vender_qr_colateral_2_intentos_durante.jpg",
+   "direccion/pruebas/PR-484/1280_comprador-simulado_vender_qr_colateral_2_intentos_durante.jpg",
+   "direccion/pruebas/PR-484/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-484/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-03",
+   "C-05",
+   "C-54"
+  ],
+  "linea": "Mientras sale «Publishing…» el formulario del QR ya no deja cambiar precio, nota, evento, tipo ni QR, pero si añades colateral aún puedes cambiar su importe y se bloquea otra cantidad de la que viste.",
+  "motivos": [
+   "Hueco en lo que la PR prometía (C-03, todo el formulario): con «Add collateral» marcado, durante «Publishing…» la casilla #sCollOn, los botones 25/50/100 % y el campo #sCollAmt siguen activos y cambian el valor (probado en 390 táctil y 1280: precio 30, 50 % = 15 pasó a 100 % = 30 con el botón aún en «Publishing…»). DentroCollateral.afterPublish lee amount() DESPUÉS del POST, así que se bloquearía en la wallet un importe distinto del que había al pulsar Publish. Es el mismo fallo que la PR corrige («lo que cambias no se envía / el aviso no coincide»), y aquí toca dinero (de prueba). Cambiar: incluir #sCollOn, [data-collpct] y #sCollAmt en pubLock (disabled+aria-busy, o que collateral.js ignore change/input/click si PUBLK) y que paint() de collateral.js respete el bloqueo cuando se redibuja.",
+   "C-54: la PR no añade ni actualiza punto en la 🧪 Test guide para el QR de side event. Lo publicado después (#561, punto sell-first-lock) cubre solo el camino ticket-first (precio, moneda, nota); el punto sell-qr sigue sin decir que al pulsar Publish se bloquea el formulario ni cómo probarlo (Use a sample QR › precio › Publish › teclear 9, tocar Transfer / Remove). Añadir ese paso a sell-qr con su Go.",
+   "Nada de esta PR fue arreglado ni roto después: a origin/main (SW v20.200) PUBLK/pubLock siguen igual (lista PUBRO/PUBDIS sin colateral) y lo publicado (real.js v187) lo incluye. Las PR posteriores (#478/#481 ticket email, #561, #562) no tocan este bloqueo."
+  ],
+  "ojo": "Sin sesión real de pruebas (/home/node/.dentro-sesion vacío): el flujo con sesión se probó con login simulado en mi navegador y el POST de publicar interceptado ahí (nunca llegó al servidor). Lo que la PR promete (precio, nota, evento, side event, tipo, QR, botón, vuelta tras 400, 1 solo POST con el precio original) funciona en las dos medidas y con redibujado a mitad. Esto es bueno: el arreglo del colateral es pequeño.",
+  "criterio_nuevo": "💡 C-03 añadir: al bloquear un formulario mientras algo se envía, bloquear TODOS sus bloques (también los módulos que lo amplían, p. ej. colateral) y comprobar con clics que ningún control sigue activo.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante: Vender (QR de side event) carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "Visitante: Publish pide «Sign in…», no deja el botón bloqueado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] QR enviado a revisión (respuesta simulada en el navegador): el formulario se desbloquea, sin «Published» con el 7 perdido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_ok_1_tras_respuesta.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: durante «Publishing…» precio/tipo/archivo bloqueados y botón activo=false, tras redibujado sigue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_entrada_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: tras el 400 vuelve todo y hubo 1 POST con precio 50",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_entrada_3_tras_error.png"
+   },
+   {
+    "que": "Visitante: Vender (QR de side event) carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "Visitante: Publish pide «Sign in…», no deja el botón bloqueado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_visitante_vender_qr_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_visitante_vender_qr_0.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] QR enviado a revisión (respuesta simulada en el navegador): el formulario se desbloquea, sin «Published» con el 7 perdido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_ok_1_tras_respuesta.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: durante «Publishing…» precio/tipo/archivo bloqueados y botón activo=false, tras redibujado sigue",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_entrada_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Entrada con archivo: tras el 400 vuelve todo y hubo 1 POST con precio 50",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_entrada_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: sin errores JS ni dinero movido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr_colateral: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Con colateral: durante «Publishing…» el casilla/botones/importe de colateral NO cambian (el depósito se lee DESPUÉS del POST) — antes={\"on\": true, \"dis\": false, \"pct\": 50, \"amt\": \"\"} durante={\"on\": true, \"dis\": false, \"pct\": 100, \"amt\": \"\"} controles={\"dis\": false, \"ib\": null, \"pctBtn\": ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: sin errores JS ni dinero movido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/390_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr: sin errores JS ni dinero movido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Vender qr_colateral: antes de Publish hay QR, precio y botón «Publish»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_0_antes.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: al pulsar Publish se bloquean precio, nota, evento, side event, tipo, QR y «Use a sample QR»; botón «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_1_publishing.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: teclear 99 / zzz, tocar Transfer, Remove/Replace QR, sample y lado, y un redibujado: nada cambia y el botón sigue «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] Con colateral: durante «Publishing…» el casilla/botones/importe de colateral NO cambian (el depósito se lee DESPUÉS del POST) — antes={\"on\": true, \"dis\": false, \"pct\": 50, \"amt\": \"\"} durante={\"on\": true, \"dis\": false, \"pct\": 100, \"amt\": \"\"} controles={\"dis\": false, \"ib\": null, \"pctBtn\": ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_2_intentos_durante.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: 1 solo POST con el precio y la nota originales; tras el 400 todo vuelve (editable, Publish activo, QR presente)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: tras el error se puede volver a escribir en el precio (foco)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   },
+   {
+    "que": "[sesión simulada en el navegador, POST de publicar interceptado] qr_colateral: sin errores JS ni dinero movido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-484/jefe/1280_comprador-simulado_vender_qr_colateral_3_tras_error.png"
+   }
+  ],
+  "limites": [
+   "No hay feedback enlazado a la PR: juzgado contra la descripción.",
+   "Sin sesión real: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía). Con sesión se usó login simulado (RealUI.enter con usuario falso) y el POST /api/listings se respondió desde el propio navegador (400 y una respuesta «review»); no se publicó ni se movió dinero y las llamadas de colateral estaban bloqueadas. Lo que dependa de la respuesta real del servidor no se probó.",
+   "Tarjetas del mercado (entrada/QR, con y sin colateral, propia, de otro, vendida, con oferta): la PR solo toca el formulario de Vender, no las tarjetas ni las hojas; no se pulsó nada de compra/oferta. La pasada base solo tiene visitante (sin sesión guardada).",
+   "Camino ticket-first (Luma, sellfirst.js) no tocado por la PR y no repetido aquí (lo cubren #561 y su punto de guía). Entrada con archivo probada en ETHPrague 2027 con un PNG de 1 px.",
+   "Con sesión no se pudo mirar #feedback ni confirmar el aviso ⚠️ (sin sesión real).",
+   "Al escribir en la nota justo después del precio en 390 táctil se perdían las teclas en mi emulación (el foco queda pero no entra texto); con 1,5 s de pausa funciona. Lo trato como artefacto del táctil simulado, no de la PR; si lo ve alguien con un dedo real, mirarlo aparte.",
+   "El selector del lado se comprobó como disabled (no se pudo abrir con clic, p.select_option expiró), no abriéndolo con un dedo."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T10:43:31Z",
+ "salida": "🔁"
+}
