@@ -1,0 +1,1243 @@
+{
+ "pr": 503,
+ "titulo": "Order › I got in · pay the seller: leaving during the release no longer pulls you back to the order",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T20:22:40Z",
+ "commit": "b2c344125a6dde40b8c1fc3bd3a159cbe2342b40",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-10",
+  "C-12",
+  "C-30",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Al retirar tu queja con «I got in · pay the seller» → «Yes…», si mientras termina te vas a otra pestaña o pulsas Atrás, la app ya no te devuelve al pedido; si te quedas, el pedido se redibuja ya pagado.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: probado con sesión y API simuladas en el navegador (no hay sesión real de pruebas); no se ejercitó la ruta del chat del pedido (#chats/<id>) ni el botón «I got in» del pedido pagado (confirmFlow), que llevan la misma línea y siguen así en el real.js?v=196 publicado. La PR no añade punto a la Test guide (C-54): aceptable por ser un arreglo de navegación interno del mismo patrón que #501/#502, pero queda anotado. No llegaron alertas de la sección Feedback para esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-503",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «I got in · pay the seller» ni hoja de pago",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "entrada_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_orders_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_orders_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_orders_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «I got in · pay the seller» ni hoja de pago",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "entrada_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_stay_3_final.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): no pude entrar con sesión real ni con realLogin(). La «sesión» de comprador de mis pruebas es simulada en el navegador: Privy sustituido por un stub (getAccessToken/signTx), usuario inyectado con RealUI.enter, y /api/orders, /api/me y prepare/submit respondidos por page.route con un pedido ORD-ISSUE-000 en estado issue (prepare 2 s, submit released, sync posterior 2,5 s, igual que el trabajador). La app, el JS y la CSP son los publicados en sides-preview.vercel.app.",
+   "En esas pruebas pulsé «Yes, I got in · pay the seller» SOLO contra ese mock local: prepare y submit se respondieron en el navegador, no salió ninguna petición real ni firma ni transacción; no se movió dinero (ni de prueba). Lo que mueve dinero de verdad (prepare/submit real, tx en devnet, devolución del escrow) no se pudo juzgar más que con las pruebas de la PR.",
+   "Variantes en el chat del pedido (#chats/<id>: quedarse, pestaña, Atrás) NO probadas: el mock no devuelve salas de chat y el pedido no aparece en la lista de Chats (locator sin caja, 12 intentos en 390 y 1280, capturas *_chat_*_error.png; son fallos de mi arnés, no de la app). El comportamiento de esa rama (renderChats si el hash empieza por #chats/) no lo cambia la PR y se leyó en el código publicado.",
+   "El botón «I got in» del pedido pagado (confirmFlow, 2.º sitio que cambia la PR) no se pulsó en mis pruebas: solo se probó doRelease (hoja Pay the seller?). Misma línea de código, leída en real.js?v=196 publicado.",
+   "Tipos «propia», «vendida» y «con oferta»: el mercado público no tenía ninguno activo con el que armar el mock; probé entrada y QR, con y sin colateral, de otro vendedor (importes de la hoja: 94 $, 978 $, 45 $ y 43 $ coherentes con el precio del anuncio, sin cargo de red ni comisión en la hoja, C-22).",
+   "Sin FEEDBACK enlazado: no hay frase literal que comparar (C-02 no aplica); no se abrió #feedback. La PR no añade punto a la Test guide (C-54) y no lleva enlace ?t=; no lo devuelvo porque es un arreglo interno de una carrera de navegación ya cubierta por el mismo patrón de #501/#502, pero queda anotado.",
+   "Sin sesión real de pruebas (/home/node/.dentro-sesion/ vacía): la sesión de comprador del jefe es simulada (Privy stub, /api respondida en el navegador); no se movió dinero ni de prueba.",
+   "Chat del pedido (#chats/<id>) y confirmFlow («I got in» del pedido pagado) no ejercitados con clics; juzgados por el código publicado y las pruebas de la PR.",
+   "Tipos propia, vendida y con oferta sin ejemplo en el mercado público; probados entrada y QR, con y sin colateral, de otro vendedor."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.png",
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_2_pagando.png",
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_3_final.png",
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_3_final.png",
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_back_1_hoja-pay-the-seller.png",
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_stay_1_hoja-pay-the-seller.png",
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.png",
+   "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_1_hoja-pay-the-seller.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-503/390_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.jpg",
+   "direccion/pruebas/PR-503/390_comprador_entrada_colateral_tab_2_pagando.jpg",
+   "direccion/pruebas/PR-503/390_comprador_entrada_colateral_tab_3_final.jpg",
+   "direccion/pruebas/PR-503/390_comprador_qr_sin-colateral_back_3_final.jpg",
+   "direccion/pruebas/PR-503/1280_comprador_entrada_colateral_back_1_hoja-pay-the-seller.jpg",
+   "direccion/pruebas/PR-503/1280_comprador_entrada_colateral_stay_1_hoja-pay-the-seller.jpg",
+   "direccion/pruebas/PR-503/1280_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.jpg",
+   "direccion/pruebas/PR-503/1280_comprador_entrada_sin-colateral_orders_1_hoja-pay-the-seller.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-12",
+   "C-30",
+   "C-50"
+  ],
+  "linea": "Al pagar al vendedor desde «I got in · pay the seller» ya puedes irte a otra pestaña o pulsar Atrás sin que la app te devuelva al pedido cuando termina.",
+  "motivos": [],
+  "ojo": "Mi prueba de la hoja «Pay the seller?» → «Yes» y del final del pago fue contra la app publicada con la API y la firma simuladas en el navegador (no hay sesión real en /home/node/.dentro-sesion/): con sesión real, la ruta del chat del pedido (#chats/<id>) y el botón «I got in» del pedido pagado (confirmFlow, mismo arreglo de una línea) no se ejercitaron. El código publicado (real.js?v=196) sigue teniendo el arreglo en doRelease y confirmFlow (ningún PR posterior lo ha deshecho); la PR dice probar el chat, pero mi prueba de esa ruta no fue concluyente.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «I got in · pay the seller» ni hoja de pago",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "entrada_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_orders_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_orders_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_sin-colateral_orders_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_stay_3_final.png"
+   },
+   {
+    "que": "pedido #orders/<id> sin sesión: no sale «I got in · pay the seller» ni hoja de pago",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "hoja entrada_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral (sin sesión): abre, sin botones de pagar al vendedor, ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "entrada_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_back_3_final.png"
+   },
+   {
+    "que": "entrada_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "entrada_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_colateral_stay_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_2_pagando.png"
+   },
+   {
+    "que": "entrada_sin-colateral/orders: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_3_final.png"
+   },
+   {
+    "que": "qr_colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/tab: salir durante la sincronización (pestaña) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_tab_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_back_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_back_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/back: salir durante la sincronización (Back) y no te arrastra de vuelta al pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: la hoja «Pay the seller?» con segunda confirmación (se llega al botón Yes y se pulsa solo contra el mock local)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_stay_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: «Paying the seller…» bloquea la hoja (regresión relLock)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_stay_2_pagando.png"
+   },
+   {
+    "que": "qr_sin-colateral/stay: te quedas donde estás y se redibuja con el pedido ya pagado (sin botón «I got in»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_qr_sin-colateral_stay_3_final.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): no pude entrar con sesión real ni con realLogin(). La «sesión» de comprador de mis pruebas es simulada en el navegador: Privy sustituido por un stub (getAccessToken/signTx), usuario inyectado con RealUI.enter, y /api/orders, /api/me y prepare/submit respondidos por page.route con un pedido ORD-ISSUE-000 en estado issue (prepare 2 s, submit released, sync posterior 2,5 s, igual que el trabajador). La app, el JS y la CSP son los publicados en sides-preview.vercel.app.",
+   "En esas pruebas pulsé «Yes, I got in · pay the seller» SOLO contra ese mock local: prepare y submit se respondieron en el navegador, no salió ninguna petición real ni firma ni transacción; no se movió dinero (ni de prueba). Lo que mueve dinero de verdad (prepare/submit real, tx en devnet, devolución del escrow) no se pudo juzgar más que con las pruebas de la PR.",
+   "Variantes en el chat del pedido (#chats/<id>: quedarse, pestaña, Atrás) NO probadas: el mock no devuelve salas de chat y el pedido no aparece en la lista de Chats (locator sin caja, 12 intentos en 390 y 1280, capturas *_chat_*_error.png; son fallos de mi arnés, no de la app). El comportamiento de esa rama (renderChats si el hash empieza por #chats/) no lo cambia la PR y se leyó en el código publicado.",
+   "El botón «I got in» del pedido pagado (confirmFlow, 2.º sitio que cambia la PR) no se pulsó en mis pruebas: solo se probó doRelease (hoja Pay the seller?). Misma línea de código, leída en real.js?v=196 publicado.",
+   "Tipos «propia», «vendida» y «con oferta»: el mercado público no tenía ninguno activo con el que armar el mock; probé entrada y QR, con y sin colateral, de otro vendedor (importes de la hoja: 94 $, 978 $, 45 $ y 43 $ coherentes con el precio del anuncio, sin cargo de red ni comisión en la hoja, C-22).",
+   "Sin FEEDBACK enlazado: no hay frase literal que comparar (C-02 no aplica); no se abrió #feedback. La PR no añade punto a la Test guide (C-54) y no lleva enlace ?t=; no lo devuelvo porque es un arreglo interno de una carrera de navegación ya cubierta por el mismo patrón de #501/#502, pero queda anotado."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-10",
+   "C-12",
+   "C-30",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Al retirar tu queja con «I got in · pay the seller» → «Yes…», si mientras termina te vas a otra pestaña o pulsas Atrás, la app ya no te devuelve al pedido; si te quedas, el pedido se redibuja ya pagado.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: probado con sesión y API simuladas en el navegador (no hay sesión real de pruebas); no se ejercitó la ruta del chat del pedido (#chats/<id>) ni el botón «I got in» del pedido pagado (confirmFlow), que llevan la misma línea y siguen así en el real.js?v=196 publicado. La PR no añade punto a la Test guide (C-54): aceptable por ser un arreglo de navegación interno del mismo patrón que #501/#502, pero queda anotado. No llegaron alertas de la sección Feedback para esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "hoja «Pay the seller?» con segundo paso «Yes, I got in · pay the seller» / Back, importe 94,00 $ y «This can't be undone» (entrada con colateral)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_1_hoja-pay-the-seller.png"
+   },
+   {
+    "que": "«Paying the seller…» bloquea la hoja (Back y ✕ apagados)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_2_pagando.png"
+   },
+   {
+    "que": "ir a la pestaña Market durante la sincronización: al terminar sigues en el mercado",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_entrada_colateral_tab_3_final.png"
+   },
+   {
+    "que": "Atrás durante la sincronización (QR sin colateral): sigues en el mercado",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_sin-colateral_back_3_final.png"
+   },
+   {
+    "que": "quedarse en el pedido (QR con colateral): se redibuja «The seller was paid», sin «I got in», con valoración",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/390_comprador_qr_colateral_stay_3_final.png"
+   },
+   {
+    "que": "ir a My tickets durante la sincronización (entrada sin colateral): te quedas en My tickets",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-503/jefe/1280_comprador_entrada_sin-colateral_orders_3_final.png"
+   },
+   {
+    "que": "código publicado: real.js?v=196 en sides-preview conserva la condición location.hash === \"#orders/\"+o.id en doRelease y confirmFlow; PR subió real.js?v=165 y SW v18.890",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base: 0 errores JS, 0 fallos (solo visitante)",
+    "tamano": "390/1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json"
+   }
+  ],
+  "limites": [
+   "Sin sesión real de pruebas (/home/node/.dentro-sesion/ vacía): la sesión de comprador del jefe es simulada (Privy stub, /api respondida en el navegador); no se movió dinero ni de prueba.",
+   "Chat del pedido (#chats/<id>) y confirmFlow («I got in» del pedido pagado) no ejercitados con clics; juzgados por el código publicado y las pruebas de la PR.",
+   "Tipos propia, vendida y con oferta sin ejemplo en el mercado público; probados entrada y QR, con y sin colateral, de otro vendedor."
+  ]
+ },
+ "fecha": "2026-12-12T20:47:44Z",
+ "salida": "✅"
+}
