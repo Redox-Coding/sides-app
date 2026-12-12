@@ -13,10 +13,10 @@ const KEY = "sides_guide_v2", ACT = "sides_guide_active";
 const FIXED_NOTE = /fixed data for reviews/i;          // direccion/DATOS-DE-PRUEBA.md (a): Morlito's fixed listing
 const MY_NOTE = "Dentro test guide · my test listing";  // the listing "Go" creates for whoever is testing
 // who: any · signed (signed in) · visitor (signed out / private tab) · admin (Redox's account)
-// need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, order, dispute, myoffer, admin, visitor, rated
-// go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released) · {chat}
+// need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, order, dispute, myoffer, admin, visitor, rated, dentroorder
+// go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released|dentro) · {chat}
 //     {evlink} open a shared event link ?e= like a fresh visit (empty: an event with 0 listings · gone: an id that isn't on Dentro)
-//     {click} selector (waits until visible; soft = optional) · {hl} highlight selector · {acct} account sheet · {fb} feedback · {login}
+//     {click} selector (waits until visible; soft = optional) · {fill} selector + v (types it) · {check} ticks a checkbox · {hl} highlight selector · {acct} account sheet · {fb} feedback · {login}
 const P = [
   // ---------- before you start ----------
   { id: "signin", g: "start", t: "Sign in", who: "any", what: "Sign in with your email and the 6-digit code.", ok: "You're in without reloading; the top bar shows your initial, your balance and TEST.", go: [{ login: 1 }] },
@@ -34,7 +34,7 @@ const P = [
   { id: "sell-qr", g: "sell", t: "Sell a side-event QR", who: "signed", need: ["signin"], what: "Sell › side event › Use a sample QR (test app) › price › Publish.", ok: "Your listing appears in the Market in 1–2 s.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }, { hl: "#qrSample" }] },
   { id: "sell-draft", g: "sell", t: "Draft is kept", who: "signed", need: ["signin"], what: "Start a listing (price, note), reload the page and come back to Sell.", ok: "\"Draft restored · Clear\" with your price and note (never the QR).", go: [{ h: "#sell" }, { hl: "#sPrice" }] },
   { id: "sell-wrongqr", g: "sell", t: "A wrong QR is refused", who: "signed", need: ["signin"], what: "Sell a side event with a screenshot of any QR that isn't Luma's.", ok: "Refused with a clear reason; nothing goes on sale.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }] },
-  { id: "sell-coll", g: "sell", t: "Sell with collateral", who: "signed", need: ["signin", "bal:10"], what: "Sell › Add collateral (min 5 USDC, max the price) › approve.", ok: "Your listing shows 🛡️ and your balance goes down by the collateral.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }, { hl: "#sColl, .collbox, [data-coll]" }] },
+  { id: "sell-coll", g: "sell", t: "Sell with collateral", who: "signed", need: ["signin", "bal:10"], what: "This opens Sell with price 30 and Add collateral › Other ready. Type 3, 40, 10.555 and then leave it empty, tapping Publish each time; then 10 (or 12,5) and Publish.", ok: "3, 40, 10.555 and empty: Publish doesn't publish, a red line under the amount says what's wrong and the cursor goes there. 10 or 12,5: it publishes, your listing shows 🛡️ and your balance goes down by that collateral.", go: [{ h: "#sell" }, { click: '#sKind [data-k="qr"]', soft: 1 }, { fill: "#sPrice", v: "30" }, { check: "#sCollOn" }, { click: '#sColl [data-collpct="0"]' }, { hl: "#sCollAmt" }] },
   { id: "sell-remove", g: "sell", t: "Remove my listing", who: "signed", need: ["signin", "mylisting"], what: "This opens your test listing: Remove my listing.", ok: "It asks first; then it leaves the Market (and pending offers on it are refunded).", go: [{ open: "mine" }, { hl: "#mBody [data-rcancel]" }] },
   // ---------- change price ----------
   { id: "price-change", g: "price", t: "Change price", who: "signed", need: ["signin", "mylisting"], what: "This opens your test listing and taps Change price. Type 1.500 and tap Save price; then 25.5555 and save; then 30 and save.", ok: "1.500: \"Did you mean 1,500?\" in red and nothing is saved. 25.5555: \"Use at most 2 decimals\" and nothing is saved. 30: \"Price changed to $30\", the new price shows at once in the sheet and the Market, and stays after a refresh.", go: [{ open: "mine" }, { click: "#mBody [data-lpopen]" }] },
@@ -42,6 +42,8 @@ const P = [
   // ---------- offers ----------
   { id: "offer-make", g: "offers", t: "Make an offer", who: "signed", need: ["signin", "bal:10"], what: "This opens a listing and taps Make offer.", ok: "\"Offer between $X and $Y\" before you type; Lock and send offer locks offer + 2.5 % (no network charge unless accepted).", go: [{ open: "cheap" }, { click: "#mBody [data-ofr]" }] },
   { id: "offer-mail", g: "offers", t: "Offer: a wrong ticket email", who: "signed", need: ["signin", "bal:10"], what: "This opens an entry delivered by Dentro (Luma transfer) and taps Make offer. Tap Lock and send offer; when it asks for the email, type ana@gmail and tap again; then fix it to ana@gmail.com.", ok: "Empty: \"Add the email where you want the ticket\". ana@gmail: \"That email doesn't look right\" next to the button and nothing is sent. As you type the fix, the red line goes away.", go: [{ open: "dentro" }, { click: "#mBody [data-ofr]" }] },
+  { id: "buy-mail", g: "buy", t: "Buy: a wrong ticket email", who: "signed", need: ["signin", "bal:10"], what: "This opens an entry delivered by Dentro (Luma transfer) and taps Buy. Empty the email and tap the button; type ana@gmail and tap again; then fix it to ana@gmail.com and press Enter.", ok: "Empty: \"Add the email where you want the ticket\". ana@gmail: \"That email doesn't look right\" in red under the field, the cursor stays there and nothing moves on. As you type the fix the red line goes away; with ana@gmail.com + Enter it goes on to pay (close it if you don't want to buy).", go: [{ open: "dentro" }, { click: "#mBody [data-buy]" }, { hl: "#flMail" }] },
+  { id: "ticket-change-mail", g: "buy", t: "My tickets: change the ticket email", who: "signed", need: ["signin", "dentroorder"], what: "This opens your entry delivered by Dentro in My tickets and the email box (Send it here, or Wrong email? › Change email). Type ana@gmail and tap the button; then bob@mail.com and press Enter.", ok: "ana@gmail: \"That email doesn't look right\" in red under the field and nothing is sent. bob@mail.com + Enter: it's sent once and the card says it goes to bob@mail.com.", go: [{ order: "dentro" }, { click: "#ordList details:not([open]) > summary", soft: 1 }, { hl: "#flSet" }] },
   { id: "offer-withdraw", g: "offers", t: "Withdraw my offer", who: "signed", need: ["signin", "myoffer"], what: "This opens the listing where your offer is waiting.", ok: "\"Offer $X · Withdraw\" next to Buy; it asks first and the whole amount comes back.", go: [{ open: "myoffer" }, { hl: "#mBody .ofrb" }] },
   { id: "offer-receive", g: "offers", t: "Accept or decline an offer", who: "signed", need: ["signin", "mylisting"], what: "Keep your listing live; a simulated buyer sends offers now and then. Open 🔔.", ok: "One line per offer; Accept asks \"Sell for $X?\" (sold at once), Decline gives them their money back.", go: [{ click: "#bellBtn" }] },
   { id: "offer-bell", g: "offers", t: "The bell 🔔", who: "signed", need: ["signin"], what: "Tap 🔔 at the top.", ok: "Offers, sales and messages, one short line each; tapping one opens it.", go: [{ click: "#bellBtn" }] },
@@ -88,7 +90,7 @@ const GROUPS = [["start", "Before you start", "Each of you on your own phone and
   ["orders", "Orders and complaints", "Needs a ticket you bought: Go tells you how to get one if you have none."], ["chat", "Chat", ""], ["balance", "Balance and test USDC", ""], ["map", "Map", ""],
   ["market", "Filters and Activity", ""], ["profile", "Profiles", ""], ["admin", "Admin (Redox's account)", "Only the admin account sees Admin."], ["feedback", "Feedback", ""]];
 const WHO = { any: "Any account or none", signed: "Signed in", visitor: "Signed out (private tab)", admin: "Admin: Redox's account" };
-const NEEDTXT = { "bal:10": "test USDC (Go adds 100 if you have less than 10)", mylisting: "your own listing (Go creates a $5 test one)", order: "a ticket you bought", dispute: "a ticket you reported", myoffer: "an offer of yours waiting", rated: "a finished ticket" };
+const NEEDTXT = { "bal:10": "test USDC (Go adds 100 if you have less than 10)", mylisting: "your own listing (Go creates a $5 test one)", order: "a ticket you bought", dispute: "a ticket you reported", myoffer: "an offer of yours waiting", rated: "a finished ticket", dentroorder: "an entry delivered by Dentro you bought" };
 
 const extra = []; // other files can add points: window.SidesGuide.add({...})
 const all = () => P.concat(extra);
@@ -141,6 +143,7 @@ const ORD = {
   report: () => O().filter(o => o.buyer === ME_() && !/^(pending|offer|released|refunded|expired|dispute|issue)$/.test(o.state || "") && (!o.rel || o.rel > Date.now())).sort((a, b) => b.at - a.at)[0],
   any: () => O().filter(o => o.buyer === ME_() && !/^(pending|offer)$/.test(o.state || "")).sort((a, b) => b.at - a.at)[0],
   dispute: () => O().filter(o => o.buyer === ME_() && /^(dispute|issue)$/.test(o.state || "")).sort((a, b) => b.at - a.at)[0],
+  dentro: () => O().filter(o => o.buyer === ME_() && /^(unlocked|issue|dispute)$/.test(o.state || "") && (L().find(l => l.id === o.listing) || {}).flow === "platform").sort((a, b) => b.at - a.at)[0],
   released: () => O().filter(o => o.buyer === ME_() && o.state === "released" && !o.rated).sort((a, b) => b.at - a.at)[0],
 };
 
@@ -184,6 +187,7 @@ async function prepare(p) {
     if (n === "order" && !ORD.any()) { explain(p, "You need a ticket first", "Buy the cheapest test QR (a few dollars of test money). Then come back to this test.", ["go:buy-pay", "Buy a test QR"]); return false; }
     if (n === "dispute" && !ORD.dispute()) { explain(p, "Report a ticket first", "This needs a ticket you reported. Report a problem on one of your tickets first.", ["go:order-report", "Report a problem"]); return false; }
     if (n === "myoffer" && !F.myoffer()) { explain(p, "Make an offer first", "This needs an offer of yours that is still waiting.", ["go:offer-make", "Make an offer"]); return false; }
+    if (n === "dentroorder" && !ORD.dentro()) { explain(p, "You need an entry delivered by Dentro", "Buy the cheapest entry that Dentro sends to your Luma email (test money). Then come back to this test.", ["go:buy-mail", "Buy one"]); return false; }
     if (n === "rated" && !ORD.released()) { explain(p, "You need a finished ticket", "Buy a test QR and confirm it worked (I got in · pay the seller).", ["go:buy-pay", "Buy a test QR"]); return false; }
   }
   if (p.id === "order-report" && !ORD.report()) { explain(p, "No ticket you can report", "Your tickets are finished or already reported. Buy a cheap test QR to try this.", ["go:buy-pay", "Buy a test QR"]); return false; }
@@ -224,6 +228,9 @@ async function step(s, p) {
     await sleep(1500); if (!el.isConnected) { const again = find(s.click); if (again) { try { again.scrollIntoView({ block: "center" }); } catch (_) {} again.click(); await sleep(450); } }
     return true;
   }
+  // {fill} types a value like a person (input + change), {check} ticks a checkbox only if it isn't ticked yet
+  if (s.fill) { const el = await until(() => find(s.fill), 8000); if (!el) return false; el.value = s.v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); await sleep(500); return true; }
+  if (s.check) { const el = await until(() => find(s.check), 8000); if (!el) return false; if (!el.checked) el.click(); await sleep(500); return true; }
   if (s.hl) { hl(await until(() => find(s.hl), 5000)); return true; }
   return true;
 }
