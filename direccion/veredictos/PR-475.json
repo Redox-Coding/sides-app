@@ -1,0 +1,696 @@
+{
+ "pr": 475,
+ "titulo": "Wallet sign-in (Sign In With Solana) for the Seeker app, next to Privy",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T13:11:46Z",
+ "commit": "8d82cc335989c7218ac74d6d2eb6cabf5e81a4e2",
+ "ficheros": [
+  "api/_auth.js",
+  "api/_walletauth.js",
+  "api/me.js",
+  "tools/probar_wallet_auth.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-23",
+  "C-31",
+  "C-50",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "Quien compra en la web no nota nada: tarjetas, hojas, Buy, Make offer y «Sign in to buy» salen igual en 390 y 1280; por detrás queda listo el inicio de sesión con wallet para la futura app Seeker, que en la app publicada responde y rechaza bien firmas, dominios, redes y tokens falsos.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) el camino bueno (firma real desde el móvil → cuenta «wallet:<pk>» → comprar/ofertar/chat) solo lo cubre el test offline (42/42); hay que probarlo con la app Seeker real en devnet antes de dársela a nadie, y decir quién lo hace. (2) Al fusionarse en main, el mismo login con wallet quedará activo también en la app principal (mainnet) cuando se despliegue: que Redox lo confirme (C-31) antes de anunciarlo. (3) Una cuenta con wallet es una cuenta aparte: si alguien ya usa Dentro con Privy y entra en Seeker con la misma wallet, verá un perfil nuevo vacío («user-xxxxx») sin sus entradas; y no puede usar wallet embebida (choca con la idea de C-35). (4) Sin punto en la Test guide porque no hay pantalla web; cuando exista la app Seeker, su prueba debe entrar en la guía (C-54).",
+ "criterio_nuevo": "💡 Cambios solo de servidor/API (sin pantalla web): se aprueban con prueba de la API en la app publicada (rechazos y errores, nunca 500) + test del trabajador para el camino bueno, y quedan «pendiente de prueba en cliente real» hasta que exista la pantalla que los usa.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-475",
+  "base": "/home/node/.dentro-direccion/pruebas/base-bc6d2b0a6668/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga sin sesión, sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "Make offer sin sesión → «Sign in» (se para ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_offer_sin_sesion.png"
+   },
+   {
+    "que": "pantalla #orders sin sesión carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin sesión carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #sell sin sesión carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "mercado carga sin sesión, sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "Make offer sin sesión → «Sign in» (se para ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_offer_sin_sesion.png"
+   },
+   {
+    "que": "pantalla #orders sin sesión carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin sesión carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #sell sin sesión carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "wallet_challenge sin dirección → 200, fields MWA (domain dentro-seeker, chainId devnet, nonce, caducidad 5 min), texto en inglés con «Dentro» [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_390.json"
+   },
+   {
+    "que": "wallet_challenge sin dirección → 200, fields MWA (domain dentro-seeker, chainId devnet, nonce, caducidad 5 min), texto en inglés con «Dentro» [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "wallet_challenge con dirección → mensaje SIWS exacto; con dirección mala → 400 bad_address [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_390.json"
+   },
+   {
+    "que": "wallet_challenge con dirección → mensaje SIWS exacto; con dirección mala → 400 bad_address [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "wallet_login con firma falsa → 401 bad_signature; dominio ajeno → 400 wrong_domain; address distinta → 400 address_mismatch; chainId mainnet → 400 wrong_network; nonce inventado → 401 bad_nonce; texto libre / sin mensaje → 400 bad_message (ninguno crea perfil ni sesión) [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_390.json"
+   },
+   {
+    "que": "wallet_login con firma falsa → 401 bad_signature; dominio ajeno → 400 wrong_domain; address distinta → 400 address_mismatch; chainId mainnet → 400 wrong_network; nonce inventado → 401 bad_nonce; texto libre / sin mensaje → 400 bad_message (ninguno crea perfil ni sesión) [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "GET/PATCH /api/me y ?inbox=1 con token dw1 falso o malformado, o Privy basura → 401 invalid_token (no 500); sin token → 401 missing_token (Privy intacto) [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/tokens.json"
+   },
+   {
+    "que": "GET/PATCH /api/me y ?inbox=1 con token dw1 falso o malformado, o Privy basura → 401 invalid_token (no 500); sin token → 401 missing_token (Privy intacto) [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/tokens.json"
+   },
+   {
+    "que": "endpoints públicos /api/config y /api/listings siguen en 200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "con sesión de comprador (estado_comprador.json)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "con sesión de comprador (estado_comprador.json)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), igual que en la pasada base. Lo que solo se ve con sesión (login Privy con token real, perfil, campana, comprar/ofertar tras login) no se pudo probar; que Privy sigue funcionando se infiere del código (el diff no toca su camino) y de que sin token/con token basura devuelve lo mismo que antes, no de una sesión real.",
+   "No hice un wallet_login válido: crearía un perfil real «wallet:<pk>» en la base de la app de pruebas y yo no toco datos. El camino feliz (firma ed25519 buena, token dw1 aceptado por requireUser, perfil creado, uso en listings/pagos/chat) solo se juzga con el test offline de la PR (node tools/probar_wallet_auth.js sobre el commit 8d82cc3: 42 passed, 0 failed, corrido por mí) y con su descripción; nada de esto mueve dinero.",
+   "El límite de 20 logins/10 min por IP (429) no se probó; el límite general de /api/me (30/min) lo disparé yo sin querer al lanzar dos pasadas a la vez y repetí las comprobaciones de token espaciadas (tokens.json).",
+   "No hay feedback enlazado ni sección #feedback que comprobar con sesión (C-70): sin sesión no se ve; sin alertas ⚠️ conocidas por mí.",
+   "La app Seeker nativa (Expo + MWA) no existe en este repo, así que el flujo real de firma desde el móvil no se pudo ver.",
+   "Las capturas de 390 y 1280 son de visitante; los nombres con sesión (390_comprador_*) no existen por lo anterior.",
+   "Sin sesión de comprador (no existe estado_comprador.json): que Privy con sesión real sigue igual se infiere del diff (su camino no cambia salvo pasar por verifyToken) y de las respuestas 401 idénticas, no de un login real.",
+   "No se hizo wallet_login válido (crearía un perfil real en la base de pruebas); el camino bueno solo está cubierto por tools/probar_wallet_auth.js (42/42, corrido por el jefe).",
+   "La app Seeker (Expo + MWA) no existe aún: la firma desde el móvil no se pudo ver.",
+   "Límite 20 logins/10 min por IP no probado.",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje (C-70)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/base-bc6d2b0a6668/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_qr_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-475/390_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-475/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-475/390_visitante_buy_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-475/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-475/1280_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-475/1280_visitante_hoja_qr_colateral.jpg",
+   "direccion/pruebas/PR-475/1280_visitante_hoja_qr_sin-colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-23",
+   "C-31",
+   "C-50",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "No cambia nada de lo que ve quien compra con Privy: tarjetas, hojas, «Sign in» y Make offer salen igual en móvil y escritorio; el inicio de sesión con wallet para la app Seeker responde y rechaza bien lo falso.",
+  "motivos": [],
+  "ojo": "Cambio solo de servidor: no hay pantalla nueva en la web, así que no hay punto en la Test guide (C-54) ni se puede ver el login con wallet con clics; el camino válido (wallet_login con firma buena → perfil wallet:<pk> → comprar con una wallet) solo lo cubre el test offline de la PR (42/42 OK al correrlo yo). Falta decidir quién prueba esto en la app Seeker real antes de usarlo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga sin sesión, sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "Make offer sin sesión → «Sign in» (se para ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_offer_sin_sesion.png"
+   },
+   {
+    "que": "pantalla #orders sin sesión carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin sesión carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #sell sin sesión carga sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "mercado carga sin sesión, sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_qr_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de QR de side event con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "tocar Buy en QR de side event con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_qr_colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada sin colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada sin colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tocar tarjeta de entrada con colateral → abre ESE anuncio; Buy y Make offer visibles ≥44px, sin desborde ni textos prohibidos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar Buy en entrada con colateral sin sesión → «Sign in to buy» (se para ahí, no se compra)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_buy_entrada_colateral.png"
+   },
+   {
+    "que": "Make offer sin sesión → «Sign in» (se para ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_offer_sin_sesion.png"
+   },
+   {
+    "que": "pantalla #orders sin sesión carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin sesión carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #sell sin sesión carga sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "wallet_challenge sin dirección → 200, fields MWA (domain dentro-seeker, chainId devnet, nonce, caducidad 5 min), texto en inglés con «Dentro» [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_390.json"
+   },
+   {
+    "que": "wallet_challenge sin dirección → 200, fields MWA (domain dentro-seeker, chainId devnet, nonce, caducidad 5 min), texto en inglés con «Dentro» [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "wallet_challenge con dirección → mensaje SIWS exacto; con dirección mala → 400 bad_address [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_390.json"
+   },
+   {
+    "que": "wallet_challenge con dirección → mensaje SIWS exacto; con dirección mala → 400 bad_address [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "wallet_login con firma falsa → 401 bad_signature; dominio ajeno → 400 wrong_domain; address distinta → 400 address_mismatch; chainId mainnet → 400 wrong_network; nonce inventado → 401 bad_nonce; texto libre / sin mensaje → 400 bad_message (ninguno crea perfil ni sesión) [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_390.json"
+   },
+   {
+    "que": "wallet_login con firma falsa → 401 bad_signature; dominio ajeno → 400 wrong_domain; address distinta → 400 address_mismatch; chainId mainnet → 400 wrong_network; nonce inventado → 401 bad_nonce; texto libre / sin mensaje → 400 bad_message (ninguno crea perfil ni sesión) [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "GET/PATCH /api/me y ?inbox=1 con token dw1 falso o malformado, o Privy basura → 401 invalid_token (no 500); sin token → 401 missing_token (Privy intacto) [API desde la página publicada]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/tokens.json"
+   },
+   {
+    "que": "GET/PATCH /api/me y ?inbox=1 con token dw1 falso o malformado, o Privy basura → 401 invalid_token (no 500); sin token → 401 missing_token (Privy intacto) [API desde la página publicada]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/tokens.json"
+   },
+   {
+    "que": "endpoints públicos /api/config y /api/listings siguen en 200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "con sesión de comprador (estado_comprador.json)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "con sesión de comprador (estado_comprador.json)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), igual que en la pasada base. Lo que solo se ve con sesión (login Privy con token real, perfil, campana, comprar/ofertar tras login) no se pudo probar; que Privy sigue funcionando se infiere del código (el diff no toca su camino) y de que sin token/con token basura devuelve lo mismo que antes, no de una sesión real.",
+   "No hice un wallet_login válido: crearía un perfil real «wallet:<pk>» en la base de la app de pruebas y yo no toco datos. El camino feliz (firma ed25519 buena, token dw1 aceptado por requireUser, perfil creado, uso en listings/pagos/chat) solo se juzga con el test offline de la PR (node tools/probar_wallet_auth.js sobre el commit 8d82cc3: 42 passed, 0 failed, corrido por mí) y con su descripción; nada de esto mueve dinero.",
+   "El límite de 20 logins/10 min por IP (429) no se probó; el límite general de /api/me (30/min) lo disparé yo sin querer al lanzar dos pasadas a la vez y repetí las comprobaciones de token espaciadas (tokens.json).",
+   "No hay feedback enlazado ni sección #feedback que comprobar con sesión (C-70): sin sesión no se ve; sin alertas ⚠️ conocidas por mí.",
+   "La app Seeker nativa (Expo + MWA) no existe en este repo, así que el flujo real de firma desde el móvil no se pudo ver.",
+   "Las capturas de 390 y 1280 son de visitante; los nombres con sesión (390_comprador_*) no existen por lo anterior."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-23",
+   "C-31",
+   "C-50",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Quien compra en la web no nota nada: tarjetas, hojas, Buy, Make offer y «Sign in to buy» salen igual en 390 y 1280; por detrás queda listo el inicio de sesión con wallet para la futura app Seeker, que en la app publicada responde y rechaza bien firmas, dominios, redes y tokens falsos.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) el camino bueno (firma real desde el móvil → cuenta «wallet:<pk>» → comprar/ofertar/chat) solo lo cubre el test offline (42/42); hay que probarlo con la app Seeker real en devnet antes de dársela a nadie, y decir quién lo hace. (2) Al fusionarse en main, el mismo login con wallet quedará activo también en la app principal (mainnet) cuando se despliegue: que Redox lo confirme (C-31) antes de anunciarlo. (3) Una cuenta con wallet es una cuenta aparte: si alguien ya usa Dentro con Privy y entra en Seeker con la misma wallet, verá un perfil nuevo vacío («user-xxxxx») sin sus entradas; y no puede usar wallet embebida (choca con la idea de C-35). (4) Sin punto en la Test guide porque no hay pantalla web; cuando exista la app Seeker, su prueba debe entrar en la guía (C-54).",
+  "criterio_nuevo": "💡 Cambios solo de servidor/API (sin pantalla web): se aprueban con prueba de la API en la app publicada (rechazos y errores, nunca 500) + test del trabajador para el camino bueno, y quedan «pendiente de prueba en cliente real» hasta que exista la pantalla que los usa.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "hoja de QR de side event con colateral: idéntica a la pasada base (texto, precio, Buy y Make offer juntos, sin «Sides»/undefined/NaN)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "comparación con la pasada base de la misma hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-bc6d2b0a6668/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Buy en entrada sin colateral sin sesión → «Sign in to buy» con el login Privy de siempre (email o wallet), sin cambios",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/390_visitante_buy_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja de entrada con colateral en escritorio: sin cambios ni desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "API publicada: tokens dw1 falsos/malformados y Privy basura → 401 invalid_token; sin token → 401 missing_token (no 500)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/tokens.json"
+   },
+   {
+    "que": "sides-preview sirve devnet («Test network») y responde a wallet_challenge → el commit está publicado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-475/jefe/hechos_1280.json"
+   },
+   {
+    "que": "con sesión de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (no existe estado_comprador.json): que Privy con sesión real sigue igual se infiere del diff (su camino no cambia salvo pasar por verifyToken) y de las respuestas 401 idénticas, no de un login real.",
+   "No se hizo wallet_login válido (crearía un perfil real en la base de pruebas); el camino bueno solo está cubierto por tools/probar_wallet_auth.js (42/42, corrido por el jefe).",
+   "La app Seeker (Expo + MWA) no existe aún: la firma desde el móvil no se pudo ver.",
+   "Límite 20 logins/10 min por IP no probado.",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje (C-70)."
+  ]
+ },
+ "fecha": "2026-12-12T07:37:39Z",
+ "salida": "✅"
+}
