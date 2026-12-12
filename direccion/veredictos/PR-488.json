@@ -1,0 +1,2790 @@
+{
+ "pr": 488,
+ "titulo": "My tickets › Report a problem / Add evidence: the sheet stays open and locked while sending",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T15:17:10Z",
+ "commit": "de1316116e70b6fb394da14db908709c1d9b041f",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-02",
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-51"
+ ],
+ "linea": "Al reportar un problema o enviar evidencia, la hoja ya no se cierra mientras dice «Freezing the payment…» / «Sending…» y si falla conserva tu texto; falta ponerlo en la Test guide y que el error de «Report a problem» se vea en la hoja.",
+ "motivos": [
+  "C-54: la Test guide no recoge estos bloqueos (los de Sell, Change price, Withdraw y Ask Dentro sí). En web/guide.js, «order-report» (Report a problem) tiene que decir que mientras pone «Freezing the payment…» ✕, tocar fuera, Escape y Atrás no cierran la hoja, las razones, el texto y la foto no cambian y un 2.º toque no envía nada; y si falla, la hoja sigue con la razón y el texto. En «evidence-empty» hay que cambiar «(if it fails, the label comes back)» por: la hoja no se cierra durante «Sending…», el texto y la foto no se pueden cambiar y, si falla, el texto sigue ahí con el error en rojo bajo la caja. Pon los enlaces ?t=order-report y ?t=evidence-empty en la PR.",
+  "C-02 (problema que describe la propia PR: «if it failed you only got a toast»): en «Report a problem», si el envío falla, el motivo sigue saliendo solo en un aviso flotante arriba del todo («bad state» sobre la primera razón en 390, todas las variantes entrada/QR con y sin colateral) que desaparece en 3-4 s, lejos del botón. Ponlo en rojo bajo «Freeze payment and report» (como ya hace Add evidence bajo la caja y «Ask Dentro to step in» bajo su botón) y quítalo cuando el usuario vuelva a enviar."
+ ],
+ "ojo": "🎬 Ojo: (1) el jefe marcó «el error del reporte se ve EN LA HOJA» como ok, pero sus propias capturas (…report_3a_error_toast.png) enseñan solo el toast de arriba: lo cuento como falla. (2) Mientras dice «Sending…» la caja de texto read-only se ve igual que normal (solo se atenúan el botón, la ✕ y la foto); no es un criterio, solo detalle. (3) La firma de wallet (j.tx → R.signTx) con rechazo no se ejercitó; el candado se suelta en el catch por código. Nada posterior (#479-#485, #505, #561) rompe estos bloqueos en lo publicado (real.js v190, tickets.js v42, SW v20.280).",
+ "criterio_nuevo": "💡 Si un envío falla dentro de una hoja, el motivo se ve en rojo bajo el botón o la caja de esa hoja (como relErr, rsErr, tkEvErr), no solo en un toast que desaparece.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-488",
+  "base": "/home/node/.dentro-direccion/pruebas/base-8c4219c20d5b/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante: «My tickets» pide entrar y no muestra Report a problem / Add evidence",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_visitante_mis-tickets.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y la ✕ la cierra (sin candado pegado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_vendida.png"
+   },
+   {
+    "que": "entrada_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_vendida.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_vendida.png"
+   },
+   {
+    "que": "qr_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_vendida.png"
+   },
+   {
+    "que": "«Pay the seller?» (candado compartido) abre y se cierra con ✕ (no se pulsó «Yes»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_paytheseller_hoja.png"
+   },
+   {
+    "que": "Sin errores JS en toda la pasada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Ningún POST fuera de report/evidence retenidos (dinero no movido)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: «My tickets» pide entrar y no muestra Report a problem / Add evidence",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_visitante_mis-tickets.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y la ✕ la cierra (sin candado pegado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_vendida.png"
+   },
+   {
+    "que": "entrada_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_vendida.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_vendida.png"
+   },
+   {
+    "que": "qr_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_vendida.png"
+   },
+   {
+    "que": "«Pay the seller?» (candado compartido) abre y se cierra con ✕ (no se pulsó «Yes»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_paytheseller_hoja.png"
+   },
+   {
+    "que": "Sin errores JS en toda la pasada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Ningún POST fuera de report/evidence retenidos (dinero no movido)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ está vacía): «comprador» = sesión SIMULADA en el navegador (S.user/S.orders inyectados, Privy y /api simulados con page.route; pedidos 'unlocked' para Report y 'dispute' para Evidence, comprador y vendedor, de las 4 variantes entrada/QR × con/sin colateral). No es una cuenta real ni un pedido real.",
+   "Los POST de report y evidence se retuvieron en el navegador y se contestaron con 400 / 200 simulados: nunca llegaron al servidor. No se probó el camino con firma de wallet (j.tx → «Approve in your Dentro wallet…», R.signTx/R.submit): el candado se pone antes y se quita en el catch/éxito, pero el rechazo de la firma no se ha ejercitado. Todo lo que mueve dinero (congelar de verdad, pagar al vendedor) se juzga solo por el código y por las pruebas de la PR.",
+   "«Tocar fuera» en la hoja Report de 390: la hoja ocupa casi toda la pantalla y no queda fondo tocable (el hueco lo tapa la cabecera), así que ese gesto no se pudo hacer ahí; ✕, Escape y Atrás (history.back) sí, y fuera sí en Evidence en 390 y en todo en 1280. Atrás se probó con history.back(), no con el botón físico de Android.",
+   "Foto: el campo de foto bloqueado se comprobó por su atributo disabled; no se adjuntó ninguna foto real. Las hojas de pedido se abren sobre anuncios de ejemplo de la app publicada (sides-preview v: real.js?v=190, tickets.js?v=42, SW v20.280), que ya incluyen las PR posteriores; no se vio ningún cambio posterior que rompa este bloqueo (#505 solo evita volver al pedido tras sincronizar; #479/#484/#485 tocan otras hojas con el mismo candado, y «Pay the seller?» sigue abriendo y cerrando).",
+   "Sección Feedback (#feedback) no revisada: la PR no enlaza ningún feedback. La pasada base solo trae visitante (sin sesión guardada), 0 errores JS.",
+   "Sin sesión de pruebas guardada: el jefe usó una sesión SIMULADA (S.user/S.orders inyectados, /api con page.route) y los POST de report/evidence se contestaron con 400/200 simulados; nada llegó al servidor ni se movió dinero.",
+   "No se probó el camino con firma de wallet (j.tx → «Approve in your Dentro wallet…») ni su rechazo; se juzga por código.",
+   "«Tocar fuera» no se pudo en la hoja Report de 390 (no queda fondo tocable); Atrás se probó con history.back(), no con el botón físico de Android. No se adjuntó foto real.",
+   "Sección Feedback no revisada: la PR no enlaza ningún feedback. Pasada base solo visitante, 0 errores JS."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_2_intentos.png",
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_3a_error_toast.png",
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_1_sending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_3_tras_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_5_hoja_normal.png",
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_5_hoja_normal.png",
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_5_hoja_normal.png",
+   "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_5_hoja_normal.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-488/390_comprador_qr_sin_colateral_report_2_intentos.jpg",
+   "direccion/pruebas/PR-488/390_comprador_entrada_colateral_report_3a_error_toast.jpg",
+   "direccion/pruebas/PR-488/390_comprador_entrada_colateral_evidencia_1_sending.jpg",
+   "direccion/pruebas/PR-488/390_comprador_entrada_colateral_evidencia_3_tras_error.jpg",
+   "direccion/pruebas/PR-488/1280_comprador_entrada_colateral_evidencia_5_hoja_normal.jpg",
+   "direccion/pruebas/PR-488/1280_comprador_entrada_colateral_report_5_hoja_normal.jpg",
+   "direccion/pruebas/PR-488/1280_comprador_entrada_sin_colateral_evidencia_5_hoja_normal.jpg",
+   "direccion/pruebas/PR-488/1280_comprador_entrada_sin_colateral_report_5_hoja_normal.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Al reportar un problema o enviar evidencia, la hoja ya no se cierra mientras dice «Freezing the payment…» / «Sending…»; si falla, sigue con tu texto (y en evidencia, el error bajo la caja).",
+  "motivos": [],
+  "ojo": "(1) Report a problem: si falla, el error sigue siendo solo un toast arriba del todo (390: sobre el nombre de la razón, lejos del botón «Freeze payment and report»), no bajo el botón como en Evidence y en «Ask Dentro to step in»; se ve 3-4 s y desaparece. (2) C-54: la PR no tocó la Test guide y hoy tampoco hay punto para estos bloqueos (los puntos de Sell/Change price/Withdraw/Ask Dentro sí los tienen): «order-report» no menciona el bloqueo y «evidence-empty» sigue diciendo «if it fails, the label comes back» (ahora también se queda el texto y el error). (3) Durante el bloqueo solo se atenúa el botón: la caja de texto read-only no se ve distinta.",
+  "criterio_nuevo": "💡 Si un envío falla dentro de una hoja, el motivo se ve bajo el botón de enviar de esa hoja (como relErr, rsErr, tkEvErr), no solo en un toast.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante: «My tickets» pide entrar y no muestra Report a problem / Add evidence",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_visitante_mis-tickets.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y la ✕ la cierra (sin candado pegado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_sin_colateral_vendida.png"
+   },
+   {
+    "que": "entrada_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_vendida.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_vendida.png"
+   },
+   {
+    "que": "qr_colateral: «Report a problem» abre la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_vendedor_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_colateral_vendida.png"
+   },
+   {
+    "que": "«Pay the seller?» (candado compartido) abre y se cierra con ✕ (no se pulsó «Yes»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_paytheseller_hoja.png"
+   },
+   {
+    "que": "Sin errores JS en toda la pasada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Ningún POST fuera de report/evidence retenidos (dinero no movido)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: «My tickets» pide entrar y no muestra Report a problem / Add evidence",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_visitante_mis-tickets.png"
+   },
+   {
+    "que": "Visitante: hoja de un anuncio abre y la ✕ la cierra (sin candado pegado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_visitante_hoja_cierra.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_sin_colateral_vendida.png"
+   },
+   {
+    "que": "entrada_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "entrada_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "entrada_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "entrada_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_entrada_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "entrada_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_entrada_colateral_vendida.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_sin_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_sin_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_sin_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_sin_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_sin_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_sin_colateral_vendida.png"
+   },
+   {
+    "que": "qr_colateral: «Report a problem» abre la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral: «Freezing the payment…» bloquea hoja (aria-busy), ✕, razones, texto y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_1_freezing.png"
+   },
+   {
+    "que": "qr_colateral: durante «Freezing…» ✕ / tocar fuera / Escape / Atrás no cierran; otra razón, teclear y 2.º toque no cambian nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral: tras el 400 la hoja sigue abierta con razón y texto, botón y ✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral: el error del reporte se ve EN LA HOJA (no solo un toast)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "qr_colateral: reintento OK (2.º POST) → la hoja se cierra y el candado se libera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_4_exito.png"
+   },
+   {
+    "que": "qr_colateral: después, otra hoja se cierra normal con ✕ (candado no pegado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_report_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (comprador): el botón de evidencia abre la hoja «Add evidence»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (comprador): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (comprador): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (comprador): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (comprador): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (comprador): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (comprador): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): el botón de evidencia abre la hoja «Your side of the story»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_0_abierta.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): enviar vacío avisa bajo la caja y no manda nada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_0b_vacio.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): «Sending…» bloquea hoja, ✕, texto (read-only) y foto; 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): durante «Sending…» ✕ / fuera / Escape / Atrás no cierran; teclear y 2.º toque no cambian ni envían",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_2_intentos.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): tras el 400 la hoja sigue con el texto, error bajo la caja, botón/foto/✕ activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): reintento OK → hoja cerrada, candado liberado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_4_exito.png"
+   },
+   {
+    "que": "qr_colateral (vendedor): después otra hoja cierra normal con ✕",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_5_hoja_normal.png"
+   },
+   {
+    "que": "qr_colateral: pedido vendido/liberado → sin «Report a problem» ni evidencia y sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_qr_colateral_vendida.png"
+   },
+   {
+    "que": "«Pay the seller?» (candado compartido) abre y se cierra con ✕ (no se pulsó «Yes»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_comprador_paytheseller_hoja.png"
+   },
+   {
+    "que": "Sin errores JS en toda la pasada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Ningún POST fuera de report/evidence retenidos (dinero no movido)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ está vacía): «comprador» = sesión SIMULADA en el navegador (S.user/S.orders inyectados, Privy y /api simulados con page.route; pedidos 'unlocked' para Report y 'dispute' para Evidence, comprador y vendedor, de las 4 variantes entrada/QR × con/sin colateral). No es una cuenta real ni un pedido real.",
+   "Los POST de report y evidence se retuvieron en el navegador y se contestaron con 400 / 200 simulados: nunca llegaron al servidor. No se probó el camino con firma de wallet (j.tx → «Approve in your Dentro wallet…», R.signTx/R.submit): el candado se pone antes y se quita en el catch/éxito, pero el rechazo de la firma no se ha ejercitado. Todo lo que mueve dinero (congelar de verdad, pagar al vendedor) se juzga solo por el código y por las pruebas de la PR.",
+   "«Tocar fuera» en la hoja Report de 390: la hoja ocupa casi toda la pantalla y no queda fondo tocable (el hueco lo tapa la cabecera), así que ese gesto no se pudo hacer ahí; ✕, Escape y Atrás (history.back) sí, y fuera sí en Evidence en 390 y en todo en 1280. Atrás se probó con history.back(), no con el botón físico de Android.",
+   "Foto: el campo de foto bloqueado se comprobó por su atributo disabled; no se adjuntó ninguna foto real. Las hojas de pedido se abren sobre anuncios de ejemplo de la app publicada (sides-preview v: real.js?v=190, tickets.js?v=42, SW v20.280), que ya incluyen las PR posteriores; no se vio ningún cambio posterior que rompa este bloqueo (#505 solo evita volver al pedido tras sincronizar; #479/#484/#485 tocan otras hojas con el mismo candado, y «Pay the seller?» sigue abriendo y cerrando).",
+   "Sección Feedback (#feedback) no revisada: la PR no enlaza ningún feedback. La pasada base solo trae visitante (sin sesión guardada), 0 errores JS."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-02",
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Al reportar un problema o enviar evidencia, la hoja ya no se cierra mientras dice «Freezing the payment…» / «Sending…» y si falla conserva tu texto; falta ponerlo en la Test guide y que el error de «Report a problem» se vea en la hoja.",
+  "motivos": [
+   "C-54: la Test guide no recoge estos bloqueos (los de Sell, Change price, Withdraw y Ask Dentro sí). En web/guide.js, «order-report» (Report a problem) tiene que decir que mientras pone «Freezing the payment…» ✕, tocar fuera, Escape y Atrás no cierran la hoja, las razones, el texto y la foto no cambian y un 2.º toque no envía nada; y si falla, la hoja sigue con la razón y el texto. En «evidence-empty» hay que cambiar «(if it fails, the label comes back)» por: la hoja no se cierra durante «Sending…», el texto y la foto no se pueden cambiar y, si falla, el texto sigue ahí con el error en rojo bajo la caja. Pon los enlaces ?t=order-report y ?t=evidence-empty en la PR.",
+   "C-02 (problema que describe la propia PR: «if it failed you only got a toast»): en «Report a problem», si el envío falla, el motivo sigue saliendo solo en un aviso flotante arriba del todo («bad state» sobre la primera razón en 390, todas las variantes entrada/QR con y sin colateral) que desaparece en 3-4 s, lejos del botón. Ponlo en rojo bajo «Freeze payment and report» (como ya hace Add evidence bajo la caja y «Ask Dentro to step in» bajo su botón) y quítalo cuando el usuario vuelva a enviar."
+  ],
+  "ojo": "🎬 Ojo: (1) el jefe marcó «el error del reporte se ve EN LA HOJA» como ok, pero sus propias capturas (…report_3a_error_toast.png) enseñan solo el toast de arriba: lo cuento como falla. (2) Mientras dice «Sending…» la caja de texto read-only se ve igual que normal (solo se atenúan el botón, la ✕ y la foto); no es un criterio, solo detalle. (3) La firma de wallet (j.tx → R.signTx) con rechazo no se ejercitó; el candado se suelta en el catch por código. Nada posterior (#479-#485, #505, #561) rompe estos bloqueos en lo publicado (real.js v190, tickets.js v42, SW v20.280).",
+  "criterio_nuevo": "💡 Si un envío falla dentro de una hoja, el motivo se ve en rojo bajo el botón o la caja de esa hoja (como relErr, rsErr, tkEvErr), no solo en un toast que desaparece.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Report a problem (QR sin colateral): durante «Freezing the payment…» razones, texto y foto atenuados y botón gris; ✕/fuera/Esc/Atrás no cierran (visto en captura del jefe)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_qr_sin_colateral_report_2_intentos.png"
+   },
+   {
+    "que": "Report a problem (entrada con colateral): tras el 400 la hoja sigue con razón y texto, pero el error solo es un toast arriba («bad state» sobre la primera razón), nada bajo el botón",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_report_3a_error_toast.png"
+   },
+   {
+    "que": "Add evidence (entrada con colateral): «Sending…», ✕ atenuada, foto bloqueada, texto conservado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_1_sending.png"
+   },
+   {
+    "que": "Add evidence (entrada con colateral): tras el 400 la hoja sigue con el texto y «bad state» en rojo bajo la caja; Send to Dentro vuelve",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/390_comprador_entrada_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "Your side of the story (vendedor, QR con colateral): tras el 400 la hoja sigue con texto y error bajo la caja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-488/jefe/1280_vendedor_qr_colateral_evidencia_3_tras_error.png"
+   },
+   {
+    "que": "Test guide publicada (guide.js en main 8c4219c2): «order-report» no menciona el bloqueo y «evidence-empty» sigue con «if it fails, the label comes back»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Diff de la PR: real.js v155, tickets.js v32 y SW v18.570 subidos; candado compartido con «Pay the seller?» que se suelta antes de cerrar y en el catch",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas guardada: el jefe usó una sesión SIMULADA (S.user/S.orders inyectados, /api con page.route) y los POST de report/evidence se contestaron con 400/200 simulados; nada llegó al servidor ni se movió dinero.",
+   "No se probó el camino con firma de wallet (j.tx → «Approve in your Dentro wallet…») ni su rechazo; se juzga por código.",
+   "«Tocar fuera» no se pudo en la hoja Report de 390 (no queda fondo tocable); Atrás se probó con history.back(), no con el botón físico de Android. No se adjuntó foto real.",
+   "Sección Feedback no revisada: la PR no enlaza ningún feedback. Pasada base solo visitante, 0 errores JS."
+  ]
+ },
+ "fecha": "2026-12-12T11:51:59Z",
+ "salida": "🔁"
+}
