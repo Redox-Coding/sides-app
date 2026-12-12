@@ -1,0 +1,445 @@
+{
+ "pr": 481,
+ "titulo": "Sell › Publish: lock price/currency/note while 'Publishing…' runs",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T14:06:16Z",
+ "commit": "c89cdf423906568cf46c39d0c82b76846dbe4af9",
+ "ficheros": [
+  "web/index.html",
+  "web/sellfirst.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50"
+ ],
+ "linea": "Al tocar Publish en Vender (ticket primero), el precio, la moneda y la nota se bloquean, el botón se queda en «Publishing…» aunque pase el refresco de 2 s y sale un solo envío; si falla, todo vuelve. Funciona, pero falta su punto en la Test guide.",
+ "motivos": [
+  "C-54: la PR cambia algo que se puede probar (bloqueo durante «Publishing…» en Sell ticket-first) y no añade ni actualiza su punto en la 🧪 Test guide; hoy guide.js v34 no lo menciona (el punto sell-luma-first no dice nada del bloqueo) y la PR no trae enlace ?t=. Cambiar: en web/guide.js, actualizar «sell-luma-first» o añadir «Sell: Publish locks price, currency and note while it sends» (signed; qué probar: con el ticket en verde, precio + nota, tocar Publish y teclear en precio/nota y cambiar la moneda mientras dice Publishing…; qué debe pasar: no cambian, el botón no vuelve a Publish hasta que acaba, un solo anuncio y, si falla, todo editable con lo tecleado), con Go a #sell y resaltado en #sGo; subir guide.js ?v= y SW, y poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>."
+ ],
+ "ojo": "🎬 Ojo: en ticket-first el selector de evento y el tipo siguen editables durante «Publishing…» (la ruta QR los bloquea desde #480): al cambiar de evento, en 390 se ve otro formulario con «Listing price $157» bajo el botón «Publishing…» mientras se publica a 15; no se pierde nada (el PATCH va con el borrador correcto) pero confunde. Ya que se vuelve, bloquear también #sEvent y el tipo como en real.js. Después de #481, #482, #507 y #525 tocaron sellfirst.js y ninguno deshace el bloqueo (sellfirst v7, SW v20.140 publicado). Sin sesión real: todo lo de «con sesión» es simulado.",
+ "criterio_nuevo": "💡 Un bloqueo de «…ing» cubre todos los controles de la misma pantalla que cambian lo que se envía o lo que se ve (evento, tipo, precio, moneda, nota, colateral), no solo los que nombra la PR.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-481",
+  "base": "/home/node/.dentro-direccion/pruebas/base-7bb188382813/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante: Vender carga sin romper (sin desborde)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_visitante_vender_0.png"
+   },
+   {
+    "que": "Visitante: tocar Publish pide «Sign in…» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_visitante_vender_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_visitante_vender_0.png"
+   },
+   {
+    "que": "Sell ticket-first con borrador held: aparece Price + Publish",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_0_antes.png"
+   },
+   {
+    "que": "Tras tocar Publish: precio/nota readOnly+aria-busy, moneda disabled, botón «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_1_publishing.png"
+   },
+   {
+    "que": "Teclear 9 / zz y tocar moneda y Publish otra vez: nada cambia, tras el tick de 2 s sigue bloqueado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_2_tras_tick.png"
+   },
+   {
+    "que": "Un solo PATCH con precio 15 (la nota tecleada va incluida); tras el error vuelve todo editable y «Publish» activo con lo tecleado conservado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Tras el error se puede volver a teclear en el precio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Ojo (no bloquea): durante «Publishing…» el selector de evento sigue editable; al cambiarlo se oculta el panel del ticket y el botón sigue en «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.png"
+   },
+   {
+    "que": "Sin errores JS nuevos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Visitante: Vender carga sin romper (sin desborde)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_visitante_vender_0.png"
+   },
+   {
+    "que": "Visitante: tocar Publish pide «Sign in…» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_visitante_vender_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_visitante_vender_0.png"
+   },
+   {
+    "que": "Sell ticket-first con borrador held: aparece Price + Publish",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_0_antes.png"
+   },
+   {
+    "que": "Tras tocar Publish: precio/nota readOnly+aria-busy, moneda disabled, botón «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_1_publishing.png"
+   },
+   {
+    "que": "Teclear 9 / zz y tocar moneda y Publish otra vez: nada cambia, tras el tick de 2 s sigue bloqueado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_2_tras_tick.png"
+   },
+   {
+    "que": "Un solo PATCH con precio 15 (la nota tecleada va incluida); tras el error vuelve todo editable y «Publish» activo con lo tecleado conservado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Tras el error se puede volver a teclear en el precio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Ojo (no bloquea): durante «Publishing…» el selector de evento sigue editable; al cambiarlo se oculta el panel del ticket y el botón sigue en «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.png"
+   },
+   {
+    "que": "Sin errores JS nuevos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json) y la pasada base solo cubre visitante. Lo de «con sesión» se probó con una sesión simulada (RealUI.enter con Privy falso, borrador held inyectado, saldo 12,5); no se ha comprobado con un borrador creado por el servidor.",
+   "El PATCH de publicar se interceptó en el navegador (fetch con 6,5 s de espera y respuesta 400): no llegó nada al servidor ni se publicó nada.",
+   "Ruta QR de side event (real.js, no es de esta PR): mi script no consiguió el QR de muestra (la llamada devolvió «invalid token» con sesión simulada), así que no la probé con clics; solo he leído el código (pubLock en real.js, #480).",
+   "Con colateral activado en ticket-first no probé la publicación: el PATCH de sellfirst.js no manda colateral y esa ruta ya era así antes de la PR.",
+   "Teclear en la nota en 390 táctil justo después de escribir el precio no registró texto en Playwright (keydown sin input, solo en mi script); usé fill sobre la nota tras el toque. En 1280 con ratón sí escribe. No lo atribuyo a la PR.",
+   "La PR no toca tarjetas ni hojas de mercado (entrada/QR, con/sin colateral, propia/de otro, vendida): me fío de la pasada base (sin fallos ni errores JS en visitante 390 y 1280). Sin feedback enlazado ni sección #feedback (requiere sesión real).",
+   "Dinero: no pulsé nada que mueva dinero; Publish no mueve dinero y se simuló.",
+   "Sin sesión real (la pasada base solo cubre visitante); lo de «con sesión» se juzga con la sesión simulada del jefe y el PATCH interceptado (400), sin publicar nada en el servidor.",
+   "No probé yo con clics; revisé las capturas del jefe, la pasada base, el diff de c89cdf4 y guide.js en main/publicado.",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje: se juzga contra la descripción de la PR.",
+   "Ruta QR (real.js) y ticket-first con colateral no probadas con clics (fuera de esta PR)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_1_publishing.png",
+   "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.png",
+   "/home/node/.dentro-direccion/pruebas/base-7bb188382813/390_visitante_pantalla_sell.png",
+   "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.png",
+   "/home/node/.dentro-direccion/pruebas/base-7bb188382813/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-7bb188382813/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-481/390_comprador-simulado_vender_ticket-first_1_publishing.jpg",
+   "direccion/pruebas/PR-481/390_comprador-simulado_vender_ticket-first_3_tras_error.jpg",
+   "direccion/pruebas/PR-481/390_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.jpg",
+   "direccion/pruebas/PR-481/390_visitante_pantalla_sell.jpg",
+   "direccion/pruebas/PR-481/1280_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.jpg",
+   "direccion/pruebas/PR-481/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-481/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40"
+  ],
+  "linea": "En Vender (ticket primero), al tocar Publish el precio, la moneda y la nota quedan bloqueados, el botón sigue en «Publishing…» aunque pase el refresco de 2 s y solo sale un envío; si falla, todo vuelve con lo tecleado.",
+  "motivos": [],
+  "ojo": "C-54: la PR no añade punto a la Test guide ni el enlace ?t= (web/guide.js no menciona «Publishing…» hoy; tampoco #482/#507/#525): falta el punto «Sell: Publish locks price, currency and note while it sends», con Go a #sell. Y en la ruta ticket-first el selector de evento y el tipo siguen editables durante «Publishing…» (la ruta QR de real.js sí los bloquea desde #480): cambiarlo oculta el panel del ticket mientras el botón sigue en «Publishing…»; el PATCH ya va con el borrador correcto, así que no se pierde nada. Después de #481 solo tocaron sellfirst.js #482 (bloqueo al pedir la dirección), #507 (no saltar a Market si saliste de Vender) y #525 (el borrador sobrevive a un Publish fallido): ninguno deshace el bloqueo; lo probado hoy sobre la app publicada (sellfirst v7, SW v20.140) lo confirma.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante: Vender carga sin romper (sin desborde)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_visitante_vender_0.png"
+   },
+   {
+    "que": "Visitante: tocar Publish pide «Sign in…» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_visitante_vender_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_visitante_vender_0.png"
+   },
+   {
+    "que": "Sell ticket-first con borrador held: aparece Price + Publish",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_0_antes.png"
+   },
+   {
+    "que": "Tras tocar Publish: precio/nota readOnly+aria-busy, moneda disabled, botón «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_1_publishing.png"
+   },
+   {
+    "que": "Teclear 9 / zz y tocar moneda y Publish otra vez: nada cambia, tras el tick de 2 s sigue bloqueado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_2_tras_tick.png"
+   },
+   {
+    "que": "Un solo PATCH con precio 15 (la nota tecleada va incluida); tras el error vuelve todo editable y «Publish» activo con lo tecleado conservado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Tras el error se puede volver a teclear en el precio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Ojo (no bloquea): durante «Publishing…» el selector de evento sigue editable; al cambiarlo se oculta el panel del ticket y el botón sigue en «Publishing…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.png"
+   },
+   {
+    "que": "Sin errores JS nuevos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Visitante: Vender carga sin romper (sin desborde)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_visitante_vender_0.png"
+   },
+   {
+    "que": "Visitante: tocar Publish pide «Sign in…» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_visitante_vender_1_publish.png"
+   },
+   {
+    "que": "Visitante: sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_visitante_vender_0.png"
+   },
+   {
+    "que": "Sell ticket-first con borrador held: aparece Price + Publish",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_0_antes.png"
+   },
+   {
+    "que": "Tras tocar Publish: precio/nota readOnly+aria-busy, moneda disabled, botón «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_1_publishing.png"
+   },
+   {
+    "que": "Teclear 9 / zz y tocar moneda y Publish otra vez: nada cambia, tras el tick de 2 s sigue bloqueado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_2_tras_tick.png"
+   },
+   {
+    "que": "Un solo PATCH con precio 15 (la nota tecleada va incluida); tras el error vuelve todo editable y «Publish» activo con lo tecleado conservado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Tras el error se puede volver a teclear en el precio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Ojo (no bloquea): durante «Publishing…» el selector de evento sigue editable; al cambiarlo se oculta el panel del ticket y el botón sigue en «Publishing…»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.png"
+   },
+   {
+    "que": "Sin errores JS nuevos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/1280_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json) y la pasada base solo cubre visitante. Lo de «con sesión» se probó con una sesión simulada (RealUI.enter con Privy falso, borrador held inyectado, saldo 12,5); no se ha comprobado con un borrador creado por el servidor.",
+   "El PATCH de publicar se interceptó en el navegador (fetch con 6,5 s de espera y respuesta 400): no llegó nada al servidor ni se publicó nada.",
+   "Ruta QR de side event (real.js, no es de esta PR): mi script no consiguió el QR de muestra (la llamada devolvió «invalid token» con sesión simulada), así que no la probé con clics; solo he leído el código (pubLock en real.js, #480).",
+   "Con colateral activado en ticket-first no probé la publicación: el PATCH de sellfirst.js no manda colateral y esa ruta ya era así antes de la PR.",
+   "Teclear en la nota en 390 táctil justo después de escribir el precio no registró texto en Playwright (keydown sin input, solo en mi script); usé fill sobre la nota tras el toque. En 1280 con ratón sí escribe. No lo atribuyo a la PR.",
+   "La PR no toca tarjetas ni hojas de mercado (entrada/QR, con/sin colateral, propia/de otro, vendida): me fío de la pasada base (sin fallos ni errores JS en visitante 390 y 1280). Sin feedback enlazado ni sección #feedback (requiere sesión real).",
+   "Dinero: no pulsé nada que mueva dinero; Publish no mueve dinero y se simuló."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "Al tocar Publish en Vender (ticket primero), el precio, la moneda y la nota se bloquean, el botón se queda en «Publishing…» aunque pase el refresco de 2 s y sale un solo envío; si falla, todo vuelve. Funciona, pero falta su punto en la Test guide.",
+  "motivos": [
+   "C-54: la PR cambia algo que se puede probar (bloqueo durante «Publishing…» en Sell ticket-first) y no añade ni actualiza su punto en la 🧪 Test guide; hoy guide.js v34 no lo menciona (el punto sell-luma-first no dice nada del bloqueo) y la PR no trae enlace ?t=. Cambiar: en web/guide.js, actualizar «sell-luma-first» o añadir «Sell: Publish locks price, currency and note while it sends» (signed; qué probar: con el ticket en verde, precio + nota, tocar Publish y teclear en precio/nota y cambiar la moneda mientras dice Publishing…; qué debe pasar: no cambian, el botón no vuelve a Publish hasta que acaba, un solo anuncio y, si falla, todo editable con lo tecleado), con Go a #sell y resaltado en #sGo; subir guide.js ?v= y SW, y poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>."
+  ],
+  "ojo": "🎬 Ojo: en ticket-first el selector de evento y el tipo siguen editables durante «Publishing…» (la ruta QR los bloquea desde #480): al cambiar de evento, en 390 se ve otro formulario con «Listing price $157» bajo el botón «Publishing…» mientras se publica a 15; no se pierde nada (el PATCH va con el borrador correcto) pero confunde. Ya que se vuelve, bloquear también #sEvent y el tipo como en real.js. Después de #481, #482, #507 y #525 tocaron sellfirst.js y ninguno deshace el bloqueo (sellfirst v7, SW v20.140 publicado). Sin sesión real: todo lo de «con sesión» es simulado.",
+  "criterio_nuevo": "💡 Un bloqueo de «…ing» cubre todos los controles de la misma pantalla que cambian lo que se envía o lo que se ve (evento, tipo, precio, moneda, nota, colateral), no solo los que nombra la PR.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Tras tocar Publish: precio/nota bloqueados, moneda deshabilitada, botón «Publishing…» (captura del jefe revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_1_publishing.png"
+   },
+   {
+    "que": "Tras el error todo vuelve: «Publish» activo, precio 15 y nota «hola» conservados (captura del jefe revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_3_tras_error.png"
+   },
+   {
+    "que": "Cambiar evento durante «Publishing…»: aparece otro formulario con $157 bajo el botón «Publishing…» (confunde, no bloquea)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-481/jefe/390_comprador-simulado_vender_ticket-first_4_evento_durante_publishing.png"
+   },
+   {
+    "que": "Pasada base: Vender sin sesión carga sin desborde ni errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-7bb188382813/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Test guide publicada (guide.js v34, origin/main ee0778c): ningún punto habla del bloqueo de Publishing en Sell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión real (la pasada base solo cubre visitante); lo de «con sesión» se juzga con la sesión simulada del jefe y el PATCH interceptado (400), sin publicar nada en el servidor.",
+   "No probé yo con clics; revisé las capturas del jefe, la pasada base, el diff de c89cdf4 y guide.js en main/publicado.",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje: se juzga contra la descripción de la PR.",
+   "Ruta QR (real.js) y ticket-first con colateral no probadas con clics (fuera de esta PR)."
+  ]
+ },
+ "fecha": "2026-12-12T09:59:17Z",
+ "salida": "🔁"
+}
