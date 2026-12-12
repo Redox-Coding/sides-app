@@ -46,17 +46,21 @@ function apply() {
   }
   const db = document.querySelector(".logo .demo-b"); if (db && PUB.length) db.textContent = NET.test ? "Test" : "Beta";
 }
+// 12-dic (Vacas): one failed load (500, a dropped connection) left a visitor on the «Sample» listings until the next 60 s tick → ask again at 5, 15 and 30 s
+let FAILS = 0, RETRY = null;
+const failed = () => { clearTimeout(RETRY); if (FAILS < 3) RETRY = setTimeout(load, [5e3, 15e3, 30e3][FAILS++]); };
 async function load() {
   if (!ON() || BUSY || !navigator.onLine) return; BUSY = true;
   try {
     const r = await fetch("/api/listings", { headers: { accept: "application/json" } }); const j = await r.json();
-    if (!r.ok || !j.ok) return;
+    if (!r.ok || !j.ok) return failed();
+    FAILS = 0; clearTimeout(RETRY);
     PUB = (j.listings || []).filter(x => x.seller && ev(x.event_id) && (x.kind !== "qr" || side(x.event_id, x.side_id)));
     if (!ON()) return;
     apply(); save(); // kept on the phone for an offline start (see below); before, only a tap saved them
     if (!$("m").classList.contains("on")) route();
     dispatchEvent(new Event("sides:listings")); // app.js: a shared link (?l=) to a gone listing is told at once
-  } catch (_) {} finally { BUSY = false; }
+  } catch (_) { failed(); } finally { BUSY = false; }
 }
 
 // ---------- real listings: no sample numbers ----------
