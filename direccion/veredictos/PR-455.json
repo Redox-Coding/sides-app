@@ -1,0 +1,303 @@
+{
+ "pr": 455,
+ "titulo": "Price alert: wrong price, short Telegram @ or no channel says why under the field, not only a toast",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T08:57:00Z",
+ "commit": "c13735732c5068cf009f690213c048ccd5dd2782",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "Lo prometido funciona: en «Price alert» el motivo (precio mal escrito, @ de Telegram corto o sin canal) se queda escrito en rojo bajo el campo, se borra al corregir y no se guarda nada; pero la función no tiene punto en la Test guide.",
+ "motivos": [
+  "C-54: la PR cambia algo que se prueba en la app (los avisos de error de la hoja «Price alert») y no añade su punto en la 🧪 Test guide (web/guide.js no menciona «alert» ni en el commit c1373573 ni en main de hoy) ni pone el enlace https://sides-preview.vercel.app/?t=<punto> en la PR. Qué cambiar: añadir un punto (p. ej. price-alert-errors) que diga con qué cuenta (hace falta sesión: sin ella sale «Sign in to get alerts»), qué probar (abc, 0, 1.234, vacío, Telegram «ab», sin canal) y qué debe pasar (mensaje rojo bajo el campo, se borra al escribir, 0 alertas guardadas; con 50 y @abcd se guarda y se cierra), con un botón Go que abra EXACTAMENTE la hoja «Price alert»; subir versiones (guide.js ?v= y SW) y poner el enlace ?t= en la PR. El comportamiento en sí no hay que tocarlo."
+ ],
+ "ojo": "🎬 Ojo: probé la hoja con una sesión simulada solo en mi pestaña (la de comprador guardada está caducada y la app publicada manda a «Sign in» a quien no tiene cuenta), así que el tramo con cuenta real no lo ha visto nadie de la Dirección con una cuenta de verdad; convendría renovar estado_comprador.json. Alertas abiertas de Feedback (C-70), ajenas a esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5d20791157cd/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir el chip 'Price alert' del mercado sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/390_visitante_hoja_price_alert_abierta.png"
+   },
+   {
+    "que": "abrir el chip 'Price alert' del mercado sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/1280_visitante_hoja_price_alert_abierta.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador (estado_comprador.json) está caducada: el backend responde 401 ('Unable to refresh tokens - token is missing or no longer valid') y realLogin() nunca resuelve S.user.real (probado esperando hasta 10s+ sin cambio). Sin sesión válida no pude abrir la hoja real de 'Price alert' (solo vi la pantalla 'Sign in to get alerts', esperada por diseño: la alerta exige cuenta). Por eso no hay capturas mías con clics reales mostrando 'abc', '0', '1.234', vacío, '@ab' o sin canal bajo el campo: ese tramo lo juzgo por el diff de código (coincide exactamente con lo descrito) y por las pruebas que aportó el propio trabajador en la PR, no por mi propio clic.",
+   "No se probó con dinero real ni se pulsó nada que mueva fondos (no aplica: esta PR es solo sobre un formulario de aviso de precio, sin pagos ni escrow).",
+   "Sin sesión de comprador válida (estado_comprador.json caducado, 401). Para ver la hoja con cuenta puse un usuario de prueba solo en mi pestaña y desactivé ahí el aviso de «Sign in» de visitante; los clics, textos, foco y guardado son los de la app publicada (app.js v283), pero no es una cuenta real con backend.",
+   "Las alertas en modo cuenta real (si se guardan en servidor) no se probaron; esta PR solo toca la validación en el navegador.",
+   "No hay dinero en juego: es un formulario de aviso de precio; no se pulsó nada que mueva fondos."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/390_visitante_hoja_price_alert_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/1280_visitante_hoja_price_alert_abierta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_sin_canal.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_tras_tocar_canal.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-455/390_visitante_hoja_price_alert_abierta.jpg",
+   "direccion/pruebas/PR-455/1280_visitante_hoja_price_alert_abierta.jpg",
+   "direccion/pruebas/PR-455/ceo_390_sin_canal.jpg",
+   "direccion/pruebas/PR-455/ceo_390_tras_tocar_canal.jpg",
+   "direccion/pruebas/PR-455/ceo_1280_hoja.jpg",
+   "direccion/pruebas/PR-455/ceo_390_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01"
+  ],
+  "linea": "El aviso de «Price alert» (precio malo, @ de Telegram corto o sin canal) ahora se queda escrito bajo el campo que falla, con foco y limpieza al corregir; antes solo era un toast que desaparecía. No toca dinero, escrow ni checkout.",
+  "motivos": [],
+  "ojo": "No pude probar con sesión 'comprador' porque el storage_state guardado (estado_comprador.json) está caducado: el backend devuelve 401 y 'Unable to refresh tokens', y realLogin() nunca llega a poner S.user.real. La hoja de alerta solo se abre con sesión (needLogin), así que mis propios clics no pudieron ver el mensaje de error en vivo; juzgo esa parte por lectura de código (alBad/alClr, el listener de 'input' y el orden canal→precio→telegram), que coincide exactamente con lo que la PR describe, y por las pruebas que el propio trabajador aportó (PASS x3, 0 alertas guardadas con error, 1 al corregir). Confirmado además que el código de app.js?v=283 en origin/main (tras las PR posteriores) sigue teniendo las mismas funciones alBad/alClr sin cambios: nada lo rompió después.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir el chip 'Price alert' del mercado sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/390_visitante_hoja_price_alert_abierta.png"
+   },
+   {
+    "que": "abrir el chip 'Price alert' del mercado sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/1280_visitante_hoja_price_alert_abierta.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador (estado_comprador.json) está caducada: el backend responde 401 ('Unable to refresh tokens - token is missing or no longer valid') y realLogin() nunca resuelve S.user.real (probado esperando hasta 10s+ sin cambio). Sin sesión válida no pude abrir la hoja real de 'Price alert' (solo vi la pantalla 'Sign in to get alerts', esperada por diseño: la alerta exige cuenta). Por eso no hay capturas mías con clics reales mostrando 'abc', '0', '1.234', vacío, '@ab' o sin canal bajo el campo: ese tramo lo juzgo por el diff de código (coincide exactamente con lo descrito) y por las pruebas que aportó el propio trabajador en la PR, no por mi propio clic.",
+   "No se probó con dinero real ni se pulsó nada que mueva fondos (no aplica: esta PR es solo sobre un formulario de aviso de precio, sin pagos ni escrow)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "Lo prometido funciona: en «Price alert» el motivo (precio mal escrito, @ de Telegram corto o sin canal) se queda escrito en rojo bajo el campo, se borra al corregir y no se guarda nada; pero la función no tiene punto en la Test guide.",
+  "motivos": [
+   "C-54: la PR cambia algo que se prueba en la app (los avisos de error de la hoja «Price alert») y no añade su punto en la 🧪 Test guide (web/guide.js no menciona «alert» ni en el commit c1373573 ni en main de hoy) ni pone el enlace https://sides-preview.vercel.app/?t=<punto> en la PR. Qué cambiar: añadir un punto (p. ej. price-alert-errors) que diga con qué cuenta (hace falta sesión: sin ella sale «Sign in to get alerts»), qué probar (abc, 0, 1.234, vacío, Telegram «ab», sin canal) y qué debe pasar (mensaje rojo bajo el campo, se borra al escribir, 0 alertas guardadas; con 50 y @abcd se guarda y se cierra), con un botón Go que abra EXACTAMENTE la hoja «Price alert»; subir versiones (guide.js ?v= y SW) y poner el enlace ?t= en la PR. El comportamiento en sí no hay que tocarlo."
+  ],
+  "ojo": "🎬 Ojo: probé la hoja con una sesión simulada solo en mi pestaña (la de comprador guardada está caducada y la app publicada manda a «Sign in» a quien no tiene cuenta), así que el tramo con cuenta real no lo ha visto nadie de la Dirección con una cuenta de verdad; convendría renovar estado_comprador.json. Alertas abiertas de Feedback (C-70), ajenas a esta PR: 3 parados >24 h (3a2efd85, 3e87aef0, f6095d09), el cálculo de estados lleva >20 min sin correr y la PR #257 (c8adbe5c) sigue sin veredicto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir «Price alert» sin sesión: pide cuenta (esperado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/390_visitante_hoja_price_alert_abierta.png"
+   },
+   {
+    "que": "abrir «Price alert» sin sesión: pide cuenta (esperado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/1280_visitante_hoja_price_alert_abierta.png"
+   },
+   {
+    "que": "sin canal → «Pick email or Telegram» bajo los botones, 0 alertas guardadas",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_sin_canal.png"
+   },
+   {
+    "que": "tocar un canal borra el aviso",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_tras_tocar_canal.png"
+   },
+   {
+    "que": "precio «abc» → «Enter a number, like 25» bajo el campo, foco en el campo",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_precio_abc.png"
+   },
+   {
+    "que": "precio «0» → «Enter an amount above 0»",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_precio_0.png"
+   },
+   {
+    "que": "precio «1.234» → «Did you mean 1,234? Type it without the point: 1234»",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_precio_1.234.png"
+   },
+   {
+    "que": "precio vacío → «Enter an amount»",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_precio_vacio.png"
+   },
+   {
+    "que": "escribir en el precio borra el aviso y el rojo",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_tras_escribir_precio.png"
+   },
+   {
+    "que": "Telegram «ab» → «Use your Telegram @: 4+ letters, numbers or _»",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_tg_ab.png"
+   },
+   {
+    "que": "escribir en Telegram borra el aviso",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_tg_tras_escribir.png"
+   },
+   {
+    "que": "Telegram vacío → «Enter your Telegram @»",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_tg_vacio.png"
+   },
+   {
+    "que": "todo bien (50 $, @abcd) → 1 alerta guardada y la hoja se cierra; 0 errores JS, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_390_valido.png"
+   },
+   {
+    "que": "sin canal → «Pick email or Telegram» bajo los botones, 0 alertas guardadas",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_sin_canal.png"
+   },
+   {
+    "que": "tocar un canal borra el aviso",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_tras_tocar_canal.png"
+   },
+   {
+    "que": "precio «abc» → «Enter a number, like 25» bajo el campo, foco en el campo",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_precio_abc.png"
+   },
+   {
+    "que": "precio «0» → «Enter an amount above 0»",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_precio_0.png"
+   },
+   {
+    "que": "precio «1.234» → «Did you mean 1,234? Type it without the point: 1234»",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_precio_1.234.png"
+   },
+   {
+    "que": "precio vacío → «Enter an amount»",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_precio_vacio.png"
+   },
+   {
+    "que": "escribir en el precio borra el aviso y el rojo",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_tras_escribir_precio.png"
+   },
+   {
+    "que": "Telegram «ab» → «Use your Telegram @: 4+ letters, numbers or _»",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_tg_ab.png"
+   },
+   {
+    "que": "escribir en Telegram borra el aviso",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_tg_tras_escribir.png"
+   },
+   {
+    "que": "Telegram vacío → «Enter your Telegram @»",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_tg_vacio.png"
+   },
+   {
+    "que": "todo bien (50 $, @abcd) → 1 alerta guardada y la hoja se cierra; 0 errores JS, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador (sesión simulada en mi pestaña)",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-455/jefe/ceo_1280_valido.png"
+   },
+   {
+    "que": "buscar el punto de «Price alert» en la 🧪 Test guide (web/guide.js) en el commit de la PR y en main de hoy",
+    "tamano": "—",
+    "sesion": "—",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador válida (estado_comprador.json caducado, 401). Para ver la hoja con cuenta puse un usuario de prueba solo en mi pestaña y desactivé ahí el aviso de «Sign in» de visitante; los clics, textos, foco y guardado son los de la app publicada (app.js v283), pero no es una cuenta real con backend.",
+   "Las alertas en modo cuenta real (si se guardan en servidor) no se probaron; esta PR solo toca la validación en el navegador.",
+   "No hay dinero en juego: es un formulario de aviso de precio; no se pulsó nada que mueva fondos."
+  ]
+ },
+ "fecha": "2026-12-12T01:14:31Z",
+ "salida": "🔁"
+}
