@@ -210,7 +210,7 @@ async function prepare(p) {
   return true;
 }
 // ---------- running a point ----------
-function hl(el) { if (!el) return; el.classList.add("ghl"); try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) {} setTimeout(() => el.classList.remove("ghl"), 4200); }
+function hl(el) { if (!el) return; el.classList.add("ghl"); try { el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (_) {} setTimeout(() => el.classList.remove("ghl"), 4200); }
 async function step(s, p) {
   if (s.login) { if (signed()) { if (typeof openAccount === "function") openAccount(); } else if (typeof openLogin === "function") openLogin(null); return true; }
   if (s.h) { closeSheet(); if (location.hash !== s.h) location.hash = s.h; else if (typeof route === "function") route(); await sleep(500); return true; }
