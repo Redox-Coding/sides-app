@@ -1,0 +1,1197 @@
+{
+ "pr": 496,
+ "titulo": "Side event › Notify me: the sheet stays open while it's saved (real.js v159, SW v18.750)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T18:37:05Z",
+ "commit": "68c79224751871f39aa2b3ed0eb6490bb8a3f72c",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50"
+ ],
+ "linea": "En un side event, al pulsar «Notify me» la hoja ya no se cierra con ✕, tocando fuera, Escape ni Atrás mientras pone «Saving…»; al acabar sigue ahí con el resultado (en la lista o el motivo del fallo y tu @ para reintentar), y luego ✕ la cierra normal.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) el bloqueo no cubre los botones de dentro de la hoja: durante «Saving…», «N QR for sale» y «Side event chat» sí la cierran y te llevan a #market / al chat; con el código de esta PR (68c7922) el openSide() final la habría reabierto encima, justo lo que la PR decía evitar. Hoy no pasa gracias a #567 (comprobado en 390 y 1280). (2) C-54: la guía (punto side-notify) sigue sin decir que ✕/fuera/Escape/Atrás no cierran la hoja mientras guarda; sí lo dice en report-listing. Añadir esa frase al ok de side-notify. (3) Si falla, el motivo sigue saliendo solo como aviso arriba (p. ej. «Too many requests…»), aunque ahora con la hoja y el @ intactos.",
+ "criterio_nuevo": "💡 Cuando una hoja se bloquea mientras guarda, el bloqueo cubre TODAS sus salidas (✕, fuera, Escape, Atrás y los botones/enlaces que navegan) o, si el usuario se va, al terminar no se reabre ni navega.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-496",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s5 (sin QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Regresión: hoja de un anuncio del mercado se abre y ✕ la cierra (lock no queda pegado) · Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_market_hoja_anuncio.png"
+   },
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s1 (con QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=' on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeave the list'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Cambiar a #market (como un enlace) durante «Saving…»: la hoja sigue siendo la misma, no se cierra ni se reabre una 2ª vez (igual que cualquier hoja); no es fallo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n1 QR for sale · from $20\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s1 (con QR): «I want a QR» abre caja Notify me (mail); email de la cuenta, solo lectura · go='Notify me' tg=None mail='prueba@example.com'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=\"$15\\nYou're on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeav\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s2 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n2 QR for sale · from $45\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s5 (sin QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Regresión: hoja de un anuncio del mercado se abre y ✕ la cierra (lock no queda pegado) · Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_market_hoja_anuncio.png"
+   },
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s1 (con QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=' on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeave the list'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Cambiar a #market (como un enlace) durante «Saving…»: la hoja sigue siendo la misma, no se cierra ni se reabre una 2ª vez (igual que cualquier hoja); no es fallo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n1 QR for sale · from $20\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s1 (con QR): «I want a QR» abre caja Notify me (mail); email de la cuenta, solo lectura · go='Notify me' tg=None mail='prueba@example.com'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=\"$15\\nYou're on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeav\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s2 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n2 QR for sale · from $45\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Solana Builders Breakfast' hash=#market · al terminar: on=False h2='Solana Builders Breakfast' hash=#market busy=false posts=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_boton-N-QR-for-sale_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale-s5): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Restaking Coffee' hash=#market · al terminar: on=False h2='Restaking Coffee' hash=#market busy=false posts=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_boton-N-QR-for-sale-s5_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (side-event-chat): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 · al terminar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 busy=false posts=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_side-event-chat_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Solana Builders Breakfast' hash=#market · al terminar: on=False h2='Solana Builders Breakfast' hash=#market busy=false posts=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_boton-N-QR-for-sale_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale-s5): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Restaking Coffee' hash=#market · al terminar: on=False h2='Restaking Coffee' hash=#market busy=false posts=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_boton-N-QR-for-sale-s5_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (side-event-chat): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 · al terminar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 busy=false posts=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_side-event-chat_2_tras_terminar.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion está vacío; la pasada base solo entró como visitante). El «comprador» es SIMULADO: en mi navegador sustituyo loadPrivy por un token falso, pongo S.user con email y respondo /api/** en local; el POST «want» lo retengo 3 s y lo contesto 200 o 400 yo mismo. No se envió nada real a la API ni se movió dinero. Lo que depende del servidor real (que el POST de «want» guarde de verdad, el alta en la lista) NO está probado.",
+   "El «comprador» simulado no cambia el botón superior (sigue «Sign in») porque no pasó por el login real; no afecta a la hoja del side event.",
+   "Se probó solo el flujo Notify me del side event (lo que toca la PR) con side events con y sin QR en venta, correo y Telegram, 200 y 400, en 390 táctil y 1280. Entrada/QR propios, vendidos o con colateral no pasan por esta hoja (la PR no los toca); en la pasada base y en mi regresión se abre una hoja de anuncio y ✕ la cierra sin lock pegado, sin sesión.",
+   "Android Back real no se puede emular; usé history.back() del navegador (page.go_back): la hoja sigue abierta y el hash se mantiene en #map.",
+   "El código del commit fusionado (68c7922) reabría la hoja con un openSide() sin condición; hoy lo evita sideOn() de la PR #567 (posterior). Lo comprobé leyendo el diff y probando la app publicada de hoy, no la rama de la PR.",
+   "Sección #feedback no consultada: no hay feedback enlazado a esta PR (C-70 no aplica).",
+   "view_image no permite esta ruta; las capturas se miraron con Read (vistas 3 clave del jefe; el resto, por su resumen).",
+   "Comprador simulado por el jefe (token falso, /api respondida en local): no está probado que el POST want guarde de verdad en el servidor.",
+   "Android Back real no emulado (history.back).",
+   "La rama de la PR no se probó publicada; se juzga con el diff y la app de hoy (3089d4e9), que incluye #567 y otras posteriores.",
+   "No hay feedback enlazado ni alertas de la sección Feedback en el mensaje (C-70 no aplica)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_4_tras_intentar_cerrar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_5_tras_guardar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_boton-N-QR-for-sale_1_salida_durante_saving.png",
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s5_-_-_2_tras_want.png",
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_1_hoja_side.png",
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_1_hoja_side.png",
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_1_hoja_side.png",
+   "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_1_hoja_side.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-496/390_comprador_s5_tg_ok_4_tras_intentar_cerrar.jpg",
+   "direccion/pruebas/PR-496/390_comprador_s2_tg_fail_5_tras_guardar.jpg",
+   "direccion/pruebas/PR-496/390_comprador_boton-N-QR-for-sale_1_salida_durante_saving.jpg",
+   "direccion/pruebas/PR-496/390_visitante_s5_-_-_2_tras_want.jpg",
+   "direccion/pruebas/PR-496/1280_comprador_s1_mail_ok_1_hoja_side.jpg",
+   "direccion/pruebas/PR-496/1280_comprador_s2_tg_fail_1_hoja_side.jpg",
+   "direccion/pruebas/PR-496/1280_comprador_s5_tg_fail_1_hoja_side.jpg",
+   "direccion/pruebas/PR-496/1280_comprador_s5_tg_ok_1_hoja_side.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-03",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "Al pulsar «Notify me», la hoja del side event ya no se cierra con ✕, tocando fuera, Escape ni Atrás mientras pone «Saving…» y, cuando acaba, no se reabre sola; el botón y el @ quedan bloqueados.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la promesa «la hoja no se puede cerrar mientras guarda» solo vale para ✕, fuera, Escape y Atrás. En la app publicada, en 390 y 1280, tocar «N QR for sale» o «Side event chat» dentro de la hoja durante «Saving…» sí la cierra y te lleva a #market / al chat (hoy sin reabrir nada gracias a #567; con el código de #496, 68c7922, el openSide() final la habría reabierto encima). Además la PR no tocó la guía de pruebas (C-54): el punto side-notify no cuenta que ✕/fuera/Escape/Atrás no cierran mientras guarda (hoy solo habla de chips, @ y botón).",
+  "criterio_nuevo": "💡 Cuando una hoja se bloquea mientras guarda, el bloqueo cubre TODAS las salidas de la hoja (✕, fuera, Escape, Atrás y los botones/enlaces que navegan), o la acción final no se reabre ni navega si el usuario ya se fue.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s5 (sin QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Regresión: hoja de un anuncio del mercado se abre y ✕ la cierra (lock no queda pegado) · Solana Builders Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_market_hoja_anuncio.png"
+   },
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s1 (con QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=' on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeave the list'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Cambiar a #market (como un enlace) durante «Saving…»: la hoja sigue siendo la misma, no se cierra ni se reabre una 2ª vez (igual que cualquier hoja); no es fallo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n1 QR for sale · from $20\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s1 (con QR): «I want a QR» abre caja Notify me (mail); email de la cuenta, solo lectura · go='Notify me' tg=None mail='prueba@example.com'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=\"$15\\nYou're on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeav\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s2 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n2 QR for sale · from $45\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s5 (sin QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s5_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Regresión: hoja de un anuncio del mercado se abre y ✕ la cierra (lock no queda pegado) · Solana Builders Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_market_hoja_anuncio.png"
+   },
+   {
+    "que": "Visitante pulsa «I want a QR» en side event s1 (con QR en venta): abre inicio de sesión sin romper · Sign in to get alerts  We tell you when a ticket you want sh",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "…y Escape/✕ la cierra (sin lock colgado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_visitante_s1_-_-_2_tras_want.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=' on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeave the list'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Cambiar a #market (como un enlace) durante «Saving…»: la hoja sigue siendo la misma, no se cierra ni se reabre una 2ª vez (igual que cualquier hoja); no es fallo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s5 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n1 QR for sale · from $20\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s5_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s1 (con QR): «I want a QR» abre caja Notify me (mail); email de la cuenta, solo lectura · go='Notify me' tg=None mail='prueba@example.com'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (200 → avisará): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body=\"$15\\nYou're on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon).\\nLeav\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s1_mail_ok_6_cerrada.png"
+   },
+   {
+    "que": "Hoja side s2 (con QR): «I want a QR» abre caja Notify me (tg); @ escrita · go='Notify me' tg='@vacastest' mail=None",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_2_caja_notify.png"
+   },
+   {
+    "que": "Durante «Saving…»: hoja abierta y marcada ocupada (aria-busy=true), ✕ aria-disabled · busy=true dis=['true'] btn='Saving…' tgRO=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_3_guardando.png"
+   },
+   {
+    "que": "Durante «Saving…» ✕, toque fuera, Escape y Back NO cierran la hoja · ✕=True fuera=True esc=True back=True hash=#map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Al terminar (400 → caja vuelve con el @ y botón activo): hoja sigue abierta, lock soltado, 1 solo POST · busy=false dis=[None] posts=1 body='r a QR\\n0\\nBrowse Luma\\nDirections\\n2 QR for sale · from $45\\nNotify me by\\nEmail\\nTelegram\\nNotify me\\nSide event chat'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tras terminar, ✕ cierra la hoja con normalidad",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Tras cerrar no se reabre sola ni queda lock (m cerrada, aria-busy≠true) · on=False busy=false",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "0 errores JS en el flujo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_s2_tg_fail_6_cerrada.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Solana Builders Breakfast' hash=#market · al terminar: on=False h2='Solana Builders Breakfast' hash=#market busy=false posts=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_boton-N-QR-for-sale_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale-s5): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Restaking Coffee' hash=#market · al terminar: on=False h2='Restaking Coffee' hash=#market busy=false posts=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_boton-N-QR-for-sale-s5_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (side-event-chat): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 · al terminar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 busy=false posts=1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_side-event-chat_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Solana Builders Breakfast' hash=#market · al terminar: on=False h2='Solana Builders Breakfast' hash=#market busy=false posts=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_boton-N-QR-for-sale_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (boton-N-QR-for-sale-s5): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='Restaking Coffee' hash=#market · al terminar: on=False h2='Restaking Coffee' hash=#market busy=false posts=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_boton-N-QR-for-sale-s5_2_tras_terminar.png"
+   },
+   {
+    "que": "Salida distinta de ✕ durante «Saving…» (side-event-chat): la hoja del side event no se reabre sola al terminar · antes busy=true on=True · tras tocar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 · al terminar: on=False h2='AI Agents Night' hash=#chats/side:ethdenver27:s2 busy=false posts=1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/1280_comprador_side-event-chat_2_tras_terminar.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion está vacío; la pasada base solo entró como visitante). El «comprador» es SIMULADO: en mi navegador sustituyo loadPrivy por un token falso, pongo S.user con email y respondo /api/** en local; el POST «want» lo retengo 3 s y lo contesto 200 o 400 yo mismo. No se envió nada real a la API ni se movió dinero. Lo que depende del servidor real (que el POST de «want» guarde de verdad, el alta en la lista) NO está probado.",
+   "El «comprador» simulado no cambia el botón superior (sigue «Sign in») porque no pasó por el login real; no afecta a la hoja del side event.",
+   "Se probó solo el flujo Notify me del side event (lo que toca la PR) con side events con y sin QR en venta, correo y Telegram, 200 y 400, en 390 táctil y 1280. Entrada/QR propios, vendidos o con colateral no pasan por esta hoja (la PR no los toca); en la pasada base y en mi regresión se abre una hoja de anuncio y ✕ la cierra sin lock pegado, sin sesión.",
+   "Android Back real no se puede emular; usé history.back() del navegador (page.go_back): la hoja sigue abierta y el hash se mantiene en #map.",
+   "El código del commit fusionado (68c7922) reabría la hoja con un openSide() sin condición; hoy lo evita sideOn() de la PR #567 (posterior). Lo comprobé leyendo el diff y probando la app publicada de hoy, no la rama de la PR.",
+   "Sección #feedback no consultada: no hay feedback enlazado a esta PR (C-70 no aplica)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50"
+  ],
+  "linea": "En un side event, al pulsar «Notify me» la hoja ya no se cierra con ✕, tocando fuera, Escape ni Atrás mientras pone «Saving…»; al acabar sigue ahí con el resultado (en la lista o el motivo del fallo y tu @ para reintentar), y luego ✕ la cierra normal.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) el bloqueo no cubre los botones de dentro de la hoja: durante «Saving…», «N QR for sale» y «Side event chat» sí la cierran y te llevan a #market / al chat; con el código de esta PR (68c7922) el openSide() final la habría reabierto encima, justo lo que la PR decía evitar. Hoy no pasa gracias a #567 (comprobado en 390 y 1280). (2) C-54: la guía (punto side-notify) sigue sin decir que ✕/fuera/Escape/Atrás no cierran la hoja mientras guarda; sí lo dice en report-listing. Añadir esa frase al ok de side-notify. (3) Si falla, el motivo sigue saliendo solo como aviso arriba (p. ej. «Too many requests…»), aunque ahora con la hoja y el @ intactos.",
+  "criterio_nuevo": "💡 Cuando una hoja se bloquea mientras guarda, el bloqueo cubre TODAS sus salidas (✕, fuera, Escape, Atrás y los botones/enlaces que navegan) o, si el usuario se va, al terminar no se reabre ni navega.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Durante «Saving…» (Telegram @vacastest, respuesta 200): hoja abierta tras intentar ✕/fuera/Escape/Atrás, botón «Saving…», @ y chips bloqueados",
+    "tamano": "390",
+    "sesion": "comprador simulado",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s5_tg_ok_4_tras_intentar_cerrar.png"
+   },
+   {
+    "que": "Tras fallo (400): hoja abierta, @ conservada, «Notify me» activo de nuevo; motivo en aviso superior",
+    "tamano": "390",
+    "sesion": "comprador simulado",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_s2_tg_fail_5_tras_guardar.png"
+   },
+   {
+    "que": "Tocar «N QR for sale» durante «Saving…»: la hoja se cierra y va a #market; al terminar no se reabre (hoy, por #567)",
+    "tamano": "390",
+    "sesion": "comprador simulado",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-496/jefe/390_comprador_boton-N-QR-for-sale_1_salida_durante_saving.png"
+   },
+   {
+    "que": "Diff 68c7922: relLock(true) al empezar y relLock(false) en éxito y fallo; real.js v159, SW v18.750 (C-50)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Guía web/guide.js punto side-notify: no menciona que la hoja no se cierra mientras guarda (C-54)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "view_image no permite esta ruta; las capturas se miraron con Read (vistas 3 clave del jefe; el resto, por su resumen).",
+   "Comprador simulado por el jefe (token falso, /api respondida en local): no está probado que el POST want guarde de verdad en el servidor.",
+   "Android Back real no emulado (history.back).",
+   "La rama de la PR no se probó publicada; se juzga con el diff y la app de hoy (3089d4e9), que incluye #567 y otras posteriores.",
+   "No hay feedback enlazado ni alertas de la sección Feedback en el mensaje (C-70 no aplica)."
+  ]
+ },
+ "fecha": "2026-12-12T15:27:05Z",
+ "salida": "✅"
+}
