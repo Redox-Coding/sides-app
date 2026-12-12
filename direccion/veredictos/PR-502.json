@@ -1,0 +1,848 @@
+{
+ "pr": 502,
+ "titulo": "Order › Cancel (pending payment): if you leave the order while 'Cancelling…' runs (another tab, Back), the end of the cancel no longer sends you to Market (real.js v164, SW v18.870)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T20:06:26Z",
+ "commit": "0dd97574ad39067dfe3473a53b15661f4d42b030",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-10",
+  "C-12",
+  "C-30",
+  "C-50"
+ ],
+ "linea": "Si cancelas un pedido sin pagar y te vas mientras pone «Cancelling…» (otra pestaña o Atrás), al terminar te quedas donde fuiste y ves «Cancelled · nothing was charged»; si sigues en el pedido, vas a Market como antes.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: C-54 — el punto «order-cancel-lock» de la guía (sigue en main) solo dice «you're back in the Market»; no explica que si sales durante «Cancelling…» te quedas donde fuiste. Que el siguiente cambio de esa zona lo añada. Probado con sesión simulada (no hay sesión guardada) y cancel interceptado; nada posterior lo rompió: sides-preview sirve real.js?v=196 / SW v20.370 con la misma condición. Sin alertas de Feedback para esta PR en el mensaje.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-502",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Tickets sin sesión: pide entrar, sin Cancel ni errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_visitante_tickets.png"
+   },
+   {
+    "que": "Enlace #orders/<id> sin sesión: no rompe ni muestra Cancel",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tabmap: sales a Map → te quedas en Map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_tabmap_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y leave_sell: sales a Sell → te quedas en Sell",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_leave_sell_2_despues.png"
+   },
+   {
+    "que": "Tickets sin sesión: pide entrar, sin Cancel ni errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_visitante_tickets.png"
+   },
+   {
+    "que": "Enlace #orders/<id> sin sesión: no rompe ni muestra Cancel",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tabmap: sales a Map → te quedas en Map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_tabmap_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y leave_sell: sales a Sell → te quedas en Sell",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_leave_sell_2_despues.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión guardada: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo cubrió visitante. Sesión de comprador SIMULADA en el navegador (stub de Privy + RealUI.enter + backend falso para /api/me, /api/listings y /api/orders); clics reales (tap 390 / ratón 1280) sobre el código publicado (real.js v196), pero sin servidor real.",
+   "El POST /api/orders?action=cancel se interceptó en el navegador (3 s de retraso, respuesta 200 o 500 inventada); no llegó al servidor, no se canceló ni se cobró nada real y no hay dinero de por medio. Cualquier otro POST/PATCH se bloqueó. Cuántos POST de cancel salieron por prueba: 1 (el segundo toque queda bloqueado).",
+   "Pedidos pendientes fabricados (comprador, «Payment not finished») sobre los 4 tipos de anuncio publicados activos (entrada y QR, con y sin colateral). No aplican a esta PR (el botón Cancel solo existe en pedidos pendientes de comprador): anuncio propio, vendido, con oferta, pedido «confirming» (sin botones) ni vista de vendedor.",
+   "Flujos probados por tipo y tamaño: quedarse (→ Market + «Cancelled · nothing was charged»), pestaña Chats, Atrás, salir y volver al mismo pedido, y cancel que falla (500: sigues en el pedido, Pay now y Cancel libres, aviso «http 500»); además Map y Sell en un tipo. No se probó el «antes» (sin el fix): los FAIL ×6 de la rama anterior son del trabajador. No se probó la carrera real con el refresco de 20 s ni un cancel lento >20 s.",
+   "Un error JS «Cannot read properties of undefined (reading 'name')» en luma.js?v=17 (boxH) aparece al abrir Sell con la sesión simulada, también SIN ningún cancel (control ctrl.py): es de mi sesión falsa o de luma.js, no de esta PR; no se pudo confirmar cuál sin sesión real. 0 errores JS en el resto de pruebas.",
+   "Sección #feedback no revisada: la PR no enlaza feedback (ninguno encontrado) y no hay sesión real para abrirla. Contrato/mainnet: la PR solo toca web/index.html, web/real.js y web/sw.js; no toca programa ni mainnet (C-31 no aplica).",
+   "Sin sesión real guardada: el comprador es simulado (stub de Privy + backend falso) por el jefe; clics reales sobre el código publicado, sin servidor.",
+   "El POST de cancel se interceptó (3 s, 200 o 500 inventados): no se canceló ni movió nada real.",
+   "No se probó la carrera con el refresco de 20 s ni un cancel de más de 20 s; el «antes» (FAIL) es del trabajador.",
+   "Error JS en luma.js al abrir Sell con la sesión simulada, también sin cancel: ajeno a esta PR, sin confirmar con sesión real.",
+   "Sección #feedback no abierta: la PR no enlaza feedback y no hay sesión real."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_tab_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_back_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_stay_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_fail_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-502/390_comprador_entrada_colateral_tab_2_despues.jpg",
+   "direccion/pruebas/PR-502/390_comprador_entrada_colateral_back_2_despues.jpg",
+   "direccion/pruebas/PR-502/390_comprador_qr_sin-colateral_stay_2_despues.jpg",
+   "direccion/pruebas/PR-502/390_comprador_qr_colateral_fail_2_despues.jpg",
+   "direccion/pruebas/PR-502/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-502/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-502/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-502/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-12",
+   "C-30",
+   "C-50"
+  ],
+  "linea": "Si cancelas un pedido sin pagar y sales mientras pone «Cancelling…» (otra pestaña o Atrás), ya no te manda a Market al terminar; si sigues en el pedido, vas a Market como antes.",
+  "motivos": [],
+  "ojo": "C-54: la PR no tocó web/guide.js; el punto «order-cancel-lock» existe pero no menciona salir durante «Cancelling…». Nada posterior lo rompió: sides-preview sirve real.js?v=196 / SW v20.370 y la condición `location.hash === \"#orders/\" + id` sigue en origin/main. Si vuelves al mismo pedido antes de que termine, también te lleva a Market (sigues en él: coherente con lo prometido).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Tickets sin sesión: pide entrar, sin Cancel ni errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_visitante_tickets.png"
+   },
+   {
+    "que": "Enlace #orders/<id> sin sesión: no rompe ni muestra Cancel",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tabmap: sales a Map → te quedas en Map",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_tabmap_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y leave_sell: sales a Sell → te quedas en Sell",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_leave_sell_2_despues.png"
+   },
+   {
+    "que": "Tickets sin sesión: pide entrar, sin Cancel ni errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_visitante_tickets.png"
+   },
+   {
+    "que": "Enlace #orders/<id> sin sesión: no rompe ni muestra Cancel",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "entrada_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y stay: te quedas en el pedido → Market + aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y tab: sales a Chats durante «Cancelling…» → te quedas en Chats, aviso «Cancelled»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y back: Atrás durante «Cancelling…» → no te lleva a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y return: sales y vuelves al mismo pedido → Market (sigues en él)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_return_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · Cancel y fail: el cancel falla (500) → sigues en el pedido, botones libres",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_sin-colateral_fail_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y tabmap: sales a Map → te quedas en Map",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_tabmap_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Cancel y leave_sell: sales a Sell → te quedas en Sell",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_entrada_colateral_leave_sell_2_despues.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión guardada: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo cubrió visitante. Sesión de comprador SIMULADA en el navegador (stub de Privy + RealUI.enter + backend falso para /api/me, /api/listings y /api/orders); clics reales (tap 390 / ratón 1280) sobre el código publicado (real.js v196), pero sin servidor real.",
+   "El POST /api/orders?action=cancel se interceptó en el navegador (3 s de retraso, respuesta 200 o 500 inventada); no llegó al servidor, no se canceló ni se cobró nada real y no hay dinero de por medio. Cualquier otro POST/PATCH se bloqueó. Cuántos POST de cancel salieron por prueba: 1 (el segundo toque queda bloqueado).",
+   "Pedidos pendientes fabricados (comprador, «Payment not finished») sobre los 4 tipos de anuncio publicados activos (entrada y QR, con y sin colateral). No aplican a esta PR (el botón Cancel solo existe en pedidos pendientes de comprador): anuncio propio, vendido, con oferta, pedido «confirming» (sin botones) ni vista de vendedor.",
+   "Flujos probados por tipo y tamaño: quedarse (→ Market + «Cancelled · nothing was charged»), pestaña Chats, Atrás, salir y volver al mismo pedido, y cancel que falla (500: sigues en el pedido, Pay now y Cancel libres, aviso «http 500»); además Map y Sell en un tipo. No se probó el «antes» (sin el fix): los FAIL ×6 de la rama anterior son del trabajador. No se probó la carrera real con el refresco de 20 s ni un cancel lento >20 s.",
+   "Un error JS «Cannot read properties of undefined (reading 'name')» en luma.js?v=17 (boxH) aparece al abrir Sell con la sesión simulada, también SIN ningún cancel (control ctrl.py): es de mi sesión falsa o de luma.js, no de esta PR; no se pudo confirmar cuál sin sesión real. 0 errores JS en el resto de pruebas.",
+   "Sección #feedback no revisada: la PR no enlaza feedback (ninguno encontrado) y no hay sesión real para abrirla. Contrato/mainnet: la PR solo toca web/index.html, web/real.js y web/sw.js; no toca programa ni mainnet (C-31 no aplica)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-10",
+   "C-12",
+   "C-30",
+   "C-50"
+  ],
+  "linea": "Si cancelas un pedido sin pagar y te vas mientras pone «Cancelling…» (otra pestaña o Atrás), al terminar te quedas donde fuiste y ves «Cancelled · nothing was charged»; si sigues en el pedido, vas a Market como antes.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: C-54 — el punto «order-cancel-lock» de la guía (sigue en main) solo dice «you're back in the Market»; no explica que si sales durante «Cancelling…» te quedas donde fuiste. Que el siguiente cambio de esa zona lo añada. Probado con sesión simulada (no hay sesión guardada) y cancel interceptado; nada posterior lo rompió: sides-preview sirve real.js?v=196 / SW v20.370 con la misma condición. Sin alertas de Feedback para esta PR en el mensaje.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "entrada_colateral · Atrás/pestaña Chats durante «Cancelling…» → se queda en Chats, sin saltar a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_tab_2_despues.png"
+   },
+   {
+    "que": "entrada_colateral · Atrás durante «Cancelling…» → se queda en My tickets, no salta a Market",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_entrada_colateral_back_2_despues.png"
+   },
+   {
+    "que": "qr_sin-colateral · se queda en el pedido → Market como antes",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_sin-colateral_stay_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · cancel falla (500) → sigue en el pedido con Pay now y Cancel libres, nada colgado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/390_comprador_qr_colateral_fail_2_despues.png"
+   },
+   {
+    "que": "qr_colateral · Atrás durante «Cancelling…» en escritorio → My tickets, sin saltar a Market",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-502/jefe/1280_comprador_qr_colateral_back_2_despues.png"
+   },
+   {
+    "que": "Pasada base visitante (market, hojas de los 4 tipos, orders): 0 errores JS",
+    "tamano": "390 y 1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve real.js?v=196 y SW v20.370; la condición `location.hash === \"#orders/\" + id` sigue en origin/main",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión real guardada: el comprador es simulado (stub de Privy + backend falso) por el jefe; clics reales sobre el código publicado, sin servidor.",
+   "El POST de cancel se interceptó (3 s, 200 o 500 inventados): no se canceló ni movió nada real.",
+   "No se probó la carrera con el refresco de 20 s ni un cancel de más de 20 s; el «antes» (FAIL) es del trabajador.",
+   "Error JS en luma.js al abrir Sell con la sesión simulada, también sin cancel: ajeno a esta PR, sin confirmar con sesión real.",
+   "Sección #feedback no abierta: la PR no enlaza feedback y no hay sesión real."
+  ]
+ },
+ "fecha": "2026-12-12T19:54:44Z",
+ "salida": "✅"
+}
