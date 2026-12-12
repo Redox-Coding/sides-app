@@ -700,6 +700,7 @@ function mountButton() {
 const STATE = s => { const t = String(s || "").toLowerCase(); return /^aplicado|applied/.test(t) ? ["ok", "✅ Applied"] : /^duda|🙋|question/.test(t) ? ["q", "🙋 Question for you"] : /🔁/.test(t) ? ["re", "🔁 Being redone"] : ["p", "⏳ Pending"]; };
 const KIND = { bug: "🐞 Bug", idea: "💡 Idea", text: "✏️ Text" };
 function shortState(s) { const m = /PR #(\d+)/.exec(String(s || "")); return m ? "PR #" + m[1] : ""; }
+const fdate = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); }; // same as the rest of the app, not the phone language
 let MINE_N = 0;
 async function mine() {
   if (document.getElementById("fbRoot")) close();
@@ -711,7 +712,7 @@ async function mine() {
     const j = await api("/api/social?feedback=1&mine=1" + (ids.length ? "&ids=" + ids.slice(0, 50).join(",") : ""), {});
     const L = j.feedback || [];
     const h = L.length ? L.map(f => { const [c, lab] = f.status === "done" && !f.state ? ["ok", "✅ Done"] : STATE(f.state), pr = shortState(f.state);
-      return '<div class="card fbmine" style="padding:12px;margin-top:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b class="fbst ' + c + '">' + lab + "</b>" + (pr ? '<span class="small mut">' + esc(pr) + "</span>" : "") + '<span class="small mut" style="margin-left:auto">' + esc(new Date(f.created_at).toLocaleString()) + "</span></div>"
+      return '<div class="card fbmine" style="padding:12px;margin-top:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b class="fbst ' + c + '">' + lab + "</b>" + (pr ? '<span class="small mut">' + esc(pr) + "</span>" : "") + '<span class="small mut" style="margin-left:auto">' + esc(fdate(f.created_at)) + "</span></div>"
         + '<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">' + esc(f.body || "(only the marked screenshot)") + "</div>"
         + '<div class="small mut" style="margin-top:4px">' + [f.kind ? KIND[f.kind] : "", f.screen ? esc(f.screen) : "", f.shots ? f.shots + " screenshot" + (f.shots > 1 ? "s" : "") : "", f.voice ? "🎙 voice" : ""].filter(Boolean).join(" · ") + "</div>"
         + (f.state && c !== "p" ? '<div class="small" style="margin-top:4px;overflow-wrap:anywhere">' + esc(String(f.state).slice(0, 220)) + "</div>" : "")
@@ -741,7 +742,7 @@ async function adminList() {
     L.innerHTML = '<div class="fbadm"><div class="small mut" style="margin:10px 0">What testers sent with the feedback bubble in the top bar (screenshot, comment, screen, device).</div>'
       + '<div style="display:flex;gap:8px;margin-bottom:10px">' + chip("new", "New") + chip("all", "All") + "</div>"
       + (j.feedback.length ? '<div class="lst">' + j.feedback.map(f => {
-        const d = f.device || {}, when = new Date(f.created_at).toLocaleString();
+        const d = f.device || {}, when = fdate(f.created_at);
         return '<div class="card" data-fbid="' + esc(f.id) + '"><b>' + esc(f.visitor ? "Visitor" : (f.user_name || "User")) + "</b> · " + esc(f.screen || "?") + '<div class="small mut">' + esc(when) + " · " + esc((d.w || "?") + "×" + (d.h || "?")) + (d.touch ? " · touch" : "") + (d.standalone ? " · installed app" : "") + " · " + esc(String(d.ua || "").slice(0, 80)) + "</div>"
           + (f.kind || f.priority || f.point ? '<div class="small" style="margin-top:4px">' + [f.kind ? KIND[f.kind] : "", f.priority ? "priority " + esc(f.priority) : "", f.point ? "🧪 " + esc(f.point) : "", f.extra ? (f.extra + 1) + " screenshots" : "", f.has_audio ? "🎙 voice note" : ""].filter(Boolean).join(" · ") + "</div>" : "")
            + (f.body ? '<div class="fbtxt">' + esc(f.body) + "</div>" : '<div class="small mut fbtxt">(no comment · marked screenshot)</div>')

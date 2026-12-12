@@ -67,7 +67,7 @@ function tabs() {
   document.querySelectorAll('nav.tabbar [data-s="feedback"], nav.top .links [data-s="feedback"]').forEach(a => { a.hidden = !s; });
   const tb = document.querySelector("nav.tabbar"); if (tb) tb.classList.toggle("fb6", s);
 }
-const when = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+const when = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 const ago = t => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return !isFinite(m) ? "" : m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
 const stage = f => (f.track && SM[f.track.stage]) ? f.track.stage : "received";
 const badge = k => '<span class="fsbdg" style="color:' + SM[k].c + '">' + SM[k].e + " " + esc(SM[k].t) + "</span>";
