@@ -1,0 +1,221 @@
+{
+ "pr": 487,
+ "titulo": "My listing: Change price and Remove listing lock each other while one runs",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-11T15:06:37Z",
+ "commit": "b61846d1aa6592a36c474e4da47ecbcab42785b4",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-54",
+  "C-01"
+ ],
+ "linea": "El candado cruzado entre Change price y Remove listing está bien escrito en el código publicado, pero la PR no dejó su punto en la guía de pruebas y yo no pude terminar de comprobarlo con clics reales y sesión porque la sesión de pruebas guardada caducó.",
+ "motivos": [
+  "C-54: la PR #487 añade un bloqueo cruzado nuevo y comprobable (Remove listing se desactiva mientras Change price dice «Saving…», y Change price/el precio se desactivan mientras Remove listing dice «Removing…») pero no toca web/guide.js. El único punto relacionado, «price-change-lock» (id price-change-lock, guide.js), lo añadió la PR #562 como seguimiento de OTRA PR (#480) y solo describe que la caja de precio y Cancel quedan bloqueados durante «Saving…»; no dice en ningún sitio que «Remove listing» también se bloquea. Tampoco existe ningún punto de guía para el flujo de Remove listing que diga que Change price se bloquea durante «Removing…». Sin un punto que cubra las dos mitades del candado, según C-54 no hay aprobado: añadir o ampliar un punto (p. ej. extender «price-change-lock» o crear «listing-remove-lock») que describa ambos sentidos del bloqueo, con su botón Go a la hoja de My listing.",
+  "C-01: no pude terminar mi propia prueba de clics con sesión autenticada (comprador) para este flujo: el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json tiene el token caducado (consola: 401 y «Unable to refresh tokens - token is missing or no longer valid»); llamar a realLogin() no deja a window.S.user.real en true dentro de 15 s. Es el mismo bloqueo visto en otras revisiones recientes (p. ej. PR-482) y no depende de esta PR, pero significa que no puedo dar el comportamiento central (el candado cruzado) por verificado con mis propios clics en la app publicada, solo por lectura del código servido."
+ ],
+ "ojo": "El código servido en sides-preview (real.js?v=154 en adelante y lprice.js?v=11 en adelante) contiene tal cual rmLock(id,on) y el bloqueo data-lplk del commit b61846d1, y sigue intacto en origin/main tras todos los follow-ups posteriores que tocaron esos ficheros (hasta #564): ninguna PR posterior quitó ni rompió el candado. El fallo que encuentro es de prueba propia y de guía de pruebas, no evidencia de que el código esté mal.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-487",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5641cd47efa7/hechos.json",
+  "jefe": [
+   {
+    "que": "lectura del código servido en producción: real.js contiene function rmLock(id,on) que desactiva [data-lpopen|lpsave|lpcancel=id] y pone #lpIn readOnly durante «Removing…», con aria-busy en el botón Remove y restauración en el catch",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "lectura del código servido en producción: lprice.js función lock(id,on) desactiva [data-rrml=id] (Remove listing) durante «Saving…» marcando data-lplk, y lo restaura en success y en el catch",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versiones de caché subidas: index.html real.js?v=154 (antes v152), lprice.js?v=11 (antes v10); sw.js V=sides-shell-v18.550 (antes v18.530)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que ninguna PR fusionada después de #487 (hasta #564) quitó rmLock ni el bloqueo data-lplk en real.js/lprice.js de origin/main",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir My tickets › Sales sin sesión: pide iniciar sesión, sin romperse, sin errores de consola (390 táctil)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-487/jefe/390_visitante_mis_entradas.png"
+   },
+   {
+    "que": "abrir My tickets › Sales sin sesión: pide iniciar sesión, sin romperse, sin errores de consola (1280 escritorio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-487/jefe/1280_visitante_mis_entradas.png"
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar window.S.user.real) para abrir mi propio anuncio y clicar Change price / Remove listing con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar window.S.user.real) para abrir mi propio anuncio y clicar Change price / Remove listing con clics reales",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "buscar en web/guide.js un punto de la guía de pruebas que describa el candado cruzado de #487 (Remove listing bloqueado en Saving + Change price bloqueado en Removing)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude comprobar con clics reales y sesión autenticada el comportamiento central de esta PR (abrir mi propio anuncio, tocar Change price → Save price y ver Remove listing bloqueado; y al revés, tocar Remove listing y ver Change price bloqueado): el storage_state de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json) tiene el token caducado (401, refresh inválido) y pide iniciar sesión de nuevo con email+OTP, que no puedo completar en esta revisión automática.",
+   "Por el mismo motivo no pude comprobar con sesión los cuatro tipos de tarjeta (entrada y QR, con y sin colateral, propia) para este flujo; mi verificación de ese comportamiento es por lectura directa del código servido en sides-preview (real.js, lprice.js), comparado línea a línea con el commit fusionado, y por comprobar que nada posterior lo rompió.",
+   "No ejecuté la propia prueba del trabajador (sides-review/lprmlock1211.cjs) porque no está en este workspace; mi veredicto sobre el código se basa en comparar el commit fusionado con lo servido en sides-preview, no en reproducir su test exacto.",
+   "No pulsé ni envié ningún PATCH ni DELETE real de /api/listings; de haber podido entrar con sesión, mi plan era interceptar esas rutas con Playwright (delay + 400 simulado) para no mutar ningún anuncio real, igual que hizo el trabajador en su propio test.",
+   "No revisé a fondo la sección Feedback (#feedback) por el mismo motivo de sesión; me apoyo en las alertas ya reportadas en el aviso: 6 feedback parados >24h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto por quedar fuera de la cola de la Dirección; ninguna de ellas menciona esta PR #487."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-487/jefe/390_visitante_mis_entradas.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-487/jefe/1280_visitante_mis_entradas.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5641cd47efa7/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5641cd47efa7/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5641cd47efa7/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5641cd47efa7/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5641cd47efa7/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-5641cd47efa7/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-487/390_visitante_mis_entradas.jpg",
+   "direccion/pruebas/PR-487/1280_visitante_mis_entradas.jpg",
+   "direccion/pruebas/PR-487/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-487/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-487/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-487/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-487/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-487/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01"
+  ],
+  "linea": "El candado cruzado entre Change price y Remove listing está bien escrito en el código publicado, pero la PR no dejó su punto en la guía de pruebas y yo no pude terminar de comprobarlo con clics reales y sesión porque la sesión de pruebas guardada caducó.",
+  "motivos": [
+   "C-54: la PR #487 añade un bloqueo cruzado nuevo y comprobable (Remove listing se desactiva mientras Change price dice «Saving…», y Change price/el precio se desactivan mientras Remove listing dice «Removing…») pero no toca web/guide.js. El único punto relacionado, «price-change-lock» (id price-change-lock, guide.js), lo añadió la PR #562 como seguimiento de OTRA PR (#480) y solo describe que la caja de precio y Cancel quedan bloqueados durante «Saving…»; no dice en ningún sitio que «Remove listing» también se bloquea. Tampoco existe ningún punto de guía para el flujo de Remove listing que diga que Change price se bloquea durante «Removing…». Sin un punto que cubra las dos mitades del candado, según C-54 no hay aprobado: añadir o ampliar un punto (p. ej. extender «price-change-lock» o crear «listing-remove-lock») que describa ambos sentidos del bloqueo, con su botón Go a la hoja de My listing.",
+   "C-01: no pude terminar mi propia prueba de clics con sesión autenticada (comprador) para este flujo: el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json tiene el token caducado (consola: 401 y «Unable to refresh tokens - token is missing or no longer valid»); llamar a realLogin() no deja a window.S.user.real en true dentro de 15 s. Es el mismo bloqueo visto en otras revisiones recientes (p. ej. PR-482) y no depende de esta PR, pero significa que no puedo dar el comportamiento central (el candado cruzado) por verificado con mis propios clics en la app publicada, solo por lectura del código servido."
+  ],
+  "ojo": "El código servido en sides-preview (real.js?v=154 en adelante y lprice.js?v=11 en adelante) contiene tal cual rmLock(id,on) y el bloqueo data-lplk del commit b61846d1, y sigue intacto en origin/main tras todos los follow-ups posteriores que tocaron esos ficheros (hasta #564): ninguna PR posterior quitó ni rompió el candado. El fallo que encuentro es de prueba propia y de guía de pruebas, no evidencia de que el código esté mal.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "lectura del código servido en producción: real.js contiene function rmLock(id,on) que desactiva [data-lpopen|lpsave|lpcancel=id] y pone #lpIn readOnly durante «Removing…», con aria-busy en el botón Remove y restauración en el catch",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "lectura del código servido en producción: lprice.js función lock(id,on) desactiva [data-rrml=id] (Remove listing) durante «Saving…» marcando data-lplk, y lo restaura en success y en el catch",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "versiones de caché subidas: index.html real.js?v=154 (antes v152), lprice.js?v=11 (antes v10); sw.js V=sides-shell-v18.550 (antes v18.530)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "comprobar que ninguna PR fusionada después de #487 (hasta #564) quitó rmLock ni el bloqueo data-lplk en real.js/lprice.js de origin/main",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir My tickets › Sales sin sesión: pide iniciar sesión, sin romperse, sin errores de consola (390 táctil)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-487/jefe/390_visitante_mis_entradas.png"
+   },
+   {
+    "que": "abrir My tickets › Sales sin sesión: pide iniciar sesión, sin romperse, sin errores de consola (1280 escritorio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-487/jefe/1280_visitante_mis_entradas.png"
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar window.S.user.real) para abrir mi propio anuncio y clicar Change price / Remove listing con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "intentar entrar con la sesión guardada de comprador (realLogin + esperar window.S.user.real) para abrir mi propio anuncio y clicar Change price / Remove listing con clics reales",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "buscar en web/guide.js un punto de la guía de pruebas que describa el candado cruzado de #487 (Remove listing bloqueado en Saving + Change price bloqueado en Removing)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude comprobar con clics reales y sesión autenticada el comportamiento central de esta PR (abrir mi propio anuncio, tocar Change price → Save price y ver Remove listing bloqueado; y al revés, tocar Remove listing y ver Change price bloqueado): el storage_state de comprador (/home/molt/.local/share/sides-privado/flujo/estado_comprador.json) tiene el token caducado (401, refresh inválido) y pide iniciar sesión de nuevo con email+OTP, que no puedo completar en esta revisión automática.",
+   "Por el mismo motivo no pude comprobar con sesión los cuatro tipos de tarjeta (entrada y QR, con y sin colateral, propia) para este flujo; mi verificación de ese comportamiento es por lectura directa del código servido en sides-preview (real.js, lprice.js), comparado línea a línea con el commit fusionado, y por comprobar que nada posterior lo rompió.",
+   "No ejecuté la propia prueba del trabajador (sides-review/lprmlock1211.cjs) porque no está en este workspace; mi veredicto sobre el código se basa en comparar el commit fusionado con lo servido en sides-preview, no en reproducir su test exacto.",
+   "No pulsé ni envié ningún PATCH ni DELETE real de /api/listings; de haber podido entrar con sesión, mi plan era interceptar esas rutas con Playwright (delay + 400 simulado) para no mutar ningún anuncio real, igual que hizo el trabajador en su propio test.",
+   "No revisé a fondo la sección Feedback (#feedback) por el mismo motivo de sesión; me apoyo en las alertas ya reportadas en el aviso: 6 feedback parados >24h (3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr, y la PR #257 (c8adbe5c) sigue sin veredicto por quedar fuera de la cola de la Dirección; ninguna de ellas menciona esta PR #487."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T11:23:33Z",
+ "salida": "🔁"
+}
