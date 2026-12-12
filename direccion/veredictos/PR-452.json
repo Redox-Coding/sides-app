@@ -1,0 +1,1314 @@
+{
+ "pr": 452,
+ "titulo": "Report a listing, user or order: a too-short reason is flagged under the box instead of only a toast (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T08:20:01Z",
+ "commit": "0a964f4f7de7e06630c7e2985318cdf99f7a397b",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-20",
+  "C-40",
+  "C-50",
+  "C-54"
+ ],
+ "linea": "Reportar con «ab» o con la caja vacía ya marca la caja y avisa debajo, pero no se añadió el punto de la Test guide.",
+ "motivos": [
+  "C-54: la PR cambia algo que se puede probar (reportar un anuncio/usuario/pedido/mensaje con un motivo de menos de 3 caracteres) y no toca web/guide.js ni enlaza https://sides-preview.vercel.app/?t=<punto>; hoy tampoco existe un punto que lleve a la hoja «Report this listing» (el de «Seller profile» solo nombra «Report user»; «order-report» es el flujo de disputa, otro). Añadir un punto con qué probar (dejar la caja vacía o «ab» y tocar Send report), qué debe pasar (aviso rojo bajo la caja, caja marcada, cursor dentro, sin envío) y un Go que abra la hoja de un anuncio de otra persona, y poner el enlace ?t= en la PR."
+ ],
+ "ojo": "Lo que promete la PR funciona en la app publicada (real.js v171, SW v19.170), incluso con los cambios posteriores (repLock en #452+: la caja se bloquea solo mientras envía y un error del servidor sale también bajo la caja). Con sesión simulada (no hay estado_comprador.json) y POST /api/social interceptado.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-452",
+  "base": "/home/node/.dentro-direccion/pruebas/base-d92a935337c3/hechos.json",
+  "jefe": [
+   {
+    "que": "hoja entrada_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_entrada_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_entrada_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_qr_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_qr_colateral_sin_report.png"
+   },
+   {
+    "que": "entrada_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_colateral_ab.png"
+   },
+   {
+    "que": "entrada_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_sin_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_sin_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_sin_colateral_ab.png"
+   },
+   {
+    "que": "entrada_sin_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_sin_colateral_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_sin_colateral_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_sin_colateral_ab.png"
+   },
+   {
+    "que": "qr_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_colateral_abierta.png"
+   },
+   {
+    "que": "qr_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_colateral_vacio.png"
+   },
+   {
+    "que": "qr_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_colateral_ab.png"
+   },
+   {
+    "que": "hoja entrada_propia: botón «Report this listing» (propia: NO debe salir)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_propia_sin_report.png"
+   },
+   {
+    "que": "hoja de reporte: Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "envío válido con servidor en error (POST interceptado 500): error visible, botón vuelve a «Send report», texto conservado, hoja abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_envio_fallo.png"
+   },
+   {
+    "que": "envío válido (POST interceptado OK): 1 POST, la hoja se cierra (toast «Thanks · Dentro will review it»; la caja queda oculta en el DOM)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_envio_valido.png"
+   },
+   {
+    "que": "hoja entrada_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_entrada_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_entrada_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_qr_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_qr_colateral_sin_report.png"
+   },
+   {
+    "que": "entrada_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_colateral_ab.png"
+   },
+   {
+    "que": "entrada_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_sin_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_sin_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_sin_colateral_ab.png"
+   },
+   {
+    "que": "entrada_sin_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_sin_colateral_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_sin_colateral_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_sin_colateral_ab.png"
+   },
+   {
+    "que": "qr_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_colateral_abierta.png"
+   },
+   {
+    "que": "qr_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_colateral_vacio.png"
+   },
+   {
+    "que": "qr_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_colateral_ab.png"
+   },
+   {
+    "que": "hoja entrada_propia: botón «Report this listing» (propia: NO debe salir)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_propia_sin_report.png"
+   },
+   {
+    "que": "hoja de reporte: Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "envío válido con servidor en error (POST interceptado 500): error visible, botón vuelve a «Send report», texto conservado, hoja abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_envio_fallo.png"
+   },
+   {
+    "que": "envío válido (POST interceptado OK): 1 POST, la hoja se cierra (toast «Thanks · Dentro will review it»; la caja queda oculta en el DOM)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_envio_valido.png"
+   },
+   {
+    "que": "chat_mensaje: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_mensaje_abierta.png"
+   },
+   {
+    "que": "chat_mensaje: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_mensaje_vacio.png"
+   },
+   {
+    "que": "chat_mensaje: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_mensaje: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_mensaje_ab.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_ask_dentro_look_abierta.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_ask_dentro_look_vacio.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_ask_dentro_look: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_ask_dentro_look_ab.png"
+   },
+   {
+    "que": "perfil_report_user: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_report_user_abierta.png"
+   },
+   {
+    "que": "perfil_report_user: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_report_user_vacio.png"
+   },
+   {
+    "que": "perfil_report_user: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_report_user_ab.png"
+   },
+   {
+    "que": "perfil_report_user: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil: «Scam seller» → 1 POST user, la hoja se cierra, toast de gracias",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_envio_valido.png"
+   },
+   {
+    "que": "chat_mensaje: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_mensaje_abierta.png"
+   },
+   {
+    "que": "chat_mensaje: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_mensaje_vacio.png"
+   },
+   {
+    "que": "chat_mensaje: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_mensaje: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_mensaje_ab.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_ask_dentro_look_abierta.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_ask_dentro_look_vacio.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_ask_dentro_look: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_ask_dentro_look_ab.png"
+   },
+   {
+    "que": "perfil_report_user: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_report_user_abierta.png"
+   },
+   {
+    "que": "perfil_report_user: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_report_user_vacio.png"
+   },
+   {
+    "que": "perfil_report_user: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_report_user_ab.png"
+   },
+   {
+    "que": "perfil_report_user: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil: «Scam seller» → 1 POST user, la hoja se cierra, toast de gracias",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_envio_valido.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): la «sesión» es simulada (Privy stub + RealUI.enter + rutas /api interceptadas); el servidor real de reportes no se probó, el POST /api/social se interceptó (OK y 500 simulado).",
+   "Sin sesión (S.real=0) ninguna hoja de anuncio ofrece «Report this listing» y el perfil público #u/u:<uuid> tampoco tiene Report: sin cuenta no se puede reportar, no se pudo comprobar el aviso en visitante (no cambia con la PR).",
+   "Hoja de anuncio vendido: no aparece en el mercado (el anuncio vendido se oculta), no se pudo abrir; la propia no ofrece Report (se verificó que no sale, correcto).",
+   "Pantalla del pedido (#orders/<id>) con custodia de Dentro: no muestra «Report a problem with this order» de la PR sino el flujo de disputa de siempre (otra caja, no tocada); el reporte de pedido se probó desde el chat del pedido (vendedor, estado issue: «Ask Dentro to look at it»). El botón «Ask Dentro to step in» del comprador (data-askx) no se pulsó.",
+   "Report user dentro del pedido y «Report» de mensaje de chat probados solo con datos simulados (chat con un mensaje ajeno).",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback.",
+   "Se usó una copia de playwright con el node del sistema (el node de pw-lib no arranca: falta libatomic.so.1)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_entrada_colateral_sin_report.png",
+   "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_entrada_sin_colateral_sin_report.png",
+   "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_qr_sin_colateral_sin_report.png",
+   "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_qr_colateral_sin_report.png",
+   "/home/node/.dentro-direccion/pruebas/base-d92a935337c3/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d92a935337c3/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d92a935337c3/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d92a935337c3/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-452/390_visitante_entrada_colateral_sin_report.jpg",
+   "direccion/pruebas/PR-452/390_visitante_entrada_sin_colateral_sin_report.jpg",
+   "direccion/pruebas/PR-452/390_visitante_qr_sin_colateral_sin_report.jpg",
+   "direccion/pruebas/PR-452/390_visitante_qr_colateral_sin_report.jpg",
+   "direccion/pruebas/PR-452/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-452/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-452/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-452/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-20",
+   "C-40",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "Reportar con «ab» o con la caja vacía ya marca la caja y avisa debajo, pero no se añadió el punto de la Test guide.",
+  "motivos": [
+   "C-54: la PR cambia algo que se puede probar (reportar un anuncio/usuario/pedido/mensaje con un motivo de menos de 3 caracteres) y no toca web/guide.js ni enlaza https://sides-preview.vercel.app/?t=<punto>; hoy tampoco existe un punto que lleve a la hoja «Report this listing» (el de «Seller profile» solo nombra «Report user»; «order-report» es el flujo de disputa, otro). Añadir un punto con qué probar (dejar la caja vacía o «ab» y tocar Send report), qué debe pasar (aviso rojo bajo la caja, caja marcada, cursor dentro, sin envío) y un Go que abra la hoja de un anuncio de otra persona, y poner el enlace ?t= en la PR."
+  ],
+  "ojo": "Lo que promete la PR funciona en la app publicada (real.js v171, SW v19.170), incluso con los cambios posteriores (repLock en #452+: la caja se bloquea solo mientras envía y un error del servidor sale también bajo la caja). Con sesión simulada (no hay estado_comprador.json) y POST /api/social interceptado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "hoja entrada_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_entrada_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_entrada_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_qr_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_visitante_qr_colateral_sin_report.png"
+   },
+   {
+    "que": "entrada_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_colateral_ab.png"
+   },
+   {
+    "que": "entrada_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_sin_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_sin_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_sin_colateral_ab.png"
+   },
+   {
+    "que": "entrada_sin_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_sin_colateral_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_sin_colateral_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_sin_colateral_ab.png"
+   },
+   {
+    "que": "qr_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_colateral_abierta.png"
+   },
+   {
+    "que": "qr_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_colateral_vacio.png"
+   },
+   {
+    "que": "qr_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_qr_colateral_ab.png"
+   },
+   {
+    "que": "hoja entrada_propia: botón «Report this listing» (propia: NO debe salir)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_entrada_propia_sin_report.png"
+   },
+   {
+    "que": "hoja de reporte: Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "envío válido con servidor en error (POST interceptado 500): error visible, botón vuelve a «Send report», texto conservado, hoja abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_envio_fallo.png"
+   },
+   {
+    "que": "envío válido (POST interceptado OK): 1 POST, la hoja se cierra (toast «Thanks · Dentro will review it»; la caja queda oculta en el DOM)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_envio_valido.png"
+   },
+   {
+    "que": "hoja entrada_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_entrada_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_entrada_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_qr_sin_colateral_sin_report.png"
+   },
+   {
+    "que": "hoja qr_colateral: la hoja no ofrece «Report this listing» (reportar exige cuenta; sin sesión no hay botón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_visitante_qr_colateral_sin_report.png"
+   },
+   {
+    "que": "entrada_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_colateral_ab.png"
+   },
+   {
+    "que": "entrada_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_sin_colateral_abierta.png"
+   },
+   {
+    "que": "entrada_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_sin_colateral_vacio.png"
+   },
+   {
+    "que": "entrada_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_sin_colateral_ab.png"
+   },
+   {
+    "que": "entrada_sin_colateral: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin_colateral: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_sin_colateral_abierta.png"
+   },
+   {
+    "que": "qr_sin_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_sin_colateral_vacio.png"
+   },
+   {
+    "que": "qr_sin_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_sin_colateral_ab.png"
+   },
+   {
+    "que": "qr_colateral: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_colateral_abierta.png"
+   },
+   {
+    "que": "qr_colateral: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_colateral_vacio.png"
+   },
+   {
+    "que": "qr_colateral: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_qr_colateral_ab.png"
+   },
+   {
+    "que": "hoja entrada_propia: botón «Report this listing» (propia: NO debe salir)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_entrada_propia_sin_report.png"
+   },
+   {
+    "que": "hoja de reporte: Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "envío válido con servidor en error (POST interceptado 500): error visible, botón vuelve a «Send report», texto conservado, hoja abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_envio_fallo.png"
+   },
+   {
+    "que": "envío válido (POST interceptado OK): 1 POST, la hoja se cierra (toast «Thanks · Dentro will review it»; la caja queda oculta en el DOM)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_envio_valido.png"
+   },
+   {
+    "que": "chat_mensaje: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_mensaje_abierta.png"
+   },
+   {
+    "que": "chat_mensaje: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_mensaje_vacio.png"
+   },
+   {
+    "que": "chat_mensaje: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_mensaje: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_mensaje_ab.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_ask_dentro_look_abierta.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_ask_dentro_look_vacio.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_ask_dentro_look: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_chat_ask_dentro_look_ab.png"
+   },
+   {
+    "que": "perfil_report_user: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_report_user_abierta.png"
+   },
+   {
+    "que": "perfil_report_user: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_report_user_vacio.png"
+   },
+   {
+    "que": "perfil_report_user: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_report_user_ab.png"
+   },
+   {
+    "que": "perfil_report_user: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil: «Scam seller» → 1 POST user, la hoja se cierra, toast de gracias",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/390_comprador_perfil_envio_valido.png"
+   },
+   {
+    "que": "chat_mensaje: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_mensaje_abierta.png"
+   },
+   {
+    "que": "chat_mensaje: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_mensaje_vacio.png"
+   },
+   {
+    "que": "chat_mensaje: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_mensaje: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_mensaje_ab.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_ask_dentro_look_abierta.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_ask_dentro_look_vacio.png"
+   },
+   {
+    "que": "chat_ask_dentro_look: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chat_ask_dentro_look: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_chat_ask_dentro_look_ab.png"
+   },
+   {
+    "que": "perfil_report_user: abrir «Report…» → hoja con caja, aviso role=alert y aria-describedby",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_report_user_abierta.png"
+   },
+   {
+    "que": "perfil_report_user: caja vacía + Send → aviso bajo la caja, aria-invalid, foco, 0 POST, sin toast, sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_report_user_vacio.png"
+   },
+   {
+    "que": "perfil_report_user: escribir «ab» limpia el aviso (aria-invalid fuera)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab» + Send → aviso bajo la caja, aria-invalid, foco, texto conservado, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_report_user_ab.png"
+   },
+   {
+    "que": "perfil_report_user: solo espacios + Send → mismo aviso, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil_report_user: «ab»→Send→teclear «c» (3 caracteres) limpia aviso y la hoja sigue abierta",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "perfil: «Scam seller» → 1 POST user, la hoja se cierra, toast de gracias",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-452/jefe/1280_comprador_perfil_envio_valido.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): la «sesión» es simulada (Privy stub + RealUI.enter + rutas /api interceptadas); el servidor real de reportes no se probó, el POST /api/social se interceptó (OK y 500 simulado).",
+   "Sin sesión (S.real=0) ninguna hoja de anuncio ofrece «Report this listing» y el perfil público #u/u:<uuid> tampoco tiene Report: sin cuenta no se puede reportar, no se pudo comprobar el aviso en visitante (no cambia con la PR).",
+   "Hoja de anuncio vendido: no aparece en el mercado (el anuncio vendido se oculta), no se pudo abrir; la propia no ofrece Report (se verificó que no sale, correcto).",
+   "Pantalla del pedido (#orders/<id>) con custodia de Dentro: no muestra «Report a problem with this order» de la PR sino el flujo de disputa de siempre (otra caja, no tocada); el reporte de pedido se probó desde el chat del pedido (vendedor, estado issue: «Ask Dentro to look at it»). El botón «Ask Dentro to step in» del comprador (data-askx) no se pulsó.",
+   "Report user dentro del pedido y «Report» de mensaje de chat probados solo con datos simulados (chat con un mensaje ajeno).",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback.",
+   "Se usó una copia de playwright con el node del sistema (el node de pw-lib no arranca: falta libatomic.so.1)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-12T00:11:15Z",
+ "salida": "🔁"
+}
