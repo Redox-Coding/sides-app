@@ -550,16 +550,17 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isCompos
 // 12-dic (Vacas): after Notify me / Leave the list the lock ends before the list reloads; closing the sheet (or opening another side event)
 // in that gap made openSide() reopen it by itself on top → only redraw if that same side event sheet is still open.
 const sideOn = (e, s) => $("m").classList.contains("on") && $("mBody").dataset.s === e + "|" + s;
-async function loadWL(eid) { try { WL[eid] = await call("/api/social?waitlist=" + eid); S.want = S.want || {}; for (const s of WL[eid].mine || []) if (!S.want[s]) S.want[s] = { mail: true, tg: "" }; } catch (_) {} }
+// 12-dic (Vacas): a failed load left the {counts:{}} placeholder cached → «Looking for a QR: 0» for the whole session, never retried. Now «…» while loading, «—» if it failed, and the next open asks again.
+async function loadWL(eid) { try { WL[eid] = await call("/api/social?waitlist=" + eid); S.want = S.want || {}; for (const s of WL[eid].mine || []) if (!S.want[s]) S.want[s] = { mail: true, tg: "" }; } catch (_) { if (!WL[eid] || WL[eid].ld || WL[eid].err) WL[eid] = { counts: {}, mine: [], err: 1 }; } }
 const _openSide = openSide;
 window.openSide = function (eid, sid) {
   if (!S.real) return _openSide(eid, sid);
-  if (!WL[eid]) { WL[eid] = { counts: {}, mine: [] }; loadWL(eid).then(() => { if ($("mBody").dataset.s === eid + "|" + sid) { openSide._same = 1; openSide(eid, sid); openSide._same = 0; } }); }
+  if (!WL[eid] || (WL[eid].err && !openSide._same)) { WL[eid] = { counts: {}, mine: [], ld: 1 }; loadWL(eid).then(() => { if ($("mBody").dataset.s === eid + "|" + sid) { openSide._same = 1; openSide(eid, sid); openSide._same = 0; } }); }
   S.want = S.want || {};
   _openSide(eid, sid);
   if (WANTB[sid]) wantLock(sid, true);
   const b = $("mBody");
-  const row = [...b.querySelectorAll(".row")].find(r => /Looking for a QR/.test(r.textContent)); if (row) row.lastElementChild.textContent = (WL[eid].counts || {})[sid] || 0;
+  const row = [...b.querySelectorAll(".row")].find(r => /Looking for a QR/.test(r.textContent)); if (row) row.lastElementChild.textContent = WL[eid].ld ? "…" : WL[eid].err ? "—" : (WL[eid].counts || {})[sid] || 0;
   const lk = b.querySelector(".lock.rel.full"); if (lk && S.want[sid]) lk.innerHTML = '<i class=i-bell></i> You\'re on the list for a QR. New QRs show up first in the Market (email/Telegram alerts coming soon). <button class="mact" data-runwant="' + esc(eid + ":" + sid) + '">Leave the list</button>';
   const acts = b.querySelector(".acts"); if (acts) acts.insertAdjacentHTML("beforeend", '<button class="btn sec full" data-rroom="side:' + esc(eid + ":" + sid) + '"><i class=i-chat></i> Side event chat</button>');
 };
