@@ -1,6 +1,6 @@
 // /api/me  (Authorization: Bearer <Privy access token | Dentro wallet session "dw1...">)
 // Wallet sign-in (Seeker app, Mobile Wallet Adapter; no Authorization header needed):
-//   POST {action:"wallet_challenge", address?} -> {message, fields, expires_at}  (SIWS text, valid 5 min)
+//   POST {action:"wallet_challenge", address?, domain?} -> {message, fields, expires_at}  (SIWS text, valid 5 min)
 //   POST {action:"wallet_login", message|signedMessage, signature, address|publicKey?} -> {token, expires_at, profile, ...}
 // GET|POST -> verify token, sync profile from Privy (email + Solana wallet) into Supabase, return it.
 // PATCH {display_name} -> rename (2-32 chars, no < >).
@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
     const act = req.method === "POST" ? A.body(req).action : null;
     if (act === "wallet_challenge" || act === "wallet_login") {
       const W = require("./_walletauth"), b = A.body(req);
-      if (act === "wallet_challenge") return send(res, 200, Object.assign({ ok: true }, W.challenge(b.address)));
+      if (act === "wallet_challenge") return send(res, 200, Object.assign({ ok: true }, W.challenge(b.address, undefined, b.domain)));
       await A.limit("ip:" + A.ip(req) + ":wallet_login", 20, 600);
       const s = W.login(b), claims = W.verifyWalletToken(s.token);
       const profile = await A.walletProfile(claims);

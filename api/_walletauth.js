@@ -6,6 +6,10 @@
 // Signing key: SIDES_SESSION_SECRET (>= 32 chars) or, if unset, HKDF of SUPABASE_SERVICE_ROLE_KEY (no new env var needed).
 const crypto = require("crypto");
 const DOMAIN = "dentro-seeker";
+// 12-dic: wallets (Phantom, Solflare) compare the SIWS domain with the app's MWA identity (its uri host) and warn or refuse when
+// they differ, so the app may ask for its own host. Allowed: DOMAIN, the two Dentro hosts, and SIDES_SIWS_DOMAINS (comma list).
+const domains = () => [DOMAIN, "sides-preview.vercel.app", "sides-main.vercel.app"].concat(String(process.env.SIDES_SIWS_DOMAINS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
+const pickDomain = d => { const x = typeof d === "string" ? d.trim().toLowerCase() : ""; return x && domains().includes(x) ? x : DOMAIN; };
 const STATEMENT = "Sign in to Dentro. This only proves you own this wallet: it does not move funds or cost any fee.";
 const TTL_MS = 5 * 60e3, SESSION_S = 30 * 86400;
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -44,7 +48,7 @@ function candidates(v, len) {
   if (/^[A-Za-z0-9+/_-]+={0,2}$/.test(v)) { const b = Buffer.from(v.replace(/-/g, "+").replace(/_/g, "/"), "base64"); if (b.length === len && !out.some(x => x.equals(b))) out.push(b); }
   return out;
 }
-const nonceFor = (net, iat, exp) => hmac(secret(), "siws-nonce|" + DOMAIN + "|" + net + "|" + iat + "|" + exp).toString("hex").slice(0, 32);
+const nonceFor = (net, iat, exp, dom) => hmac(secret(), "siws-nonce|" + (dom || DOMAIN) + "|" + net + "|" + iat + "|" + exp).toString("hex").slice(0, 32);
 
 // SIWS message, same layout as the wallet-standard / Phantom createSignInMessage.
 function format(f) {
@@ -63,11 +67,13 @@ function parse(text) {
 
 // address optional: MWA signIn builds the text itself (the app does not know the address before authorize), so `fields`
 // is the signInPayload to hand to it; with an address we also return the exact text for signMessage.
-function challenge(address, now) {
+// domain (optional): one of domains(); anything else falls back to DOMAIN (old apps keep working).
+function challenge(address, now, domain) {
   if (address != null && address !== "") { const k = candidates(String(address), 32)[0]; if (!k) throw err("bad_address", 400); address = b58enc(k); } else address = null;
   const t = Math.floor((now || Date.now()) / 1000) * 1000, net = network();
   const issuedAt = new Date(t).toISOString(), expirationTime = new Date(t + TTL_MS).toISOString();
-  const fields = { domain: DOMAIN, statement: STATEMENT, version: "1", chainId: net, nonce: nonceFor(net, issuedAt, expirationTime), issuedAt, expirationTime };
+  const dom = pickDomain(domain);
+  const fields = { domain: dom, statement: STATEMENT, version: "1", chainId: net, nonce: nonceFor(net, issuedAt, expirationTime, dom), issuedAt, expirationTime };
   return { message: address ? format(Object.assign({ address }, fields)) : null, fields, address, expires_at: expirationTime };
 }
 
@@ -82,7 +88,7 @@ function login(b, now) {
   if (!Buffer.from(text, "utf8").equals(msg) || /\r/.test(text)) throw err("bad_message", 400);
   const f = parse(text);
   if (!f) throw err("bad_message", 400);
-  if (f.domain !== DOMAIN) throw err("wrong_domain", 400);
+  if (!domains().includes(f.domain)) throw err("wrong_domain", 400);
   const pk = candidates(f.address, 32)[0];
   if (!pk || b58enc(pk) !== f.address) throw err("bad_address", 400);
   const claimed = b.address != null ? b.address : b.publicKey;
@@ -93,7 +99,7 @@ function login(b, now) {
   if (now > exp) throw err("challenge_expired", 401);
   if (f.notBefore && !(Date.parse(f.notBefore) <= now + 60e3)) throw err("bad_message", 400);
   if (f.chainId && f.chainId !== net && f.chainId !== "solana:" + net) throw err("wrong_network", 400);
-  if (!sameStr(f.nonce, nonceFor(net, f.issuedAt, f.expirationTime))) throw err("bad_nonce", 401);
+  if (!sameStr(f.nonce, nonceFor(net, f.issuedAt, f.expirationTime, f.domain))) throw err("bad_nonce", 401);
   const key = crypto.createPublicKey({ key: Buffer.concat([SPKI, pk]), format: "der", type: "spki" });
   if (!candidates(b.signature, 64).some(s => crypto.verify(null, msg, key, s))) throw err("bad_signature", 401);
   return Object.assign({ address: f.address }, issue(f.address, now));

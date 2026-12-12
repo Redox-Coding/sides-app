@@ -86,6 +86,18 @@ const alice = kp(), bob = kp(), addr = W.b58enc(alice.pub), addrB = W.b58enc(bob
   const forged = h + "." + Buffer.from(JSON.stringify({ v: 1, sub: "wallet:" + addrB, net: "devnet", iat: cl.iat, exp: cl.exp })).toString("base64url") + "." + g;
   throws(() => W.verifyWalletToken(forged), "invalid_token", "payload swapped");
   throws(() => W.verifyWalletToken(h + "." + p + "." + g.slice(0, -2) + (g.endsWith("AA") ? "BB" : "AA")), "invalid_token", "signature tampered");
+  // 12-dic: the app may ask for its MWA identity host as SIWS domain (allowlist); unknown domains fall back to dentro-seeker
+  const ch = W.challenge(addr, undefined, "sides-preview.vercel.app");
+  ok(ch.fields.domain === "sides-preview.vercel.app" && ch.message.startsWith("sides-preview.vercel.app wants you"), "challenge with allowed host domain");
+  ok(W.login({ address: addr, message: ch.message, signature: W.b58enc(sign(alice, ch.message)) }).address === addr, "login with host domain");
+  ok(W.challenge(addr, undefined, "evil.example").fields.domain === "dentro-seeker", "unknown domain falls back to dentro-seeker");
+  const swapped = ch.message.replace("sides-preview.vercel.app wants", "dentro-seeker wants");
+  throws(() => W.login({ address: addr, message: swapped, signature: W.b58enc(sign(alice, swapped)) }), "bad_nonce", "nonce is bound to the domain");
+  const evil = ch.message.replace("sides-preview.vercel.app wants", "evil.example wants");
+  throws(() => W.login({ address: addr, message: evil, signature: W.b58enc(sign(alice, evil)) }), "wrong_domain", "domain outside the allowlist");
+  const sol = c.message.replace("Chain ID: devnet", "Chain ID: solana:devnet");
+  ok(W.login({ address: addr, message: sol, signature: W.b58enc(sign(alice, sol)) }).address === addr, "chain id solana:devnet accepted");
+
   throws(() => W.verifyWalletToken(s1.token, Date.now() + 31 * 86400e3), "token_expired", "token after 30 days");
   process.env.SIDES_NETWORK = "mainnet"; throws(() => W.verifyWalletToken(s1.token), "invalid_token", "devnet token on mainnet app"); delete process.env.SIDES_NETWORK;
   process.env.SIDES_SESSION_SECRET = "x".repeat(40); throws(() => W.verifyWalletToken(s1.token), "invalid_token", "token from another secret"); delete process.env.SIDES_SESSION_SECRET;
@@ -105,6 +117,7 @@ const alice = kp(), bob = kp(), addr = W.b58enc(alice.pub), addrB = W.b58enc(bob
   r = await call(me, "POST", { action: "wallet_login", address: addrB, message: r.j.message, signature: W.b58enc(sign(bob, r.j.message)) });
   ok(r.status === 200 && r.j.token && r.j.profile.solana_address === addrB && r.j.auth === "wallet", "/api/me wallet_login");
   const tokB = r.j.token;
+  r = await call(me, "POST", { action: "wallet_challenge", domain: "sides-preview.vercel.app" }); ok(r.status === 200 && r.j.fields.domain === "sides-preview.vercel.app", "/api/me wallet_challenge with domain");
   r = await call(me, "GET", null, tokB); ok(r.status === 200 && r.j.profile.privy_did === "wallet:" + addrB, "/api/me GET with wallet bearer");
   r = await call(me, "PATCH", { display_name: "Bob Seeker" }, tokB); ok(r.status === 200 && r.j.profile.display_name === "Bob Seeker", "/api/me PATCH rename with wallet bearer");
   r = await call(me, "POST", { action: "wallet_login", address: addrB, message: "hello", signature: "x" }); ok(r.status === 400 && r.j.error === "bad_message", "/api/me wallet_login rejects junk");
