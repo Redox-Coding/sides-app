@@ -5,8 +5,8 @@
   var live = null;
   var W = 960, H = 540, INK = "#141414", PAPER = "#f3f3f1";
   var sheet = document.createElement("canvas");
-  sheet.width = 360;
-  sheet.height = 300;
+  sheet.width = 440;
+  sheet.height = 520;
   var GLYPH = {
     A: "0111010001111111000110001", B: "1111010001111101000111110", C: "0111110000100001000001111",
     D: "1111010001100011000111110", E: "1111110000111101000011111", F: "1111110000111101000010000",
@@ -40,7 +40,7 @@
   function stepPose(f) {
     var up = f < 0.42 ? ease(f / 0.42) : 1;
     var airborne = f < 0.42;
-    var bob = airborne ? -Math.sin(up * Math.PI) * 28 : 0;
+    var bob = airborne ? -Math.sin(up * Math.PI) * 14 : 0;
     var squash = 1;
     if (f < 0.12) squash = lerp(1, 0.9, ease(f / 0.12));
     else if (airborne) squash = lerp(0.9, 1.05, up);
@@ -81,84 +81,102 @@
   function pigeon(ctx, x, y, o) {
     var b = sheet.getContext("2d");
     b.setTransform(1, 0, 0, 1, 0, 0);
-    b.clearRect(0, 0, 360, 300);
-    b.save();
-    b.translate(180, 150);
-    b.rotate(o.lean || 0);
-    b.scale(o.flip ? -1 : 1, o.squash || 1);
-    b.fillStyle = "#fbfbfb";
-    b.beginPath();
-    b.moveTo(-48, 18);
-    b.quadraticCurveTo(-130, -70 + (o.tail || 0) * 90, -20, 46);
-    b.quadraticCurveTo(-70, 8 + (o.tail || 0) * 20, -40, 30);
-    b.fill();
-    b.beginPath();
-    b.ellipse(-2, 30, 78, 52, 0, 0, 6.3);
-    b.fill();
+    b.clearRect(0, 0, 440, 520);
     var strike = o.strike || 0;
-    var hx = strike * 26;
-    var hy = (o.nod || 0) + Math.max(0, strike) * 20;
+    var nod = o.nod || 0;
+    var hx = -24 + strike * 10;
+    var hy = -268 + nod + Math.max(0, strike) * 6;
     b.save();
-    b.translate(-36, -24);
-    b.rotate(-0.5 + (o.wing || 0));
+    b.translate(230, 470);
+    b.scale(o.flip ? -1 : 1, o.squash || 1);
+    var fur = b.createRadialGradient(-10, -180, 12, 20, -80, 220);
+    fur.addColorStop(0, "#ffffff");
+    fur.addColorStop(0.4, "#ffffff");
+    fur.addColorStop(1, "#cfcfcf");
+    b.fillStyle = fur;
     b.beginPath();
-    b.moveTo(0, 8);
-    b.quadraticCurveTo(-8, -36, 6, -78);
-    b.quadraticCurveTo(28, -20, 16, 12);
-    b.closePath();
+    b.moveTo(36, -70);
+    b.quadraticCurveTo(150, -40 + (o.tail || 0) * 26, 118, -8);
+    b.quadraticCurveTo(70, -30, 40, -48);
+    b.fill();
+    b.beginPath();
+    b.ellipse(16, -150, 100, 124, 0, 0, 6.3);
+    b.fill();
+    b.save();
+    b.translate(52, -150);
+    b.rotate(0.25 + (o.wing || 0) * 0.35);
+    b.beginPath();
+    b.ellipse(0, 0, 46, 86, 0, 0, 6.3);
     b.fill();
     b.restore();
-    b.save();
-    b.translate(6 + hx, -28 + hy);
     b.beginPath();
-    b.ellipse(46, -6, 52, 46, 0.08, 0, 6.3);
+    b.ellipse(hx * 0.35, -230, 34, 42, 0.5, 0, 6.3);
     b.fill();
-    b.restore();
+    b.beginPath();
+    b.ellipse(hx, hy, 78, 72, -0.05, 0, 6.3);
+    b.fill();
     var lift = o.lift || 0;
-    var leftUp = o.foot ? lift : 0;
-    var rightUp = o.foot ? 0 : lift;
-    b.fillStyle = INK;
-    b.fillRect(2, 74 - leftUp * 34, 12, 28);
-    b.fillRect(30, 76 - rightUp * 34, 12, 26);
+    var upL = o.foot ? lift : 0;
+    var upR = o.foot ? 0 : lift;
+    leg(b, -16, upL);
+    leg(b, 22, upR);
     b.restore();
     b.globalCompositeOperation = "source-atop";
-    for (var row = 150; row < 300; row += 4) {
-      b.fillStyle = "rgba(20,20,20,.09)";
-      b.fillRect(0, row, 360, 1);
+    for (var row = 0; row < 520; row += 4) {
+      b.fillStyle = "rgba(12,12,12," + (0.22 + (row / 520) * 0.2) + ")";
+      b.fillRect(0, row, 440, 1);
     }
     b.globalCompositeOperation = "source-over";
     b.save();
-    b.translate(180, 150);
-    b.rotate(o.lean || 0);
+    b.translate(230, 470);
     b.scale(o.flip ? -1 : 1, o.squash || 1);
-    b.translate(hx, hy);
-    b.fillStyle = INK;
-    if (o.blink) b.fillRect(78, -46, 36, 12);
+    b.fillStyle = "#111";
+    if (o.blink) b.fillRect(hx - 28, hy - 4, 40, 10);
     else {
       b.beginPath();
-      b.arc(92, -40, 15, 0, 6.3);
+      b.arc(hx - 16, hy + 4, 26, 0, 6.3);
       b.fill();
       b.fillStyle = "#fff";
-      b.fillRect(98, -48, 7, 7);
+      b.fillRect(hx - 4, hy - 8, 8, 8);
     }
-    b.fillStyle = INK;
+    b.fillStyle = "#c5c5c5";
     b.beginPath();
-    b.moveTo(108, -24);
-    b.lineTo(146, -8 + Math.max(0, strike) * 10);
-    b.lineTo(108, 2);
+    b.moveTo(hx - 46, hy + 14);
+    b.lineTo(hx - 102, hy + 24);
+    b.lineTo(hx - 42, hy + 38);
     b.closePath();
     b.fill();
     b.restore();
-    ctx.drawImage(sheet, x - 180, y - 150);
+    ctx.drawImage(sheet, x - 230, y - 470);
+  }
+
+  function leg(b, x, lift) {
+    var y = -lift * 18;
+    b.strokeStyle = "#8d8d8d";
+    b.fillStyle = "#8d8d8d";
+    b.lineWidth = 5;
+    b.lineCap = "round";
+    b.beginPath();
+    b.moveTo(x, -28);
+    b.lineTo(x - 2, y);
+    b.stroke();
+    b.beginPath();
+    b.moveTo(x - 2, y);
+    b.lineTo(x - 20, y + 10);
+    b.moveTo(x - 2, y);
+    b.lineTo(x - 6, y + 16);
+    b.moveTo(x - 2, y);
+    b.lineTo(x + 14, y + 12);
+    b.stroke();
   }
 
   function beakOf(x, y, o) {
     var dir = o.flip ? -1 : 1;
     var strike = o.strike || 0;
-    return {
-      x: x + (strike * 26 + 142) * dir,
-      y: y + (o.nod || 0) + Math.max(0, strike) * 20 - 6
-    };
+    var nod = o.nod || 0;
+    var lx = -24 + strike * 10 - 102;
+    var ly = -268 + nod + Math.max(0, strike) * 6 + 16;
+    return { x: x + lx * dir, y: y + ly * (o.squash || 1) };
   }
 
   function ground(ctx, x, wide) {
@@ -196,17 +214,36 @@
   }
 
   function ticket(ctx, x, y, fold) {
-    var w = lerp(150, 46, fold);
-    ctx.fillStyle = INK;
-    ctx.fillRect(x - 3, y - 3, w + 6, 86);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.35);
+    var w = lerp(150, 118, fold);
+    var h = lerp(86, 74, fold);
     ctx.fillStyle = "#fff";
-    ctx.fillRect(x, y, w, 80);
-    if (fold < 0.25) {
-      words(ctx, "ENTRADA", x + 8, y + 12, 2);
-      words(ctx, "1 NOCHE", x + 8, y + 40, 2);
-    }
-    ctx.fillStyle = INK;
-    for (var i = 0; i < 5; i++) ctx.fillRect(x + w - 16, y + 10 + i * 13, 8, 6);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.55, -h * 0.48);
+    ctx.lineTo(w * 0.45, -h * 0.4);
+    ctx.lineTo(w * 0.4, h * 0.46);
+    ctx.lineTo(-w * 0.5, h * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.55, -h * 0.48);
+    ctx.lineTo(-w * 0.05, h * 0.05);
+    ctx.lineTo(w * 0.45, -h * 0.4);
+    ctx.stroke();
+    ctx.fillStyle = "#c0392b";
+    ctx.beginPath();
+    ctx.arc(-w * 0.04, 0, 13, 0, 6.3);
+    ctx.fill();
+    ctx.fillStyle = "#8e241c";
+    ctx.beginPath();
+    ctx.arc(-w * 0.04, 0, 6, 0, 6.3);
+    ctx.fill();
+    ctx.restore();
   }
 
   function mail(ctx, x, y) {
@@ -252,7 +289,7 @@
     stage(ctx);
     words(ctx, "SALE", 48, 58, 9);
     var pose;
-    var flip = true;
+    var flip = false;
     var strike = 0;
     var nod = 0;
     if (t < 0.14) {
@@ -265,8 +302,8 @@
       pose.bob = lerp(pose.bob, 16, c);
       pose.wing = lerp(pose.wing, 0.35, c);
     } else if (t < 0.5) {
-      pose = walk(t, 0.22, 0.5, 3, 790, 400);
-      flip = true;
+      pose = walk(t, 0.22, 0.5, 3, 700, 360);
+      flip = false;
     } else if (t < 0.58) {
       pose = idlePose(t * 8);
       pose.nod = 8;
@@ -288,62 +325,62 @@
       flip = c2 < 0.5;
       strike = lerp(0.35, 0, c2);
     } else {
-      pose = walk(t, 0.94, 1, 2, 400, 1120);
-      flip = false;
+      pose = walk(t, 0.94, 1, 2, 360, 1100);
+      flip = true;
       strike = 0.25;
     }
     var o = place(pose, { flip: flip, strike: strike, nod: (pose.nod || 0) + nod, blink: pose.blink });
-    var py = 400 + (pose.bob || 0);
-    var px = pose.x || 790;
+    var py = 468 + (pose.bob || 0);
+    var px = pose.x || 700;
     ground(ctx, px, o.squash < 0.9 ? 118 : 92);
     var beak = beakOf(px, py, o);
     var fold = t < 0.66 ? ease(span(t, 0.5, 0.64)) : 1;
-    var tx = 250;
-    var ty = 360;
+    var tx = 150;
+    var ty = 250;
     if (t >= 0.64 && t < 0.76) {
       var g2 = ease(span(t, 0.64, 0.76));
-      tx = lerp(250, beak.x - 36, g2);
-      ty = lerp(360, beak.y - 28, g2) - Math.sin(g2 * Math.PI) * 30;
+      tx = lerp(150, beak.x - 52, g2);
+      ty = lerp(250, beak.y + 8, g2) - Math.sin(g2 * Math.PI) * 30;
     } else if (t >= 0.76) {
-      tx = beak.x - 36;
-      ty = beak.y - 28;
+      tx = beak.x + (o.flip ? 36 : -36);
+      ty = beak.y + 8;
     }
     if (px < 1040) pigeon(ctx, px, py, o);
     if (t < 0.98 && px < 1040) ticket(ctx, tx, ty, fold);
-    if (t > 0.16 && t < 0.9) bubble(ctx, px - 210, py - 210, "ME LA LLEVO", span(t, 0.18, 0.4) * 11, t < 0.46);
+    if (t > 0.16 && t < 0.9) bubble(ctx, Math.max(24, px - 280), py - 360, "ME LA LLEVO", span(t, 0.18, 0.4) * 11, t < 0.46);
   }
 
   function arrive(ctx, t) {
     stage(ctx);
     words(ctx, "LLEGA", 48, 58, 9);
-    mail(ctx, 600, 268);
+    mail(ctx, 700, 230);
     var pose;
-    var flip = false;
+    var flip = true;
     var strike = 0;
     var carry = true;
     if (t < 0.34) {
-      pose = walk(t, 0, 0.34, 3, -40, 400);
+      pose = walk(t, 0, 0.34, 3, 40, 460);
     } else if (t < 0.46) {
       pose = idlePose(t * 8);
-      pose.x = 400;
+      pose.x = 460;
       if (between(t, 0.36, 0.4)) pose.blink = true;
       pose.nod = -4;
     } else if (t < 0.54) {
       var c = ease(span(t, 0.46, 0.54));
       pose = idlePose(3);
-      pose.x = 400;
+      pose.x = 460;
       pose.squash = lerp(1, 0.78, c);
       pose.bob = 14 * c;
       pose.wing = lerp(0.06, 0.4, c);
     } else if (t < 0.78) {
       pose = idlePose(4);
-      pose.x = 400;
+      pose.x = 460;
       var u = span(t, 0.54, 0.78);
       strike = u < 0.4 ? ease(u / 0.4) * 0.45 : lerp(0.45, 0, ease((u - 0.4) / 0.6));
       pose.nod = 8 * strike / 0.45;
     } else {
       pose = idlePose(t * 8);
-      pose.x = 400;
+      pose.x = 460;
       carry = false;
       if (between(t, 0.78, 0.9)) pose.wing = 1.05;
       if (t >= 0.9) pose.wing = lerp(1.05, 0.05, ease(span(t, 0.9, 1)));
@@ -351,14 +388,14 @@
     }
     var o = place(pose, { flip: flip, strike: strike, blink: pose.blink });
     var px = pose.x;
-    var py = 400 + (pose.bob || 0);
+    var py = 468 + (pose.bob || 0);
     ground(ctx, px, o.squash < 0.9 ? 118 : 92);
     var beak = beakOf(px, py, o);
-    var slotX = 642, slotY = 386;
-    if (carry && t < 0.68) ticket(ctx, beak.x - 30, beak.y - 24, 1);
+    var slotX = 730, slotY = 360;
+    if (carry && t < 0.68) ticket(ctx, beak.x + 52, beak.y + 8, 1);
     else if (carry) {
       var into = ease(span(t, 0.68, 0.76));
-      ticket(ctx, lerp(beak.x - 30, slotX + 8, into), lerp(beak.y - 24, slotY - 8, into), 1);
+      ticket(ctx, lerp(beak.x + 52, slotX + 40, into), lerp(beak.y + 8, slotY, into), 1);
     }
     else if (t < 0.84) {
       ctx.save();
