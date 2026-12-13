@@ -1,0 +1,358 @@
+{
+ "pr": 528,
+ "titulo": "Sell › collateral › Other: tapping Price or Note right after typing the amount keeps the focus there (collateral.js v17, SW v19.390)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T01:46:26Z",
+ "commit": "7963d7d4a1f61eb36a5df94b7244699fd2583316",
+ "ficheros": [
+  "web/collateral.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-05",
+  "C-34"
+ ],
+ "linea": "Si escribes el importe del colateral y enseguida tocas la nota, el texto ya se queda en la nota; falta decirlo en la guía de pruebas.",
+ "motivos": [
+  "La guía de pruebas no explica esta comprobación. En el punto Sell with collateral, añade que tras escribir el importe en Other puedes tocar Nota o Precio al momento: la nota queda «Row 5», el precio se queda donde lo tocas y el importe sigue en 12. El botón Go de ese punto ya abre esa pantalla."
+ ],
+ "ojo": "Las PR de la paloma subieron la caché (collateral.js v23, service worker v20.379) y no quitaron el arreglo. En el mercado no hay QR con colateral, ni anuncio propio, ni vendido. El 100 % de un precio de 30 sale 30.01 test USDC (ya estaba; esta PR no toca el cálculo). En 390 falló la carga de un trozo de Privy; en 1280 no. Alertas de Feedback que no son de esta PR: parados más de 24 h 230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09; «aplicado» sin PR 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd. Sin sesión, Feedback pide Sign in y no enseña la lista.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-a989f20404d2/hechos.json",
+  "jefe": [
+   {
+    "que": "Vender › entrada › Other: escribir 12 y tocar Nota enseguida. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_nota.png"
+   },
+   {
+    "que": "Vender › entrada › Other: escribir 12 y tocar Precio enseguida. Foco en el precio, importe 12 (el precio queda 30Row5; el campo no guarda el espacio)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_precio.png"
+   },
+   {
+    "que": "Vender › entrada › Other: esperar y seguir escribiendo el importe. Foco en el importe, 155",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_espera.png"
+   },
+   {
+    "que": "Vender › QR › Other: escribir 12 y tocar Nota. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_qr_nota.png"
+   },
+   {
+    "que": "Vender › QR › Other: tocar Precio tras el importe. El importe sigue en 12 y el foco acaba en el precio; esa vez las letras no entraron en el precio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_qr_precio.png"
+   },
+   {
+    "que": "Vender › QR › Other: esperar y seguir en el importe. 155",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_qr_espera.png"
+   },
+   {
+    "que": "Quitar la casilla Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_sell_sin_colateral.png"
+   },
+   {
+    "que": "Vender › entrada › Other: escribir 12 y tocar Nota. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_entrada_nota.png"
+   },
+   {
+    "que": "Vender › entrada › Other: tocar Precio tras el importe. Foco en el precio, importe 12, precio 30Row5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_entrada_precio.png"
+   },
+   {
+    "que": "Vender › entrada › Other: esperar y seguir en el importe. 155",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_entrada_espera.png"
+   },
+   {
+    "que": "Vender › QR › Other: escribir 12 y tocar Nota. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_qr_nota.png"
+   },
+   {
+    "que": "Vender › QR › Other: tocar Precio tras el importe. Foco en el precio, importe 12, precio 30Row5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_qr_precio.png"
+   },
+   {
+    "que": "Vender › QR › Other: esperar y seguir en el importe. 155",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_qr_espera.png"
+   },
+   {
+    "que": "Sin sesión, Vender no muestra Add collateral ni la nota",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Sin sesión, Vender no muestra Add collateral ni la nota",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (VIP): 25 test USDC en el escrow, sin pulsar Buy ni Make offer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (General Admission)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral (AI Agents Night)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   }
+  ],
+  "limites": [
+   "estado_comprador.json no restaura la cuenta (el token está caducado). Llamar a realLogin() abre otro Sign in y, al cerrarlo, deja la sesión fuera. La prueba con sesión se hizo con flujo/estado.json, cuenta M, saldo en test USDC, sin pulsar realLogin.",
+   "No pulsé Publish, Buy, Make offer, Take it back ni OK de un importe: no se bloqueó dinero.",
+   "En el mercado publicado no apareció un QR con colateral, un anuncio propio ni uno vendido, así que esas hojas no se pudieron abrir."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_nota.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_precio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_espera.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_qr_nota.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-528/390_comprador_foco_entrada_nota.jpg",
+   "direccion/pruebas/PR-528/390_comprador_foco_entrada_precio.jpg",
+   "direccion/pruebas/PR-528/390_comprador_foco_entrada_espera.jpg",
+   "direccion/pruebas/PR-528/390_comprador_foco_qr_nota.jpg",
+   "direccion/pruebas/PR-528/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.jpg",
+   "direccion/pruebas/PR-528/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta.jpg",
+   "direccion/pruebas/PR-528/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta.jpg",
+   "direccion/pruebas/PR-528/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-05",
+   "C-34"
+  ],
+  "linea": "Si escribes el importe del colateral y enseguida tocas la nota, el texto ya se queda en la nota; falta decirlo en la guía de pruebas.",
+  "motivos": [
+   "La guía de pruebas no explica esta comprobación. En el punto Sell with collateral, añade que tras escribir el importe en Other puedes tocar Nota o Precio al momento: la nota queda «Row 5», el precio se queda donde lo tocas y el importe sigue en 12. El botón Go de ese punto ya abre esa pantalla."
+  ],
+  "ojo": "Las PR de la paloma subieron la caché (collateral.js v23, service worker v20.379) y no quitaron el arreglo. En el mercado no hay QR con colateral, ni anuncio propio, ni vendido. El 100 % de un precio de 30 sale 30.01 test USDC (ya estaba; esta PR no toca el cálculo). En 390 falló la carga de un trozo de Privy; en 1280 no. Alertas de Feedback que no son de esta PR: parados más de 24 h 230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09; «aplicado» sin PR 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd. Sin sesión, Feedback pide Sign in y no enseña la lista.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Vender › entrada › Other: escribir 12 y tocar Nota enseguida. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_nota.png"
+   },
+   {
+    "que": "Vender › entrada › Other: escribir 12 y tocar Precio enseguida. Foco en el precio, importe 12 (el precio queda 30Row5; el campo no guarda el espacio)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_precio.png"
+   },
+   {
+    "que": "Vender › entrada › Other: esperar y seguir escribiendo el importe. Foco en el importe, 155",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_entrada_espera.png"
+   },
+   {
+    "que": "Vender › QR › Other: escribir 12 y tocar Nota. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_qr_nota.png"
+   },
+   {
+    "que": "Vender › QR › Other: tocar Precio tras el importe. El importe sigue en 12 y el foco acaba en el precio; esa vez las letras no entraron en el precio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_qr_precio.png"
+   },
+   {
+    "que": "Vender › QR › Other: esperar y seguir en el importe. 155",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_foco_qr_espera.png"
+   },
+   {
+    "que": "Quitar la casilla Add collateral",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_comprador_sell_sin_colateral.png"
+   },
+   {
+    "que": "Vender › entrada › Other: escribir 12 y tocar Nota. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_entrada_nota.png"
+   },
+   {
+    "que": "Vender › entrada › Other: tocar Precio tras el importe. Foco en el precio, importe 12, precio 30Row5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_entrada_precio.png"
+   },
+   {
+    "que": "Vender › entrada › Other: esperar y seguir en el importe. 155",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_entrada_espera.png"
+   },
+   {
+    "que": "Vender › QR › Other: escribir 12 y tocar Nota. Foco en la nota, importe 12, nota Row 5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_qr_nota.png"
+   },
+   {
+    "que": "Vender › QR › Other: tocar Precio tras el importe. Foco en el precio, importe 12, precio 30Row5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_qr_precio.png"
+   },
+   {
+    "que": "Vender › QR › Other: esperar y seguir en el importe. 155",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_comprador_foco_qr_espera.png"
+   },
+   {
+    "que": "Sin sesión, Vender no muestra Add collateral ni la nota",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Sin sesión, Vender no muestra Add collateral ni la nota",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (VIP): 25 test USDC en el escrow, sin pulsar Buy ni Make offer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (General Admission)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral (AI Agents Night)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   },
+   {
+    "que": "Hoja de QR sin colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-528/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta.png"
+   }
+  ],
+  "limites": [
+   "estado_comprador.json no restaura la cuenta (el token está caducado). Llamar a realLogin() abre otro Sign in y, al cerrarlo, deja la sesión fuera. La prueba con sesión se hizo con flujo/estado.json, cuenta M, saldo en test USDC, sin pulsar realLogin.",
+   "No pulsé Publish, Buy, Make offer, Take it back ni OK de un importe: no se bloqueó dinero.",
+   "En el mercado publicado no apareció un QR con colateral, un anuncio propio ni uno vendido, así que esas hojas no se pudieron abrir."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-13T23:11:58Z",
+ "salida": "🔁"
+}
