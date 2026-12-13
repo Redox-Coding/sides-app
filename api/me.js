@@ -4,6 +4,7 @@
 //   POST {action:"wallet_login", message|signedMessage, signature, address|publicKey?} -> {token, expires_at, profile, ...}
 // GET|POST -> verify token, sync profile from Privy (email + Solana wallet) into Supabase, return it.
 // PATCH {display_name} -> rename (2-32 chars, no < >).
+// GET ?points=1 -> your points (no cash value) · POST {action:"claim_points"} -> once per UTC day (dentro-seeker#32)
 // GET ?inbox=1 -> your notifications (bell) · POST {action:"inbox_read", upto} -> mark them read (api/_inbox.js, SIDES_INBOX=1)
 const { send } = require("./_helius");
 const A = require("./_auth");
@@ -30,6 +31,15 @@ module.exports = async (req, res) => {
       await A.limit("u:" + profile.id + ":rename", 10, 3600);
       const out = await A.sb("profiles?privy_did=eq." + encodeURIComponent(claims.sub) + "&select=" + A.PUB_PROFILE, { method: "PATCH", body: { display_name: dn, updated_at: new Date().toISOString() }, headers: { prefer: "return=representation" } });
       return send(res, 200, { ok: true, profile: out && out[0], admin: A.isAdmin(claims.sub) });
+    }
+    if (req.method === "GET" && A.q(req, "points") === "1") {
+      const { profile } = await A.requireUser(req, { allowBlocked: true });
+      return send(res, 200, await require("./_points").summary(profile.id));
+    }
+    if (req.method === "POST" && A.body(req).action === "claim_points") {
+      const { profile } = await A.requireUser(req);
+      await A.limit("u:" + profile.id + ":points", 20, 3600);
+      return send(res, 200, await require("./_points").claim(profile.id));
     }
     if (req.method === "GET" && A.q(req, "inbox")) { // 6-dic: the bell (test app)
       const { profile } = await A.requireUser(req, { allowBlocked: true });

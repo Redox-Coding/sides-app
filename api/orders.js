@@ -76,6 +76,7 @@ async function finalize(o, kind, sig) {
     const u = await patchOrder(o.id, ["paid", "issue", "dispute"], Object.assign(base, { state: "released", closed_at: nowIso(), resolution: o.state === "dispute" ? { to: "seller", pct: 100, by: "buyer", at: nowIso() } : o.resolution }));
     if (u) await chatSys(room, o.state === "paid" ? "Buyer confirmed it worked · seller paid" : "Marked as solved · seller paid");
     if (u && u.collateral) await COLL().onSettled(o.id, "buyer_confirmed", 10000, sig).catch(() => null); // collateral back to the seller
+    if (u && u.state === "released") await require("./_points").grant(u).catch(() => null);
     return u;
   }
   if (kind === "offer") return require("./_offers").confirmed(o, sig, base); // 8-dic: the offer's money is locked on-chain
