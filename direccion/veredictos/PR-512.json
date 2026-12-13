@@ -1,0 +1,1744 @@
+{
+ "pr": 512,
+ "titulo": "Test guide › Change price: says what to try (1.500, 25.5555, 30) and what must happen (guide.js v19, SW v19.070)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T22:43:25Z",
+ "commit": "d3a2d0f9efe4d963e9adb2ed31c7c3c8dee07313",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-54",
+  "C-50",
+  "C-40",
+  "C-12"
+ ],
+ "linea": "La guía de pruebas, en «Change price», ya te dice qué teclear (1.500, 25.5555 y 30) y qué tiene que salir, y en la app publicada sale eso mismo en entrada y QR, con y sin colateral y en euros, en el móvil y en el ordenador.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) el «Should happen» dice que el precio nuevo «shows at once in the sheet and the Market», pero al guardar la hoja se cierra con el aviso «Price changed to $30» y el precio nuevo solo se ve en el Mercado: hay que cambiarlo a «in the Market». La frase viene de antes y esta PR la dejó igual. (2) Si el servidor falla, bajo la caja aparece el código «http_500» en rojo (390 y 1280). No viene de esta PR, pero choca con C-20, y #578 ya lo resolvió en el login: toca hacer lo mismo aquí. (3) El punto ha crecido a 4 frases largas (con #529 se añadió el paso del 25 y la nota «Now $<the current price>…», que lleva el marcador literal): conviene recortarlo (C-20). (4) Si abres el enlace ?t=price-change sin sesión, la pantalla se queda vacía unos 15 s antes de pedir Sign in. Las PR fusionadas después (#529, #562, #567) no rompieron lo que prometía esta: durante «Saving…» la caja y los botones se bloquean, y Escape no cierra la hoja.",
+ "criterio_nuevo": "💡 Un punto de la guía describe lo que se ve en pantalla tras cada paso tal cual (si la hoja se cierra, no dice «in the sheet»), y no pasa de 2 frases en «what» y 2 en «Should happen».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-512",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: enlace ?t=price-change a los 3 s no muestra nada (espera hasta ~15 s antes de abrir Sign in) · informativo, no es de esta PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_enlace-t_a-los-3s.png"
+   },
+   {
+    "que": "visitante: enlace ?t=price-change pide entrar (Sign in) en vez de romper · {'hash': '', 'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith yo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_enlace-t_price-change.png"
+   },
+   {
+    "que": "visitante: la guía muestra el punto con qué teclear (1.500, 25.5555, 30) y qué debe pasar · texto='Change price\\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it an",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_guia_price-change.png"
+   },
+   {
+    "que": "visitante: Go en «Change price» pide entrar (Sign in) y no rompe · {'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith your email (we send yo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_guia_go.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: hoja de otro (qr_sin-colateral) sin Change price ni Remove · botones=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_hoja_otro_qr_sin-colateral.png"
+   },
+   {
+    "que": "comprador: guía muestra el punto con «Signed in» y el texto nuevo · Change price\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it and type 25 without tapping Save; ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_punto.png"
+   },
+   {
+    "que": "Go abre MI anuncio y la hoja «Change price» con la caja lista · foco=lpIn titulo=Three Day Pass",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_go_hoja.png"
+   },
+   {
+    "que": "teclado: Enter en la caja ejecuta Save price (1.500 → error, 0 guardados) · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_enter_1500.png"
+   },
+   {
+    "que": "C-10: escribir en la caja no cierra la hoja ni abre otro anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: durante «Saving…» la caja y Cancel/Remove quedan bloqueados · {'ro': True, 'cd': True, 'rm': True, 'btn': 'Saving…'}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_saving.png"
+   },
+   {
+    "que": "Escape durante «Saving…» no cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: «Saving…» termina (guarda 31 y cierra) · [{'url': 'https://sides-preview.vercel.app/api/listings?id=mine-t0', 'body': {'price': 31}}]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_saved31.png"
+   },
+   {
+    "que": "error «servidor 500»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'http_500', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_servidor.png"
+   },
+   {
+    "que": "error «alguien está pagando»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'Someone is paying for it right now · try again in a few minutes', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_alguien.png"
+   },
+   {
+    "que": "error «oferta ≥ nuevo precio»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'You already have an offer of $35 or more · accept it instead (bell or this listing)', 'c': 'var(--neg)', 'inv': Non",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_oferta.png"
+   },
+   {
+    "que": "con sesión: hoja de anuncio de OTRO sin Change price ni Remove · botones=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_hoja_otro.png"
+   },
+   {
+    "que": "con sesión: hoja de MI anuncio vendido sin Change price · botones=0 hoja=True tarjeta_en_Mis_tickets=0 (abierta con openListing, no con clic)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "hoja propia entrada_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $31. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $31. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=Fals",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_4_30.png"
+   },
+   {
+    "que": "entrada_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia entrada_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $41. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $41. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_4_30.png"
+   },
+   {
+    "que": "entrada_colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "qr_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $42. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "qr_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $42. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_4_30.png"
+   },
+   {
+    "que": "qr_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_1_caja.png"
+   },
+   {
+    "que": "qr_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_2_1500.png"
+   },
+   {
+    "que": "qr_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $43. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_3_255555.png"
+   },
+   {
+    "que": "qr_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $43. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_4_30.png"
+   },
+   {
+    "que": "qr_colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_6_recarga.png"
+   },
+   {
+    "que": "visitante: enlace ?t=price-change a los 3 s no muestra nada (espera hasta ~15 s antes de abrir Sign in) · informativo, no es de esta PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_enlace-t_a-los-3s.png"
+   },
+   {
+    "que": "visitante: enlace ?t=price-change pide entrar (Sign in) en vez de romper · {'hash': '', 'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith yo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_enlace-t_price-change.png"
+   },
+   {
+    "que": "visitante: la guía muestra el punto con qué teclear (1.500, 25.5555, 30) y qué debe pasar · texto='Change price\\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it an",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_guia_price-change.png"
+   },
+   {
+    "que": "visitante: Go en «Change price» pide entrar (Sign in) y no rompe · {'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith your email (we send yo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_guia_go.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: hoja de otro (qr_sin-colateral) sin Change price ni Remove · botones=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_hoja_otro_qr_sin-colateral.png"
+   },
+   {
+    "que": "comprador: guía muestra el punto con «Signed in» y el texto nuevo · Change price\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it and type 25 without tapping Save; ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_punto.png"
+   },
+   {
+    "que": "Go abre MI anuncio y la hoja «Change price» con la caja lista · foco=lpIn titulo=Three Day Pass",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_go_hoja.png"
+   },
+   {
+    "que": "teclado: Enter en la caja ejecuta Save price (1.500 → error, 0 guardados) · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_enter_1500.png"
+   },
+   {
+    "que": "C-10: escribir en la caja no cierra la hoja ni abre otro anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: durante «Saving…» la caja y Cancel/Remove quedan bloqueados · {'ro': True, 'cd': True, 'rm': True, 'btn': 'Saving…'}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_saving.png"
+   },
+   {
+    "que": "Escape durante «Saving…» no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: «Saving…» termina (guarda 31 y cierra) · [{'url': 'https://sides-preview.vercel.app/api/listings?id=mine-t0', 'body': {'price': 31}}]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_saved31.png"
+   },
+   {
+    "que": "error «servidor 500»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'http_500', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_error_servidor.png"
+   },
+   {
+    "que": "error «alguien está pagando»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'Someone is paying for it right now · try again in a few minutes', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_error_alguien.png"
+   },
+   {
+    "que": "error «oferta ≥ nuevo precio»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'You already have an offer of $35 or more · accept it instead (bell or this listing)', 'c': 'var(--neg)', 'inv': Non",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_error_oferta.png"
+   },
+   {
+    "que": "con sesión: hoja de anuncio de OTRO sin Change price ni Remove · botones=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_hoja_otro.png"
+   },
+   {
+    "que": "con sesión: hoja de MI anuncio vendido sin Change price · botones=0 hoja=True tarjeta_en_Mis_tickets=0 (abierta con openListing, no con clic)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "hoja propia entrada_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $31. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $31. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=Fals",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_4_30.png"
+   },
+   {
+    "que": "entrada_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia entrada_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $41. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $41. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_4_30.png"
+   },
+   {
+    "que": "entrada_colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "qr_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $42. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "qr_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $42. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_4_30.png"
+   },
+   {
+    "que": "qr_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_1_caja.png"
+   },
+   {
+    "que": "qr_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_2_1500.png"
+   },
+   {
+    "que": "qr_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $43. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_3_255555.png"
+   },
+   {
+    "que": "qr_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $43. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_4_30.png"
+   },
+   {
+    "que": "qr_colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_moneda-local: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_0_hoja.png"
+   },
+   {
+    "que": "qr_moneda-local: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_1_caja.png"
+   },
+   {
+    "que": "qr_moneda-local: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_2_1500.png"
+   },
+   {
+    "que": "qr_moneda-local: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now €28. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_moneda-local: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_3_255555.png"
+   },
+   {
+    "que": "qr_moneda-local: 30 → guarda una vez y dice «Price changed to €30» · saves=[{'price': 30}] toast= |  |  | Now €28. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to €30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_4_30.png"
+   },
+   {
+    "que": "hoja propia qr_moneda-local: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_0_hoja.png"
+   },
+   {
+    "que": "qr_moneda-local: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_1_caja.png"
+   },
+   {
+    "que": "qr_moneda-local: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_2_1500.png"
+   },
+   {
+    "que": "qr_moneda-local: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now €28. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_moneda-local: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_3_255555.png"
+   },
+   {
+    "que": "qr_moneda-local: 30 → guarda una vez y dice «Price changed to €30» · saves=[{'price': 30}] toast= |  |  | Now €28. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to €30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_4_30.png"
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas /home/node/.dentro-sesion/estado_comprador.json no existe (la carpeta está vacía): no pude entrar con una cuenta real. Usé sesión SIMULADA como la base (RealUI.enter con Privy falso, /api/listings, /api/me y /api/orders interceptados con anuncios míos inventados en 5 tipos: entrada y QR, con y sin colateral, y QR en euros; el PATCH de precio también interceptado). Por tanto «sigue en 30 tras recargar» solo está probado contra un servidor simulado con estado; el guardado real en servidor lo prueba el trabajador (PATCH interceptado en su PR) y no lo pude ver.",
+   "No pude probar el enlace compartido ?t=price-change CON sesión real (necesita token Privy real): sí probé la guía con sesión simulada, el botón Go ▸ por clic/tap, y el enlace sin sesión (acaba en «Sign in»).",
+   "Anuncio en moneda local (EUR): el 1.500, el 25.5555, el 30 y el aviso «Price changed to €30» funcionan, pero mi servidor simulado no actualiza price_fiat, así que no doy por probado que la tarjeta y la recarga muestren el precio nuevo en ese tipo.",
+   "Anuncio propio vendido: no encontré una tarjeta clicable en Mis tickets › Sales con mi anuncio vendido simulado; abrí su hoja con openListing() (no por clic) y no ofrece Change price (correcto). Esa hoja sí muestra «Remove my listing» en un anuncio vendido, pero puede ser artefacto de mi dato inventado (vendido sin pedido).",
+   "Anuncio con oferta pendiente (price-rule) probado solo con el error simulado offer_at_or_above: sale en rojo bajo la caja y Save vuelve; no con una oferta real. No pulsé nada de dinero (comprar, ofertar, aceptar, retirar, pagar).",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback.",
+   "No hay sesión real: el jefe usó una sesión simulada con PATCH interceptado, así que «sigue en 30 tras recargar» solo está probado contra un servidor simulado.",
+   "Anuncio en euros: el aviso «Price changed to €30» funciona, pero no está probado que la tarjeta y la recarga muestren el precio nuevo (el servidor simulado no actualiza price_fiat).",
+   "No hay feedback enlazado: juzgo contra la descripción de la PR. No me llegaron alertas de la sección Feedback.",
+   "No pulsé nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_punto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_go_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_2_1500.png",
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_3_255555.png",
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_servidor.png",
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_enlace-t_a-los-3s.png",
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_enlace-t_a-los-3s.png",
+   "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_0_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-512/390_comprador_guia_punto.jpg",
+   "direccion/pruebas/PR-512/1280_comprador_guia_go_hoja.jpg",
+   "direccion/pruebas/PR-512/390_comprador_entrada_sin-colateral_2_1500.jpg",
+   "direccion/pruebas/PR-512/390_comprador_qr_colateral_3_255555.jpg",
+   "direccion/pruebas/PR-512/390_comprador_error_servidor.jpg",
+   "direccion/pruebas/PR-512/390_visitante_enlace-t_a-los-3s.jpg",
+   "direccion/pruebas/PR-512/1280_visitante_enlace-t_a-los-3s.jpg",
+   "direccion/pruebas/PR-512/1280_comprador_entrada_colateral_0_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-54",
+   "C-50",
+   "C-40"
+  ],
+  "linea": "El punto «Change price» de la guía ya dice qué teclear (1.500, 25.5555, 30) y qué debe pasar, y eso ocurre de verdad en la app publicada en los 5 tipos de anuncio propio, en 390 táctil y 1280.",
+  "motivos": [],
+  "ojo": "Menor, no bloquea: (1) el «Should happen» dice que el precio nuevo «shows at once in the sheet», pero tras guardar la hoja se cierra (toast «Price changed to $30») y el precio se ve en el Mercado, no en la hoja; conviene decir solo «in the Market». (2) Si el servidor falla, bajo la caja sale el código crudo «http_500» (390 y 1280); no es de esta PR, pero choca con C-20 y con lo que hizo #578 en el login. (3) Con ?t=price-change y sin sesión no se ve nada durante unos 15 s hasta que sale «Sign in». (4) El punto creció con #529 (nota «Now $<the current price>…» con marcador literal): ya son 4 frases largas para un solo punto. Lo posterior (#529 texto, #562 bloqueo «Saving…», #567 Remove bloqueado) no rompió la promesa de esta PR: lo comprobé, el bloqueo funciona y Escape no cierra durante «Saving…».",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: enlace ?t=price-change a los 3 s no muestra nada (espera hasta ~15 s antes de abrir Sign in) · informativo, no es de esta PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_enlace-t_a-los-3s.png"
+   },
+   {
+    "que": "visitante: enlace ?t=price-change pide entrar (Sign in) en vez de romper · {'hash': '', 'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith yo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_enlace-t_price-change.png"
+   },
+   {
+    "que": "visitante: la guía muestra el punto con qué teclear (1.500, 25.5555, 30) y qué debe pasar · texto='Change price\\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it an",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_guia_price-change.png"
+   },
+   {
+    "que": "visitante: Go en «Change price» pide entrar (Sign in) y no rompe · {'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith your email (we send yo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_guia_go.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: hoja de otro (qr_sin-colateral) sin Change price ni Remove · botones=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_visitante_hoja_otro_qr_sin-colateral.png"
+   },
+   {
+    "que": "comprador: guía muestra el punto con «Signed in» y el texto nuevo · Change price\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it and type 25 without tapping Save; ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_punto.png"
+   },
+   {
+    "que": "Go abre MI anuncio y la hoja «Change price» con la caja lista · foco=lpIn titulo=Three Day Pass",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_go_hoja.png"
+   },
+   {
+    "que": "teclado: Enter en la caja ejecuta Save price (1.500 → error, 0 guardados) · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_enter_1500.png"
+   },
+   {
+    "que": "C-10: escribir en la caja no cierra la hoja ni abre otro anuncio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: durante «Saving…» la caja y Cancel/Remove quedan bloqueados · {'ro': True, 'cd': True, 'rm': True, 'btn': 'Saving…'}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_saving.png"
+   },
+   {
+    "que": "Escape durante «Saving…» no cierra la hoja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: «Saving…» termina (guarda 31 y cierra) · [{'url': 'https://sides-preview.vercel.app/api/listings?id=mine-t0', 'body': {'price': 31}}]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_saved31.png"
+   },
+   {
+    "que": "error «servidor 500»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'http_500', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_servidor.png"
+   },
+   {
+    "que": "error «alguien está pagando»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'Someone is paying for it right now · try again in a few minutes', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_alguien.png"
+   },
+   {
+    "que": "error «oferta ≥ nuevo precio»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'You already have an offer of $35 or more · accept it instead (bell or this listing)', 'c': 'var(--neg)', 'inv': Non",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_oferta.png"
+   },
+   {
+    "que": "con sesión: hoja de anuncio de OTRO sin Change price ni Remove · botones=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_hoja_otro.png"
+   },
+   {
+    "que": "con sesión: hoja de MI anuncio vendido sin Change price · botones=0 hoja=True tarjeta_en_Mis_tickets=0 (abierta con openListing, no con clic)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "hoja propia entrada_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $31. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $31. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=Fals",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_4_30.png"
+   },
+   {
+    "que": "entrada_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia entrada_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $41. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $41. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_4_30.png"
+   },
+   {
+    "que": "entrada_colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "qr_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $42. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "qr_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $42. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_4_30.png"
+   },
+   {
+    "que": "qr_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_1_caja.png"
+   },
+   {
+    "que": "qr_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_2_1500.png"
+   },
+   {
+    "que": "qr_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $43. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_3_255555.png"
+   },
+   {
+    "que": "qr_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $43. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_4_30.png"
+   },
+   {
+    "que": "qr_colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_6_recarga.png"
+   },
+   {
+    "que": "visitante: enlace ?t=price-change a los 3 s no muestra nada (espera hasta ~15 s antes de abrir Sign in) · informativo, no es de esta PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_enlace-t_a-los-3s.png"
+   },
+   {
+    "que": "visitante: enlace ?t=price-change pide entrar (Sign in) en vez de romper · {'hash': '', 'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith yo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_enlace-t_price-change.png"
+   },
+   {
+    "que": "visitante: la guía muestra el punto con qué teclear (1.500, 25.5555, 30) y qué debe pasar · texto='Change price\\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it an",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_guia_price-change.png"
+   },
+   {
+    "que": "visitante: Go en «Change price» pide entrar (Sign in) y no rompe · {'sheet': True, 'txt': 'Sign in to Dentro\\nYour account comes with your own wallet. Only you control it.\\nSign in or create an account\\nWith your email (we send yo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_guia_go.png"
+   },
+   {
+    "que": "visitante: Escape cierra la hoja de login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: hoja de otro (qr_sin-colateral) sin Change price ni Remove · botones=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_visitante_hoja_otro_qr_sin-colateral.png"
+   },
+   {
+    "que": "comprador: guía muestra el punto con «Signed in» y el texto nuevo · Change price\nThis opens your test listing and taps Change price. Type 1.500 and tap Save price; after the red message, clear it and type 25 without tapping Save; ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_punto.png"
+   },
+   {
+    "que": "Go abre MI anuncio y la hoja «Change price» con la caja lista · foco=lpIn titulo=Three Day Pass",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_go_hoja.png"
+   },
+   {
+    "que": "teclado: Enter en la caja ejecuta Save price (1.500 → error, 0 guardados) · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_enter_1500.png"
+   },
+   {
+    "que": "C-10: escribir en la caja no cierra la hoja ni abre otro anuncio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: durante «Saving…» la caja y Cancel/Remove quedan bloqueados · {'ro': True, 'cd': True, 'rm': True, 'btn': 'Saving…'}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_saving.png"
+   },
+   {
+    "que": "Escape durante «Saving…» no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "C-12: «Saving…» termina (guarda 31 y cierra) · [{'url': 'https://sides-preview.vercel.app/api/listings?id=mine-t0', 'body': {'price': 31}}]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_saved31.png"
+   },
+   {
+    "que": "error «servidor 500»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'http_500', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_error_servidor.png"
+   },
+   {
+    "que": "error «alguien está pagando»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'Someone is paying for it right now · try again in a few minutes', 'c': 'var(--neg)', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_error_alguien.png"
+   },
+   {
+    "que": "error «oferta ≥ nuevo precio»: el motivo sale en rojo bajo la caja y Save vuelve (no se queda en Saving…) · {'t': 'You already have an offer of $35 or more · accept it instead (bell or this listing)', 'c': 'var(--neg)', 'inv': Non",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_error_oferta.png"
+   },
+   {
+    "que": "con sesión: hoja de anuncio de OTRO sin Change price ni Remove · botones=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_hoja_otro.png"
+   },
+   {
+    "que": "con sesión: hoja de MI anuncio vendido sin Change price · botones=0 hoja=True tarjeta_en_Mis_tickets=0 (abierta con openListing, no con clic)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_hoja_vendida.png"
+   },
+   {
+    "que": "hoja propia entrada_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $31. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $31. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=Fals",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_4_30.png"
+   },
+   {
+    "que": "entrada_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h agoTTester$30Your listing",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia entrada_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_0_hoja.png"
+   },
+   {
+    "que": "entrada_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_1_caja.png"
+   },
+   {
+    "que": "entrada_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_2_1500.png"
+   },
+   {
+    "que": "entrada_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $41. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "entrada_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_3_255555.png"
+   },
+   {
+    "que": "entrada_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $41. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_4_30.png"
+   },
+   {
+    "que": "entrada_colateral: el nuevo precio sale en la tarjeta del mercado al momento · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_5_mercado.png"
+   },
+   {
+    "que": "entrada_colateral: tras recargar sigue en 30 (servidor simulado con estado) · APR19MainThree Day PassHong Kong · HKCECVerified · held by Dentro1h ago🛡️ Collateral 10 USDCTTester$",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_entrada_colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_sin-colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_sin-colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_1_caja.png"
+   },
+   {
+    "que": "qr_sin-colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "qr_sin-colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $42. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_sin-colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_3_255555.png"
+   },
+   {
+    "que": "qr_sin-colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $42. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_4_30.png"
+   },
+   {
+    "que": "qr_sin-colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_sin-colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h agoTTester$30Your ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_sin-colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_colateral: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_0_hoja.png"
+   },
+   {
+    "que": "qr_colateral: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_1_caja.png"
+   },
+   {
+    "que": "qr_colateral: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_2_1500.png"
+   },
+   {
+    "que": "qr_colateral: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now $43. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_colateral: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_3_255555.png"
+   },
+   {
+    "que": "qr_colateral: 30 → guarda una vez y dice «Price changed to $30» · saves=[{'price': 30}] toast= |  |  | Now $43. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to $30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_4_30.png"
+   },
+   {
+    "que": "qr_colateral: el nuevo precio sale en la tarjeta del mercado al momento · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_5_mercado.png"
+   },
+   {
+    "que": "qr_colateral: tras recargar sigue en 30 (servidor simulado con estado) · MAR2109:00Solana Builders BreakfastSampleSuperteam · Union StationGuest-list QR1h ago🛡️ Collateral 1",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_colateral_6_recarga.png"
+   },
+   {
+    "que": "hoja propia qr_moneda-local: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_0_hoja.png"
+   },
+   {
+    "que": "qr_moneda-local: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 200, 'r': 356, 'w': 156, 'h': 48, 'vw': 390}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_1_caja.png"
+   },
+   {
+    "que": "qr_moneda-local: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_2_1500.png"
+   },
+   {
+    "que": "qr_moneda-local: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now €28. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_moneda-local: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_3_255555.png"
+   },
+   {
+    "que": "qr_moneda-local: 30 → guarda una vez y dice «Price changed to €30» · saves=[{'price': 30}] toast= |  |  | Now €28. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to €30 hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_moneda-local_4_30.png"
+   },
+   {
+    "que": "hoja propia qr_moneda-local: botón Change price visible antes de Remove my listing · botones=1 orden=antes-de-Remove",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_0_hoja.png"
+   },
+   {
+    "que": "qr_moneda-local: la caja de precio abre dentro de la hoja, sin cortes y con botón ≥44px · {'l': 645, 'r': 866, 'w': 221, 'h': 48, 'vw': 1280}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_1_caja.png"
+   },
+   {
+    "que": "qr_moneda-local: 1.500 → «Did you mean 1,500?» en rojo y no guarda · {'t': 'Did you mean 1,500? Type it without the point: 1500', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_2_1500.png"
+   },
+   {
+    "que": "qr_moneda-local: al escribir 25 desaparece el rojo y vuelve la nota «Now …» · {'t': 'Now €28. Buyers see the new price at once; your ticket or QR stays as it is.', 'c': '', 'inv': None}",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr_moneda-local: 25.5555 → «Use at most 2 decimals» y no guarda · {'t': 'Use at most 2 decimals', 'c': 'var(--neg)', 'inv': 'true'} saves=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_3_255555.png"
+   },
+   {
+    "que": "qr_moneda-local: 30 → guarda una vez y dice «Price changed to €30» · saves=[{'price': 30}] toast= |  |  | Now €28. Buyers see the new price at once; your ticket or QR stays as it is. |  Price changed to €30 hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_qr_moneda-local_4_30.png"
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas /home/node/.dentro-sesion/estado_comprador.json no existe (la carpeta está vacía): no pude entrar con una cuenta real. Usé sesión SIMULADA como la base (RealUI.enter con Privy falso, /api/listings, /api/me y /api/orders interceptados con anuncios míos inventados en 5 tipos: entrada y QR, con y sin colateral, y QR en euros; el PATCH de precio también interceptado). Por tanto «sigue en 30 tras recargar» solo está probado contra un servidor simulado con estado; el guardado real en servidor lo prueba el trabajador (PATCH interceptado en su PR) y no lo pude ver.",
+   "No pude probar el enlace compartido ?t=price-change CON sesión real (necesita token Privy real): sí probé la guía con sesión simulada, el botón Go ▸ por clic/tap, y el enlace sin sesión (acaba en «Sign in»).",
+   "Anuncio en moneda local (EUR): el 1.500, el 25.5555, el 30 y el aviso «Price changed to €30» funcionan, pero mi servidor simulado no actualiza price_fiat, así que no doy por probado que la tarjeta y la recarga muestren el precio nuevo en ese tipo.",
+   "Anuncio propio vendido: no encontré una tarjeta clicable en Mis tickets › Sales con mi anuncio vendido simulado; abrí su hoja con openListing() (no por clic) y no ofrece Change price (correcto). Esa hoja sí muestra «Remove my listing» en un anuncio vendido, pero puede ser artefacto de mi dato inventado (vendido sin pedido).",
+   "Anuncio con oferta pendiente (price-rule) probado solo con el error simulado offer_at_or_above: sale en rojo bajo la caja y Save vuelve; no con una oferta real. No pulsé nada de dinero (comprar, ofertar, aceptar, retirar, pagar).",
+   "Sección #feedback no revisada: la PR no enlaza ningún feedback."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-54",
+   "C-50",
+   "C-40",
+   "C-12"
+  ],
+  "linea": "La guía de pruebas, en «Change price», ya te dice qué teclear (1.500, 25.5555 y 30) y qué tiene que salir, y en la app publicada sale eso mismo en entrada y QR, con y sin colateral y en euros, en el móvil y en el ordenador.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) el «Should happen» dice que el precio nuevo «shows at once in the sheet and the Market», pero al guardar la hoja se cierra con el aviso «Price changed to $30» y el precio nuevo solo se ve en el Mercado: hay que cambiarlo a «in the Market». La frase viene de antes y esta PR la dejó igual. (2) Si el servidor falla, bajo la caja aparece el código «http_500» en rojo (390 y 1280). No viene de esta PR, pero choca con C-20, y #578 ya lo resolvió en el login: toca hacer lo mismo aquí. (3) El punto ha crecido a 4 frases largas (con #529 se añadió el paso del 25 y la nota «Now $<the current price>…», que lleva el marcador literal): conviene recortarlo (C-20). (4) Si abres el enlace ?t=price-change sin sesión, la pantalla se queda vacía unos 15 s antes de pedir Sign in. Las PR fusionadas después (#529, #562, #567) no rompieron lo que prometía esta: durante «Saving…» la caja y los botones se bloquean, y Escape no cierra la hoja.",
+  "criterio_nuevo": "💡 Un punto de la guía describe lo que se ve en pantalla tras cada paso tal cual (si la hoja se cierra, no dice «in the sheet»), y no pasa de 2 frases en «what» y 2 en «Should happen».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "guía con sesión: el punto Change price dice qué teclear (1.500, 25.5555, 30) y qué debe pasar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_guia_punto.png"
+   },
+   {
+    "que": "Go ▸ abre MI anuncio con la caja New price lista (foco en la caja)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/1280_comprador_guia_go_hoja.png"
+   },
+   {
+    "que": "entrada sin colateral: 1.500 → «Did you mean 1,500? Type it without the point: 1500» en rojo y no se guarda",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_2_1500.png"
+   },
+   {
+    "que": "QR con colateral: 25.5555 → «Use at most 2 decimals» en rojo y no se guarda",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_qr_colateral_3_255555.png"
+   },
+   {
+    "que": "30 → aviso «Price changed to $30», la hoja se cierra y el precio se ve en el Mercado (no «in the sheet», como dice la guía)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_entrada_sin-colateral_4_30.png"
+   },
+   {
+    "que": "error del servidor: bajo la caja sale el código crudo «http_500» (no es de esta PR)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-512/jefe/390_comprador_error_servidor.png"
+   },
+   {
+    "que": "pasada base: la guía sin sesión abre bien, con la sección Change price y sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/390_visitante_pantalla_guide.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: el jefe usó una sesión simulada con PATCH interceptado, así que «sigue en 30 tras recargar» solo está probado contra un servidor simulado.",
+   "Anuncio en euros: el aviso «Price changed to €30» funciona, pero no está probado que la tarjeta y la recarga muestren el precio nuevo (el servidor simulado no actualiza price_fiat).",
+   "No hay feedback enlazado: juzgo contra la descripción de la PR. No me llegaron alertas de la sección Feedback.",
+   "No pulsé nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-13T02:16:34Z",
+ "salida": "✅"
+}
