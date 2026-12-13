@@ -1,0 +1,1287 @@
+{
+ "pr": 513,
+ "titulo": "My tickets › Show QR: leaving while it loads no longer pops the QR up where you went; a 2nd tap doesn't fetch again (tickets.js v34, SW v19.090)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T22:52:01Z",
+ "commit": "302388681468404a3cdc570e7387b7aed83d251f",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "En My tickets, si tocas «QR» y te vas mientras carga (otra pestaña o Atrás), el QR ya no te salta encima de donde estás; si te quedas, se abre, y un segundo toque no lo pide otra vez. Sigue igual en la app publicada hoy (tickets.js v43).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: 1) C-54: la guía de pruebas no tiene un punto para «Show QR mientras carga» ni la PR trae enlace ?t=; para Redox sería útil añadirlo (es de 🔧 técnico; la regla es del 10-dic y esta PR es solo un arreglo pequeño). 2) Menor: si mientras carga abres el panel de Feedback (la burbuja dorada), el QR se abre debajo y aparece al cerrarlo; con la campana y Cuenta no pasa. 3) Con sesión se probó con pedidos simulados, no con la cuenta real de comprador.",
+ "criterio_nuevo": "💡 C-12: una hoja que espera a la red solo se abre si sigues donde tocaste, y cualquier panel abierto encima (también Feedback) cuenta como «ya no estás ahí».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-513",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "Mis entradas sin sesión: pide «Sign in», sin botón QR ni errores · botones QR=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_visitante_mis_entradas.png"
+   },
+   {
+    "que": "Visitante toca «Sign in» en Mis entradas: abre la hoja de acceso · hoja abierta=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_visitante_sign_in.png"
+   },
+   {
+    "que": "Visitante: llamar openQR con un pedido inexistente (llamada sintética) no abre nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: tocar un anuncio abre su hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_back_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_back_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_back_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_tab_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_back_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_stay_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_back_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y abrir el pedido · hash #orders→#orders/0abc0002-2222-3333-4444-555566667702→#orders/0abc0002-2222-3333-4444-555566667702 · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_card_2_despues.png"
+   },
+   {
+    "que": "qr_col: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "qr_col: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ticket_sin: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "ticket_sin: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Error del servidor al cargar el QR y quedarse: sale el aviso «Couldn't load the QR» · aviso visto=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_error_stay.png"
+   },
+   {
+    "que": "Error del servidor al cargar el QR y haberse ido: no sale aviso en otra pantalla · aviso visto=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_error_tab.png"
+   },
+   {
+    "que": "Vista «Sales» (pedido de otro, vendedor): sin botón QR · botones QR=0 · 'MAR\\n21\\n09:00\\nSolana Builders Breakfast\\nETHDenver 2027 · $5\\nS'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_vista_ventas.png"
+   },
+   {
+    "que": "Enlace #orders/<id> abre el pedido; hay forma de ver el QR · elementos data-qr=0 · texto='Test app · free test money · no real money | Skip to content | · home | 🔔 | Account, | T | $'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_enlace_pedido_ticket_col.png"
+   },
+   {
+    "que": "Mis entradas sin sesión: pide «Sign in», sin botón QR ni errores · botones QR=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_visitante_mis_entradas.png"
+   },
+   {
+    "que": "Visitante toca «Sign in» en Mis entradas: abre la hoja de acceso · hoja abierta=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_visitante_sign_in.png"
+   },
+   {
+    "que": "Visitante: llamar openQR con un pedido inexistente (llamada sintética) no abre nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: tocar un anuncio abre su hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_back_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_tab_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_back_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_stay_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_back_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y abrir el pedido · hash #orders→#orders/0abc0002-2222-3333-4444-555566667702→#orders/0abc0002-2222-3333-4444-555566667702 · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_card_2_despues.png"
+   },
+   {
+    "que": "qr_col: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "qr_col: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ticket_sin: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "ticket_sin: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Error del servidor al cargar el QR y quedarse: sale el aviso «Couldn't load the QR» · aviso visto=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_error_stay.png"
+   },
+   {
+    "que": "Error del servidor al cargar el QR y haberse ido: no sale aviso en otra pantalla · aviso visto=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_error_tab.png"
+   },
+   {
+    "que": "Vista «Sales» (pedido de otro, vendedor): sin botón QR · botones QR=0 · 'MAR\\n21\\n09:00\\nSolana Builders Breakfast\\nETHDenver 2027 · $5\\nS'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_vista_ventas.png"
+   },
+   {
+    "que": "Enlace #orders/<id> abre el pedido; hay forma de ver el QR · elementos data-qr=0 · texto='Test app · free test money · no real money | Skip to content | · home | Market | Map | Sel'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_enlace_pedido_ticket_col.png"
+   },
+   {
+    "que": "(ojo menor) tocar QR y, mientras carga, abrir el panel de Feedback (burbuja dorada): el QR se abre debajo del panel",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja_2_despues.png"
+   },
+   {
+    "que": "tras error al cargar el QR, un nuevo toque lo vuelve a pedir (no queda bloqueado) · GET 1→2",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_error_reintento.png"
+   },
+   {
+    "que": "(ojo menor) tocar QR y, mientras carga, abrir el panel de Feedback (burbuja dorada): el QR se abre debajo del panel",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja_2_despues.png"
+   },
+   {
+    "que": "tras error al cargar el QR, un nuevo toque lo vuelve a pedir (no queda bloqueado) · GET 1→2",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_error_reintento.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de campana: el QR no la pisa · durante='Notifications | Nothing yet | ' después='Notifications | Nothing yet | ' qr=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja-campana_2_despues.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de cuenta: el QR no la pisa · durante='Tester |  Signed in with Privy' después='Tester |  Signed in with Privy' qr=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja-cuenta_2_despues.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de campana: el QR no la pisa · durante='Notifications | Nothing yet | ' después='Notifications | Nothing yet | ' qr=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja-campana_2_despues.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de cuenta: el QR no la pisa · durante='Tester |  Signed in with Privy' después='Tester |  Signed in with Privy' qr=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja-cuenta_2_despues.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude entrar con la sesión real de comprador ni ver pedidos reales. Con sesión probé en la app publicada con sesión SIMULADA en mi navegador (RealUI.enter + /api/orders, /api/orders?id= y /api/listings interceptados; GET del QR retrasado 2,5 s con un envoltorio de fetch en la página). Valida la lógica del código publicado (tickets.js v43), no el servidor real ni IndexedDB de un móvil real.",
+   "El QR de las pruebas es una imagen de relleno (verde), no un QR de Luma; no probé escaneo ni red móvil real/offline.",
+   "Pedidos simulados: QR de side event con y sin colateral, entrada con y sin colateral, QR de pedido ya liberado (recibo), entrada en disputa y pedido de otro (vista Sales, sin botón QR). 'Propia/de otro' = comprador vs. pedido del vendedor; no hay hoja QR para pedidos de otros.",
+   "Visitante: Mis entradas pide 'Sign in to see your tickets' sin botón QR; no puede llegar al código nuevo (requiere pedido real y propio). La llamada sintética openQR('nope') da 'Cannot read properties of undefined (reading listing)' desde el código ORIGINAL (_oq), que la PR no toca y la interfaz no puede provocar: no lo cuento como error nuevo. La pasada base no trae errores JS.",
+   "No probé la sección #feedback con sesión (no hay feedback enlazado a la PR). No pulsé nada que mueva dinero.",
+   "Mi script heredado medía mal (retardo con time.sleep bloqueaba el cliente de Playwright); lo corregí con un retardo dentro del navegador y repetí todo. Las capturas de la pasada anterior están en _anteriores/.",
+   "No hay sesión real de comprador guardada: lo de con sesión lo probó el jefe con pedidos simulados y la red retrasada en el navegador (lógica del código publicado, no servidor ni IndexedDB de un móvil real).",
+   "El QR de las pruebas es una imagen de relleno; no se probó escaneo ni red móvil real.",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR. Las alertas de #feedback no venían en el mensaje."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_tab_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_stay_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_error_stay.png",
+   "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_dbl_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja-campana_1_durante.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-513/390_comprador_qr_col_tab_2_despues.jpg",
+   "direccion/pruebas/PR-513/390_comprador_qr_col_stay_2_despues.jpg",
+   "direccion/pruebas/PR-513/390_comprador_qr_col_error_stay.jpg",
+   "direccion/pruebas/PR-513/1280_comprador_ticket_sin_dbl_2_despues.jpg",
+   "direccion/pruebas/PR-513/390_comprador_otra-hoja_2_despues.jpg",
+   "direccion/pruebas/PR-513/1280_comprador_otra-hoja_2_despues.jpg",
+   "direccion/pruebas/PR-513/1280_comprador_otra-hoja-campana_1_durante.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-03",
+   "C-40"
+  ],
+  "linea": "En Mis entradas, si el QR no está guardado y sales mientras carga (otra pestaña o Atrás), ya no te salta el QR encima; un segundo toque no lo pide otra vez. Sigue funcionando en la app publicada hoy.",
+  "motivos": [],
+  "ojo": "1) C-54: la PR no toca web/guide.js ni enlaza ?t=; la guía no tiene ningún punto para «Show QR mientras carga» (tampoco los posteriores #517/#533), y a Redox le sirve para probarlo a mano. Es de 🔧 técnico, no frena aquí. 2) Menor: si mientras carga el QR abres el panel de Feedback (burbuja dorada, no es la hoja #m), el QR se abre por debajo; al cerrar Feedback aparece. Campana y Cuenta (hojas #m) sí quedan intactas. 3) La pasada base solo pudo probar como visitante (no hay sesión guardada); el comportamiento con sesión lo probé con pedidos simulados (ver limites).",
+  "criterio_nuevo": "💡 C-12/C-10: una hoja que espera a la red solo se abre si sigues donde tocaste; si hay otro overlay fuera de #m (Feedback), también debería contar. Opcional, bajo impacto.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Mis entradas sin sesión: pide «Sign in», sin botón QR ni errores · botones QR=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_visitante_mis_entradas.png"
+   },
+   {
+    "que": "Visitante toca «Sign in» en Mis entradas: abre la hoja de acceso · hoja abierta=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_visitante_sign_in.png"
+   },
+   {
+    "que": "Visitante: llamar openQR con un pedido inexistente (llamada sintética) no abre nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: tocar un anuncio abre su hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_back_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_back_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_back_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_tab_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_back_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_stay_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_vendida_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_back_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_disp_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y abrir el pedido · hash #orders→#orders/0abc0002-2222-3333-4444-555566667702→#orders/0abc0002-2222-3333-4444-555566667702 · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_card_2_despues.png"
+   },
+   {
+    "que": "qr_col: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "qr_col: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ticket_sin: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_ticket_sin_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "ticket_sin: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Error del servidor al cargar el QR y quedarse: sale el aviso «Couldn't load the QR» · aviso visto=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_error_stay.png"
+   },
+   {
+    "que": "Error del servidor al cargar el QR y haberse ido: no sale aviso en otra pantalla · aviso visto=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_error_tab.png"
+   },
+   {
+    "que": "Vista «Sales» (pedido de otro, vendedor): sin botón QR · botones QR=0 · 'MAR\\n21\\n09:00\\nSolana Builders Breakfast\\nETHDenver 2027 · $5\\nS'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_vista_ventas.png"
+   },
+   {
+    "que": "Enlace #orders/<id> abre el pedido; hay forma de ver el QR · elementos data-qr=0 · texto='Test app · free test money · no real money | Skip to content | · home | 🔔 | Account, | T | $'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_enlace_pedido_ticket_col.png"
+   },
+   {
+    "que": "Mis entradas sin sesión: pide «Sign in», sin botón QR ni errores · botones QR=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_visitante_mis_entradas.png"
+   },
+   {
+    "que": "Visitante toca «Sign in» en Mis entradas: abre la hoja de acceso · hoja abierta=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_visitante_sign_in.png"
+   },
+   {
+    "que": "Visitante: llamar openQR con un pedido inexistente (llamada sintética) no abre nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Visitante: tocar un anuncio abre su hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_visitante_hoja_anuncio.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "qr_sincol: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_back_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_col: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_col_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_sin: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_tab_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_back_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_stay_2_despues.png"
+   },
+   {
+    "que": "qr_vendida: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='Solana Builders BreakfastMar 2'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_vendida_dbl_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y ir a Market · hash #orders→#market→#market · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_tab_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y pulsar Atrás · hash #orders→→ · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_back_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y quedarse · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_stay_2_despues.png"
+   },
+   {
+    "que": "ticket_disp: tocar QR en la tarjeta y tocar 2 veces · hash #orders→#orders→#orders · hoja durante carga=False · QR abierto al final=True · GET=1  · hoja='GeneralMar 24–25, 2027 · Denve'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_disp_dbl_2_despues.png"
+   },
+   {
+    "que": "qr_col: tocar QR en la tarjeta y abrir el pedido · hash #orders→#orders/0abc0002-2222-3333-4444-555566667702→#orders/0abc0002-2222-3333-4444-555566667702 · hoja durante carga=False · QR abierto al final=False · GET=1  · hoja=''",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_card_2_despues.png"
+   },
+   {
+    "que": "qr_col: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "qr_col: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "ticket_sin: QR ya guardado en el móvil se abre al momento (sin nuevo GET) · abierto en <0,8 s=True · GET nuevos=0",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_guardado_abre_al_momento.png"
+   },
+   {
+    "que": "ticket_sin: Escape cierra la hoja del QR · cerrada=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Error del servidor al cargar el QR y quedarse: sale el aviso «Couldn't load the QR» · aviso visto=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_error_stay.png"
+   },
+   {
+    "que": "Error del servidor al cargar el QR y haberse ido: no sale aviso en otra pantalla · aviso visto=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_qr_col_error_tab.png"
+   },
+   {
+    "que": "Vista «Sales» (pedido de otro, vendedor): sin botón QR · botones QR=0 · 'MAR\\n21\\n09:00\\nSolana Builders Breakfast\\nETHDenver 2027 · $5\\nS'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_vista_ventas.png"
+   },
+   {
+    "que": "Enlace #orders/<id> abre el pedido; hay forma de ver el QR · elementos data-qr=0 · texto='Test app · free test money · no real money | Skip to content | · home | Market | Map | Sel'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_enlace_pedido_ticket_col.png"
+   },
+   {
+    "que": "(ojo menor) tocar QR y, mientras carga, abrir el panel de Feedback (burbuja dorada): el QR se abre debajo del panel",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja_2_despues.png"
+   },
+   {
+    "que": "tras error al cargar el QR, un nuevo toque lo vuelve a pedir (no queda bloqueado) · GET 1→2",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_error_reintento.png"
+   },
+   {
+    "que": "(ojo menor) tocar QR y, mientras carga, abrir el panel de Feedback (burbuja dorada): el QR se abre debajo del panel",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja_2_despues.png"
+   },
+   {
+    "que": "tras error al cargar el QR, un nuevo toque lo vuelve a pedir (no queda bloqueado) · GET 1→2",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_error_reintento.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de campana: el QR no la pisa · durante='Notifications | Nothing yet | ' después='Notifications | Nothing yet | ' qr=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja-campana_2_despues.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de cuenta: el QR no la pisa · durante='Tester |  Signed in with Privy' después='Tester |  Signed in with Privy' qr=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja-cuenta_2_despues.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de campana: el QR no la pisa · durante='Notifications | Nothing yet | ' después='Notifications | Nothing yet | ' qr=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja-campana_2_despues.png"
+   },
+   {
+    "que": "tocar QR y, mientras carga, abrir la hoja de cuenta: el QR no la pisa · durante='Tester |  Signed in with Privy' después='Tester |  Signed in with Privy' qr=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_otra-hoja-cuenta_2_despues.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude entrar con la sesión real de comprador ni ver pedidos reales. Con sesión probé en la app publicada con sesión SIMULADA en mi navegador (RealUI.enter + /api/orders, /api/orders?id= y /api/listings interceptados; GET del QR retrasado 2,5 s con un envoltorio de fetch en la página). Valida la lógica del código publicado (tickets.js v43), no el servidor real ni IndexedDB de un móvil real.",
+   "El QR de las pruebas es una imagen de relleno (verde), no un QR de Luma; no probé escaneo ni red móvil real/offline.",
+   "Pedidos simulados: QR de side event con y sin colateral, entrada con y sin colateral, QR de pedido ya liberado (recibo), entrada en disputa y pedido de otro (vista Sales, sin botón QR). 'Propia/de otro' = comprador vs. pedido del vendedor; no hay hoja QR para pedidos de otros.",
+   "Visitante: Mis entradas pide 'Sign in to see your tickets' sin botón QR; no puede llegar al código nuevo (requiere pedido real y propio). La llamada sintética openQR('nope') da 'Cannot read properties of undefined (reading listing)' desde el código ORIGINAL (_oq), que la PR no toca y la interfaz no puede provocar: no lo cuento como error nuevo. La pasada base no trae errores JS.",
+   "No probé la sección #feedback con sesión (no hay feedback enlazado a la PR). No pulsé nada que mueva dinero.",
+   "Mi script heredado medía mal (retardo con time.sleep bloqueaba el cliente de Playwright); lo corregí con un retardo dentro del navegador y repetí todo. Las capturas de la pasada anterior están en _anteriores/."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "En My tickets, si tocas «QR» y te vas mientras carga (otra pestaña o Atrás), el QR ya no te salta encima de donde estás; si te quedas, se abre, y un segundo toque no lo pide otra vez. Sigue igual en la app publicada hoy (tickets.js v43).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: 1) C-54: la guía de pruebas no tiene un punto para «Show QR mientras carga» ni la PR trae enlace ?t=; para Redox sería útil añadirlo (es de 🔧 técnico; la regla es del 10-dic y esta PR es solo un arreglo pequeño). 2) Menor: si mientras carga abres el panel de Feedback (la burbuja dorada), el QR se abre debajo y aparece al cerrarlo; con la campana y Cuenta no pasa. 3) Con sesión se probó con pedidos simulados, no con la cuenta real de comprador.",
+  "criterio_nuevo": "💡 C-12: una hoja que espera a la red solo se abre si sigues donde tocaste, y cualquier panel abierto encima (también Feedback) cuenta como «ya no estás ahí».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tocar QR (no guardado, carga lenta) y pasar a Market: Market queda limpio, sin QR encima",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "tocar QR y quedarse: se abre la hoja con título, lugar y «Turn your brightness up…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "error del servidor y quedarse: aviso «Couldn't load the QR · http 500», nada colgado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_qr_col_error_stay.png"
+   },
+   {
+    "que": "doble toque en entrada sin colateral: 1 sola petición y se abre el QR centrado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/1280_comprador_ticket_sin_dbl_2_despues.png"
+   },
+   {
+    "que": "(menor) abrir Feedback mientras carga: el QR queda debajo del panel",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-513/jefe/390_comprador_otra-hoja_2_despues.png"
+   },
+   {
+    "que": "código publicado (tickets.js?v=43) conserva here() y WAIT[\"qr:\"]; pasada base sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/390_visitante_pantalla_orders.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real de comprador guardada: lo de con sesión lo probó el jefe con pedidos simulados y la red retrasada en el navegador (lógica del código publicado, no servidor ni IndexedDB de un móvil real).",
+   "El QR de las pruebas es una imagen de relleno; no se probó escaneo ni red móvil real.",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR. Las alertas de #feedback no venían en el mensaje."
+  ]
+ },
+ "fecha": "2026-12-13T04:37:30Z",
+ "salida": "✅"
+}
