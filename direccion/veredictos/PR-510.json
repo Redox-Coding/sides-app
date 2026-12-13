@@ -1,0 +1,639 @@
+{
+ "pr": 510,
+ "titulo": "Admin › tabs: a slow old load no longer paints over the tab you switched to",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T22:21:55Z",
+ "commit": "8441a071b527b4dc2fb3b36e6ec533512000b5bd",
+ "ficheros": [
+  "web/feedback.js",
+  "web/flows.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En Admin, si cambias de pestaña o repites una búsqueda mientras otra sigue cargando, solo ves lo último que pediste; ni la lista vieja ni su error tardío tapan la pestaña nueva.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: probado solo con sesión admin simulada y /api/admin interceptado (no hay sesión real guardada), así que el backend real no se vio. La PR no añadió punto a la 🧪 Test guide (C-54); es una carrera interna de Admin difícil de probar a mano, por eso queda como ojo y no como devolución. Los guardas data-load siguen en origin/main y la app publicada (SW v20.370) se comporta bien tras las PR posteriores: nada lo rompió. Sin alertas de Feedback en el mensaje que toquen esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-510",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga con tarjetas · tarjetas=8 errores=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta qr abre su hoja con Buy · hoja de Solana Builders Breakfast, $5 (about 5.0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "#admin sin sesión no rompe ni enseña datos · texto='Arbitration\\nInternal · demo data · not in the menu. Promise: answer within 72\\xa0h.' errores=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_admin.png"
+   },
+   {
+    "que": "disputes-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-lenta_a_feedback.png"
+   },
+   {
+    "que": "buscar-slow_luego_fast · pestaña activa='Users' · lista='Search\\nUSR_fast\\n· no wallet · since Dec 2026\\nBlock'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_buscar-slow_luego_fast.png"
+   },
+   {
+    "que": "transfers-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_transfers-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-lenta_sin-cambiar · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 46s left\\n? → ?\\nHistory\\n'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "transfers-lenta_sin-cambiar · pestaña activa='Transfers' · lista=\"Transfers Dentro must do inside Luma / the event's site. Automation is\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_transfers-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "feedback-lenta_a_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 44s left\\n? → ?\\nHistory\\n'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_feedback-lenta_a_disputes.png"
+   },
+   {
+    "que": "feedback_All_luego_New · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_feedback_All_luego_New.png"
+   },
+   {
+    "que": "qr_review-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_qr_review-lenta_a_feedback.png"
+   },
+   {
+    "que": "reports-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_reports-lenta_a_feedback.png"
+   },
+   {
+    "que": "custody-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_custody-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-error-tardio_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-error-tardio_a_feedback.png"
+   },
+   {
+    "que": "disputes-error_sin-cambiar · pestaña activa='Disputes' · lista=\"Couldn't load\\nboom · check your connection and try again.\\nTry again\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-error_sin-cambiar.png"
+   },
+   {
+    "que": "disputes_feedback_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 46s left\\n? → ?\\nHistory\\n'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes_feedback_disputes.png"
+   },
+   {
+    "que": "mercado carga con tarjetas · tarjetas=8 errores=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta qr abre su hoja con Buy · hoja de Solana Builders Breakfast, $5 (about 5.0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "#admin sin sesión no rompe ni enseña datos · texto='Arbitration\\nInternal · demo data · not in the menu. Promise: answer within 72\\xa0h.' errores=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_admin.png"
+   },
+   {
+    "que": "disputes-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-lenta_a_feedback.png"
+   },
+   {
+    "que": "buscar-slow_luego_fast · pestaña activa='Users' · lista='Search\\nUSR_fast\\n· no wallet · since Dec 2026\\nBlock'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_buscar-slow_luego_fast.png"
+   },
+   {
+    "que": "transfers-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_transfers-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-lenta_sin-cambiar · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 47s left\\n? → ?\\nHistory\\n'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "transfers-lenta_sin-cambiar · pestaña activa='Transfers' · lista=\"Transfers Dentro must do inside Luma / the event's site. Automation is\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_transfers-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "feedback-lenta_a_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 43s left\\n? → ?\\nHistory\\n'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_feedback-lenta_a_disputes.png"
+   },
+   {
+    "que": "feedback_All_luego_New · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_feedback_All_luego_New.png"
+   },
+   {
+    "que": "qr_review-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_qr_review-lenta_a_feedback.png"
+   },
+   {
+    "que": "reports-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_reports-lenta_a_feedback.png"
+   },
+   {
+    "que": "custody-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_custody-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-error-tardio_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-error-tardio_a_feedback.png"
+   },
+   {
+    "que": "disputes-error_sin-cambiar · pestaña activa='Disputes' · lista=\"Couldn't load\\nboom · check your connection and try again.\\nTry again\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-error_sin-cambiar.png"
+   },
+   {
+    "que": "disputes_feedback_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 46s left\\n? → ?\\nHistory\\n'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes_feedback_disputes.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador guardada (/home/node/.dentro-sesion/ está vacío): lo de Admin lo probé con una sesión admin simulada en el navegador y respuestas de /api/admin interceptadas (lentas 2,5 s, error 500, usuarios, reportes); las pruebas marcadas 'comprador' son esa sesión simulada. No se probó con la cuenta admin real ni con el backend real.",
+   "No se pudo ver 'antes/después' contra el main anterior (solo está publicada la versión actual); el FAIL en main lo atestigua la PR, aquí solo se comprueba que ahora PASA (11 escenarios × 390 y 1280, incluidos error tardío, New/All seguidos, QR review/Reports/Custody lentas y ida y vuelta).",
+   "La PR solo toca Admin: tarjetas y hojas de entrada/QR (con/sin colateral, propia, vendida, con oferta) no cambian. Como humo, en visitante abrí con tap/clic una tarjeta QR (modo demo) y Escape la cierra en 390 y 1280, sin errores JS; la tarjeta de entrada no existe en modo demo de visitante. El resto de tipos reales lo cubre la pasada base (solo visitante, 0 errores JS, commit 3089d4e9 = main actual).",
+   "Sección #feedback con sesión real y sus alertas ⚠️ (C-70) no se pudieron mirar: sin sesión real. Ninguna acción que mueve dinero se pulsó; la PR tampoco toca dinero.",
+   "Sin sesión, #admin muestra la página demo 'Arbitration · Internal · demo data' (con datos de ejemplo) en vez de 'Dentro team only'; es anterior a la PR y no la afecta, solo lo apunto.",
+   "Sin sesión admin real: todo Admin se probó con sesión simulada y respuestas interceptadas (lentas 2,5 s y error 500), no con el backend real.",
+   "No hay antes/después contra el main anterior en la app publicada; el FAIL en main lo atestigua la PR.",
+   "La PR no toca tarjetas ni hojas de entrada/QR; no hacía falta recorrer los tipos (C-03 no aplica). Nada que mueva dinero se pulsó."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-lenta_a_feedback.png",
+   "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_buscar-slow_luego_fast.png",
+   "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-error-tardio_a_feedback.png",
+   "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-error_sin-cambiar.png",
+   "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_hoja_qr.png",
+   "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_hoja_qr.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-510/390_admin_disputes-lenta_a_feedback.jpg",
+   "direccion/pruebas/PR-510/390_admin_buscar-slow_luego_fast.jpg",
+   "direccion/pruebas/PR-510/1280_admin_disputes-error-tardio_a_feedback.jpg",
+   "direccion/pruebas/PR-510/390_admin_disputes-error_sin-cambiar.jpg",
+   "direccion/pruebas/PR-510/1280_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-510/390_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-510/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-510/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "En Admin, si cambias de pestaña o repites una búsqueda mientras otra carga, ya solo se pinta lo último que pediste; el error tardío de la carga vieja tampoco pisa la lista.",
+  "motivos": [],
+  "ojo": "🧭 Ojo: la sesión 'comprador' no existía (/home/node/.dentro-sesion/ vacío) y Admin pide cuenta admin, así que la sesión admin es simulada (RealUI.enter + /api/admin interceptado con respuestas lentas), no el backend real. Los guardas (data-load en real.js/flows.js/feedback.js) siguen en origin/main y el comportamiento sigue bien en la app publicada (SW v20.370) tras las PR posteriores: nada lo rompió. La PR no añadió punto a la guía; los admin-* existentes cubren Admin › Feedback/Disputes pero no 'cambiar de pestaña durante una carga lenta' (carrera difícil de probar a mano).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga con tarjetas · tarjetas=8 errores=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta qr abre su hoja con Buy · hoja de Solana Builders Breakfast, $5 (about 5.0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "#admin sin sesión no rompe ni enseña datos · texto='Arbitration\\nInternal · demo data · not in the menu. Promise: answer within 72\\xa0h.' errores=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_visitante_admin.png"
+   },
+   {
+    "que": "disputes-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-lenta_a_feedback.png"
+   },
+   {
+    "que": "buscar-slow_luego_fast · pestaña activa='Users' · lista='Search\\nUSR_fast\\n· no wallet · since Dec 2026\\nBlock'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_buscar-slow_luego_fast.png"
+   },
+   {
+    "que": "transfers-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_transfers-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-lenta_sin-cambiar · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 46s left\\n? → ?\\nHistory\\n'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "transfers-lenta_sin-cambiar · pestaña activa='Transfers' · lista=\"Transfers Dentro must do inside Luma / the event's site. Automation is\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_transfers-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "feedback-lenta_a_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 44s left\\n? → ?\\nHistory\\n'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_feedback-lenta_a_disputes.png"
+   },
+   {
+    "que": "feedback_All_luego_New · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_feedback_All_luego_New.png"
+   },
+   {
+    "que": "qr_review-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_qr_review-lenta_a_feedback.png"
+   },
+   {
+    "que": "reports-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_reports-lenta_a_feedback.png"
+   },
+   {
+    "que": "custody-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_custody-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-error-tardio_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-error-tardio_a_feedback.png"
+   },
+   {
+    "que": "disputes-error_sin-cambiar · pestaña activa='Disputes' · lista=\"Couldn't load\\nboom · check your connection and try again.\\nTry again\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-error_sin-cambiar.png"
+   },
+   {
+    "que": "disputes_feedback_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 46s left\\n? → ?\\nHistory\\n'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes_feedback_disputes.png"
+   },
+   {
+    "que": "mercado carga con tarjetas · tarjetas=8 errores=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tocar tarjeta qr abre su hoja con Buy · hoja de Solana Builders Breakfast, $5 (about 5.0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "Escape cierra la hoja qr",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "#admin sin sesión no rompe ni enseña datos · texto='Arbitration\\nInternal · demo data · not in the menu. Promise: answer within 72\\xa0h.' errores=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_visitante_admin.png"
+   },
+   {
+    "que": "disputes-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-lenta_a_feedback.png"
+   },
+   {
+    "que": "buscar-slow_luego_fast · pestaña activa='Users' · lista='Search\\nUSR_fast\\n· no wallet · since Dec 2026\\nBlock'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_buscar-slow_luego_fast.png"
+   },
+   {
+    "que": "transfers-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_transfers-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-lenta_sin-cambiar · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 47s left\\n? → ?\\nHistory\\n'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "transfers-lenta_sin-cambiar · pestaña activa='Transfers' · lista=\"Transfers Dentro must do inside Luma / the event's site. Automation is\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_transfers-lenta_sin-cambiar.png"
+   },
+   {
+    "que": "feedback-lenta_a_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 43s left\\n? → ?\\nHistory\\n'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_feedback-lenta_a_disputes.png"
+   },
+   {
+    "que": "feedback_All_luego_New · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_feedback_All_luego_New.png"
+   },
+   {
+    "que": "qr_review-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_qr_review-lenta_a_feedback.png"
+   },
+   {
+    "que": "reports-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_reports-lenta_a_feedback.png"
+   },
+   {
+    "que": "custody-lenta_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_custody-lenta_a_feedback.png"
+   },
+   {
+    "que": "disputes-error-tardio_a_feedback · pestaña activa='Feedback' · lista='📋 Feedback section (status of each one)\\nWhat testers sent with the fee'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-error-tardio_a_feedback.png"
+   },
+   {
+    "que": "disputes-error_sin-cambiar · pestaña activa='Disputes' · lista=\"Couldn't load\\nboom · check your connection and try again.\\nTry again\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-error_sin-cambiar.png"
+   },
+   {
+    "que": "disputes_feedback_disputes · pestaña activa='Disputes' · lista='DISPMARK ticket\\n$10 · QR did not work\\n119h 59m 46s left\\n? → ?\\nHistory\\n'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes_feedback_disputes.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador guardada (/home/node/.dentro-sesion/ está vacío): lo de Admin lo probé con una sesión admin simulada en el navegador y respuestas de /api/admin interceptadas (lentas 2,5 s, error 500, usuarios, reportes); las pruebas marcadas 'comprador' son esa sesión simulada. No se probó con la cuenta admin real ni con el backend real.",
+   "No se pudo ver 'antes/después' contra el main anterior (solo está publicada la versión actual); el FAIL en main lo atestigua la PR, aquí solo se comprueba que ahora PASA (11 escenarios × 390 y 1280, incluidos error tardío, New/All seguidos, QR review/Reports/Custody lentas y ida y vuelta).",
+   "La PR solo toca Admin: tarjetas y hojas de entrada/QR (con/sin colateral, propia, vendida, con oferta) no cambian. Como humo, en visitante abrí con tap/clic una tarjeta QR (modo demo) y Escape la cierra en 390 y 1280, sin errores JS; la tarjeta de entrada no existe en modo demo de visitante. El resto de tipos reales lo cubre la pasada base (solo visitante, 0 errores JS, commit 3089d4e9 = main actual).",
+   "Sección #feedback con sesión real y sus alertas ⚠️ (C-70) no se pudieron mirar: sin sesión real. Ninguna acción que mueve dinero se pulsó; la PR tampoco toca dinero.",
+   "Sin sesión, #admin muestra la página demo 'Arbitration · Internal · demo data' (con datos de ejemplo) en vez de 'Dentro team only'; es anterior a la PR y no la afecta, solo lo apunto."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En Admin, si cambias de pestaña o repites una búsqueda mientras otra sigue cargando, solo ves lo último que pediste; ni la lista vieja ni su error tardío tapan la pestaña nueva.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: probado solo con sesión admin simulada y /api/admin interceptado (no hay sesión real guardada), así que el backend real no se vio. La PR no añadió punto a la 🧪 Test guide (C-54); es una carrera interna de Admin difícil de probar a mano, por eso queda como ojo y no como devolución. Los guardas data-load siguen en origin/main y la app publicada (SW v20.370) se comporta bien tras las PR posteriores: nada lo rompió. Sin alertas de Feedback en el mensaje que toquen esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Disputes lenta → Feedback: pestaña Feedback marcada y lista de Feedback (no Disputes)",
+    "tamano": "390",
+    "sesion": "admin simulada",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-lenta_a_feedback.png"
+   },
+   {
+    "que": "Buscar «slow» y luego «fast»: sale USR_fast con «fast» en la caja",
+    "tamano": "390",
+    "sesion": "admin simulada",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_buscar-slow_luego_fast.png"
+   },
+   {
+    "que": "Error tardío de Disputes tras pasar a Feedback: la lista de Feedback no se pisa",
+    "tamano": "1280",
+    "sesion": "admin simulada",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/1280_admin_disputes-error-tardio_a_feedback.png"
+   },
+   {
+    "que": "Error de Disputes sin cambiar de pestaña: sigue saliendo «Couldn't load» con Try again (no se queda en blanco)",
+    "tamano": "390",
+    "sesion": "admin simulada",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-510/jefe/390_admin_disputes-error_sin-cambiar.png"
+   },
+   {
+    "que": "Comprobado: data-load sigue en real.js, flows.js y feedback.js de origin/main; sides-preview sirve SW v20.370; pasada base 3089d4e9 con 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json"
+   }
+  ],
+  "limites": [
+   "Sin sesión admin real: todo Admin se probó con sesión simulada y respuestas interceptadas (lentas 2,5 s y error 500), no con el backend real.",
+   "No hay antes/después contra el main anterior en la app publicada; el FAIL en main lo atestigua la PR.",
+   "La PR no toca tarjetas ni hojas de entrada/QR; no hacía falta recorrer los tipos (C-03 no aplica). Nada que mueva dinero se pulsó."
+  ]
+ },
+ "fecha": "2026-12-13T01:21:25Z",
+ "salida": "✅"
+}
