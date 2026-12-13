@@ -287,7 +287,7 @@ function openBuy(id,step){
 function newOrder(l,buyer){const p=buyer===ME?ep(l):l.price,bc=buyCost(p);return {id:"O"+Date.now().toString().slice(-6),listing:l.id,buyer,seller:l.seller,price:p,feeB:bc.fee,feeN:bc.net,feeS:p*FEE_S,state:"unlocked",chat:[],at:Date.now(),tx:genSig()}}
 function createOrder(id){
  const l=S.listings.find(x=>x.id===id);if(!l||l.sold){closeM();return toast("This ticket was just sold")}const o=newOrder(l,ME);S.user.bal=Math.round((S.user.bal-buyCost(o.price).tot)*1e6)/1e6;
- l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");location.hash="#orders/"+o.id;
+ l.sold=true;S.orders.unshift(o);S.role="buyer";save();document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x.dataset.r==="buyer"));closeM();toast("Paid · ticket unlocked");if(window.Paloma)Paloma.llegar();location.hash="#orders/"+o.id;
 }
 // Order timeline (#39): the four escrow steps in plain words, shared by demo and real orders (real.js reuses openOrder).
 const STEPS=[["paid","Paid · money held by Dentro","The seller can't touch it yet."],["unlocked","Ticket unlocked in the app","Your QR is ready below."],["door","Event day","Show the QR at the door. Something wrong? Tap ⚠️ Report a problem until 24\u00a0h after the event."],["released","Seller paid","Money released from the escrow."]];

@@ -441,7 +441,7 @@ class SinIA(Exception):
         self.minutos, self.es_cuota, self.resumen = minutos, es_cuota, resumen
 
 
-def lanzar(sesion, modelo, mensaje, salida):
+def lanzar(sesion, modelo, mensaje, salida, respaldo=True):
     global LLAMADA_OK
     if TURNOS == 'manual':
         try:
@@ -478,6 +478,10 @@ def lanzar(sesion, modelo, mensaje, salida):
     m = RE_MIN.search(txt)
     if rc != 0 or es_cuota:
         log('turno falló', sesion, corto(txt[-300:], 200))
+        # 13-dic (Redox): sin cupo de Anthropic no se para el desarrollo. El mismo turno sigue con Grok.
+        if respaldo and es_cuota and not str(modelo).startswith('xai/'):
+            log('cupo', modelo, '→ xai/grok-4.7')
+            return lanzar(sesion + '-grok', 'xai/grok-4.7', mensaje, salida, respaldo=False)
         raise SinIA(int(m.group(1)) if m else None, es_cuota, corto(txt[-300:], 200))
     log('turno sin JSON', sesion)
     return None
