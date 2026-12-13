@@ -3,11 +3,15 @@
 // Granted only when an order is released (buyer and seller, 1 point per USDC).
 // Refunds, splits and a lost dispute for the buyer pay 0 to that side.
 // Same profile, same wallet or same email: 0. Both sides share a weekly cap per pair.
+// Attending (dentro-seeker#33): the buyer of a released order with no complaint gets ATTEND once per event.
+// Organizing waits for claimed organizers (sides-app#258); the "organize" reason is already allowed in the table.
 const A = require("./_auth");
 const PER_USDC = 1;
 const DAILY = 5;
 const WEEK_CAP = 200; // test figure: both sides of one buyer↔seller pair, Monday–Sunday UTC
+const ATTEND = 10; // once per profile per event, outside the weekly pair cap
 const NOTE = "Points have no cash value.";
+const EVENT_ID = /^[A-Za-z0-9_-]{1,40}$/;
 
 function num(x) { const n = +x; return Number.isFinite(n) ? n : 0; }
 function floorPoints(price) { const n = Math.floor(num(price) * PER_USDC); return n > 0 ? n : 0; }
@@ -68,6 +72,18 @@ function awardsFor(order, have, weekUsed, opts) {
   return out;
 }
 
+/** Pure. Attend row for the buyer, or null. `attended` is true when this buyer already has points for this event. */
+function attendFor(order, attended, opts) {
+  opts = opts || {};
+  if (!order || order.state !== "released" || !order.id || attended) return null;
+  if (!EVENT_ID.test(String(order.event_id || ""))) return null;
+  if (!A.UUID.test(String(order.buyer_id || ""))) return null;
+  if (opts.linked || sameParty(order, opts.profiles)) return null;
+  const res = order.resolution || {};
+  if (res.complaint || res.to === "buyer" || res.to === "split" || res.to === "none") return null;
+  return { profile_id: order.buyer_id, points: ATTEND, reason: "attend", order_id: order.id, pair_key: "ev:" + order.event_id };
+}
+
 function dailyRow(profileId, day) {
   return { profile_id: profileId, points: DAILY, reason: "daily", day: day, pair_key: null, order_id: null };
 }
@@ -109,7 +125,7 @@ async function grant(orderOrId) {
   if (!order || typeof order === "string") {
     const id = typeof order === "string" ? order : "";
     if (!A.UUID.test(id)) return { ok: true, skipped: "bad_id" };
-    const rows = await A.sb("orders?id=eq." + id + "&select=id,state,buyer_id,seller_id,buyer_wallet,seller_wallet,price_usdc,resolution,closed_at");
+    const rows = await A.sb("orders?id=eq." + id + "&select=id,state,event_id,buyer_id,seller_id,buyer_wallet,seller_wallet,price_usdc,resolution,closed_at");
     order = rows && rows[0];
   }
   if (!order || !A.UUID.test(String(order.id || ""))) return { ok: true, skipped: "no_order" };
@@ -140,7 +156,19 @@ async function grant(orderOrId) {
       if (e.message !== "conflict") throw e;
     }
   }
+  if (EVENT_ID.test(String(order.event_id || "")) && A.UUID.test(String(order.buyer_id || ""))) {
+    const went = (await A.sb("points_ledger?profile_id=eq." + order.buyer_id + "&reason=eq.attend&pair_key=eq." + encodeURIComponent("ev:" + order.event_id) + "&select=id&limit=1")) || [];
+    const row = attendFor(order, went.length > 0, { profiles });
+    if (row) {
+      try {
+        await A.sb("points_ledger", { method: "POST", headers: { prefer: "return=minimal" }, body: row });
+        inserted += 1;
+      } catch (e) {
+        if (e.message !== "conflict") throw e;
+      }
+    }
+  }
   return { ok: true, inserted };
 }
 
-module.exports = { PER_USDC, DAILY, WEEK_CAP, NOTE, awardsFor, weekStart, pairKey, sameParty, floorPoints, summary, claim, grant, total };
+module.exports = { PER_USDC, DAILY, WEEK_CAP, ATTEND, NOTE, awardsFor, attendFor, weekStart, pairKey, sameParty, floorPoints, summary, claim, grant, total };
