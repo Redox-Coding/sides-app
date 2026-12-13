@@ -7,8 +7,9 @@
 const crypto = require("crypto");
 const DOMAIN = "dentro-seeker";
 // 12-dic: wallets (Phantom, Solflare) compare the SIWS domain with the app's MWA identity (its uri host) and warn or refuse when
-// they differ, so the app may ask for its own host. Allowed: DOMAIN, the two Dentro hosts, and SIDES_SIWS_DOMAINS (comma list).
-const domains = () => [DOMAIN, "sides-preview.vercel.app", "sides-main.vercel.app"].concat(String(process.env.SIDES_SIWS_DOMAINS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
+// they differ, so the app may ask for its own host. Allowed: DOMAIN, the Dentro hosts, and SIDES_SIWS_DOMAINS (comma list).
+// 14-dic: own domain dentro.cloud (+ www) for the Seeker app's MWA identity (Seed Vault blocks the shared *.vercel.app).
+const domains = () => [DOMAIN, "sides-preview.vercel.app", "sides-main.vercel.app", "dentro.cloud", "www.dentro.cloud"].concat(String(process.env.SIDES_SIWS_DOMAINS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
 const pickDomain = d => { const x = typeof d === "string" ? d.trim().toLowerCase() : ""; return x && domains().includes(x) ? x : DOMAIN; };
 const STATEMENT = "Sign in to Dentro. This only proves you own this wallet: it does not move funds or cost any fee.";
 const TTL_MS = 5 * 60e3, SESSION_S = 30 * 86400;

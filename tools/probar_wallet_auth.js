@@ -91,6 +91,13 @@ const alice = kp(), bob = kp(), addr = W.b58enc(alice.pub), addrB = W.b58enc(bob
   ok(ch.fields.domain === "sides-preview.vercel.app" && ch.message.startsWith("sides-preview.vercel.app wants you"), "challenge with allowed host domain");
   ok(W.login({ address: addr, message: ch.message, signature: W.b58enc(sign(alice, ch.message)) }).address === addr, "login with host domain");
   ok(W.challenge(addr, undefined, "evil.example").fields.domain === "dentro-seeker", "unknown domain falls back to dentro-seeker");
+  // 14-dic: own domain dentro.cloud (+ www) is allowed as SIWS domain too
+  for (const d of ["dentro.cloud", "www.dentro.cloud", "DENTRO.CLOUD"]) {
+    const c2 = W.challenge(addr, undefined, d), dd = d.toLowerCase();
+    ok(c2.fields.domain === dd && c2.message.startsWith(dd + " wants you"), "challenge with " + d);
+    ok(W.login({ address: addr, message: c2.message, signature: W.b58enc(sign(alice, c2.message)) }).address === addr, "login with " + d);
+  }
+  ok(W.challenge(addr, undefined, "dentro.cloud.evil.example").fields.domain === "dentro-seeker", "look-alike of dentro.cloud falls back");
   const swapped = ch.message.replace("sides-preview.vercel.app wants", "dentro-seeker wants");
   throws(() => W.login({ address: addr, message: swapped, signature: W.b58enc(sign(alice, swapped)) }), "bad_nonce", "nonce is bound to the domain");
   const evil = ch.message.replace("sides-preview.vercel.app wants", "evil.example wants");
