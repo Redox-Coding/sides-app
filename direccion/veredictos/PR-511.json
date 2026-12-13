@@ -1,0 +1,731 @@
+{
+ "pr": 511,
+ "titulo": "Notifications: closing the bell while it says Loading… no longer marks them as read",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T22:27:19Z",
+ "commit": "d835aec01f76b41f4e96139ae2009217b53045ab",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Si abres la campana y la cierras mientras pone «Loading…», el número rojo se queda y nada se marca leído; si te quedas a ver la lista, se marca como siempre.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Con la lista ya en memoria (se ve al instante) y el refresco lento, cerrarla antes de que acabe la deja sin leer aunque la viste: el contador vuelve a pedir atención, opción prudente pero algo rara; si molesta, marcar al abrir cuando ya hay lista pintada. (2) Cerrar y reabrir en carga manda 2 inbox_read iguales: inofensivo. (3) C-54: no añade punto ?t= en la guía (bug de red lenta, el punto offer-bell ya existe); en próximos arreglos de campana, que la guía explique cómo forzarlo. Lo publicado (inbox.js v44, SW v20.370) conserva la guarda de #511; #521 y #531 no la rompieron. Sin alertas de Feedback enlazadas a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-511",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: no hay campana (nada de inbox) · campanas=0 boton_cuenta='Sign in'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_visitante_mercado_sin-campana.png"
+   },
+   {
+    "que": "visitante: el botón de cuenta abre «Sign in to Dentro» sin romper · h2='Sign in to Dentro'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_visitante_hoja_sign-in.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #orders) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_orders_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #sell) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_sell_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #guide) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_guide_despues.png"
+   },
+   {
+    "que": "campana (carga): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (con-oferta-pendiente) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='💬\\nAna offers $40 · Three Day Pass\\n1 min · 19 h left\\nAccept $40\\nDecline\\n✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' accept/decline presentes=True (no pulsados)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_quedarse_con-oferta-pendiente.png"
+   },
+   {
+    "que": "campana: cerrar en Loading… y abrir Account enseguida → no se marca y Account sigue abierta · reads=0 hoja='Tester' abierta=True bell='Notifications, 2 unread'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cerrar-y-abrir-cuenta.png"
+   },
+   {
+    "que": "campana: cerrar y reabrir mientras carga → ves la lista, se marca; salen 2 inbox_read idénticos (inofensivo) · reads=2 bell='Notifications'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cerrar-y-reabrir-en-carga.png"
+   },
+   {
+    "que": "campana: la carga falla (500) con la hoja abierta → mensaje claro y nada marcado leído · reads=0 texto=\"Notifications didn't load\\nCheck your connection and try again.\\nTry again\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_error-de-carga.png"
+   },
+   {
+    "que": "visitante: no hay campana (nada de inbox) · campanas=0 boton_cuenta='Sign in'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_visitante_mercado_sin-campana.png"
+   },
+   {
+    "que": "visitante: el botón de cuenta abre «Sign in to Dentro» sin romper · h2='Sign in to Dentro'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_visitante_hoja_sign-in.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #map) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-x_map_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #orders) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-x_orders_despues.png"
+   },
+   {
+    "que": "campana (carga): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (con-oferta-pendiente) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='💬\\nAna offers $40 · Three Day Pass\\n1 min · 19 h left\\nAccept $40\\nDecline\\n✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' accept/decline presentes=True (no pulsados)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_quedarse_con-oferta-pendiente.png"
+   },
+   {
+    "que": "campana: cerrar en Loading… y abrir Account enseguida → no se marca y Account sigue abierta · reads=0 hoja='Tester' abierta=True bell='Notifications, 2 unread'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cerrar-y-abrir-cuenta.png"
+   },
+   {
+    "que": "campana: cerrar y reabrir mientras carga → ves la lista, se marca; salen 2 inbox_read idénticos (inofensivo) · reads=2 bell='Notifications'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cerrar-y-reabrir-en-carga.png"
+   },
+   {
+    "que": "campana: la carga falla (500) con la hoja abierta → mensaje claro y nada marcado leído · reads=0 texto=\"Notifications didn't load\\nCheck your connection and try again.\\nTry again\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_error-de-carga.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion está vacía y la pasada base solo cubrió visitante): lo de comprador se probó con una sesión SIMULADA en mi navegador (token falso, /api/me, /api/orders y /api/listings?mine respondidos por mi script; el POST inbox_read se interceptó y nunca llegó al servidor). No se ha visto con una cuenta real ni contra el servidor real de notificaciones.",
+   "La lentitud se simuló reteniendo la respuesta de /api/me?inbox=1 hasta soltarla; no se probó con una red móvil lenta real.",
+   "La PR solo toca la campana: no afecta a tarjetas ni hojas de anuncio (entrada/QR, con o sin colateral, propia/de otro, vendida), así que no se probaron; sí se abrió la campana desde mercado, #orders, #sell, #guide y #map.",
+   "Con la oferta pendiente en la campana se llegó hasta Accept/Decline y se paró: no se pulsó nada que mueva dinero.",
+   "Sin feedback enlazado, no se revisó la sección #feedback.",
+   "La pasada base (hechos.json) solo trae visitante, 0 errores JS; mis 41 pasos tampoco tuvieron ningún error JS.",
+   "La sesión de comprador del jefe es simulada (token falso, APIs respondidas por script, inbox_read interceptado): no visto con cuenta real ni servidor real de notificaciones.",
+   "Lentitud simulada reteniendo /api/me?inbox=1, no red móvil real.",
+   "La pasada base solo trae visitante (sin campana); no hay tipos de tarjeta/hoja afectados por esta PR.",
+   "Sin feedback enlazado: no se revisó #feedback.",
+   "Las capturas se miraron con Read (view_image no admite esa ruta)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_quedarse_lista.png",
+   "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-fuera_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_visitante_mercado_sin-campana.png",
+   "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_visitante_hoja_sign-in.png",
+   "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_visitante_hoja_sign-in.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-511/390_comprador_campana_carga_cerrar-x_despues.jpg",
+   "direccion/pruebas/PR-511/390_comprador_campana_carga_quedarse_lista.jpg",
+   "direccion/pruebas/PR-511/1280_comprador_campana_cache_cerrar-fuera_despues.jpg",
+   "direccion/pruebas/PR-511/390_visitante_mercado_sin-campana.jpg",
+   "direccion/pruebas/PR-511/1280_visitante_hoja_sign-in.jpg",
+   "direccion/pruebas/PR-511/390_visitante_hoja_sign-in.jpg",
+   "direccion/pruebas/PR-511/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-511/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "Si cierras la campana mientras carga, ya no se marcan como leídas y el contador se queda; si te quedas en la hoja se marcan como siempre.",
+  "motivos": [],
+  "ojo": "(1) Cerrar y reabrir la campana mientras carga manda 2 inbox_read idénticos (la 1.ª llamada ve la hoja de la 2.ª): inofensivo, no hace falta devolver. (2) Con la lista ya en memoria (se ve al instante), cerrarla antes de que acabe el refresco la deja sin leer aunque se viera: es la opción prudente. (3) C-54: la PR no añade punto a la guía ni enlace ?t= (el bug solo sale con red lenta, difícil de probar a mano; el punto offer-bell ya existe). Lo posterior no lo rompió: #521 hizo alcanzable el «Loading…» real (1.ª carga en vuelo) y #531 añadió «Notifications didn't load · Try again»; la guarda de #511 sigue en inbox.js v44 y pasa en 390 y 1280.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: no hay campana (nada de inbox) · campanas=0 boton_cuenta='Sign in'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_visitante_mercado_sin-campana.png"
+   },
+   {
+    "que": "visitante: el botón de cuenta abre «Sign in to Dentro» sin romper · h2='Sign in to Dentro'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_visitante_hoja_sign-in.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #orders) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_orders_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #sell) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_sell_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #guide) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_guide_despues.png"
+   },
+   {
+    "que": "campana (carga): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (con-oferta-pendiente) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='💬\\nAna offers $40 · Three Day Pass\\n1 min · 19 h left\\nAccept $40\\nDecline\\n✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' accept/decline presentes=True (no pulsados)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cache_quedarse_con-oferta-pendiente.png"
+   },
+   {
+    "que": "campana: cerrar en Loading… y abrir Account enseguida → no se marca y Account sigue abierta · reads=0 hoja='Tester' abierta=True bell='Notifications, 2 unread'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cerrar-y-abrir-cuenta.png"
+   },
+   {
+    "que": "campana: cerrar y reabrir mientras carga → ves la lista, se marca; salen 2 inbox_read idénticos (inofensivo) · reads=2 bell='Notifications'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_cerrar-y-reabrir-en-carga.png"
+   },
+   {
+    "que": "campana: la carga falla (500) con la hoja abierta → mensaje claro y nada marcado leído · reads=0 texto=\"Notifications didn't load\\nCheck your connection and try again.\\nTry again\"",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_error-de-carga.png"
+   },
+   {
+    "que": "visitante: no hay campana (nada de inbox) · campanas=0 boton_cuenta='Sign in'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_visitante_mercado_sin-campana.png"
+   },
+   {
+    "que": "visitante: el botón de cuenta abre «Sign in to Dentro» sin romper · h2='Sign in to Dentro'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_visitante_hoja_sign-in.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-x_despues.png"
+   },
+   {
+    "que": "campana: tras cerrar a medias, reabrir y ver la lista → ahora sí se marcan leídas (1 inbox_read, badge fuera) · reads=1 bell='Notifications'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_reabrir-y-quedarse.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «fuera» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «atras» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-atras_despues.png"
+   },
+   {
+    "que": "campana (lista en memoria, refresco lento): cerrar con «escape» antes de que acabe → sin inbox_read y el contador se queda · visto_al_abrir='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' reads=0 antes='Notifications, 2 unread' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-escape_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #map) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-x_map_despues.png"
+   },
+   {
+    "que": "campana (1ª carga, «Loading…»): cerrar con «x» antes de que acabe → sin inbox_read y el contador se queda (desde #orders) · visto_al_abrir=' Loading…' reads=0 antes='Notifications' despues='Notifications, 2 unread' hoja_abierta=False",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_cerrar-x_orders_despues.png"
+   },
+   {
+    "que": "campana (carga): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_carga_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (lista) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_quedarse_lista.png"
+   },
+   {
+    "que": "campana (cache): quedarse en la hoja (con-oferta-pendiente) → se marcan leídas como antes, sin NaN/undefined · reads=1 bell='Notifications' hoja=True texto='💬\\nAna offers $40 · Three Day Pass\\n1 min · 19 h left\\nAccept $40\\nDecline\\n✉️\\nNew message\\n3 min\\n🎉\\nSold\\n1 h' accept/decline presentes=True (no pulsados)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_quedarse_con-oferta-pendiente.png"
+   },
+   {
+    "que": "campana: cerrar en Loading… y abrir Account enseguida → no se marca y Account sigue abierta · reads=0 hoja='Tester' abierta=True bell='Notifications, 2 unread'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cerrar-y-abrir-cuenta.png"
+   },
+   {
+    "que": "campana: cerrar y reabrir mientras carga → ves la lista, se marca; salen 2 inbox_read idénticos (inofensivo) · reads=2 bell='Notifications'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cerrar-y-reabrir-en-carga.png"
+   },
+   {
+    "que": "campana: la carga falla (500) con la hoja abierta → mensaje claro y nada marcado leído · reads=0 texto=\"Notifications didn't load\\nCheck your connection and try again.\\nTry again\"",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_error-de-carga.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion está vacía y la pasada base solo cubrió visitante): lo de comprador se probó con una sesión SIMULADA en mi navegador (token falso, /api/me, /api/orders y /api/listings?mine respondidos por mi script; el POST inbox_read se interceptó y nunca llegó al servidor). No se ha visto con una cuenta real ni contra el servidor real de notificaciones.",
+   "La lentitud se simuló reteniendo la respuesta de /api/me?inbox=1 hasta soltarla; no se probó con una red móvil lenta real.",
+   "La PR solo toca la campana: no afecta a tarjetas ni hojas de anuncio (entrada/QR, con o sin colateral, propia/de otro, vendida), así que no se probaron; sí se abrió la campana desde mercado, #orders, #sell, #guide y #map.",
+   "Con la oferta pendiente en la campana se llegó hasta Accept/Decline y se paró: no se pulsó nada que mueva dinero.",
+   "Sin feedback enlazado, no se revisó la sección #feedback.",
+   "La pasada base (hechos.json) solo trae visitante, 0 errores JS; mis 41 pasos tampoco tuvieron ningún error JS."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si abres la campana y la cierras mientras pone «Loading…», el número rojo se queda y nada se marca leído; si te quedas a ver la lista, se marca como siempre.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Con la lista ya en memoria (se ve al instante) y el refresco lento, cerrarla antes de que acabe la deja sin leer aunque la viste: el contador vuelve a pedir atención, opción prudente pero algo rara; si molesta, marcar al abrir cuando ya hay lista pintada. (2) Cerrar y reabrir en carga manda 2 inbox_read iguales: inofensivo. (3) C-54: no añade punto ?t= en la guía (bug de red lenta, el punto offer-bell ya existe); en próximos arreglos de campana, que la guía explique cómo forzarlo. Lo publicado (inbox.js v44, SW v20.370) conserva la guarda de #511; #521 y #531 no la rompieron. Sin alertas de Feedback enlazadas a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "campana en «Loading…», cerrar con ✕ → contador 2 se queda, 0 inbox_read (vista captura)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_cerrar-x_despues.png"
+   },
+   {
+    "que": "quedarse en la hoja → lista «New message / Sold», campana sin contador (vista captura)",
+    "tamano": "390",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/390_comprador_campana_carga_quedarse_lista.png"
+   },
+   {
+    "que": "lista en memoria, refresco lento, cerrar tocando fuera → contador 2 se queda, escritorio sin romper (vista captura)",
+    "tamano": "1280",
+    "sesion": "comprador (simulada)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-511/jefe/1280_comprador_campana_cache_cerrar-fuera_despues.png"
+   },
+   {
+    "que": "publicado: index.html sirve inbox.js?v=44 y sw.js v20.370; inbox.js publicado contiene la guarda «seen» de #511 antes de inbox_read",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La sesión de comprador del jefe es simulada (token falso, APIs respondidas por script, inbox_read interceptado): no visto con cuenta real ni servidor real de notificaciones.",
+   "Lentitud simulada reteniendo /api/me?inbox=1, no red móvil real.",
+   "La pasada base solo trae visitante (sin campana); no hay tipos de tarjeta/hoja afectados por esta PR.",
+   "Sin feedback enlazado: no se revisó #feedback.",
+   "Las capturas se miraron con Read (view_image no admite esa ruta)."
+  ]
+ },
+ "fecha": "2026-12-13T01:47:04Z",
+ "salida": "✅"
+}
