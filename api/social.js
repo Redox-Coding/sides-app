@@ -5,6 +5,8 @@
 // POST {action:"unwant", event_id, side_id}
 // POST {action:"report", target_type:"listing"|"user"|"message"|"order", target_id, reason}
 // GET ?profile=<uuid>                 -> public profile: name, since, ups/downs/sales, active listings count, last ratings
+// GET ?votes=1                        -> {counts:{event_id:{up,down}}, mine:{event_id:"up"|"down"}} (mine only if signed in)
+// POST {action:"vote", event_id, vote:"up"|"down"|null}           -> one like/dislike per profile per event (null clears it)
 const { send } = require("./_helius");
 const A = require("./_auth");
 const C = require("./_catalog");
@@ -22,6 +24,20 @@ module.exports = async (req, res) => {
         const u = await A.optionalUser(req).catch(() => null);
         const mine = u ? (rows || []).filter(r => r.profile_id === u.profile.id).map(r => r.side_id) : [];
         return send(res, 200, { ok: true, counts, mine });
+      }
+      if (A.q(req, "votes") === "1") {
+        let rows;
+        try { rows = await A.sb("event_votes?select=event_id,profile_id,vote&limit=20000"); }
+        catch (e) { if (e.code === 502) return send(res, 200, { ok: true, available: false, counts: {}, mine: {} }); throw e; }
+        const counts = {}, mine = {};
+        const u = await A.optionalUser(req).catch(() => null);
+        for (const r of rows || []) {
+          if (!C.ev(r.event_id)) continue;
+          const c = counts[r.event_id] || (counts[r.event_id] = { up: 0, down: 0 });
+          if (r.vote > 0) c.up++; else c.down++;
+          if (u && r.profile_id === u.profile.id) mine[r.event_id] = r.vote > 0 ? "up" : "down";
+        }
+        return send(res, 200, { ok: true, available: true, counts, mine });
       }
       const pid = A.q(req, "profile");
       if (pid) {
@@ -59,6 +75,17 @@ module.exports = async (req, res) => {
       if (tg && !/^@?[A-Za-z0-9_]{4,32}$/.test(tg)) return send(res, 400, { ok: false, error: "bad_telegram" });
       await A.sb("qr_waitlist?on_conflict=profile_id,event_id,side_id", { method: "POST", body: { profile_id: u.profile.id, event_id: e, side_id: s, notify_email: b.email !== false, telegram: tg }, headers: { prefer: "resolution=merge-duplicates" } });
       return send(res, 201, { ok: true });
+    }
+    if (b.action === "vote") {
+      await A.limit("u:" + u.profile.id + ":vote", 60, 3600);
+      const e = String(b.event_id || "");
+      if (!C.ev(e)) return send(res, 400, { ok: false, error: "bad_event" });
+      if (b.vote !== "up" && b.vote !== "down" && b.vote !== null) return send(res, 400, { ok: false, error: "bad_vote" });
+      try {
+        if (b.vote === null) await A.sb("event_votes?profile_id=eq." + u.profile.id + "&event_id=eq." + e, { method: "DELETE" });
+        else await A.sb("event_votes?on_conflict=profile_id,event_id", { method: "POST", body: { profile_id: u.profile.id, event_id: e, vote: b.vote === "up" ? 1 : -1, updated_at: new Date().toISOString() }, headers: { prefer: "resolution=merge-duplicates" } });
+      } catch (x) { if (x.code === 502) return send(res, 503, { ok: false, error: "votes_unavailable" }); throw x; }
+      return send(res, 200, { ok: true, vote: b.vote });
     }
     if (b.action === "report") {
       await A.limit("u:" + u.profile.id + ":report", 10, 3600);
