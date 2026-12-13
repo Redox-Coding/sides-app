@@ -1,7 +1,9 @@
-// /api/chat · event rooms (ev:<event>), side event rooms (side:<event>:<side>) and order rooms (order:<uuid>).
+// /api/chat · event rooms (ev:<event>), side event rooms (side:<event>:<side>), order rooms (order:<uuid>)
+//             and 1:1 rooms between two profiles (dm:<uuid>:<uuid>, ids sorted; dentro-seeker#31).
 // GET ?room=&after=<id>   -> up to 100 messages after <id> (or the last 60). Event/side rooms are public to read;
 //                            order rooms only for the buyer, the seller and Sides admins. Clients poll every few seconds.
-// GET ?rooms=1            -> your order rooms with the last message (for the Chats tab)
+// GET ?rooms=1            -> your order rooms and 1:1 rooms with the last message (for the Chats tab)
+// GET ?dm=<profile uuid>   -> the 1:1 room name with that profile (auth). Only the two people and Sides admins read or write it.
 // POST {room, body}       -> send (auth; not blocked; 1-1000 chars)
 // DELETE ?id=<id>         -> admins only (moderation of a reported message). 10-dic (feedback d77a125f, Redox): users can't delete
 //                            their messages; the chat is the record of the deal (403 messages_cant_be_deleted)
@@ -15,6 +17,8 @@ async function canOrderRoom(u, oid) {
   const o = await A.sb("orders?id=eq." + oid + "&select=buyer_id,seller_id,state");
   return !!(o && o[0] && (o[0].buyer_id === u.profile.id || o[0].seller_id === u.profile.id) && o[0].state !== "pending" && o[0].state !== "expired");
 }
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const canDm = (u, R) => !!(u && (u.admin || u.profile.id === R.a || u.profile.id === R.b));
 const out = (m, me) => ({ id: m.id, kind: m.kind, body: m.deleted_at ? "" : m.body, deleted: !!m.deleted_at, at: m.created_at,
   author: m.author ? { id: m.author.id, name: m.author.display_name || "Dentro user" } : null, mine: !!(me && m.author_id === me) });
 module.exports = async (req, res) => {
@@ -29,7 +33,29 @@ module.exports = async (req, res) => {
           const m = await A.sb("chat_messages?room=eq.order:" + o.id + "&deleted_at=is.null&select=id,kind,body,created_at,author_id&order=id.desc&limit=1");
           if (m && m[0]) rooms.push({ room: "order:" + o.id, order: o.id, last: { id: m[0].id, body: m[0].body.slice(0, 140), kind: m[0].kind, at: m[0].created_at, mine: m[0].author_id === u.profile.id } });
         }
+        const me = u.profile.id;
+        const dms = (await A.sb("chat_messages?or=(room.like.dm:" + me + ":*,room.like.dm:*:" + me + ")&deleted_at=is.null&select=id,room,kind,body,created_at,author_id&order=id.desc&limit=200")) || [];
+        const seen = new Set(), peers = [];
+        for (const m of dms) {
+          if (seen.has(m.room) || seen.size >= 30) continue;
+          const R = C.parseRoom(m.room); if (!R || R.type !== "dm") continue;
+          seen.add(m.room);
+          const peer = R.a === me ? R.b : R.a; peers.push(peer);
+          rooms.push({ room: m.room, peer: { id: peer, name: "Dentro user" }, last: { id: m.id, body: m.body.slice(0, 140), kind: m.kind, at: m.created_at, mine: m.author_id === me } });
+        }
+        if (peers.length) {
+          const ps = (await A.sb("profiles?id=in.(" + peers.join(",") + ")&select=id,display_name")) || [];
+          for (const r of rooms) if (r.peer) { const p = ps.find(x => x.id === r.peer.id); if (p && p.display_name) r.peer.name = p.display_name; }
+        }
         return send(res, 200, { ok: true, rooms });
+      }
+      if (A.q(req, "dm")) {
+        const u = await A.requireUser(req, { allowBlocked: true });
+        const peer = String(A.q(req, "dm"));
+        if (!UUID_RE.test(peer) || peer === u.profile.id) return send(res, 400, { ok: false, error: "bad_peer" });
+        const p = (await A.sb("profiles?id=eq." + peer + "&select=id,display_name,blocked_at")) || [];
+        if (!p[0] || p[0].blocked_at) return send(res, 404, { ok: false, error: "not_found" });
+        return send(res, 200, { ok: true, room: C.dmRoom(u.profile.id, peer), peer: { id: peer, name: p[0].display_name || "Dentro user" } });
       }
       const room = A.q(req, "room"), R = C.parseRoom(room);
       if (!R) return send(res, 400, { ok: false, error: "bad_room" });
@@ -37,6 +63,7 @@ module.exports = async (req, res) => {
       if (after && !/^\d{1,15}$/.test(after)) return send(res, 400, { ok: false, error: "bad_after" });
       let u = null;
       if (R.type === "order") { u = await A.requireUser(req, { allowBlocked: true }); if (!(await canOrderRoom(u, R.order))) return send(res, 404, { ok: false, error: "not_found" }); }
+      else if (R.type === "dm") { u = await A.requireUser(req, { allowBlocked: true }); if (!canDm(u, R)) return send(res, 404, { ok: false, error: "not_found" }); }
       else u = await A.optionalUser(req).catch(() => null);
       let rows;
       if (after) rows = await A.sb("chat_messages?room=eq." + encodeURIComponent(room) + "&id=gt." + after + "&select=" + MC + "&order=id.asc&limit=100");
@@ -53,11 +80,21 @@ module.exports = async (req, res) => {
       if (!R) return send(res, 400, { ok: false, error: "bad_room" });
       const text = A.text(b.body, 1, 1000); if (text === null) return send(res, 400, { ok: false, error: "bad_body" });
       if (R.type === "order" && !(await canOrderRoom(u, R.order))) return send(res, 404, { ok: false, error: "not_found" });
+      if (R.type === "dm") {
+        if (!canDm(u, R)) return send(res, 404, { ok: false, error: "not_found" });
+        const peer = R.a === u.profile.id ? R.b : R.a;
+        const p = (await A.sb("profiles?id=eq." + peer + "&select=id,blocked_at")) || [];
+        if (!p[0] || p[0].blocked_at) return send(res, 404, { ok: false, error: "not_found" });
+      }
       const kind = u.admin && b.as === "sides" ? "sides" : "user";
       const m = await A.sb("chat_messages?select=" + MC, { method: "POST", body: { room, body: text, kind, author_id: u.profile.id }, headers: { prefer: "return=representation" } });
       if (R.type === "order") { // 6-dic: the other side's bell (test app, SIDES_INBOX=1; one unread per room)
         const I = require("./_inbox");
         if (I.on()) { const o = ((await A.sb("orders?id=eq." + R.order + "&select=buyer_id,seller_id").catch(() => null)) || [])[0]; if (o) for (const pid of [o.buyer_id, o.seller_id]) if (pid !== u.profile.id) await I.notifyChat(pid, room, u.profile.display_name, text); }
+      }
+      if (R.type === "dm") {
+        const I = require("./_inbox");
+        if (I.on()) { const peer = R.a === u.profile.id ? R.b : R.a; await I.notifyChat(peer, room, u.profile.display_name, text).catch(() => null); }
       }
       return send(res, 201, { ok: true, message: out(m[0], u.profile.id) });
     }

@@ -92,6 +92,9 @@ function parseRoom(room) {
   let m = /^ev:([A-Za-z0-9_-]{1,40})$/.exec(s); if (m) return ev(m[1]) ? { type: "ev", event: m[1] } : null;
   m = /^side:([A-Za-z0-9_-]{1,40}):([A-Za-z0-9_-]{1,40})$/.exec(s); if (m) return hasSide(m[1], m[2]) ? { type: "side", event: m[1], side: m[2] } : null;
   m = /^order:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(s); if (m) return { type: "order", order: m[1] };
+  // dentro-seeker#31: 1:1 chat between two profiles, ids sorted so each pair has one room
+  m = /^dm:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(s); if (m && m[1] < m[2]) return { type: "dm", a: m[1], b: m[2] };
   return null;
 }
-module.exports = { lumaFor, LUMA_MAIN, EVENTS, LUMA, SIDE_WHEN, sideLuma, ev, hasSide, itemName, parseRoom, sideWhen, endOfDay, refEnd };
+function dmRoom(x, y) { x = String(x || ""); y = String(y || ""); return x < y ? "dm:" + x + ":" + y : "dm:" + y + ":" + x; }
+module.exports = { dmRoom, lumaFor, LUMA_MAIN, EVENTS, LUMA, SIDE_WHEN, sideLuma, ev, hasSide, itemName, parseRoom, sideWhen, endOfDay, refEnd };

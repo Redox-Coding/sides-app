@@ -32,8 +32,8 @@ async function notifyChat(profileId, room, from, text) {
     const ex = await A.sb("notifications?profile_id=eq." + profileId + "&kind=eq.chat&ref=eq." + encodeURIComponent(room) + "&read_at=is.null&select=id&limit=1");
     if (ex && ex.length) return false;
   } catch (_) { return false; }
-  const oid = room.slice(6);
-  return notify(profileId, "chat", "Message from " + (from || "Dentro user"), String(text || "").slice(0, 140), "#chats/" + oid, room);
+  const link = room.startsWith("order:") ? "#chats/" + room.slice(6) : "#chats"; // dm: rooms (dentro-seeker#31) open the Chats list
+  return notify(profileId, "chat", "Message from " + (from || "Dentro user"), String(text || "").slice(0, 140), link, room);
 }
 async function list(profile) {
   if (!on()) throw A.err("not_found", 404);
