@@ -27,6 +27,7 @@ C-21, C-40…C-43, C-03 (todas las tarjetas), C-01.
 ## Aprendido de Redox y Vacas
 Lo que Redox, Vacas o su equipo corrigen 🔧 tras una aprobación del CEO y toca a esta área: fecha · PR · feedback · quién · «frase literal» → regla. Lo escribe el script con el aprendizaje del CEO (CEO.md, «Cómo aprendes»); lo más nuevo, arriba. Sembrado el 9-dic-2026 con el feedback histórico.
 
+- 13-dic · PR #284 · 2f199b34 · alwaysredox · «Hacer arte pixel estilo Metric Edge para los banner de los main event» → regla: Los banners de los eventos principales usan arte pixel estilo Metric Edge; un paisaje genérico (montañas, estrellas, ticket) no cumple el fondo propio cuidado. (C-41)
 - 07-dic · PR #266 · 8de88364 · Mano · «Colateral y "Verified" deben ir en lineas distintas para que no pase esto» → regla: en cada tarjeta, cada dato en su línea; se mira la tarjeta con colateral Y la que no lo tiene, en 390. (C-21)
 - 07-dic · 18e18e11 · Mano · «hay muchos eventos que tienen un fondo bien hecho, como ETHDenver, y otros que tienen un fondo pocho sin personalidad» → regla: un cambio de fondos se revisa evento por evento en la barra; uno pocho devuelve la entrega. (C-41)
 - 09-dic · Morlito · «El logo en la web no es igual al logo original, además es muy básico» → regla: el logo se compara con marca/logo-original-redox-2026-12-09.jpg en la cabecera, el icono instalado y la pantalla de carga. (C-42)
