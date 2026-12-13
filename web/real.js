@@ -270,7 +270,6 @@ async function pay(id) {
     const st = await submit(oid, signed);
     if (st === "failed") throw new Error("tx_failed");
     closeM(); toast(st === "confirming" ? (NET.test ? "Payment sent · confirming on devnet" : "Payment sent · confirming") : "<i class=i-ok></i> Paid · QR unlocked");
-    if (st !== "confirming" && window.Paloma) Paloma.llegar();
     S.role = "buyer"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "buyer"));
     await R.sync(); R.balSoon(); location.hash = "#orders/" + oid;
   } catch (e) {
