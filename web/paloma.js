@@ -1,197 +1,190 @@
-/* Paloma (Redox, 13-dic, rehecha). Una escena de noche, en el mismo violeta y azul de Dentro.
-   Publicar: la entrada se dobla, se cierra en una carta y la paloma se la lleva al horizonte.
+/* Paloma en pixel (Redox, 13-dic). Misma escena de noche, dibujada como las
+   animaciones de Metric Edge: lienzo chico, tramado Bayer y sprites de píxeles.
+   Publicar: la entrada se dobla, se cierra en una carta y la paloma se la lleva.
    Comprar: la paloma vuelve y deja la carta en el buzón. Un toque la cierra. */
 (function () {
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var live = null;
-
-  function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  var W = 240, H = 160;
+  var BAYER = [0, 48, 12, 60, 3, 51, 15, 63, 32, 16, 44, 28, 35, 19, 47, 31, 8, 56, 4, 52, 11, 59, 7, 55, 40, 24, 36, 20, 43, 27, 39, 23,
+    2, 50, 14, 62, 1, 49, 13, 61, 34, 18, 46, 30, 33, 17, 45, 29, 10, 58, 6, 54, 9, 57, 5, 53, 42, 26, 38, 22, 41, 25, 37, 21]
+    .map(function (v) { return (v + 0.5) / 64; });
+  function th(x, y) { return BAYER[(y & 7) * 8 + (x & 7)]; }
+  function dmix(a, b, v, x, y) { return v > th(x, y) ? b : a; }
   function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function seg(t, a, b) { return ease(clamp((t - a) / (b - a))); }
-  function lerp(a, b, t) { return a + (b - a) * t; }
+  function il(a, b, t) { return Math.round(a + (b - a) * t); }
 
-  function sky(g, w, h, t) {
-    var grd = g.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, "#16122a");
-    grd.addColorStop(.45, "#0e0e16");
-    grd.addColorStop(1, "#09090d");
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    var glow = g.createRadialGradient(w * .5, h * .42, 20, w * .5, h * .42, w * .55);
-    glow.addColorStop(0, "rgba(167,139,250,.22)");
-    glow.addColorStop(.45, "rgba(96,165,250,.08)");
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = glow; g.fillRect(0, 0, w, h);
-    g.save();
-    for (var i = 0; i < 48; i++) {
-      var x = (i * 97 % 100) / 100 * w, y = (i * 53 % 70) / 100 * h * .62;
-      var tw = .35 + .65 * Math.abs(Math.sin(t * 6 + i));
-      g.globalAlpha = .15 + tw * .55;
-      g.fillStyle = i % 5 === 0 ? "#c4b5fd" : "#f5f5f0";
-      g.beginPath(); g.arc(x, y, i % 7 === 0 ? 1.6 : .8, 0, 7); g.fill();
+  var INK0 = [8, 7, 16], INK1 = [18, 14, 34], INK2 = [40, 32, 64], LINE = [12, 10, 22];
+  var VIOLET = [139, 124, 240], VIOLET_HI = [198, 188, 255], VIOLET_DIM = [58, 44, 104];
+  var BLUE = [96, 165, 250];
+  var CREAM = [245, 241, 230], PAPER = [242, 232, 208], SEAL = [124, 106, 212];
+  var FRAME = [214, 206, 190], SILL = [160, 148, 128];
+  var BODY = [244, 240, 252], WING = [168, 150, 224], WING_HI = [214, 204, 246];
+  var BEAK = [251, 191, 36], FEET = [232, 150, 86], EYE = [16, 12, 22];
+  var DOOR = [46, 38, 66], DOOR_HI = [78, 66, 104];
+  var GROUND = [14, 12, 22], GLASS0 = [14, 22, 44], GLASS1 = [26, 20, 44];
+
+  var FONT = {
+    A: ["010", "101", "111", "101", "101"], C: ["011", "100", "100", "100", "011"],
+    D: ["110", "101", "101", "101", "110"], E: ["111", "100", "110", "100", "111"],
+    G: ["011", "100", "101", "101", "011"], H: ["101", "101", "111", "101", "101"],
+    I: ["111", "010", "010", "010", "111"], L: ["100", "100", "100", "100", "111"],
+    N: ["101", "111", "111", "101", "101"], O: ["010", "101", "101", "101", "010"],
+    P: ["110", "101", "110", "100", "100"], R: ["110", "101", "110", "101", "101"],
+    S: ["011", "100", "010", "001", "110"], T: ["111", "010", "010", "010", "010"],
+    U: ["101", "101", "101", "101", "011"], V: ["101", "101", "101", "101", "010"],
+    "1": ["010", "110", "010", "010", "111"]
+  };
+  var STARS = [[12, 10, 1], [28, 22, 2], [46, 8, 0], [70, 18, 3], [96, 6, 1], [118, 16, 4],
+    [140, 9, 2], [168, 14, 0], [206, 8, 3], [228, 20, 1], [18, 36, 4], [54, 30, 2],
+    [88, 28, 0], [132, 34, 3], [214, 32, 1], [34, 48, 2], [8, 52, 3], [156, 26, 2]];
+
+  /* o contorno, a/A ala, B cuerpo, e ojo, k pico, f patas. Mirando a la derecha. */
+  var BIRD = [
+    ["..........ooo.........", ".........oAAAo........", "........oABBBAo.......", ".......oABBBBBkko.....", "......oABBBBeeeeeko...", ".....oAABBBBBBBkko....", "......oABBBBBBo.......", ".......oaaaaao........", "........f..f.........."],
+    ["......................", ".........oAAAo........", "........oABBBAo.......", ".......oABBBBBkko.....", "......ooABBBeeeeeko...", ".....oAoABBBBBBkko....", "......oABBBBBBo.......", ".......oAAAAo.........", "........f..f.........."]
+  ];
+  var BIRD_C = { o: LINE, a: WING, A: WING_HI, B: BODY, e: EYE, k: BEAK, f: FEET };
+  var LETTER = [
+    ".oooooooooooooo.",
+    "oCCCCCCCCCCCCCCo",
+    "oC............Co",
+    "oC....ssss....Co",
+    "oC...sCCCCs...Co",
+    "oC...sC.D.Cs..Co",
+    "oC...sCCCCs...Co",
+    "oC....ssss....Co",
+    "oC............Co",
+    "oCCCCCCCCCCCCCCo",
+    ".oooooooooooooo."
+  ];
+  var LETTER_C = { o: LINE, C: PAPER, s: SEAL, D: CREAM };
+
+  function put(d, x, y, c) {
+    x = x | 0; y = y | 0;
+    if (!c || x < 0 || y < 0 || x >= W || y >= H) return;
+    var i = (y * W + x) * 4;
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+  }
+  function rect(d, x, y, w, h, c) {
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) put(d, x + i, y + j, c);
+  }
+  function spr(d, rows, x0, y0, cmap, flip) {
+    var hh = rows.length, ww = rows[0].length;
+    for (var y = 0; y < hh; y++) for (var x = 0; x < ww; x++) {
+      var ch = rows[y][flip ? ww - 1 - x : x];
+      if (ch && ch !== "." && cmap[ch]) put(d, x0 + x, y0 + y, cmap[ch]);
     }
-    g.restore();
-    g.fillStyle = "rgba(245,245,240,.85)";
-    g.beginPath(); g.arc(w * .78, h * .16, 18, 0, 7); g.fill();
-    g.fillStyle = "#0e0e16";
-    g.beginPath(); g.arc(w * .78 + 7, h * .16 - 3, 16, 0, 7); g.fill();
   }
-
-  function ticket(g, x, y, sc, fold) {
-    g.save();
-    g.translate(x, y); g.scale(sc, sc);
-    var squash = 1 - fold * .72;
-    g.shadowColor = "rgba(96,165,250,.4)"; g.shadowBlur = 32;
-    g.fillStyle = "#7c6ad4";
-    round(g, -78, -50, 78, 100, 22); g.fill();
-    g.save();
-    g.translate(0, 0); g.scale(squash, 1);
-    var grd = g.createLinearGradient(0, -46, 78, 46);
-    grd.addColorStop(0, fold > .5 ? "#2a2440" : "#8b7cf0");
-    grd.addColorStop(1, "#60a5fa");
-    g.fillStyle = grd;
-    g.beginPath(); g.moveTo(0, -50); g.lineTo(78, -50); g.quadraticCurveTo(96, -50, 96, -28);
-    g.lineTo(96, 28); g.quadraticCurveTo(96, 50, 78, 50); g.lineTo(0, 50); g.closePath(); g.fill();
-    g.restore();
-    g.shadowBlur = 0;
-    g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(0, -46); g.lineTo(0, 46); g.stroke();
-    g.fillStyle = "#121214";
-    g.beginPath(); g.arc(-78, 0, 11, -1.6, 1.6); g.fill();
-    g.fillStyle = "#f5f5f0";
-    g.font = "700 13px ui-sans-serif, system-ui, sans-serif";
-    g.fillText("DENTRO", -64, -18);
-    g.font = "500 11px ui-sans-serif, system-ui, sans-serif";
-    g.fillText("one seat", -64, 2);
-    g.fillText("tonight", -64, 18);
-    g.restore();
-  }
-
-  function round(g, x, y, w, h, r) {
-    g.beginPath();
-    g.moveTo(x + r, y);
-    g.arcTo(x + w, y, x + w, y + h, r);
-    g.arcTo(x + w, y + h, x, y + h, r);
-    g.arcTo(x, y + h, x, y, r);
-    g.arcTo(x, y, x + w, y, r);
-    g.closePath();
-  }
-
-  function letter(g, x, y, sc, open) {
-    g.save(); g.translate(x, y); g.scale(sc, sc);
-    g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 18; g.shadowOffsetY = 8;
-    g.fillStyle = "#f6f1e6";
-    round(g, -46, -32, 92, 64, 6); g.fill();
-    g.shadowBlur = 0; g.shadowOffsetY = 0;
-    g.fillStyle = "#efe6d4";
-    g.beginPath(); g.moveTo(-46, -32); g.lineTo(0, -4 + open * 10); g.lineTo(46, -32); g.closePath(); g.fill();
-    g.strokeStyle = "rgba(167,139,250,.9)"; g.lineWidth = 1.4;
-    g.stroke();
-    g.fillStyle = "#a78bfa";
-    g.beginPath(); g.arc(0, 2, 7, 0, 7); g.fill();
-    g.fillStyle = "#f5f5f0";
-    g.font = "700 8px ui-sans-serif, system-ui";
-    g.textAlign = "center"; g.fillText("D", 0, 5);
-    g.textAlign = "left";
-    g.restore();
-  }
-
-  function pigeon(g, x, y, sc, wing, face) {
-    g.save(); g.translate(x, y); g.scale(sc * face, sc);
-    g.fillStyle = "rgba(0,0,0,.28)";
-    g.beginPath(); g.ellipse(2, 22, 18, 4, 0, 0, 7); g.fill();
-    g.fillStyle = "#c3bdd6";
-    g.beginPath(); g.moveTo(-22, 2); g.quadraticCurveTo(-34, -14, -18, -4); g.quadraticCurveTo(-16, 8, -8, 8); g.fill();
-    g.fillStyle = "#e7e2f2";
-    g.beginPath(); g.ellipse(-2, 2, 20, 11, -.1, 0, 7); g.fill();
-    g.beginPath(); g.ellipse(16, -8, 9, 8, .3, 0, 7); g.fill();
-    g.strokeStyle = "#b7b0c9"; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(-6, 2); g.quadraticCurveTo(8, -6, 14, -2); g.stroke();
-    g.fillStyle = "#1b1b1f";
-    g.beginPath(); g.arc(20, -10, 1.4, 0, 7); g.fill();
-    g.fillStyle = "#fbbf24";
-    g.beginPath(); g.moveTo(24, -8); g.lineTo(34, -5); g.lineTo(24, -2); g.closePath(); g.fill();
-    g.save();
-    g.translate(-6, -4); g.rotate(-.15 - wing);
-    g.fillStyle = "#b7a6f0";
-    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-28, -22 * wing - 6, -6, 14); g.quadraticCurveTo(-8, 4, 0, 0); g.fill();
-    g.fillStyle = "rgba(255,255,255,.28)";
-    g.beginPath(); g.moveTo(-2, 0); g.quadraticCurveTo(-16, -8 * wing, -4, 8); g.fill();
-    g.restore();
-    g.strokeStyle = "#f0a35e"; g.lineWidth = 1.4;
-    g.beginPath(); g.moveTo(-8, 12); g.lineTo(-10, 20); g.moveTo(-2, 12); g.lineTo(-2, 20); g.stroke();
-    g.restore();
-  }
-
-  function windowFrame(g, x, y, w, h, t) {
-    g.save();
-    var glass = g.createLinearGradient(x, y, x, y + h);
-    glass.addColorStop(0, "#1a2744"); glass.addColorStop(1, "#12101c");
-    g.fillStyle = glass;
-    round(g, x, y, w, h, 12); g.fill();
-    for (var i = 0; i < 18; i++) {
-      var lx = x + 16 + (i * 37 % (w - 32));
-      var ly = y + h * .45 + (i % 5) * 12;
-      g.globalAlpha = .35 + .4 * Math.abs(Math.sin(t * 4 + i));
-      g.fillStyle = i % 3 ? "#fbbf24" : "#93c5fd";
-      g.fillRect(lx, ly, 3, 5);
+  function text(d, s, x, y, c) {
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i], g = FONT[ch];
+      if (ch === "Ó") { g = FONT.O; put(d, x + 1, y - 1, c); }
+      if (g) for (var row = 0; row < 5; row++) for (var col = 0; col < 3; col++) if (g[row][col] === "1") put(d, x + col, y + row, c);
+      x += 4;
     }
-    g.globalAlpha = 1;
-    g.strokeStyle = "#cfc6b8"; g.lineWidth = 7;
-    round(g, x, y, w, h, 12); g.stroke();
-    g.beginPath(); g.moveTo(x + w / 2, y + 6); g.lineTo(x + w / 2, y + h - 6); g.stroke();
-    g.fillStyle = "#9a907f";
-    g.fillRect(x - 6, y + h - 8, w + 12, 8);
-    g.restore();
+  }
+  function textW(s) { return s.length * 4 - 1; }
+  function center(d, s, y, c) { text(d, s, Math.round((W - textW(s)) / 2), y, c); }
+
+  function sky(d, t) {
+    var x, y, c, dx, dy, glow;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      c = dmix(INK0, INK1, 0.16 + 0.8 * (y / H), x, y);
+      dx = (x - W * 0.4) / W; dy = (y - H * 0.4) / H;
+      glow = Math.max(0, 0.4 - (dx * dx * 2.2 + dy * dy * 3));
+      if (glow > 0) c = dmix(c, VIOLET_DIM, glow, x, y);
+      put(d, x, y, c);
+    }
+    for (var i = 0; i < STARS.length; i++) {
+      var s = STARS[i];
+      put(d, s[0], s[1], Math.sin(t * 10 + s[2]) > -0.15 ? CREAM : INK2);
+    }
+    var r = 7, ox = 3, oy = -2;
+    for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) {
+      if (x * x + y * y <= r * r && (x - ox) * (x - ox) + (y - oy) * (y - oy) > (r - 1) * (r - 1)) put(d, 200 + x, 16 + y, CREAM);
+    }
   }
 
-  function door(g, x, y, w, h) {
-    g.save();
-    var grd = g.createLinearGradient(x, y, x + w, y);
-    grd.addColorStop(0, "#2a2438"); grd.addColorStop(.5, "#3a3350"); grd.addColorStop(1, "#241f30");
-    g.fillStyle = grd;
-    round(g, x, y, w, h, 8); g.fill();
-    g.strokeStyle = "rgba(167,139,250,.45)"; g.lineWidth = 2;
-    round(g, x + 10, y + 12, w - 20, h * .42, 6); g.stroke();
-    g.fillStyle = "#0c0c10";
-    round(g, x + 18, y + h * .46, w - 36, 10, 3); g.fill();
-    g.fillStyle = "#fbbf24";
-    g.beginPath(); g.arc(x + w * .78, y + h * .58, 4, 0, 7); g.fill();
-    g.restore();
+  function windowFrame(d, x, y, w, h, t) {
+    var i, j, c;
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) put(d, x + i, y + j, dmix(GLASS0, GLASS1, j / h, x + i, y + j));
+    for (i = 0; i < 12; i++) {
+      var lx = x + 5 + (i * 17 % (w - 10));
+      var ly = y + 28 + (i % 4) * 8;
+      if (Math.sin(t * 8 + i) > -0.2) rect(d, lx, ly, 2, 2, i % 3 ? BEAK : BLUE);
+    }
+    rect(d, x, y, w, 2, FRAME); rect(d, x, y + h - 2, w, 2, FRAME);
+    rect(d, x, y, 2, h, FRAME); rect(d, x + w - 2, y, 2, h, FRAME);
+    rect(d, x + (w >> 1) - 1, y, 2, h, FRAME);
+    rect(d, x - 3, y + h - 2, w + 6, 4, SILL);
+    rect(d, x - 3, y + h + 2, w + 6, 1, LINE);
   }
 
-  function caption(g, w, h, text, a) {
-    g.save(); g.globalAlpha = a;
-    g.fillStyle = "#f5f5f0";
-    g.font = "600 22px ui-sans-serif, system-ui, sans-serif";
-    g.textAlign = "center";
-    g.fillText(text, w / 2, h - 36);
-    g.restore();
+  function ticket(d, x, y, fold) {
+    var left = 36, full = 26, h = 42;
+    var rw = Math.max(2, Math.round(full * (1 - fold * 0.92)));
+    rect(d, x + 2, y + h, left + rw, 2, LINE);
+    rect(d, x, y, left, h, VIOLET);
+    rect(d, x, y, left, 1, VIOLET_HI);
+    rect(d, x, y + 17, 4, 8, INK0);
+    text(d, "DENTRO", x + 6, y + 6, CREAM);
+    text(d, "1 SEAT", x + 6, y + 16, CREAM);
+    text(d, "TONIGHT", x + 4, y + 30, CREAM);
+    rect(d, x + left, y, rw, h, fold > 0.5 ? VIOLET_DIM : BLUE);
+    rect(d, x + left, y, 1, h, CREAM);
   }
 
-  function frameSend(g, w, h, t) {
-    sky(g, w, h, t);
-    windowFrame(g, w * .62, h * .16, w * .26, h * .46, t);
-    var fold = seg(t, .08, .32);
-    var into = seg(t, .32, .5);
-    var fly = seg(t, .5, .92);
-    var bx = lerp(w * .74, w * .9, fly), by = lerp(h * .58, h * .18, fly);
-    var bsc = lerp(1.15, .62, fly);
-    if (into < .92) ticket(g, w * .38, h * .42, 1 - into * .35, fold);
-    if (into > .08) letter(g, lerp(w * .38, bx + 10, Math.max(into, fly)), lerp(h * .42, by - 18, Math.max(into, fly)), lerp(.9, .4, fly), 1 - into);
-    pigeon(g, bx, by, bsc, Math.sin(t * 28) * .5 + .5, 1);
-    caption(g, w, h, "Tu petición ha sido enviada", seg(t, .72, .9));
+  function bird(d, x, y, frame, flip) {
+    spr(d, BIRD[frame & 1], x, y, BIRD_C, flip);
   }
 
-  function frameArrive(g, w, h, t) {
-    sky(g, w, h, t);
-    g.fillStyle = "#14141b";
-    g.fillRect(0, h * .72, w, h * .28);
-    door(g, w * .34, h * .22, w * .28, h * .56);
-    var come = seg(t, 0, .62);
-    var drop = seg(t, .62, .82);
-    pigeon(g, lerp(-40, w * .62, come), lerp(h * .12, h * .3, come), lerp(.7, 1.05, come), Math.sin(t * 24) * .5 + .5, -1);
-    letter(g, lerp(w * .48, w * .46, drop), lerp(h * .34, h * .5, drop), lerp(1, .45, drop), 0);
-    caption(g, w, h, "Tu entrada ha llegado", seg(t, .78, .95));
+  function door(d, x, y, w, h) {
+    rect(d, x + 2, y + 2, w, h, LINE);
+    rect(d, x, y, w, h, DOOR);
+    rect(d, x, y, w, 2, DOOR_HI);
+    rect(d, x + 8, y + 10, w - 16, 14, GLASS0);
+    rect(d, x + 8, y + 10, w - 16, 1, VIOLET);
+    rect(d, x + 8, y + 10, 1, 14, VIOLET);
+    rect(d, x + w - 9, y + 10, 1, 14, VIOLET);
+    rect(d, x + 8, y + 23, w - 16, 1, VIOLET);
+    rect(d, x + 10, y + 46, w - 20, 4, INK0);
+    rect(d, x + w - 14, y + 36, 4, 4, BEAK);
+  }
+
+  function frameSend(d, t) {
+    sky(d, t);
+    windowFrame(d, 150, 36, 70, 70, t);
+    var fold = seg(t, 0.06, 0.32);
+    var into = seg(t, 0.32, 0.5);
+    var fly = seg(t, 0.5, 0.94);
+    var bx = il(154, 196, fly), by = il(92, 14, fly);
+    var beakX = bx + 16, beakY = by + 3;
+    if (into <= 0) ticket(d, 18, 52, fold);
+    bird(d, bx, by, fly > 0 && fly < 1 ? Math.floor(t * 26) : 0, false);
+    if (into > 0) spr(d, LETTER, il(22, beakX, Math.max(into, fly)), il(62, beakY, Math.max(into, fly)), LETTER_C, false);
+    if (seg(t, 0.74, 0.88) > 0.5) center(d, "TU PETICIÓN HA SIDO ENVIADA", 148, CREAM);
+  }
+
+  function frameArrive(d, t) {
+    sky(d, t);
+    rect(d, 0, 122, W, H - 122, GROUND);
+    for (var x = 0; x < W; x += 2) put(d, x, 122, INK2);
+    door(d, 90, 42, 56, 84);
+    var come = seg(t, 0, 0.58);
+    var drop = seg(t, 0.58, 0.8);
+    var bx = il(214, 132, come), by = il(6, 28, come);
+    bird(d, bx, by, come > 0 && come < 1 ? Math.floor(t * 24) : 0, true);
+    spr(d, LETTER, il(bx - 12, 104, drop), il(by + 3, 80, drop), LETTER_C, false);
+    if (seg(t, 0.8, 0.92) > 0.5) center(d, "TU ENTRADA HA LLEGADO", 148, CREAM);
+  }
+
+  function paint(ctx, kind, t) {
+    var img = ctx.createImageData(W, H);
+    (kind === "llega" ? frameArrive : frameSend)(img.data, t);
+    ctx.putImageData(img, 0, 0);
   }
 
   function play(kind) {
@@ -201,20 +194,18 @@
     node.setAttribute("role", "status");
     node.style.cssText = "position:fixed;inset:0;z-index:80;background:#09090d;display:flex;align-items:center;justify-content:center";
     var c = document.createElement("canvas");
-    c.style.cssText = "width:min(920px,100vw);height:min(640px,100vh);display:block";
+    c.width = W; c.height = H;
+    c.style.cssText = "width:min(960px,100vw);height:auto;aspect-ratio:3/2;image-rendering:pixelated;image-rendering:crisp-edges;display:block";
     node.appendChild(c);
     document.body.appendChild(node);
     var close = function () { if (live && live.node === node) { cancelAnimationFrame(live.raf); live = null; } node.remove(); };
     node.addEventListener("click", close);
     var ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
     var t0 = performance.now(), dur = reduce ? 1 : (kind === "llega" ? 5400 : 6400);
     function draw(now) {
-      var dpr = Math.min(devicePixelRatio || 1, 2);
-      var r = c.getBoundingClientRect();
-      c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
       var t = reduce ? 1 : clamp((now - t0) / dur);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      (kind === "llega" ? frameArrive : frameSend)(ctx, r.width, r.height, t);
+      paint(ctx, kind, t);
       if (t < 1) live.raf = requestAnimationFrame(draw);
       else setTimeout(close, 900);
     }
