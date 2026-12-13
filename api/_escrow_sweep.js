@@ -80,6 +80,7 @@ async function syncRow(row, ev) {
   if (r && r[0] && out.state === "refunded" && row.listing_id) await require("./_custody").returnToSeller(row.listing_id, "refunded", row.id).catch(() => null);
   // 5-dic: the order's collateral settled in the same instruction (back to the seller unless the arbiter decided for the buyer)
   if (r && r[0]) await require("./_collateral").onSettled(row.id, ev.reason, ev.seller_share_bps, ev.sig).catch(() => null);
+  if (r && r[0] && out.state === "released") await require("./_points").grant(row.id).catch(() => null);
   return r && r[0] ? out.state : null;
 }
 // Devnet programs Dentro used before (escrows there can't be settled by the current program).
