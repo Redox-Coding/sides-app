@@ -7,7 +7,7 @@
 // and only the read methods the wallet's confirmation sheet needs. Anything else gets 403 so nobody can use the
 // Helius key as a free RPC.
 const A = require("./_auth");
-const ORIGIN_OK = [/^https:\/\/sides-preview\.vercel\.app$/, /^https:\/\/sides-preview-[a-z0-9-]+-alwaysredox-8329s-projects\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGIN_OK = [/^https:\/\/sides-preview\.vercel\.app$/, /^https:\/\/(www\.)?dentro\.cloud$/, /^https:\/\/sides-preview-[a-z0-9-]+-alwaysredox-8329s-projects\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 function fromSidesWeb(req) {
   const h = req.headers || {}, extra = String(process.env.SIDES_ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
   // 3-dic: each Vercel project also accepts its own production domain (main app sides-app.vercel.app) and deployment URL.

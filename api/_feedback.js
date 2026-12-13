@@ -131,7 +131,7 @@ async function mine(req, res) {
 // and thumbnail come from feedback.track, written every 5 min by the server job tools/estado_feedback.py (no AI); the alerts
 // from feedback_audit (tools/auditar_feedback.py, every 10 min). Never sent: IP hash, device, profile ids, errors, audio.
 const TEAM = "id,created_at,profile_id,user_name,visitor,body,screen,url,point,kind,priority,image_path,extra_images,audio_path,state_text,track";
-const sameOrigin = (u, req) => { try { const x = new URL(u); return /^(sides-preview\.vercel\.app|localhost|127\.0\.0\.1)(:\d+)?$/.test(x.host) || x.host === String(req.headers && req.headers.host || "") ? x.pathname + x.search + x.hash : ""; } catch (_) { return ""; } };
+const sameOrigin = (u, req) => { try { const x = new URL(u); return /^(sides-preview\.vercel\.app|(www\.)?dentro\.cloud|localhost|127\.0\.0\.1)(:\d+)?$/.test(x.host) || x.host === String(req.headers && req.headers.host || "") ? x.pathname + x.search + x.hash : ""; } catch (_) { return ""; } };
 async function team(req, res) {
   await A.guard(req, "feedback_team", 120, 600);
   let u = null; try { u = await A.optionalUser(req); } catch (_) { u = null; }
