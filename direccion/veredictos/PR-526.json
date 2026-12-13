@@ -1,0 +1,206 @@
+{
+ "pr": 526,
+ "titulo": "Change price: Save says the listing isn't on sale any more when it left the list, instead of throwing and doing nothing (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T01:27:19Z",
+ "commit": "daa2f379ad18fb6e5e3ff48c9be53c675101cc6c",
+ "ficheros": [
+  "web/index.html",
+  "web/lprice.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-54",
+  "C-01"
+ ],
+ "linea": "Si el anuncio desaparece con «Change price» abierto, el código publicado ya avisa en vez de romperse, pero la guía de pruebas no lo cuenta y no pude verlo con el dedo: la sesión de prueba ha caducado.",
+ "motivos": [
+  "C-54: esta PR cambia algo que se puede probar (Save price, con el formulario abierto, si el anuncio ya no está en la lista) y no toca la guía. En la guía publicada los puntos price-change, price-change-lock y price-rule no dicen en ningún sitio «This listing isn't on sale any more», ni que Save queda desactivado y el precio en solo lectura, ni que no se envía el cambio. Quien siga la guía no comprueba esta PR. Añadir o ampliar un punto (por ejemplo price-change-gone) con Go a Change price de tu anuncio y ese resultado, y poner en la PR el enlace https://sides-preview.vercel.app/?t=price-change-gone.",
+  "C-01: Change price solo sale en un anuncio propio, con sesión. Con la sesión guardada, en el móvil la app dice «Session ended · sign in again» y realLogin() no deja la cuenta dentro; en el escritorio la misma carga acabó en un 403. No pude abrir «Change price» ni pulsar Save con el anuncio fuera de la lista, ni en 390 ni en 1280. Sin ese clic no se puede dar el aviso por visto."
+ ],
+ "ojo": "El aviso sigue en el lprice.js que sirve sides-preview hoy (la página lo carga como v=15, por encima del v=13 de esta PR) y el service worker va por sides-shell-v20.379: las PR posteriores de la paloma subieron caché y no quitaron la guarda. No toca mainnet ni dinero real. Las alertas de Feedback (parados >24 h: 230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09; «aplicado» sin PR: 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd) no son de esta PR, que no trae feedback enlazado.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-b0cefbfd6afd/hechos.json",
+  "jefe": [
+   {
+    "que": "entrar al mercado sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja de entrada con colateral de otro: no hay Change price",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de entrada sin colateral de otro: no hay Change price",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de QR de side event sin colateral de otro: no hay Change price",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "entrar con la sesión guardada y realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_comprador_sesion.png"
+   },
+   {
+    "que": "hoja de entrada con colateral de otro: no hay Change price",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "hoja de QR de side event sin colateral de otro: no hay Change price",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "entrar con la sesión guardada en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_comprador_pasada.png"
+   }
+  ],
+  "limites": [
+   "La sesión de estado_comprador.json ha caducado: en 390 sale «Session ended · sign in again» y realLogin() no deja S.user.real. Sin anuncio propio no existe el botón Change price, así que el aviso de esta PR no se pudo pulsar.",
+   "En 1280 la carga con esa misma sesión respondió 403 (This request was blocked) antes de llegar al mercado.",
+   "En el mercado público no hay ningún QR de side event con colateral, ni ningún anuncio vendido que se pueda abrir. Esos dos estados no se vieron.",
+   "No envié compras, ofertas, aceptaciones ni cambios de precio. El PATCH de precio, si hubiera salido, se cortaba en el navegador.",
+   "Un aviso de consola «unsafe-eval» lo provoca el propio Playwright al esperar una condición; no es un error de la app al abrir la hoja."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_entrada_colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_comprador_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_comprador_pasada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_visitante_hoja_entrada.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-526/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-526/390_visitante_hoja_entrada_colateral_de-otro.jpg",
+   "direccion/pruebas/PR-526/390_visitante_hoja_entrada_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-526/390_visitante_hoja_qr_sin-colateral_de-otro.jpg",
+   "direccion/pruebas/PR-526/390_comprador_sesion.jpg",
+   "direccion/pruebas/PR-526/1280_comprador_pasada.jpg",
+   "direccion/pruebas/PR-526/1280_visitante_hoja_entrada.jpg",
+   "direccion/pruebas/PR-526/1280_visitante_hoja_qr_sin-colateral_de-otro.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01"
+  ],
+  "linea": "Si el anuncio desaparece con «Change price» abierto, el código publicado ya avisa en vez de romperse, pero la guía de pruebas no lo cuenta y no pude verlo con el dedo: la sesión de prueba ha caducado.",
+  "motivos": [
+   "C-54: esta PR cambia algo que se puede probar (Save price, con el formulario abierto, si el anuncio ya no está en la lista) y no toca la guía. En la guía publicada los puntos price-change, price-change-lock y price-rule no dicen en ningún sitio «This listing isn't on sale any more», ni que Save queda desactivado y el precio en solo lectura, ni que no se envía el cambio. Quien siga la guía no comprueba esta PR. Añadir o ampliar un punto (por ejemplo price-change-gone) con Go a Change price de tu anuncio y ese resultado, y poner en la PR el enlace https://sides-preview.vercel.app/?t=price-change-gone.",
+   "C-01: Change price solo sale en un anuncio propio, con sesión. Con la sesión guardada, en el móvil la app dice «Session ended · sign in again» y realLogin() no deja la cuenta dentro; en el escritorio la misma carga acabó en un 403. No pude abrir «Change price» ni pulsar Save con el anuncio fuera de la lista, ni en 390 ni en 1280. Sin ese clic no se puede dar el aviso por visto."
+  ],
+  "ojo": "El aviso sigue en el lprice.js que sirve sides-preview hoy (la página lo carga como v=15, por encima del v=13 de esta PR) y el service worker va por sides-shell-v20.379: las PR posteriores de la paloma subieron caché y no quitaron la guarda. No toca mainnet ni dinero real. Las alertas de Feedback (parados >24 h: 230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09; «aplicado» sin PR: 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd) no son de esta PR, que no trae feedback enlazado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "entrar al mercado sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja de entrada con colateral de otro: no hay Change price",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_entrada_colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de entrada sin colateral de otro: no hay Change price",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "hoja de QR de side event sin colateral de otro: no hay Change price",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "entrar con la sesión guardada y realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/390_comprador_sesion.png"
+   },
+   {
+    "que": "hoja de entrada con colateral de otro: no hay Change price",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_visitante_hoja_entrada.png"
+   },
+   {
+    "que": "hoja de QR de side event sin colateral de otro: no hay Change price",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro.png"
+   },
+   {
+    "que": "entrar con la sesión guardada en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-526/jefe/1280_comprador_pasada.png"
+   }
+  ],
+  "limites": [
+   "La sesión de estado_comprador.json ha caducado: en 390 sale «Session ended · sign in again» y realLogin() no deja S.user.real. Sin anuncio propio no existe el botón Change price, así que el aviso de esta PR no se pudo pulsar.",
+   "En 1280 la carga con esa misma sesión respondió 403 (This request was blocked) antes de llegar al mercado.",
+   "En el mercado público no hay ningún QR de side event con colateral, ni ningún anuncio vendido que se pueda abrir. Esos dos estados no se vieron.",
+   "No envié compras, ofertas, aceptaciones ni cambios de precio. El PATCH de precio, si hubiera salido, se cortaba en el navegador.",
+   "Un aviso de consola «unsafe-eval» lo provoca el propio Playwright al esperar una condición; no es un error de la app al abrir la hoja."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-13T22:20:35Z",
+ "salida": "🔁"
+}
