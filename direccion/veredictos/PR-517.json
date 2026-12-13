@@ -1,0 +1,904 @@
+{
+ "pr": 517,
+ "titulo": "My tickets › order › Show original QR: leaving while it loads no longer paints the order over My tickets nor logs a QR open you never saw; Loading… + one fetch (tickets.js v39, SW v19.170)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T23:46:31Z",
+ "commit": "d92a935337c318b89468f8319e4f34e2448ae74f",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En Mis entradas › pedido › «Show original QR» el botón pasa a «Loading the original QR…», un doble toque ya no descarga dos veces y, si te vas mientras carga (a My tickets o a Market), no te pinta el pedido encima ni apunta una apertura que no viste; si falla, el botón vuelve y avisa.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: C-54 — la PR no tocó la 🧪 Test guide: el punto order-orig existe y su Go lleva al pedido, pero su «ok» no dice que el botón muestra «Loading…» ni que doble toque/salir no apuntan aperturas, y la PR no cita ?t=order-orig; que el próximo cambio en esa pantalla lo actualice. Lo publicado hoy (tickets.js v43, SW v20.370) conserva toggleOrig idéntico: nada posterior lo rompió ni lo arregló. Menor: si sales por pestaña, el pedido oculto guarda el botón en «Loading…» hasta que vuelves (no se ve). Probado solo con sesión simulada, no con la cuenta real.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-517",
+  "base": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/hechos.json",
+  "jefe": [
+   {
+    "que": "la app publicada sirve tickets.js?v=43 con toggleOrig de la PR (WAIT orig:, here()) y SW v20.370 (>= v19.170)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/390_visitante_mercado.png"
+   },
+   {
+    "que": "pasada base sin sesión: 4 tipos de tarjeta y hoja (entrada/QR, con/sin colateral) abren, 0 errores JS, 0 desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "sin sesión: #orders, #orders/<id> y mercado/mapa/vender/guía abren sin error JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "con sesión simulada: mercado, mapa, vender, Mis entradas, guía y chats abren sin error JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pedido con QR guardado muestra Show original QR y Report a problem",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_pedido_qr_col.png"
+   },
+   {
+    "que": "pasada base sin sesión: 4 tipos de tarjeta y hoja (entrada/QR, con/sin colateral) abren, 0 errores JS, 0 desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "sin sesión: #orders, #orders/<id> y mercado/mapa/vender/guía abren sin error JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "con sesión simulada: mercado, mapa, vender, Mis entradas, guía y chats abren sin error JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pedido con QR guardado muestra Show original QR y Report a problem",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_pedido_qr_col.png"
+   },
+   {
+    "que": "QR con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_back_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_stay_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_back_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_tab_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_back_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "pedido vendido/liberado: stay muestra original (1 apertura), back no pinta ni registra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_liberado_back_2_despues.png"
+   },
+   {
+    "que": "el original no existe en el servidor: toast «The original QR isn't available…», 0 aperturas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_noorig_2_despues.png"
+   },
+   {
+    "que": "error 500 con el pedido abierto: toast «Couldn't load it · …» y el botón vuelve a «Show original QR»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_error-con-toast.png"
+   },
+   {
+    "que": "tras el error se puede reintentar: 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_reintento-tras-error.png"
+   },
+   {
+    "que": "error 500 después de salir: sin toast ni repintado ni apertura",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_error-tras-salir.png"
+   },
+   {
+    "que": "salir a Market durante la carga, esperar y volver al pedido: botón normal, 0 aperturas hasta tocar; al tocar se ve el original sin segunda espera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_vuelves-y-pulsa.png"
+   },
+   {
+    "que": "QR con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_tab-mercado-tras-carga.png"
+   },
+   {
+    "que": "QR sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_back_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_col_stay_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_col_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_col_back_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_back_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_tab-mercado-tras-carga.png"
+   },
+   {
+    "que": "pedido vendido/liberado: stay muestra original (1 apertura), back no pinta ni registra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_liberado_back_2_despues.png"
+   },
+   {
+    "que": "el original no existe en el servidor: toast «The original QR isn't available…», 0 aperturas",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_noorig_2_despues.png"
+   },
+   {
+    "que": "error 500 con el pedido abierto: toast «Couldn't load it · …» y el botón vuelve a «Show original QR»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_error-con-toast.png"
+   },
+   {
+    "que": "tras el error se puede reintentar: 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_reintento-tras-error.png"
+   },
+   {
+    "que": "error 500 después de salir: sin toast ni repintado ni apertura",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_error-tras-salir.png"
+   },
+   {
+    "que": "salir a Market durante la carga, esperar y volver al pedido: botón normal, 0 aperturas hasta tocar; al tocar se ve el original sin segunda espera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_vuelves-y-pulsa.png"
+   },
+   {
+    "que": "volver al mismo pedido mientras carga (mismo hash): al llegar la respuesta se muestra el original y se registra 1 apertura full (consistente: lo ves)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_backreturn_2_despues.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), así que no pude hacer realLogin() ni ver S.user.real con la cuenta de pruebas. Las pruebas «comprador» usan una sesión simulada (loadPrivy y RealUI.enter falsos, respuestas de /api/orders, /api/listings?mine, /api/me y qr_open interceptadas con page.route sobre la app publicada) con el QR limpio en IndexedDB y sin original, como hizo el trabajador; el servidor real de pedidos/QR no se ejercitó (GET ?id=&qr=1 simulado con 2,5 s de espera).",
+   "Los pedidos de las 4 variantes (QR/entrada × con/sin colateral) y el liberado son sintéticos construidos sobre anuncios reales publicados; «propia vs de otro» no aplica a este botón (solo lo ve el comprador de su pedido) y no se probó el lado vendedor.",
+   "Las aperturas «full» se contaron interceptando POST /api/orders?action=qr_open; no se verificó el registro real de aperturas en el servidor.",
+   "Sin sesión no hay pedido ni botón Show original QR: solo se probó que #orders y #orders/<id> abren sin errores y la pasada base de tarjetas/hojas del mercado. Mi selector de tarjeta del mercado sin sesión no encontró los anuncios (paginación); las hojas de visitante se dan por la pasada base (hechos.json).",
+   "No se pulsó nada que mueva dinero (compra, oferta, pago, aceptar, retirar).",
+   "En 1280 el cambio a otra pestaña durante la carga solo se probó (clic en el menú superior) con QR con colateral y entrada sin colateral; en QR sin colateral y entrada con colateral solo se probó «volver» (el script principal usaba la barra inferior móvil, que no existe en 1280).",
+   "Los resultados de 1280 de stay/doble toque/volver/liberado/sin original (script jefe_pr517.py) vienen de una ejecución anterior de hoy (14:08–14:16) sobre la misma app publicada; en esta ejecución el script principal se cortó por tiempo al empezar 1280 y solo repetí en 1280 el error, el reintento y la salida a Market.",
+   "Sin sesión real (cuenta de pruebas vacía): el jefe usó sesión simulada y respuestas de /api interceptadas; el servidor real de pedidos y el registro de aperturas no se ejercitaron.",
+   "Recuentos de GET y aperturas «full» tomados del informe del jefe (interceptación de qr_open), no recontados por el CEO.",
+   "En la captura de error el toast ya no se ve; se da por bueno con el paso del jefe.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_stay_1_durante.png",
+   "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_stay_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_back_2_despues.png",
+   "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_visitante_hoja_anuncio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_visitante_hoja_anuncio.png",
+   "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-517/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-517/390_comprador_qr_col_stay_1_durante.jpg",
+   "direccion/pruebas/PR-517/390_comprador_qr_col_stay_2_despues.jpg",
+   "direccion/pruebas/PR-517/390_comprador_qr_col_back_2_despues.jpg",
+   "direccion/pruebas/PR-517/1280_visitante_hoja_anuncio.jpg",
+   "direccion/pruebas/PR-517/390_visitante_hoja_anuncio.jpg",
+   "direccion/pruebas/PR-517/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-517/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En Mis entradas › pedido › Show original QR el botón dice «Loading the original QR…», solo hay una descarga y, si sales mientras carga, no se pinta el pedido encima ni se apunta una apertura que no viste; si falla, el botón vuelve y avisa.",
+  "motivos": [],
+  "ojo": "C-54: la PR no tocó web/guide.js; el punto order-orig ya existía (Go lleva a [data-tkorig]) pero su «ok» no menciona el estado Loading… ni la apertura única, y la PR no cita enlace ?t=order-orig. Tras la PR, tickets.js llegó a v43 y SW v20.370 sin tocar toggleOrig (código idéntico); nada posterior lo rompió ni lo arregló. Detalle menor: si sales por pestaña (Market/Sell) el DOM oculto del pedido conserva el botón en «Loading…», pero no se ve y se repinta al volver.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "la app publicada sirve tickets.js?v=43 con toggleOrig de la PR (WAIT orig:, here()) y SW v20.370 (>= v19.170)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/390_visitante_mercado.png"
+   },
+   {
+    "que": "pasada base sin sesión: 4 tipos de tarjeta y hoja (entrada/QR, con/sin colateral) abren, 0 errores JS, 0 desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/390_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "sin sesión: #orders, #orders/<id> y mercado/mapa/vender/guía abren sin error JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "con sesión simulada: mercado, mapa, vender, Mis entradas, guía y chats abren sin error JS",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pedido con QR guardado muestra Show original QR y Report a problem",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_pedido_qr_col.png"
+   },
+   {
+    "que": "pasada base sin sesión: 4 tipos de tarjeta y hoja (entrada/QR, con/sin colateral) abren, 0 errores JS, 0 desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/1280_visitante_hoja_qr_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "sin sesión: #orders, #orders/<id> y mercado/mapa/vender/guía abren sin error JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_visitante_enlace_pedido.png"
+   },
+   {
+    "que": "con sesión simulada: mercado, mapa, vender, Mis entradas, guía y chats abren sin error JS",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pedido con QR guardado muestra Show original QR y Report a problem",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_pedido_qr_col.png"
+   },
+   {
+    "que": "QR con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_back_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_stay_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_back_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_tab_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_back_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_tab_2_despues.png"
+   },
+   {
+    "que": "pedido vendido/liberado: stay muestra original (1 apertura), back no pinta ni registra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_liberado_back_2_despues.png"
+   },
+   {
+    "que": "el original no existe en el servidor: toast «The original QR isn't available…», 0 aperturas",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_sincol_noorig_2_despues.png"
+   },
+   {
+    "que": "error 500 con el pedido abierto: toast «Couldn't load it · …» y el botón vuelve a «Show original QR»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_error-con-toast.png"
+   },
+   {
+    "que": "tras el error se puede reintentar: 1 GET, original visible, 1 apertura full",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_reintento-tras-error.png"
+   },
+   {
+    "que": "error 500 después de salir: sin toast ni repintado ni apertura",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_error-tras-salir.png"
+   },
+   {
+    "que": "salir a Market durante la carga, esperar y volver al pedido: botón normal, 0 aperturas hasta tocar; al tocar se ve el original sin segunda espera",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_sincol_vuelves-y-pulsa.png"
+   },
+   {
+    "que": "QR con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_dbl_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "QR con colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_tab-mercado-tras-carga.png"
+   },
+   {
+    "que": "QR sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "QR sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_back_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_col_stay_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_col_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada con colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_col_back_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral, original sin cargar (2,5 s), te quedas: botón «Loading the original QR…» aria-busy, 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_stay_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: doble toque = 1 GET y 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_dbl_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: vuelves a My tickets durante la carga: la lista queda limpia, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_back_2_despues.png"
+   },
+   {
+    "que": "entrada sin colateral: pasas a Market durante la carga: sigues en Market, original no pintado, 0 aperturas full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_tab-mercado-tras-carga.png"
+   },
+   {
+    "que": "pedido vendido/liberado: stay muestra original (1 apertura), back no pinta ni registra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_liberado_back_2_despues.png"
+   },
+   {
+    "que": "el original no existe en el servidor: toast «The original QR isn't available…», 0 aperturas",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_sincol_noorig_2_despues.png"
+   },
+   {
+    "que": "error 500 con el pedido abierto: toast «Couldn't load it · …» y el botón vuelve a «Show original QR»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_error-con-toast.png"
+   },
+   {
+    "que": "tras el error se puede reintentar: 1 GET, original visible, 1 apertura full",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_reintento-tras-error.png"
+   },
+   {
+    "que": "error 500 después de salir: sin toast ni repintado ni apertura",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_qr_col_error-tras-salir.png"
+   },
+   {
+    "que": "salir a Market durante la carga, esperar y volver al pedido: botón normal, 0 aperturas hasta tocar; al tocar se ve el original sin segunda espera",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_vuelves-y-pulsa.png"
+   },
+   {
+    "que": "volver al mismo pedido mientras carga (mismo hash): al llegar la respuesta se muestra el original y se registra 1 apertura full (consistente: lo ves)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_entrada_col_backreturn_2_despues.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), así que no pude hacer realLogin() ni ver S.user.real con la cuenta de pruebas. Las pruebas «comprador» usan una sesión simulada (loadPrivy y RealUI.enter falsos, respuestas de /api/orders, /api/listings?mine, /api/me y qr_open interceptadas con page.route sobre la app publicada) con el QR limpio en IndexedDB y sin original, como hizo el trabajador; el servidor real de pedidos/QR no se ejercitó (GET ?id=&qr=1 simulado con 2,5 s de espera).",
+   "Los pedidos de las 4 variantes (QR/entrada × con/sin colateral) y el liberado son sintéticos construidos sobre anuncios reales publicados; «propia vs de otro» no aplica a este botón (solo lo ve el comprador de su pedido) y no se probó el lado vendedor.",
+   "Las aperturas «full» se contaron interceptando POST /api/orders?action=qr_open; no se verificó el registro real de aperturas en el servidor.",
+   "Sin sesión no hay pedido ni botón Show original QR: solo se probó que #orders y #orders/<id> abren sin errores y la pasada base de tarjetas/hojas del mercado. Mi selector de tarjeta del mercado sin sesión no encontró los anuncios (paginación); las hojas de visitante se dan por la pasada base (hechos.json).",
+   "No se pulsó nada que mueva dinero (compra, oferta, pago, aceptar, retirar).",
+   "En 1280 el cambio a otra pestaña durante la carga solo se probó (clic en el menú superior) con QR con colateral y entrada sin colateral; en QR sin colateral y entrada con colateral solo se probó «volver» (el script principal usaba la barra inferior móvil, que no existe en 1280).",
+   "Los resultados de 1280 de stay/doble toque/volver/liberado/sin original (script jefe_pr517.py) vienen de una ejecución anterior de hoy (14:08–14:16) sobre la misma app publicada; en esta ejecución el script principal se cortó por tiempo al empezar 1280 y solo repetí en 1280 el error, el reintento y la salida a Market."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En Mis entradas › pedido › «Show original QR» el botón pasa a «Loading the original QR…», un doble toque ya no descarga dos veces y, si te vas mientras carga (a My tickets o a Market), no te pinta el pedido encima ni apunta una apertura que no viste; si falla, el botón vuelve y avisa.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: C-54 — la PR no tocó la 🧪 Test guide: el punto order-orig existe y su Go lleva al pedido, pero su «ok» no dice que el botón muestra «Loading…» ni que doble toque/salir no apuntan aperturas, y la PR no cita ?t=order-orig; que el próximo cambio en esa pantalla lo actualice. Lo publicado hoy (tickets.js v43, SW v20.370) conserva toggleOrig idéntico: nada posterior lo rompió ni lo arregló. Menor: si sales por pestaña, el pedido oculto guarda el botón en «Loading…» hasta que vuelves (no se ve). Probado solo con sesión simulada, no con la cuenta real.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "app publicada sirve tickets.js?v=43 con toggleOrig de la PR (WAIT orig:, here(), Loading…) y SW sides-shell-v20.370 ≥ v19.170",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d16822a94e99/390_visitante_mercado.png"
+   },
+   {
+    "que": "QR con colateral, te quedas: durante la carga el botón dice «Loading the original QR…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_stay_1_durante.png"
+   },
+   {
+    "que": "QR con colateral, te quedas: aparece el original y el botón pasa a «Hide original QR»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_stay_2_despues.png"
+   },
+   {
+    "que": "vuelves a My tickets durante la carga: la lista queda limpia, sin el pedido encima",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_back_2_despues.png"
+   },
+   {
+    "que": "pasas a Market durante la carga: sigues en Market, nada pintado encima",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_tab_2_despues.png"
+   },
+   {
+    "que": "error 500 con el pedido abierto: el botón vuelve a «Show original QR» (toast según el jefe)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/390_comprador_qr_col_error-con-toast.png"
+   },
+   {
+    "que": "entrada sin colateral en escritorio, te quedas: original visible, «Hide original QR», sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-517/jefe/1280_comprador_entrada_sincol_stay_2_despues.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión real (cuenta de pruebas vacía): el jefe usó sesión simulada y respuestas de /api interceptadas; el servidor real de pedidos y el registro de aperturas no se ejercitaron.",
+   "Recuentos de GET y aperturas «full» tomados del informe del jefe (interceptación de qr_open), no recontados por el CEO.",
+   "En la captura de error el toast ya no se ve; se da por bueno con el paso del jefe.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-13T10:02:43Z",
+ "salida": "✅"
+}
