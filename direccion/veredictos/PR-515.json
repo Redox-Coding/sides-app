@@ -1,0 +1,522 @@
+{
+ "pr": 515,
+ "titulo": "Admin › dispute case: Loading… while it loads, and leaving no longer paints the old case over where you went (real.js v171, tickets.js v37, SW v19.130)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-11T23:21:25Z",
+ "commit": "a46cc8f2d9429769ab4d4e65a7e52778bcd29b42",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-12",
+  "C-01"
+ ],
+ "linea": "Un moderador que abre un caso de disputa sin la cola cargada ve «‹ Queue» y «Loading this case…» enseguida. Si mientras tanto vuelve a la cola o abre otro caso, se queda donde fue y el caso viejo (o su error) ya no se pinta encima. Sigue así en lo publicado hoy (real v196, tickets v43, SW v20.370).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: C-54. La PR no actualiza la guía. El punto «admin-disputes» solo dice «Open the fixed case… and resolve it»: le falta una línea «abre un caso por enlace directo o recarga → sale Loading this case…; toca Queue mientras carga → te quedas en la cola». Va en la próxima PR de admin. Además, todo se probó con la API de admin simulada (casos o1/o2), no con un admin real. En el error de cola simulado se ve «x · check your connection…» porque el mock devuelve «x» como mensaje de error; no es de la PR. Sin alertas de Feedback enlazadas a esta PR.",
+ "criterio_nuevo": "💡 C-54: un arreglo de carga o de carrera en una pantalla que ya está en la guía no necesita un punto nuevo, pero sí una línea en el «what/ok» del punto existente que diga cómo provocarlo (p. ej. «toca Queue mientras carga»).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-515",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3089d4e93af8/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir #admin/o1 sin ser admin: pantalla demo 'Arbitration' (modo demo, no toca la PR), sin Loading ni caso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_visitante_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_visitante_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir #admin/o1 sin ser admin: 'Dentro team only', sin Loading ni caso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir caso con la cola sin cargar: sale 'Loading this case…' (aria-busy) a los 0,6 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_loading.png"
+   },
+   {
+    "que": "quedarse en el caso: pinta Test ticket con el chat (stay)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "el caso muestra el error de evidencia mockeado (500) en el mismo caso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "tocar 'Queue' desde el caso (cola ya en caché) vuelve a la cola",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_cola_tras-volver.png"
+   },
+   {
+    "que": "tocar la tarjeta del caso o2 en la cola abre Other ticket",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_o2_desde-cola.png"
+   },
+   {
+    "que": "back: tocar 'Queue' mientras carga → se queda en la cola, el caso no la tapa · h1=Dentro admin; ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_back_mientras-carga.png"
+   },
+   {
+    "que": "other: abrir o1 y luego o2 mientras carga → sale o2 (no o1 con URL de o2), ≤1 error de evidencia · h1=Other ticket ev=1 ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_other_o1-luego-o2.png"
+   },
+   {
+    "que": "cola falla (500): 'Couldn't load this case' + botón Try again",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_error-cola.png"
+   },
+   {
+    "que": "cola falla pero ya volví a la cola: el error del caso no se pinta encima · h1=Dentro admin",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_error_y-me-fui.png"
+   },
+   {
+    "que": "abrir #admin/o1 sin ser admin: pantalla demo 'Arbitration' (modo demo, no toca la PR), sin Loading ni caso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_visitante_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_visitante_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir #admin/o1 sin ser admin: 'Dentro team only', sin Loading ni caso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir caso con la cola sin cargar: sale 'Loading this case…' (aria-busy) a los 0,6 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_loading.png"
+   },
+   {
+    "que": "quedarse en el caso: pinta Test ticket con el chat (stay)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "el caso muestra el error de evidencia mockeado (500) en el mismo caso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "tocar 'Queue' desde el caso (cola ya en caché) vuelve a la cola",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_cola_tras-volver.png"
+   },
+   {
+    "que": "tocar la tarjeta del caso o2 en la cola abre Other ticket",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_o2_desde-cola.png"
+   },
+   {
+    "que": "back: tocar 'Queue' mientras carga → se queda en la cola, el caso no la tapa · h1=Dentro admin; ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_back_mientras-carga.png"
+   },
+   {
+    "que": "other: abrir o1 y luego o2 mientras carga → sale o2 (no o1 con URL de o2), ≤1 error de evidencia · h1=Other ticket ev=1 ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_other_o1-luego-o2.png"
+   },
+   {
+    "que": "cola falla (500): 'Couldn't load this case' + botón Try again",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_error-cola.png"
+   },
+   {
+    "que": "cola falla pero ya volví a la cola: el error del caso no se pinta encima · h1=Dentro admin",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_error_y-me-fui.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ está vacío; la pasada base también dice «solo sin sesión»). La sesión «comprador» es simulada: mock de privy y RealUI.enter(..., admin=true) con sides_mode=real.",
+   "No hay cuenta admin real: /api/admin (summary, disputes, case) está interceptada con datos de prueba (casos o1 y o2); la 1ª carga de view=disputes se retrasa 2,5 s en la página (fetch). No se ha probado contra el backend real de admin.",
+   "No se pulsó Resolve on-chain, Send, Done ni nada que mueva dinero; Decision solo se renderizó.",
+   "Sin sesión (visitante) el modo demo muestra la pantalla «Arbitration» de demostración (no pasa por adminDispute), así que no hay Loading que comprobar; solo se vio que no da errores JS. Con sesión no admin sale «Dentro team only».",
+   "Esta PR no toca tarjetas ni hojas de anuncios (entrada/QR, con/sin colateral, propia/de otro, vendida): comprobé solo que tocar una tarjeta del mercado sigue abriendo su hoja en 390 y 1280, con y sin sesión; la pasada base cubre los 4 tipos de tarjeta/hoja visibles sin sesión (0 errores JS, sin desborde).",
+   "No probé 320 px, ni Pixel 7: solo 390 táctil y 1280.",
+   "Sin cuenta admin real ni sesión guardada: sesión simulada y /api/admin interceptada con datos de prueba (o1, o2), como dice el jefe.",
+   "No se pulsó Resolve, Send ni Decision (mueven dinero o escriben datos).",
+   "Solo 390 y 1280; no 320 ni Pixel 7 (el trabajador dice que los probó).",
+   "La PR solo toca la pantalla de admin; no afecta a tarjetas ni hojas del mercado. La pasada base y el jefe confirman que siguen abriendo sin errores JS."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_loading.png",
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_back_mientras-carga.png",
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_other_o1-luego-o2.png",
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_error-cola.png",
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_mercado_hoja_tras-admin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_visitante_mercado_hoja_tras-admin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_mercado_hoja_tras-admin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_visitante_mercado_hoja_tras-admin.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-515/390_comprador_admin_caso_loading.jpg",
+   "direccion/pruebas/PR-515/390_comprador_admin_back_mientras-carga.jpg",
+   "direccion/pruebas/PR-515/390_comprador_admin_other_o1-luego-o2.jpg",
+   "direccion/pruebas/PR-515/390_comprador_admin_caso_error-cola.jpg",
+   "direccion/pruebas/PR-515/1280_comprador_mercado_hoja_tras-admin.jpg",
+   "direccion/pruebas/PR-515/1280_visitante_mercado_hoja_tras-admin.jpg",
+   "direccion/pruebas/PR-515/390_comprador_mercado_hoja_tras-admin.jpg",
+   "direccion/pruebas/PR-515/390_visitante_mercado_hoja_tras-admin.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "Un moderador que abre un caso de disputa sin la cola cargada ve «Loading this case…» con «Queue» pulsable, y si se va a la cola o a otro caso mientras tanto, el caso viejo ya no se pinta encima; la app publicada lo sigue cumpliendo.",
+  "motivos": [],
+  "ojo": "C-54: la PR no toca web/guide.js ni enlaza un ?t=; el punto «admin-disputes» solo dice «abre el caso y resuélvelo» y no menciona Loading ni «volver mientras carga». Conviene una línea en la guía. Lo publicado hoy (real v196, tickets v43, SW v20.370) incluye el código de la PR y lo posterior (#519 Try again en la evidencia, #540) no lo rompe; el flujo se probó con la API de admin simulada, no con un admin real.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir #admin/o1 sin ser admin: pantalla demo 'Arbitration' (modo demo, no toca la PR), sin Loading ni caso",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_visitante_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_visitante_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir #admin/o1 sin ser admin: 'Dentro team only', sin Loading ni caso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir caso con la cola sin cargar: sale 'Loading this case…' (aria-busy) a los 0,6 s",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_loading.png"
+   },
+   {
+    "que": "quedarse en el caso: pinta Test ticket con el chat (stay)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "el caso muestra el error de evidencia mockeado (500) en el mismo caso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "tocar 'Queue' desde el caso (cola ya en caché) vuelve a la cola",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_cola_tras-volver.png"
+   },
+   {
+    "que": "tocar la tarjeta del caso o2 en la cola abre Other ticket",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_o2_desde-cola.png"
+   },
+   {
+    "que": "back: tocar 'Queue' mientras carga → se queda en la cola, el caso no la tapa · h1=Dentro admin; ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_back_mientras-carga.png"
+   },
+   {
+    "que": "other: abrir o1 y luego o2 mientras carga → sale o2 (no o1 con URL de o2), ≤1 error de evidencia · h1=Other ticket ev=1 ",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_other_o1-luego-o2.png"
+   },
+   {
+    "que": "cola falla (500): 'Couldn't load this case' + botón Try again",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_error-cola.png"
+   },
+   {
+    "que": "cola falla pero ya volví a la cola: el error del caso no se pinta encima · h1=Dentro admin",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_error_y-me-fui.png"
+   },
+   {
+    "que": "abrir #admin/o1 sin ser admin: pantalla demo 'Arbitration' (modo demo, no toca la PR), sin Loading ni caso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_visitante_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_visitante_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir #admin/o1 sin ser admin: 'Dentro team only', sin Loading ni caso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_no-admin.png"
+   },
+   {
+    "que": "mercado: tocar una tarjeta abre su hoja (regresión)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_mercado_hoja_tras-admin.png"
+   },
+   {
+    "que": "abrir caso con la cola sin cargar: sale 'Loading this case…' (aria-busy) a los 0,6 s",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_loading.png"
+   },
+   {
+    "que": "quedarse en el caso: pinta Test ticket con el chat (stay)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "el caso muestra el error de evidencia mockeado (500) en el mismo caso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_cargado.png"
+   },
+   {
+    "que": "tocar 'Queue' desde el caso (cola ya en caché) vuelve a la cola",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_cola_tras-volver.png"
+   },
+   {
+    "que": "tocar la tarjeta del caso o2 en la cola abre Other ticket",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_o2_desde-cola.png"
+   },
+   {
+    "que": "back: tocar 'Queue' mientras carga → se queda en la cola, el caso no la tapa · h1=Dentro admin; ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_back_mientras-carga.png"
+   },
+   {
+    "que": "other: abrir o1 y luego o2 mientras carga → sale o2 (no o1 con URL de o2), ≤1 error de evidencia · h1=Other ticket ev=1 ",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_other_o1-luego-o2.png"
+   },
+   {
+    "que": "cola falla (500): 'Couldn't load this case' + botón Try again",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_caso_error-cola.png"
+   },
+   {
+    "que": "cola falla pero ya volví a la cola: el error del caso no se pinta encima · h1=Dentro admin",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/1280_comprador_admin_error_y-me-fui.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ está vacío; la pasada base también dice «solo sin sesión»). La sesión «comprador» es simulada: mock de privy y RealUI.enter(..., admin=true) con sides_mode=real.",
+   "No hay cuenta admin real: /api/admin (summary, disputes, case) está interceptada con datos de prueba (casos o1 y o2); la 1ª carga de view=disputes se retrasa 2,5 s en la página (fetch). No se ha probado contra el backend real de admin.",
+   "No se pulsó Resolve on-chain, Send, Done ni nada que mueva dinero; Decision solo se renderizó.",
+   "Sin sesión (visitante) el modo demo muestra la pantalla «Arbitration» de demostración (no pasa por adminDispute), así que no hay Loading que comprobar; solo se vio que no da errores JS. Con sesión no admin sale «Dentro team only».",
+   "Esta PR no toca tarjetas ni hojas de anuncios (entrada/QR, con/sin colateral, propia/de otro, vendida): comprobé solo que tocar una tarjeta del mercado sigue abriendo su hoja en 390 y 1280, con y sin sesión; la pasada base cubre los 4 tipos de tarjeta/hoja visibles sin sesión (0 errores JS, sin desborde).",
+   "No probé 320 px, ni Pixel 7: solo 390 táctil y 1280."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "Un moderador que abre un caso de disputa sin la cola cargada ve «‹ Queue» y «Loading this case…» enseguida. Si mientras tanto vuelve a la cola o abre otro caso, se queda donde fue y el caso viejo (o su error) ya no se pinta encima. Sigue así en lo publicado hoy (real v196, tickets v43, SW v20.370).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: C-54. La PR no actualiza la guía. El punto «admin-disputes» solo dice «Open the fixed case… and resolve it»: le falta una línea «abre un caso por enlace directo o recarga → sale Loading this case…; toca Queue mientras carga → te quedas en la cola». Va en la próxima PR de admin. Además, todo se probó con la API de admin simulada (casos o1/o2), no con un admin real. En el error de cola simulado se ve «x · check your connection…» porque el mock devuelve «x» como mensaje de error; no es de la PR. Sin alertas de Feedback enlazadas a esta PR.",
+  "criterio_nuevo": "💡 C-54: un arreglo de carga o de carrera en una pantalla que ya está en la guía no necesita un punto nuevo, pero sí una línea en el «what/ok» del punto existente que diga cómo provocarlo (p. ej. «toca Queue mientras carga»).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir caso con la cola sin cargar: «‹ Queue» + «Loading this case…» con spinner, nada cortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_loading.png"
+   },
+   {
+    "que": "tocar Queue mientras carga: se queda en «Dentro admin» con la cola (Test ticket, Other ticket), sin el caso encima",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_back_mientras-carga.png"
+   },
+   {
+    "que": "abrir o1 y luego o2 mientras carga: sale «Other ticket» (o2) con un solo error de evidencia y Try again",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_other_o1-luego-o2.png"
+   },
+   {
+    "que": "la cola falla: «Couldn't load this case» + Try again + ‹ Queue",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-515/jefe/390_comprador_admin_caso_error-cola.png"
+   },
+   {
+    "que": "lo publicado incluye el cambio: real.js v196 contiene «Loading this case», tickets.js v43, SW sides-shell-v20.370 (posterior a v19.130)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin cuenta admin real ni sesión guardada: sesión simulada y /api/admin interceptada con datos de prueba (o1, o2), como dice el jefe.",
+   "No se pulsó Resolve, Send ni Decision (mueven dinero o escriben datos).",
+   "Solo 390 y 1280; no 320 ni Pixel 7 (el trabajador dice que los probó).",
+   "La PR solo toca la pantalla de admin; no afecta a tarjetas ni hojas del mercado. La pasada base y el jefe confirman que siguen abriendo sin errores JS."
+  ]
+ },
+ "fecha": "2026-12-13T06:11:49Z",
+ "salida": "✅"
+}
