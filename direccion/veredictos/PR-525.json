@@ -1,0 +1,289 @@
+{
+ "pr": 525,
+ "titulo": "Sell draft: a failed Publish no longer wipes it when you leave Sell; only a real publish clears it (Part of #5)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T01:22:16Z",
+ "commit": "bbe4edb25412d4b4aedcba242bdf8c929cc77cbc",
+ "ficheros": [
+  "web/draft.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sellfirst.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "Si Publicar no llega a publicarse, el precio sigue en Vender al volver; la guía de pruebas no dice que hay que comprobarlo.",
+ "motivos": [
+  "C-54: el punto publicado «sell-draft» (🧪 Test guide, guide.js) solo dice «Start a listing (price, note), reload the page and come back to Sell» y «Draft restored · Clear» con el precio y la nota. No cuenta un Publicar que falla. Actualizar ese mismo punto (no cambiar el id): qué probar — precio, nota y colateral; pulsar Publish sin QR (o con un QR que no se lee, o sin conexión); ir a Market y volver a Sell; y un Publicar que sí sale — y qué debe pasar — el borrador sigue (precio, nota y colateral, nunca el QR) y solo se borra cuando el anuncio se publica de verdad. Go sigue abriendo Sell en el precio. Subir guide.js ?v= y la versión del service worker, y poner en la PR el enlace https://sides-preview.vercel.app/?t=sell-draft. El comportamiento de Vender no hay que tocarlo."
+ ],
+ "ojo": "🎬 Ojo: sin sesión se vio el precio (42 en QR de ETHDenver y 41 en la entrada de TOKEN2049) tras un Publicar que abre «Sign in to sell», en 390 y 1280, y tras recargar sale «Draft restored» con Clear. La nota, el colateral, «Upload your QR screenshot», un QR rechazado y un fallo de red no se vieron: Privy responde 401 y sale «Session ended · sign in again», igual que en la pasada base. Lo publicado hoy sigue borrando el borrador solo con dentro:published (draft.js?v=5, sellfirst.js?v=7, real.js?v=198); las PR de la paloma y Loop no lo han quitado. No hay feedback enlazado. Alertas de #feedback (C-70), ajenas a esta PR: 7 parados >24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados no corre desde hace >20 min, y «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d6e97c6df184/hechos.json",
+  "jefe": [
+   {
+    "que": "Sin sesión, QR de side event (ETHDenver): Publicar abre «Sign in to sell» y, al volver de Market, el precio 42 sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_qr_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, entrada (TOKEN2049): Publicar no publica, recarga y sale «Draft restored from your last visit» con precio 41 y Clear",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_entrada_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, Escape cierra «Sign in to sell» y el precio 7 sigue en Vender",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_signin.png"
+   },
+   {
+    "que": "Sin sesión, QR de side event (ETHDenver): el precio 42 sigue tras Publicar fallido e ir a Market",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_qr_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, entrada (TOKEN2049): tras recargar, «Draft restored» con precio 41, sin cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_entrada_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, la hoja «Sign in to sell» se abre al Publicar y Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_signin.png"
+   },
+   {
+    "que": "Comprador: la sesión no entra (Session ended)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_comprador_sesion.png"
+   },
+   {
+    "que": "Comprador: la sesión no entra (Session ended)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_comprador_sesion.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador no entra: al cargar, Privy POST /api/v1/sessions devuelve 401 y la app pasa a demo con «Session ended · sign in again» (390 y 1280). La pasada base tampoco entró. Sin sesión no hay nota ni colateral, así que no vi si se conservan, ni el aviso «Upload your QR screenshot», ni un QR rechazado, ni un fallo de red.",
+   "No completé un Publicar bueno: crearía un anuncio. En el JS publicado el borrador solo se borra con el evento dentro:published (real.js y sellfirst.js); draft.js sigue en ?v=5.",
+   "Esta PR no cambia las hojas de un anuncio ya publicado (propio, de otro, vendido). La pasada base las abrió como visitante, sin errores JS.",
+   "Alertas de #feedback, no son de esta PR (no hay feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09) y «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd). No pude abrir #feedback con sesión.",
+   "La sesión de comprador no entra: Privy POST /api/v1/sessions devuelve 401 y la app pasa a demo con «Session ended · sign in again» (390 y 1280). La pasada base tampoco entró. Sin sesión no hay nota ni colateral, así que no vi si se conservan, ni «Upload your QR screenshot», ni un QR rechazado, ni un fallo de red.",
+   "No completé un Publicar bueno: crearía un anuncio. En el JS publicado el borrador solo se borra con el evento dentro:published.",
+   "Esta PR no cambia las hojas de un anuncio ya publicado. La pasada base las abrió como visitante, sin errores JS.",
+   "No hay feedback enlazado a esta PR."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_qr_sin_colateral_vuelta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_entrada_sin_colateral_vuelta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_signin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_qr_sin_colateral_vuelta.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d6e97c6df184/1280_visitante_pantalla_guide.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_comprador_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_comprador_sesion.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-525/390_visitante_qr_sin_colateral_vuelta.jpg",
+   "direccion/pruebas/PR-525/390_visitante_entrada_sin_colateral_vuelta.jpg",
+   "direccion/pruebas/PR-525/390_visitante_signin.jpg",
+   "direccion/pruebas/PR-525/1280_visitante_qr_sin_colateral_vuelta.jpg",
+   "direccion/pruebas/PR-525/1280_visitante_pantalla_guide.jpg",
+   "direccion/pruebas/PR-525/390_comprador_sesion.jpg",
+   "direccion/pruebas/PR-525/1280_comprador_sesion.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-20",
+   "C-40"
+  ],
+  "linea": "Si pulsas Publicar y no se publica, y te vas de Vender, el precio y el tipo siguen ahí al volver, también después de recargar.",
+  "motivos": [],
+  "ojo": "No pude entrar como comprador: Privy responde 401 y sale «Session ended · sign in again», así que no vi la nota, el colateral ni «Upload your QR screenshot». La guía (sell-draft) sigue contando solo la recarga, no un Publicar fallido. Las PR de la paloma y Loop no han quitado el arreglo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sin sesión, QR de side event (ETHDenver): Publicar abre «Sign in to sell» y, al volver de Market, el precio 42 sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_qr_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, entrada (TOKEN2049): Publicar no publica, recarga y sale «Draft restored from your last visit» con precio 41 y Clear",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_entrada_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, Escape cierra «Sign in to sell» y el precio 7 sigue en Vender",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_signin.png"
+   },
+   {
+    "que": "Sin sesión, QR de side event (ETHDenver): el precio 42 sigue tras Publicar fallido e ir a Market",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_qr_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, entrada (TOKEN2049): tras recargar, «Draft restored» con precio 41, sin cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_entrada_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, la hoja «Sign in to sell» se abre al Publicar y Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_signin.png"
+   },
+   {
+    "que": "Comprador: la sesión no entra (Session ended)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_comprador_sesion.png"
+   },
+   {
+    "que": "Comprador: la sesión no entra (Session ended)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_comprador_sesion.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador no entra: al cargar, Privy POST /api/v1/sessions devuelve 401 y la app pasa a demo con «Session ended · sign in again» (390 y 1280). La pasada base tampoco entró. Sin sesión no hay nota ni colateral, así que no vi si se conservan, ni el aviso «Upload your QR screenshot», ni un QR rechazado, ni un fallo de red.",
+   "No completé un Publicar bueno: crearía un anuncio. En el JS publicado el borrador solo se borra con el evento dentro:published (real.js y sellfirst.js); draft.js sigue en ?v=5.",
+   "Esta PR no cambia las hojas de un anuncio ya publicado (propio, de otro, vendido). La pasada base las abrió como visitante, sin errores JS.",
+   "Alertas de #feedback, no son de esta PR (no hay feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09) y «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd). No pude abrir #feedback con sesión."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "Si Publicar no llega a publicarse, el precio sigue en Vender al volver; la guía de pruebas no dice que hay que comprobarlo.",
+  "motivos": [
+   "C-54: el punto publicado «sell-draft» (🧪 Test guide, guide.js) solo dice «Start a listing (price, note), reload the page and come back to Sell» y «Draft restored · Clear» con el precio y la nota. No cuenta un Publicar que falla. Actualizar ese mismo punto (no cambiar el id): qué probar — precio, nota y colateral; pulsar Publish sin QR (o con un QR que no se lee, o sin conexión); ir a Market y volver a Sell; y un Publicar que sí sale — y qué debe pasar — el borrador sigue (precio, nota y colateral, nunca el QR) y solo se borra cuando el anuncio se publica de verdad. Go sigue abriendo Sell en el precio. Subir guide.js ?v= y la versión del service worker, y poner en la PR el enlace https://sides-preview.vercel.app/?t=sell-draft. El comportamiento de Vender no hay que tocarlo."
+  ],
+  "ojo": "🎬 Ojo: sin sesión se vio el precio (42 en QR de ETHDenver y 41 en la entrada de TOKEN2049) tras un Publicar que abre «Sign in to sell», en 390 y 1280, y tras recargar sale «Draft restored» con Clear. La nota, el colateral, «Upload your QR screenshot», un QR rechazado y un fallo de red no se vieron: Privy responde 401 y sale «Session ended · sign in again», igual que en la pasada base. Lo publicado hoy sigue borrando el borrador solo con dentro:published (draft.js?v=5, sellfirst.js?v=7, real.js?v=198); las PR de la paloma y Loop no lo han quitado. No hay feedback enlazado. Alertas de #feedback (C-70), ajenas a esta PR: 7 parados >24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados no corre desde hace >20 min, y «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sin sesión, QR de side event (ETHDenver): Publicar abre «Sign in to sell» y, al volver de Market, el precio 42 sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_qr_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, entrada (TOKEN2049): tras recargar, «Draft restored from your last visit» con precio 41 y Clear",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_entrada_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, Escape cierra «Sign in to sell» y el precio 7 sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_visitante_signin.png"
+   },
+   {
+    "que": "Sin sesión, QR de side event (ETHDenver): el precio 42 sigue tras Publicar fallido e ir a Market",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_qr_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, entrada (TOKEN2049): tras recargar, «Draft restored» con precio 41, sin cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_entrada_sin_colateral_vuelta.png"
+   },
+   {
+    "que": "Sin sesión, la hoja «Sign in to sell» se abre al Publicar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_visitante_signin.png"
+   },
+   {
+    "que": "La guía publicada «Draft is kept» solo pide recargar, no un Publicar fallido",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-d6e97c6df184/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "Comprador: la sesión no entra (Sign in to Dentro / Session ended)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/390_comprador_sesion.png"
+   },
+   {
+    "que": "Comprador: la sesión no entra (el mercado se ve borroso, sin cuenta)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-525/jefe/1280_comprador_sesion.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador no entra: Privy POST /api/v1/sessions devuelve 401 y la app pasa a demo con «Session ended · sign in again» (390 y 1280). La pasada base tampoco entró. Sin sesión no hay nota ni colateral, así que no vi si se conservan, ni «Upload your QR screenshot», ni un QR rechazado, ni un fallo de red.",
+   "No completé un Publicar bueno: crearía un anuncio. En el JS publicado el borrador solo se borra con el evento dentro:published.",
+   "Esta PR no cambia las hojas de un anuncio ya publicado. La pasada base las abrió como visitante, sin errores JS.",
+   "No hay feedback enlazado a esta PR."
+  ]
+ },
+ "fecha": "2026-12-13T21:28:39Z",
+ "salida": "🔁"
+}
