@@ -1,5 +1,6 @@
 // /api/orders · purchases with the Sides escrow on Solana (network of this deployment: api/_net.js; test app = devnet).
 // GET                          -> your orders (as buyer and seller)
+// GET ?stats=1                 -> public marketplace totals (also /api/stats). Paid and released orders only.
 // GET ?id=<uuid>               -> one order (+ the QR image for the buyer once paid; finishes confirmations in flight)
 // POST {listing_id}            -> reserve the listing, create the order, return a tx for the buyer to sign
 // POST ?action=submit {id,tx}  -> send the transaction the user signed (must be exactly the one we built)
@@ -174,6 +175,10 @@ module.exports = async (req, res) => {
       const S = require("./_escrow_sweep");
       if (!S.authorized(req)) return send(res, 401, { ok: false, error: "unauthorized" });
       return send(res, 200, await S.sweep({ dry: A.q(req, "dry") === "1" }));
+    }
+    if (req.method === "GET" && A.q(req, "stats") === "1") {
+      await A.guard(req, "orders_stats", 60, 60);
+      return send(res, 200, await require("./_market_stats").load(), "public, max-age=60");
     }
     if (req.method === "GET") {
       await A.guard(req, "orders_get", 300, 60);
