@@ -1,0 +1,505 @@
+{
+ "pr": 530,
+ "titulo": "Feedback: a failed 2-min refresh keeps the list and retries in 30 s instead of every second (fbstatus.js v7, SW v19.430)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T02:26:49Z",
+ "commit": "b770d046b7010eb4b92d4f14fbc79ee01cac41d3",
+ "ficheros": [
+  "web/fbstatus.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-12",
+  "C-01"
+ ],
+ "linea": "En Feedback, si falla el refresco automático, la lista se queda quieta (sin parpadeos ni perder el filtro) y se vuelve a intentar a los 30 s.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la parte con sesión solo se probó con sesión simulada; no hay sesión real de pruebas (C-01) y queda por confirmar con una cuenta del equipo. El error JS de la primera carga fallida solo apareció en la simulación y no se repitió. Mientras falla, la lista no avisa de que puede estar desfasada; es menor y la PR no lo prometía. Si sales de Feedback y vuelves pasados 30 s tras un fallo, la lista se recarga entera; es lo esperado. No llegan alertas de #feedback para esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-530",
+  "base": "/home/node/.dentro-direccion/pruebas/base-d1e6459cb7be/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: la pestaña Feedback no aparece — none|true",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: #feedback pide iniciar sesión (sin llamadas ni errores) — Feedback Everything the team sent with the golden bubble, newest first. The stat",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_feedback_sin_sesion.png"
+   },
+   {
+    "que": "visitante: botón Sign in abre la hoja de cuenta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_feedback_boton_signin.png"
+   },
+   {
+    "que": "visitante: pantalla map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "visitante: pantalla sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "visitante: pantalla orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "visitante: pantalla guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "visitante: pantalla market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "sesión SIMULADA (S.user.real forzado + API interceptada): la lista carga — sim=boolean cards=2",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_cargada.png"
+   },
+   {
+    "que": "tras 2 min con la API en 500: en 20 s no hay ráfaga de llamadas (≤1), la lista se conserva, mismo DOM y foco — calls_20s=0 cards=2 mismoDOM=True foco='all'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_tras_fallo.png"
+   },
+   {
+    "que": "al volver la API, el siguiente reintento (≤30 s) la recupera — calls antes=2 después=3",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "primera carga fallida (sin datos): sigue mostrando «Couldn't load · Try again» — Feedback Everything the team sent with the golden bubble, newest first. The status moves by itself e",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_primera_carga_falla.png"
+   },
+   {
+    "que": "visitante: la pestaña Feedback no aparece — none|true",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: #feedback pide iniciar sesión (sin llamadas ni errores) — Feedback Everything the team sent with the golden bubble, newest first. The stat",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_feedback_sin_sesion.png"
+   },
+   {
+    "que": "visitante: botón Sign in abre la hoja de cuenta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_feedback_boton_signin.png"
+   },
+   {
+    "que": "visitante: pantalla map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "visitante: pantalla sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "visitante: pantalla orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "visitante: pantalla guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "visitante: pantalla market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "sesión SIMULADA (S.user.real forzado + API interceptada): la lista carga — sim=boolean cards=2",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_cargada.png"
+   },
+   {
+    "que": "tras 2 min con la API en 500: en 20 s no hay ráfaga de llamadas (≤1), la lista se conserva, mismo DOM y foco — calls_20s=0 cards=2 mismoDOM=True foco='all'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_tras_fallo.png"
+   },
+   {
+    "que": "al volver la API, el siguiente reintento (≤30 s) la recupera — calls antes=2 después=3",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "primera carga fallida (sin datos): sigue mostrando «Couldn't load · Try again» — Feedback Everything the team sent with the golden bubble, newest first. The status moves by itself e",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_primera_carga_falla.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/ está vacía y la pasada base también fue solo visitante. La sección Feedback exige sesión (api auth:need), así que el comportamiento con datos se probó con sesión simulada en mi navegador (S.user.real=true y /api/feedback?team=1 interceptada con 2 tarjetas de prueba y reloj de Playwright). No prueba el servidor real ni el token real.",
+   "El fallo del refresco se simuló con respuestas 500 interceptadas; no se probó 'sin red' real ni un 500 real del servidor.",
+   "Estado publicado hoy: sides-preview sirve index.html con fbstatus.js?v=10 y sw.js sides-shell-v20.379; el commit b770d046 (v7, SW v19.430) ya no es lo publicado. La línea del fix sigue idéntica en el fbstatus.js publicado (fbstatus.js:145) y los PR posteriores que lo tocan (#549 fechas, #550 #fbsBody, #564 estado desconocido) no la deshacen. Las PR de Paloma (#603-#611) no tocan fbstatus.js; no vi regresión en mapa, vender, pedidos, guía ni mercado (abren, sin errores JS en visitante).",
+   "No hay tarjetas/hojas de entrada, QR, colateral u ofertas en esta PR: solo la sección Feedback. La pasada base ya cubrió tarjetas y hojas en visitante sin errores JS ni desbordes. Con sesión no se probaron hojas de compra/oferta (dinero) ni se pulsó nada que mueva dinero.",
+   "Las capturas no se pudieron abrir con view_image (ruta fuera de las permitidas); las comprobaciones se hicieron por DOM/recuento de llamadas, no por inspección visual de las imágenes. Las capturas están guardadas en la carpeta.",
+   "Playwright del sistema no arrancaba (falta libatomic.so.1 en el driver incluido); se usó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con /home/node/.dentro-direccion/pw-lib. Chromium con --no-proxy-server --disable-dev-shm-usage.",
+   "Sin sesión real (la pasada base y el jefe solo tenían visitante): la sección Feedback con datos se probó con sesión simulada y respuestas 500 interceptadas, no contra el servidor real ni sin red real.",
+   "Las PR posteriores (#549, #550, #564 en fbstatus.js; las de Paloma #603-#611 en otros ficheros) no deshacen la línea del arreglo; lo publicado ya no es el commit b770d046, pero lo contiene.",
+   "No hay feedback enlazado: juzgado contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_feedback_sin_sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_cargada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_tras_fallo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_tras_fallo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d1e6459cb7be/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d1e6459cb7be/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d1e6459cb7be/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-d1e6459cb7be/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-530/390_visitante_feedback_sin_sesion.jpg",
+   "direccion/pruebas/PR-530/390_simulada_feedback_cargada.jpg",
+   "direccion/pruebas/PR-530/390_simulada_feedback_tras_fallo.jpg",
+   "direccion/pruebas/PR-530/1280_simulada_feedback_tras_fallo.jpg",
+   "direccion/pruebas/PR-530/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-530/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-530/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-530/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "Si falla el refresco automático de Feedback, la lista se queda como está y se reintenta a los 30 s, sin saturar la API ni perder el foco.",
+  "motivos": [],
+  "ojo": "Sin sesión real (la carpeta de sesión de pruebas está vacía): la parte con sesión se probó con sesión simulada (S.user.real forzado + /api/feedback interceptada en mi navegador). En esa simulación hubo un error JS (\"Cannot read properties of undefined (reading '0')\") solo en la prueba de primera carga fallida; no se repitió en una segunda ejecución aislada, así que lo atribuyo al S.user parcial que fuerzo. Con sesión real no se ha podido descartar. PR de web/ sin punto nuevo en la 🧪 Test guide (C-54): es un bugfix de algo que ya tiene punto (fb-status), no lo cuento como fallo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: la pestaña Feedback no aparece — none|true",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: #feedback pide iniciar sesión (sin llamadas ni errores) — Feedback Everything the team sent with the golden bubble, newest first. The stat",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_feedback_sin_sesion.png"
+   },
+   {
+    "que": "visitante: botón Sign in abre la hoja de cuenta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_feedback_boton_signin.png"
+   },
+   {
+    "que": "visitante: pantalla map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "visitante: pantalla sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "visitante: pantalla orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "visitante: pantalla guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "visitante: pantalla market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "sesión SIMULADA (S.user.real forzado + API interceptada): la lista carga — sim=boolean cards=2",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_cargada.png"
+   },
+   {
+    "que": "tras 2 min con la API en 500: en 20 s no hay ráfaga de llamadas (≤1), la lista se conserva, mismo DOM y foco — calls_20s=0 cards=2 mismoDOM=True foco='all'",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_tras_fallo.png"
+   },
+   {
+    "que": "al volver la API, el siguiente reintento (≤30 s) la recupera — calls antes=2 después=3",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "primera carga fallida (sin datos): sigue mostrando «Couldn't load · Try again» — Feedback Everything the team sent with the golden bubble, newest first. The status moves by itself e",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_primera_carga_falla.png"
+   },
+   {
+    "que": "visitante: la pestaña Feedback no aparece — none|true",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante: #feedback pide iniciar sesión (sin llamadas ni errores) — Feedback Everything the team sent with the golden bubble, newest first. The stat",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_feedback_sin_sesion.png"
+   },
+   {
+    "que": "visitante: botón Sign in abre la hoja de cuenta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_feedback_boton_signin.png"
+   },
+   {
+    "que": "visitante: pantalla map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "visitante: pantalla sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "visitante: pantalla orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "visitante: pantalla guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "visitante: pantalla market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "sesión SIMULADA (S.user.real forzado + API interceptada): la lista carga — sim=boolean cards=2",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_cargada.png"
+   },
+   {
+    "que": "tras 2 min con la API en 500: en 20 s no hay ráfaga de llamadas (≤1), la lista se conserva, mismo DOM y foco — calls_20s=0 cards=2 mismoDOM=True foco='all'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_tras_fallo.png"
+   },
+   {
+    "que": "al volver la API, el siguiente reintento (≤30 s) la recupera — calls antes=2 después=3",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "primera carga fallida (sin datos): sigue mostrando «Couldn't load · Try again» — Feedback Everything the team sent with the golden bubble, newest first. The status moves by itself e",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_primera_carga_falla.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión real: /home/node/.dentro-sesion/ está vacía y la pasada base también fue solo visitante. La sección Feedback exige sesión (api auth:need), así que el comportamiento con datos se probó con sesión simulada en mi navegador (S.user.real=true y /api/feedback?team=1 interceptada con 2 tarjetas de prueba y reloj de Playwright). No prueba el servidor real ni el token real.",
+   "El fallo del refresco se simuló con respuestas 500 interceptadas; no se probó 'sin red' real ni un 500 real del servidor.",
+   "Estado publicado hoy: sides-preview sirve index.html con fbstatus.js?v=10 y sw.js sides-shell-v20.379; el commit b770d046 (v7, SW v19.430) ya no es lo publicado. La línea del fix sigue idéntica en el fbstatus.js publicado (fbstatus.js:145) y los PR posteriores que lo tocan (#549 fechas, #550 #fbsBody, #564 estado desconocido) no la deshacen. Las PR de Paloma (#603-#611) no tocan fbstatus.js; no vi regresión en mapa, vender, pedidos, guía ni mercado (abren, sin errores JS en visitante).",
+   "No hay tarjetas/hojas de entrada, QR, colateral u ofertas en esta PR: solo la sección Feedback. La pasada base ya cubrió tarjetas y hojas en visitante sin errores JS ni desbordes. Con sesión no se probaron hojas de compra/oferta (dinero) ni se pulsó nada que mueva dinero.",
+   "Las capturas no se pudieron abrir con view_image (ruta fuera de las permitidas); las comprobaciones se hicieron por DOM/recuento de llamadas, no por inspección visual de las imágenes. Las capturas están guardadas en la carpeta.",
+   "Playwright del sistema no arrancaba (falta libatomic.so.1 en el driver incluido); se usó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con /home/node/.dentro-direccion/pw-lib. Chromium con --no-proxy-server --disable-dev-shm-usage."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-12",
+   "C-01"
+  ],
+  "linea": "En Feedback, si falla el refresco automático, la lista se queda quieta (sin parpadeos ni perder el filtro) y se vuelve a intentar a los 30 s.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la parte con sesión solo se probó con sesión simulada; no hay sesión real de pruebas (C-01) y queda por confirmar con una cuenta del equipo. El error JS de la primera carga fallida solo apareció en la simulación y no se repitió. Mientras falla, la lista no avisa de que puede estar desfasada; es menor y la PR no lo prometía. Si sales de Feedback y vuelves pasados 30 s tras un fallo, la lista se recarga entera; es lo esperado. No llegan alertas de #feedback para esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "publicado: la línea del arreglo sigue en fbstatus.js?v=10 (línea 145), SW sides-shell-v20.379; la PR subió v6→v7 y v19.410→v19.430",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante en #feedback: pide Sign in, sin pestaña Feedback ni errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_visitante_feedback_sin_sesion.png"
+   },
+   {
+    "que": "sesión simulada: la lista carga (2 tarjetas, contadores, filtro Everyone)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_cargada.png"
+   },
+   {
+    "que": "tras 2 min con la API en 500: la pantalla es idéntica a antes del fallo, sin ráfaga de llamadas y con el foco en Everyone",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_tras_fallo.png"
+   },
+   {
+    "que": "igual en escritorio: la lista se mantiene tras el fallo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/1280_simulada_feedback_tras_fallo.png"
+   },
+   {
+    "que": "primera carga fallida: «Couldn't load» con botón Try again",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-530/jefe/390_simulada_feedback_primera_carga_falla.png"
+   },
+   {
+    "que": "pasada base: mercado, mapa, vender, pedidos, guía, tarjetas y hojas sin errores JS ni fallos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-d1e6459cb7be/390_visitante_mercado.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión real (la pasada base y el jefe solo tenían visitante): la sección Feedback con datos se probó con sesión simulada y respuestas 500 interceptadas, no contra el servidor real ni sin red real.",
+   "Las PR posteriores (#549, #550, #564 en fbstatus.js; las de Paloma #603-#611 en otros ficheros) no deshacen la línea del arreglo; lo publicado ya no es el commit b770d046, pero lo contiene.",
+   "No hay feedback enlazado: juzgado contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-13T23:35:48Z",
+ "salida": "✅"
+}
