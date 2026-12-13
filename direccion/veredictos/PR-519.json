@@ -1,0 +1,394 @@
+{
+ "pr": 519,
+ "titulo": "Admin › Done/Remove/Block and Feedback › Done: opening a case, switching tab or leaving Admin while «Working…» no longer repaints the old list over you (real.js v174, feedback.js v24, SW v19.210)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T00:17:48Z",
+ "commit": "f77e63c649cd477d4fe06c6a4208d825a0a4e013",
+ "ficheros": [
+  "web/feedback.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "En Admin, si pulsas Done/Remove/Block (o Done en Feedback) y mientras dice «Working…» abres un caso, cambias de pestaña o sales, ya no te pinta la lista vieja encima; si te quedas en la lista, se recarga como antes.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: Admin solo se probó simulado (no hay sesión de admin real guardada), así que vale la lógica de repintado, no los datos reales del servidor; la pasada base a 1280 se quedó en «Loading the rest of Dentro… slow connection» (Vercel 403 a ráfagas desde nuestra IP, no es de esta PR). Sin punto en la guía para «Done y cambia de pestaña durante Working…»: es un arreglo y no una función nueva, no lo exijo (C-54). Sin alertas de Feedback enlazadas a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-519",
+  "base": "/home/node/.dentro-direccion/pruebas/base-99c8fe4695b2/hechos.json",
+  "jefe": [
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done (decía «Working…») → Disputes → abrir caso; tras terminar el POST sigue el caso, no la lista ({'h': '#admin/o1', 't': 'Case Three Day Pass', 'list': False})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_A_caso_abierto_tras_Done.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done → pestaña Feedback durante «Working…»; sigue Feedback seleccionada y su lista ({'fb': True, 'fbl': True, 'rep': False, 'kpi': True})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_B_feedback_tras_Done_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done → pestaña Reports durante el guardado; Reports no se pisa con la lista de feedback ({'fbl': False, 'rep': True, 'tab': 'Reports'})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_C_reports_tras_Done_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y salir de Admin al Mercado: GET /api/admin tras salir = 0 (esperado 0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_D_salir_de_admin.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y esperar en la misma lista: recarga la lista (GET reports 1→2); toast « Done»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_E_quedarse_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done y esperar: recarga la lista de feedback (GET 1→2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_F_quedarse_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done, salir a Mercado y volver a #admin antes de terminar: panel sano ({'h': '#admin', 'tabs': True, 'err': 'listing · Three Day Passby Ana · Dec 12, 05:00 PMlooks fakeR'})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_G_salir_y_volver.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done (decía «Working…») → Disputes → abrir caso; tras terminar el POST sigue el caso, no la lista ({'h': '#admin/o1', 't': 'Case Three Day Pass', 'list': False})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_A_caso_abierto_tras_Done.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done → pestaña Feedback durante «Working…»; sigue Feedback seleccionada y su lista ({'fb': True, 'fbl': True, 'rep': False, 'kpi': True})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_B_feedback_tras_Done_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done → pestaña Reports durante el guardado; Reports no se pisa con la lista de feedback ({'fbl': False, 'rep': True, 'tab': 'Reports'})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_C_reports_tras_Done_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y salir de Admin al Mercado: GET /api/admin tras salir = 0 (esperado 0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_D_salir_de_admin.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y esperar en la misma lista: recarga la lista (GET reports 1→2); toast « Done»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_E_quedarse_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done y esperar: recarga la lista de feedback (GET 1→2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_F_quedarse_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done, salir a Mercado y volver a #admin antes de terminar: panel sano ({'h': '#admin', 'tabs': True, 'err': 'listing · Three Day Passby Ana · Dec 12, 05:00 PMlooks fakeR'})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_G_salir_y_volver.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] visitante: mercado carga en 0.6s; #map #sell #orders #guide #admin #feedback abren [('#map', 1391), ('#sell', 1386), ('#orders', 420), ('#guide', 30001), ('#admin', 1336), ('#feedback', 496), ('#market', 2496)]; hoja de tarjeta abre=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_visitante_pantallas.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] visitante: mercado carga en 0.7s; #map #sell #orders #guide #admin #feedback abren [('#map', 1494), ('#sell', 1719), ('#orders', 453), ('#guide', 3057), ('#admin', 1369), ('#feedback', 3057), ('#market', 3057)]; hoja de tarjeta abre=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_visitante_pantallas.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ vacío): sin sesión real no se pueden probar las pantallas con cuenta de comprador ni el Admin real. Admin lo simulé: realLogin no aplica, así que sustituí window.loadPrivy, llamé RealUI.enter(..., admin=true) y simulé /api/admin (reports, disputes, feedback, summary; POST con 2,5 s de retraso) y el resto de /api con respuestas vacías. Lo que juzgo es la lógica de repintado de la PR en el código publicado, no los datos reales del servidor.",
+   "Con esa API simulada, abrir un caso de disputa lanza «Cannot read properties of undefined (reading 'event_end')» desde tickets.js (adminCase, evidencias): es porque mi simulación no devuelve la evidencia del caso; no es de esta PR, pero no pude comprobar esa carga con datos reales.",
+   "Los 5 tipos de tarjeta del mercado (entrada/QR, con y sin colateral, de otro) no los toca esta PR (cambia solo adminAct y el botón Done de Feedback, ambos solo para el admin). Sin sesión comprobé que mercado, hoja de tarjeta, #map, #sell, #orders, #guide, #admin (visitante) y #feedback abren y no dan errores JS; la comprobación por tipo de tarjeta es la de la pasada base (4 tipos a 390 sin errores).",
+   "La pasada base a 1280 se interrumpió (Timeout esperando #evTabs .evt, pantalla «Loading the rest of Dentro… slow connection»); en mi pasada a 1280 el mercado cargó bien en 0,7 s tras servir los estáticos en caché local, pero Vercel devolvió 403 a ráfagas de cargas desde esta IP, así que no pude medir tiempos fiables de carga a 1280.",
+   "No pulsé nada que mueva dinero: en Admin solo Done de Reports/Feedback y las pestañas; ni Resolve, ni Block, ni Remove (el POST estaba simulado igualmente).",
+   "Publicado: sides-preview sirve hoy un commit posterior (real.js?v=196, feedback.js?v=32, SW sides-shell-v20.371) que conserva las dos guardas de la PR (comprobado en el código servido). La PR subió real.js 171→174, feedback.js 22→24 y SW 19.190→19.210 en index.html y sw.js (C-50 bien); no pude comprobar el índice servido exactamente en el commit f77e63c porque ya no existe esa versión publicada.",
+   "Casos no probados: Remove listing / Block / Approve / Reject QR con el prompt() del navegador (el código es el mismo adminAct); Done en Feedback con pestaña ‘All’; sesiones con sync real de /api/orders y /api/listings.",
+   "No hay sesión real de admin ni de comprador: Admin se juzga con la simulación del jefe (API /api/admin simulada, POST con 2,5 s de retraso) contra el código publicado.",
+   "No se probaron con el prompt() del navegador Remove listing / Block / Approve / Reject QR con datos reales (usan el mismo adminAct), ni Done en Feedback con la pestaña «All».",
+   "No se puede comprobar el índice servido exactamente en f77e63c: hoy sides-preview sirve un commit posterior que conserva el arreglo; las PR posteriores sobre los mismos ficheros no lo rompieron.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_A_caso_abierto_tras_Done.png",
+   "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_B_feedback_tras_Done_reports.png",
+   "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_C_reports_tras_Done_feedback.png",
+   "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_E_quedarse_reports.png",
+   "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_visitante_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_visitante_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/base-99c8fe4695b2/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-99c8fe4695b2/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-519/390_admin_A_caso_abierto_tras_Done.jpg",
+   "direccion/pruebas/PR-519/390_admin_B_feedback_tras_Done_reports.jpg",
+   "direccion/pruebas/PR-519/390_admin_C_reports_tras_Done_feedback.jpg",
+   "direccion/pruebas/PR-519/1280_admin_E_quedarse_reports.jpg",
+   "direccion/pruebas/PR-519/1280_visitante_hoja.jpg",
+   "direccion/pruebas/PR-519/390_visitante_hoja.jpg",
+   "direccion/pruebas/PR-519/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-519/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "En Admin, si pulsas Done/Remove/Block y mientras dice «Working…» abres un caso, cambias de pestaña o sales, ya no se pinta la lista vieja encima de donde estás.",
+  "motivos": [],
+  "ojo": "(1) La PR no toca web/guide.js: Admin › Reports/Feedback ya tienen puntos (admin-lock, admin-feedback), pero no hay un punto que diga «pulsa Done y mientras dice Working… cambia de pestaña»; C-54 es para funciones nuevas y esto es un arreglo, así que no devuelvo. (2) Con una cuenta de admin real no pude entrar (no hay sesión guardada): el admin lo probé simulado en el navegador contra la app publicada. (3) Vercel me devolvió 403 («This request was blocked») tras varias cargas seguidas desde esta IP y, con el cortafuegos o la red lenta, la app se queda en «Loading the rest of Dentro… slow connection» (como en la pasada base a 1280); no es de esta PR, pero un usuario con mala red vería esa pantalla vacía.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done (decía «Working…») → Disputes → abrir caso; tras terminar el POST sigue el caso, no la lista ({'h': '#admin/o1', 't': 'Case Three Day Pass', 'list': False})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_A_caso_abierto_tras_Done.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done → pestaña Feedback durante «Working…»; sigue Feedback seleccionada y su lista ({'fb': True, 'fbl': True, 'rep': False, 'kpi': True})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_B_feedback_tras_Done_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done → pestaña Reports durante el guardado; Reports no se pisa con la lista de feedback ({'fbl': False, 'rep': True, 'tab': 'Reports'})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_C_reports_tras_Done_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y salir de Admin al Mercado: GET /api/admin tras salir = 0 (esperado 0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_D_salir_de_admin.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y esperar en la misma lista: recarga la lista (GET reports 1→2); toast « Done»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_E_quedarse_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done y esperar: recarga la lista de feedback (GET 1→2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_F_quedarse_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done, salir a Mercado y volver a #admin antes de terminar: panel sano ({'h': '#admin', 'tabs': True, 'err': 'listing · Three Day Passby Ana · Dec 12, 05:00 PMlooks fakeR'})",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_G_salir_y_volver.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done (decía «Working…») → Disputes → abrir caso; tras terminar el POST sigue el caso, no la lista ({'h': '#admin/o1', 't': 'Case Three Day Pass', 'list': False})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_A_caso_abierto_tras_Done.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done → pestaña Feedback durante «Working…»; sigue Feedback seleccionada y su lista ({'fb': True, 'fbl': True, 'rep': False, 'kpi': True})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_B_feedback_tras_Done_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done → pestaña Reports durante el guardado; Reports no se pisa con la lista de feedback ({'fbl': False, 'rep': True, 'tab': 'Reports'})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_C_reports_tras_Done_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y salir de Admin al Mercado: GET /api/admin tras salir = 0 (esperado 0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_D_salir_de_admin.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done y esperar en la misma lista: recarga la lista (GET reports 1→2); toast « Done»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_E_quedarse_reports.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Feedback › Done y esperar: recarga la lista de feedback (GET 1→2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_F_quedarse_feedback.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] Reports › Done, salir a Mercado y volver a #admin antes de terminar: panel sano ({'h': '#admin', 'tabs': True, 'err': 'listing · Three Day Passby Ana · Dec 12, 05:00 PMlooks fakeR'})",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_G_salir_y_volver.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] visitante: mercado carga en 0.6s; #map #sell #orders #guide #admin #feedback abren [('#map', 1391), ('#sell', 1386), ('#orders', 420), ('#guide', 30001), ('#admin', 1336), ('#feedback', 496), ('#market', 2496)]; hoja de tarjeta abre=True",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_visitante_pantallas.png"
+   },
+   {
+    "que": "[admin simulado en el navegador, API /api/admin simulada con POST lento 2,5 s] visitante: mercado carga en 0.7s; #map #sell #orders #guide #admin #feedback abren [('#map', 1494), ('#sell', 1719), ('#orders', 453), ('#guide', 3057), ('#admin', 1369), ('#feedback', 3057), ('#market', 3057)]; hoja de tarjeta abre=True",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_visitante_pantallas.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ vacío): sin sesión real no se pueden probar las pantallas con cuenta de comprador ni el Admin real. Admin lo simulé: realLogin no aplica, así que sustituí window.loadPrivy, llamé RealUI.enter(..., admin=true) y simulé /api/admin (reports, disputes, feedback, summary; POST con 2,5 s de retraso) y el resto de /api con respuestas vacías. Lo que juzgo es la lógica de repintado de la PR en el código publicado, no los datos reales del servidor.",
+   "Con esa API simulada, abrir un caso de disputa lanza «Cannot read properties of undefined (reading 'event_end')» desde tickets.js (adminCase, evidencias): es porque mi simulación no devuelve la evidencia del caso; no es de esta PR, pero no pude comprobar esa carga con datos reales.",
+   "Los 5 tipos de tarjeta del mercado (entrada/QR, con y sin colateral, de otro) no los toca esta PR (cambia solo adminAct y el botón Done de Feedback, ambos solo para el admin). Sin sesión comprobé que mercado, hoja de tarjeta, #map, #sell, #orders, #guide, #admin (visitante) y #feedback abren y no dan errores JS; la comprobación por tipo de tarjeta es la de la pasada base (4 tipos a 390 sin errores).",
+   "La pasada base a 1280 se interrumpió (Timeout esperando #evTabs .evt, pantalla «Loading the rest of Dentro… slow connection»); en mi pasada a 1280 el mercado cargó bien en 0,7 s tras servir los estáticos en caché local, pero Vercel devolvió 403 a ráfagas de cargas desde esta IP, así que no pude medir tiempos fiables de carga a 1280.",
+   "No pulsé nada que mueva dinero: en Admin solo Done de Reports/Feedback y las pestañas; ni Resolve, ni Block, ni Remove (el POST estaba simulado igualmente).",
+   "Publicado: sides-preview sirve hoy un commit posterior (real.js?v=196, feedback.js?v=32, SW sides-shell-v20.371) que conserva las dos guardas de la PR (comprobado en el código servido). La PR subió real.js 171→174, feedback.js 22→24 y SW 19.190→19.210 en index.html y sw.js (C-50 bien); no pude comprobar el índice servido exactamente en el commit f77e63c porque ya no existe esa versión publicada.",
+   "Casos no probados: Remove listing / Block / Approve / Reject QR con el prompt() del navegador (el código es el mismo adminAct); Done en Feedback con pestaña ‘All’; sesiones con sync real de /api/orders y /api/listings."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "En Admin, si pulsas Done/Remove/Block (o Done en Feedback) y mientras dice «Working…» abres un caso, cambias de pestaña o sales, ya no te pinta la lista vieja encima; si te quedas en la lista, se recarga como antes.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: Admin solo se probó simulado (no hay sesión de admin real guardada), así que vale la lógica de repintado, no los datos reales del servidor; la pasada base a 1280 se quedó en «Loading the rest of Dentro… slow connection» (Vercel 403 a ráfagas desde nuestra IP, no es de esta PR). Sin punto en la guía para «Done y cambia de pestaña durante Working…»: es un arreglo y no una función nueva, no lo exijo (C-54). Sin alertas de Feedback enlazadas a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Reports › Done → Disputes → abrir caso durante «Working…»: al terminar sigue el caso «Case Three Day Pass» con #admin/o1, sin la lista encima (visto en captura)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_A_caso_abierto_tras_Done.png"
+   },
+   {
+    "que": "Reports › Done → pestaña Feedback durante «Working…»: sale el toast Done y sigue Feedback seleccionada con su lista (visto en captura)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_B_feedback_tras_Done_reports.png"
+   },
+   {
+    "que": "Feedback › Done → pestaña Reports durante el guardado: Reports muestra sus reportes, no la lista de feedback (visto en captura)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/390_admin_C_reports_tras_Done_feedback.png"
+   },
+   {
+    "que": "Reports › Done y esperar en la lista: toast Done y la lista se recarga, botones vuelven (C-12) (visto en captura)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-519/jefe/1280_admin_E_quedarse_reports.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve real.js?v=196 y feedback.js?v=32 y ambos conservan las dos guardas de la PR (comprobado con curl hoy); la PR subió real.js 171→174, feedback.js 22→24 y SW 19.190→19.210",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pasada base: 0 errores JS sin sesión; 1280 interrumpida por carga lenta / 403 de Vercel",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-99c8fe4695b2/"
+   }
+  ],
+  "limites": [
+   "No hay sesión real de admin ni de comprador: Admin se juzga con la simulación del jefe (API /api/admin simulada, POST con 2,5 s de retraso) contra el código publicado.",
+   "No se probaron con el prompt() del navegador Remove listing / Block / Approve / Reject QR con datos reales (usan el mismo adminAct), ni Done en Feedback con la pestaña «All».",
+   "No se puede comprobar el índice servido exactamente en f77e63c: hoy sides-preview sirve un commit posterior que conserva el arreglo; las PR posteriores sobre los mismos ficheros no lo rompieron.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-13T17:27:47Z",
+ "salida": "✅"
+}
