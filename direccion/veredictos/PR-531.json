@@ -1,0 +1,291 @@
+{
+ "pr": 531,
+ "titulo": "Bell: a failed load says so with Try again instead of «Nothing yet»",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T02:36:44Z",
+ "commit": "f0f72bc145fb0f8bce19ae7983cce32b1f1e6e5b",
+ "ficheros": [
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "Si la campana no carga, ya dice que no cargó y Try again trae los avisos; la guía de pruebas sigue contando solo el caso en el que sí cargan.",
+ "motivos": [
+  "C-54: el punto publicado «The bell» (id offer-bell, guide.js?v=49) solo dice «Tap the bell» y «Offers, sales and messages, one short line each». No dice que, si la carga falla, se ve «Notifications didn't load», «Check your connection and try again.» y Try again, ni que al reintentar con red salen los avisos, ni que si ya había avisos un fallo posterior no los cambia por «Nothing yet». Actualizar ese mismo punto (no cambiar el id): qué probar — abre la campana sin red o cuando la carga falla; luego vuelve la red y pulsa Try again — y qué debe pasar — el texto de arriba, nunca «Nothing yet» en un fallo, y los avisos reales al reintentar. Go sigue abriendo la campana. Subir guide.js ?v= y la versión del service worker, y poner en la PR el enlace https://sides-preview.vercel.app/?t=offer-bell. El comportamiento de la campana no hay que tocarlo."
+ ],
+ "ojo": "🎬 Ojo: lo publicado hoy sigue con el aviso (inbox.js?v=44, sides-shell-v20.379). Las PR de la paloma subieron después la versión del fichero y no quitaron este texto. En 390 y 1280 el fallo se lee bien y Try again cabe; sin sesión no hay campana. Alertas de Feedback abiertas, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-14e9aaaa8d4e/hechos.json",
+  "jefe": [
+   {
+    "que": "sin sesión no hay campana",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_mercado_sin_campana.png"
+   },
+   {
+    "que": "sin sesión no hay campana",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_visitante_mercado_sin_campana.png"
+   },
+   {
+    "que": "hoja de entrada con colateral, de otro, a la venta; Escape cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_coll_otro.png"
+   },
+   {
+    "que": "hoja de entrada sin colateral, de otro, a la venta; Escape cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_sin_otro.png"
+   },
+   {
+    "que": "con la carga rota, la campana dice Notifications didn't load y Try again (48 px), no Nothing yet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png"
+   },
+   {
+    "que": "Try again con red muestra los avisos reales (QR vendido y entradas), sin vacío falso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png"
+   },
+   {
+    "que": "si ya había un aviso, un fallo posterior no lo cambia por Nothing yet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png"
+   },
+   {
+    "que": "con la carga rota, la campana dice Notifications didn't load y Try again",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png"
+   },
+   {
+    "que": "Try again con red muestra los avisos reales en el escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_reintento.png"
+   }
+  ],
+  "limites": [
+   "estado_comprador.json no entra: el token de Privy caducó el 9-dic y realLogin abre Sign in. La pasada base tampoco entró. La campana se probó con la otra sesión guardada (flujo/estado.json, cuenta M, saldo de prueba). No se pulsó Accept, Decline, Buy ni nada que mueva dinero.",
+   "En el mercado de ahora no había un QR (con o sin colateral) ni un anuncio vendido para abrir su hoja. La campana no cambia por tipo de anuncio; al reintentar sí apareció un aviso de un QR vendido (Solana Builders Breakfast) y ofertas sobre General Admission.",
+   "Alertas de Feedback, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
+   "A ratos el navegador automatizado recibió 403 de Vercel; se repitió hasta ver la app en 200. Lo publicado hoy sigue llevando el aviso (inbox.js?v=44, service worker v20.379).",
+   "No se pulsó Accept, Decline, Buy ni nada que mueva dinero. Try again solo vuelve a abrir la campana.",
+   "La sesión de Privy del comprador de la pasada base sigue caducada; la campana se vio con la otra sesión guardada (cuenta M, saldo de prueba), igual que el jefe.",
+   "En el mercado de la pasada base no había un QR ni un anuncio vendido para abrir su hoja. Esta PR no cambia las hojas de los anuncios; las de entrada con y sin colateral se ven igual que antes.",
+   "El fallo de red no se puede abrir con el botón Go de la guía: hace falta cortar la carga. Por eso el punto tiene que decir qué hacer y qué debe verse, con Go abriendo la campana."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-14e9aaaa8d4e/1280_visitante_pantalla_guide.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_coll_otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_sin_otro.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-531/390_comprador_campana_fallo.jpg",
+   "direccion/pruebas/PR-531/390_comprador_campana_reintento.jpg",
+   "direccion/pruebas/PR-531/390_comprador_campana_mantiene.jpg",
+   "direccion/pruebas/PR-531/1280_comprador_campana_fallo.jpg",
+   "direccion/pruebas/PR-531/1280_visitante_pantalla_guide.jpg",
+   "direccion/pruebas/PR-531/390_comprador_hoja.jpg",
+   "direccion/pruebas/PR-531/390_visitante_hoja_entrada_coll_otro.jpg",
+   "direccion/pruebas/PR-531/390_visitante_hoja_entrada_sin_otro.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-20",
+   "C-23",
+   "C-40"
+  ],
+  "linea": "Si la campana no consigue cargar, ya no parece que no haya avisos: dice que no cargaron y Try again los trae.",
+  "motivos": [],
+  "ojo": "El punto «The bell» de la guía sigue contando solo el caso feliz (avisos en una línea). No dice que, si la carga falla, se ve «Notifications didn't load» y Try again. Las PR de la paloma subieron después la versión del fichero y no quitaron este aviso.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "sin sesión no hay campana",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_mercado_sin_campana.png"
+   },
+   {
+    "que": "sin sesión no hay campana",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_visitante_mercado_sin_campana.png"
+   },
+   {
+    "que": "hoja de entrada con colateral, de otro, a la venta; Escape cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_coll_otro.png"
+   },
+   {
+    "que": "hoja de entrada sin colateral, de otro, a la venta; Escape cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_sin_otro.png"
+   },
+   {
+    "que": "con la carga rota, la campana dice Notifications didn't load y Try again (48 px), no Nothing yet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png"
+   },
+   {
+    "que": "Try again con red muestra los avisos reales (QR vendido y entradas), sin vacío falso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png"
+   },
+   {
+    "que": "si ya había un aviso, un fallo posterior no lo cambia por Nothing yet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png"
+   },
+   {
+    "que": "con la carga rota, la campana dice Notifications didn't load y Try again",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png"
+   },
+   {
+    "que": "Try again con red muestra los avisos reales en el escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_reintento.png"
+   }
+  ],
+  "limites": [
+   "estado_comprador.json no entra: el token de Privy caducó el 9-dic y realLogin abre Sign in. La pasada base tampoco entró. La campana se probó con la otra sesión guardada (flujo/estado.json, cuenta M, saldo de prueba). No se pulsó Accept, Decline, Buy ni nada que mueva dinero.",
+   "En el mercado de ahora no había un QR (con o sin colateral) ni un anuncio vendido para abrir su hoja. La campana no cambia por tipo de anuncio; al reintentar sí apareció un aviso de un QR vendido (Solana Builders Breakfast) y ofertas sobre General Admission.",
+   "Alertas de Feedback, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
+   "A ratos el navegador automatizado recibió 403 de Vercel; se repitió hasta ver la app en 200. Lo publicado hoy sigue llevando el aviso (inbox.js?v=44, service worker v20.379)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "Si la campana no carga, ya dice que no cargó y Try again trae los avisos; la guía de pruebas sigue contando solo el caso en el que sí cargan.",
+  "motivos": [
+   "C-54: el punto publicado «The bell» (id offer-bell, guide.js?v=49) solo dice «Tap the bell» y «Offers, sales and messages, one short line each». No dice que, si la carga falla, se ve «Notifications didn't load», «Check your connection and try again.» y Try again, ni que al reintentar con red salen los avisos, ni que si ya había avisos un fallo posterior no los cambia por «Nothing yet». Actualizar ese mismo punto (no cambiar el id): qué probar — abre la campana sin red o cuando la carga falla; luego vuelve la red y pulsa Try again — y qué debe pasar — el texto de arriba, nunca «Nothing yet» en un fallo, y los avisos reales al reintentar. Go sigue abriendo la campana. Subir guide.js ?v= y la versión del service worker, y poner en la PR el enlace https://sides-preview.vercel.app/?t=offer-bell. El comportamiento de la campana no hay que tocarlo."
+  ],
+  "ojo": "🎬 Ojo: lo publicado hoy sigue con el aviso (inbox.js?v=44, sides-shell-v20.379). Las PR de la paloma subieron después la versión del fichero y no quitaron este texto. En 390 y 1280 el fallo se lee bien y Try again cabe; sin sesión no hay campana. Alertas de Feedback abiertas, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "con la carga rota, la campana dice Notifications didn't load y Try again, no Nothing yet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png"
+   },
+   {
+    "que": "Try again con red muestra los avisos reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png"
+   },
+   {
+    "que": "si ya había un aviso, un fallo posterior no lo cambia por Nothing yet",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png"
+   },
+   {
+    "que": "con la carga rota, la campana en escritorio dice que no cargó y Try again se lee",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png"
+   },
+   {
+    "que": "Try again con red muestra los avisos reales en el escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_reintento.png"
+   },
+   {
+    "que": "sin sesión no hay campana",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_mercado_sin_campana.png"
+   },
+   {
+    "que": "la guía publicada «The bell» no cuenta el fallo de carga",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-14e9aaaa8d4e/1280_visitante_pantalla_guide.png"
+   }
+  ],
+  "limites": [
+   "No se pulsó Accept, Decline, Buy ni nada que mueva dinero. Try again solo vuelve a abrir la campana.",
+   "La sesión de Privy del comprador de la pasada base sigue caducada; la campana se vio con la otra sesión guardada (cuenta M, saldo de prueba), igual que el jefe.",
+   "En el mercado de la pasada base no había un QR ni un anuncio vendido para abrir su hoja. Esta PR no cambia las hojas de los anuncios; las de entrada con y sin colateral se ven igual que antes.",
+   "El fallo de red no se puede abrir con el botón Go de la guía: hace falta cortar la carga. Por eso el punto tiene que decir qué hacer y qué debe verse, con Go abriendo la campana."
+  ]
+ },
+ "fecha": "2026-12-14T00:15:49Z",
+ "salida": "🔁"
+}
