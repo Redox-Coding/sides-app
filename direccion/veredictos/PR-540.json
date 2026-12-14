@@ -1,0 +1,228 @@
+{
+ "pr": 540,
+ "titulo": "Admin › dispute case: failed evidence load says so with Try again (tickets.js v41, SW v19.640)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T05:03:55Z",
+ "commit": "81dd94b95eff679667e258a81735c54976580e61",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-54",
+  "C-01"
+ ],
+ "linea": "El botón «Try again» del caso de disputa sigue escrito en la app publicada, pero esta PR no lo dejó en la guía de pruebas y yo no pude pulsarlo: la sesión de prueba caducó y el panel real es solo para moderadores.",
+ "motivos": [
+  "C-54: el cambio se puede probar (Admin › un caso de disputa, si falla la carga de evidencias sale «Try again» y al tocarlo se vuelven a pintar Deadlines, Evidence y el QR una sola vez) pero la PR no tocó web/guide.js. En la guía publicada no hay ningún punto que lo diga: «admin-disputes» solo abre la cola y habla de resolver el caso. Añadir un punto (cuenta admin, Go a #admin y a un caso, qué debe verse si la carga falla y qué pasa al tocar Try again) y poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>.",
+  "C-01: no pude hacer el clic de esta PR en la app publicada. Con la sesión guardada, en 390 y en 1280, realLogin() no deja S.user.real (sale Sign in to Dentro; en el mercado, «Session ended · sign in again»). Sin sesión, #admin es la cola de demostración, no el panel real donde vive el botón. La cuenta de prueba tampoco es moderador, así que no vi «Couldn't load the evidence» ni «Try again»."
+ ],
+ "ojo": "El código de esta PR sigue en el tickets.js que sirve sides-preview (el botón data-tkadm y ADMX), después de las PR posteriores que tocaron los mismos ficheros; hoy el caché va por tickets.js?v=43 y sides-shell-v20.379, no por el v41 / v19.640 de #540. Esta PR sí subió su ?v= y el service worker. Mercado, mapa, vender, entradas y guía abren en 390 y 1280 sin errores JS de página. C-70, sin relación con #540: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados lleva más de 20 min sin correr, y hay «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0ca188fa0631/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga en unos 2 s, sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga en unos 3 s, sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "mapa, vender, entradas y guía abren",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "vender abre (entrada y QR de side event en el formulario)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "entradas sin sesión pide Sign in y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "admin sin sesión es la cola demo, no el panel del botón Try again",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_admin_demo.png"
+   },
+   {
+    "que": "entrar con la sesión guardada y realLogin hasta S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "entrar con la sesión guardada y realLogin hasta S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "tocar Try again en un caso de disputa tras un fallo de evidencias",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "tocar Try again en un caso de disputa tras un fallo de evidencias",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_comprador_tras_login.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador (estado_comprador.json) caducó: no hubo S.user.real ni S.user.admin en 390 ni en 1280. No pude abrir el panel real ni un caso de disputa.",
+   "No pulsé Try again, ni vi Deadlines, Evidence o el QR del caso, ni comprobé que el colateral no se duplique. Eso solo sale con una cuenta moderador. La pasada base tampoco entró con sesión.",
+   "No reproduje el script del trabajador (sides-review/admevretry1212.cjs). El botón lo doy por presente en el tickets.js servido, no por haberlo visto funcionar.",
+   "No toqué comprar, ofertar, aceptar, rechazar ni resolver un caso. Las tarjetas del mercado (entrada y QR, con y sin colateral, propia, de otro, vendida) no las cambia esta PR; la pasada base sí abrió las publicadas de ejemplo, sin sesión."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_pantalla_guide.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_visitante_pantalla_sell.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_comprador_tras_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_comprador_tras_login.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-540/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-540/1280_visitante_mercado.jpg",
+   "direccion/pruebas/PR-540/390_visitante_pantalla_guide.jpg",
+   "direccion/pruebas/PR-540/1280_visitante_pantalla_sell.jpg",
+   "direccion/pruebas/PR-540/390_comprador_tras_login.jpg",
+   "direccion/pruebas/PR-540/1280_comprador_tras_login.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01"
+  ],
+  "linea": "El botón «Try again» del caso de disputa sigue escrito en la app publicada, pero esta PR no lo dejó en la guía de pruebas y yo no pude pulsarlo: la sesión de prueba caducó y el panel real es solo para moderadores.",
+  "motivos": [
+   "C-54: el cambio se puede probar (Admin › un caso de disputa, si falla la carga de evidencias sale «Try again» y al tocarlo se vuelven a pintar Deadlines, Evidence y el QR una sola vez) pero la PR no tocó web/guide.js. En la guía publicada no hay ningún punto que lo diga: «admin-disputes» solo abre la cola y habla de resolver el caso. Añadir un punto (cuenta admin, Go a #admin y a un caso, qué debe verse si la carga falla y qué pasa al tocar Try again) y poner en la PR el enlace https://sides-preview.vercel.app/?t=<punto>.",
+   "C-01: no pude hacer el clic de esta PR en la app publicada. Con la sesión guardada, en 390 y en 1280, realLogin() no deja S.user.real (sale Sign in to Dentro; en el mercado, «Session ended · sign in again»). Sin sesión, #admin es la cola de demostración, no el panel real donde vive el botón. La cuenta de prueba tampoco es moderador, así que no vi «Couldn't load the evidence» ni «Try again»."
+  ],
+  "ojo": "El código de esta PR sigue en el tickets.js que sirve sides-preview (el botón data-tkadm y ADMX), después de las PR posteriores que tocaron los mismos ficheros; hoy el caché va por tickets.js?v=43 y sides-shell-v20.379, no por el v41 / v19.640 de #540. Esta PR sí subió su ?v= y el service worker. Mercado, mapa, vender, entradas y guía abren en 390 y 1280 sin errores JS de página. C-70, sin relación con #540: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados lleva más de 20 min sin correr, y hay «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga en unos 2 s, sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado carga en unos 3 s, sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "mapa, vender, entradas y guía abren",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "vender abre (entrada y QR de side event en el formulario)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "entradas sin sesión pide Sign in y no se rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "admin sin sesión es la cola demo, no el panel del botón Try again",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_visitante_admin_demo.png"
+   },
+   {
+    "que": "entrar con la sesión guardada y realLogin hasta S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "entrar con la sesión guardada y realLogin hasta S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_comprador_tras_login.png"
+   },
+   {
+    "que": "tocar Try again en un caso de disputa tras un fallo de evidencias",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/390_comprador_tras_login.png"
+   },
+   {
+    "que": "tocar Try again en un caso de disputa tras un fallo de evidencias",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-540/jefe/1280_comprador_tras_login.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador (estado_comprador.json) caducó: no hubo S.user.real ni S.user.admin en 390 ni en 1280. No pude abrir el panel real ni un caso de disputa.",
+   "No pulsé Try again, ni vi Deadlines, Evidence o el QR del caso, ni comprobé que el colateral no se duplique. Eso solo sale con una cuenta moderador. La pasada base tampoco entró con sesión.",
+   "No reproduje el script del trabajador (sides-review/admevretry1212.cjs). El botón lo doy por presente en el tickets.js servido, no por haberlo visto funcionar.",
+   "No toqué comprar, ofertar, aceptar, rechazar ni resolver un caso. Las tarjetas del mercado (entrada y QR, con y sin colateral, propia, de otro, vendida) no las cambia esta PR; la pasada base sí abrió las publicadas de ejemplo, sin sesión."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T02:03:42Z",
+ "salida": "🔁"
+}
