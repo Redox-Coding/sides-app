@@ -1,0 +1,358 @@
+{
+ "pr": 547,
+ "titulo": "Mobile: focused field/button scrolls clear of the tab bar instead of staying under it (SW v19.900)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T07:01:38Z",
+ "commit": "2f306afbee81d475dea813af37e7f4688fdccef0",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En el móvil, al pasar de un campo a otro con «Siguiente» o Tab, el campo, la caja del QR o el botón ya se ve entero, sin quedar detrás de la barra de abajo ni de la de arriba.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no se probó con sesión (carpeta de sesión vacía): «Browse tickets» de Orders con pedidos y tarjetas propias/vendidas/con oferta sin ver; al ser una regla CSS global del móvil no depende de la sesión, pero queda pendiente para la QA humana. Teclado real de iPhone/Android y zona segura (--sab) no emulados. En escritorio 1280 el nav pegajoso puede tapar algún control enfocado con Tab (selector de Sell, cabeceras de día en Map): fuera de lo prometido (solo ≤819 px), candidato a otra PR pequeña. Sin punto en la Test guide (C-54): aceptable para un ajuste CSS sin pantalla propia. Las PR posteriores (Paloma #603-#611) no lo rompieron: la regla sigue publicada con SW v20.379.",
+ "criterio_nuevo": "💡 C-40: al revisar scroll/foco en móvil, recorrer con Tab y comprobar con elementFromPoint que el control enfocado no queda bajo .tabbar ni nav.top, también en horizontal y dentro de las hojas.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-547",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/hechos.json",
+  "jefe": [
+   {
+    "que": "Publicado: sw.js sirve sides-shell-v20.379 (≥ v19.900 de la PR) y index.html trae la regla html{scroll-padding-bottom/top} dentro de max-width:819px; computado a 390: bottom 74px (=63+12-1 de zona segura 0), top 62px; a 1280: auto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_market.png"
+   },
+   {
+    "que": "Tab×40+Shift+Tab×15 en Market (lista de eventos), toque real; 40 elementos enfocados, ninguno tapado por .tabbar ni fuera de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_market.png"
+   },
+   {
+    "que": "Tab×40+Shift+Tab×15 en Sell: 44 enfocados, 0 tapados; incluye caja «Tap to upload QR» y selector de entrada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_sell.png"
+   },
+   {
+    "que": "Contraste: el mismo recorrido en Sell con scroll-padding anulado deja 3 controles tapados (caja de subir QR bajo .tabbar, selector bajo nav.top); con el fix publicado, 0. El fix es lo que arregla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_contraste_sin_fix_sell.png"
+   },
+   {
+    "que": "Tab en Orders (visitante, 28 enfocados) y Guide (55) y Map (55): 0 tapados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_orders.png"
+   },
+   {
+    "que": "Foco programático (element.focus) en los 7 controles de Sell: ninguno queda bajo la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_sell_focus_programatico.png"
+   },
+   {
+    "que": "Horizontal 740×360 (tab bar 46 px): scroll-padding-bottom 58px (=46+12); Tab×40+15 en Market, 0 tapados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/740x360_horizontal_visitante_tab_market.png"
+   },
+   {
+    "que": "Listas de Hong Kong (2 anuncios), NYC (3), Dubai (8), EthCC (4), Singapore (2), Devcon (3): Tab×50+Shift+Tab×20; ningún elemento bajo la tab bar. (3 avisos de mi detector son iconos decorativos del propio filtro .i-sliders / chip, no barras: falso positivo, ver captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_lista_Devcon_IX_tab.png"
+   },
+   {
+    "que": "Hojas abiertas con toque en la tarjeta: entrada con Luma (Three Day Pass, HK), entrada sin colateral (General Admission, NYC y Dubai/Devcon), entrada con colateral 25 USDC (Devcon), QR/side event (Solana Builders Breakfast; Stablecoin Summit Afterparty), Full/Day Pass (EthCC), VIP (Singapore): Tab×25+Shift+Tab×8 dentro de la hoja, 0 tapados/fuera de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_Digita_0_hoja_tab.png"
+   },
+   {
+    "que": "Hoja: foco en «Buy» y «Make offer» (sin pulsar), top=760 bottom=808 de 844: visibles y por encima de la barra (la hoja es z-index 1000 sobre la tab bar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_Digita_0_hoja_foco_Buy.png"
+   },
+   {
+    "que": "Escritorio 1280: no hay tab bar (display none) y la regla no se aplica (auto): Market, Orders, Guide sin elementos tapados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_tab_market.png"
+   },
+   {
+    "que": "Escritorio 1280, Tab en Sell: el selector de entrada queda a top=0 bajo el nav pegajoso (61 px); en Map 3 enlaces del encabezado de día quedan bajo el nav. La PR solo cubre ≤819 px; el mismo defecto existe en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_tab_sell.png"
+   },
+   {
+    "que": "Hojas y listas en 1280 (Hong Kong, NYC, Dubai, EthCC, Singapore, Devcon): Tab dentro de hoja y foco en Buy/Make offer, 0 tapados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_lista_Hong_Kong_Web3_tab.png"
+   },
+   {
+    "que": "Errores JS/consola en todos los recorridos (390, 1280, horizontal) y en la pasada base: 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_mercado_ahora.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío, así que no se probó con sesión (C-01 pide ambas). Tarjetas propias, vendidas y con oferta, y «Browse tickets» de Orders con pedidos, sin ver.",
+   "El mercado de visitante hoy solo ofrece entradas de otros a la venta y QR de ejemplo; no hay anuncios propios ni vendidos que probar.",
+   "Teclado virtual de iOS/Android («Siguiente») no se puede emular en Chromium de escritorio: se probó con Tab, Shift+Tab y element.focus(), que usan el mismo scroll-padding. Zona segura de iPhone (--sab) no emulable: --sab=0 en esta prueba.",
+   "No pulsé Buy, Make offer ni nada que mueva dinero; solo di foco a los botones.",
+   "No se probó con Safari/WebKit ni Firefox; solo Chromium.",
+   "Sin sesión de comprador (/home/node/.dentro-sesion/ vacío): no se vio Orders con pedidos ni tarjetas propias/vendidas/con oferta.",
+   "Teclado virtual («Siguiente») y zona segura de iPhone no emulables en Chromium; se juzga con Tab, Shift+Tab y focus(), que usan el mismo scroll-padding.",
+   "Solo Chromium; ni Safari/WebKit ni Firefox.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_sell.png",
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_contraste_con_fix_sell.png",
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_Digita_0_hoja_foco_Buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/740x360_horizontal_visitante_tab_market.png",
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_tab_sell.png",
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_Devcon_0_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_Devcon_0_hoja_foco_Buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_Devcon_0_hoja_foco_Make_offer.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-547/390_visitante_tab_sell.jpg",
+   "direccion/pruebas/PR-547/390_visitante_contraste_con_fix_sell.jpg",
+   "direccion/pruebas/PR-547/390_visitante_Digita_0_hoja_foco_Buy.jpg",
+   "direccion/pruebas/PR-547/740x360_horizontal_visitante_tab_market.jpg",
+   "direccion/pruebas/PR-547/1280_visitante_tab_sell.jpg",
+   "direccion/pruebas/PR-547/1280_visitante_Devcon_0_hoja.jpg",
+   "direccion/pruebas/PR-547/1280_visitante_Devcon_0_hoja_foco_Buy.jpg",
+   "direccion/pruebas/PR-547/1280_visitante_Devcon_0_hoja_foco_Make_offer.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En el móvil, al saltar con Tab o «Siguiente», el campo, la caja del QR o el botón enfocado ya no se queda detrás de la barra inferior ni de la superior.",
+  "motivos": [],
+  "ojo": "Con sesión no pude probar (la carpeta de sesión de pruebas está vacía): «Browse tickets» de Orders con entradas propias y las tarjetas propias/vendidas/con oferta no se vieron; en visitante Orders solo tiene 28 elementos enfocables. En escritorio (1280) el nav pegajoso de 61 px sigue tapando algún elemento enfocado con Tab (selector de Sell, cabeceras de día de Map): fuera del alcance prometido, pero mismo defecto. La PR no añadió punto a la Test guide (C-54), razonable al ser un ajuste de CSS sin pantalla propia. Las PR posteriores (Paloma #603-#611 y otras) no lo rompieron: la regla sigue en el index.html publicado y no hay errores JS.",
+  "criterio_nuevo": "💡 C-40: al revisar scroll/foco en móvil, recorrer con Tab y comprobar con elementFromPoint que el control enfocado no queda bajo .tabbar ni nav.top, también en horizontal (46 px) y dentro de las hojas.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Publicado: sw.js sirve sides-shell-v20.379 (≥ v19.900 de la PR) y index.html trae la regla html{scroll-padding-bottom/top} dentro de max-width:819px; computado a 390: bottom 74px (=63+12-1 de zona segura 0), top 62px; a 1280: auto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_market.png"
+   },
+   {
+    "que": "Tab×40+Shift+Tab×15 en Market (lista de eventos), toque real; 40 elementos enfocados, ninguno tapado por .tabbar ni fuera de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_market.png"
+   },
+   {
+    "que": "Tab×40+Shift+Tab×15 en Sell: 44 enfocados, 0 tapados; incluye caja «Tap to upload QR» y selector de entrada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_sell.png"
+   },
+   {
+    "que": "Contraste: el mismo recorrido en Sell con scroll-padding anulado deja 3 controles tapados (caja de subir QR bajo .tabbar, selector bajo nav.top); con el fix publicado, 0. El fix es lo que arregla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_contraste_sin_fix_sell.png"
+   },
+   {
+    "que": "Tab en Orders (visitante, 28 enfocados) y Guide (55) y Map (55): 0 tapados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_orders.png"
+   },
+   {
+    "que": "Foco programático (element.focus) en los 7 controles de Sell: ninguno queda bajo la barra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_sell_focus_programatico.png"
+   },
+   {
+    "que": "Horizontal 740×360 (tab bar 46 px): scroll-padding-bottom 58px (=46+12); Tab×40+15 en Market, 0 tapados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/740x360_horizontal_visitante_tab_market.png"
+   },
+   {
+    "que": "Listas de Hong Kong (2 anuncios), NYC (3), Dubai (8), EthCC (4), Singapore (2), Devcon (3): Tab×50+Shift+Tab×20; ningún elemento bajo la tab bar. (3 avisos de mi detector son iconos decorativos del propio filtro .i-sliders / chip, no barras: falso positivo, ver captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_lista_Devcon_IX_tab.png"
+   },
+   {
+    "que": "Hojas abiertas con toque en la tarjeta: entrada con Luma (Three Day Pass, HK), entrada sin colateral (General Admission, NYC y Dubai/Devcon), entrada con colateral 25 USDC (Devcon), QR/side event (Solana Builders Breakfast; Stablecoin Summit Afterparty), Full/Day Pass (EthCC), VIP (Singapore): Tab×25+Shift+Tab×8 dentro de la hoja, 0 tapados/fuera de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_Digita_0_hoja_tab.png"
+   },
+   {
+    "que": "Hoja: foco en «Buy» y «Make offer» (sin pulsar), top=760 bottom=808 de 844: visibles y por encima de la barra (la hoja es z-index 1000 sobre la tab bar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_Digita_0_hoja_foco_Buy.png"
+   },
+   {
+    "que": "Escritorio 1280: no hay tab bar (display none) y la regla no se aplica (auto): Market, Orders, Guide sin elementos tapados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_tab_market.png"
+   },
+   {
+    "que": "Escritorio 1280, Tab en Sell: el selector de entrada queda a top=0 bajo el nav pegajoso (61 px); en Map 3 enlaces del encabezado de día quedan bajo el nav. La PR solo cubre ≤819 px; el mismo defecto existe en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_tab_sell.png"
+   },
+   {
+    "que": "Hojas y listas en 1280 (Hong Kong, NYC, Dubai, EthCC, Singapore, Devcon): Tab dentro de hoja y foco en Buy/Make offer, 0 tapados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_lista_Hong_Kong_Web3_tab.png"
+   },
+   {
+    "que": "Errores JS/consola en todos los recorridos (390, 1280, horizontal) y en la pasada base: 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_mercado_ahora.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío, así que no se probó con sesión (C-01 pide ambas). Tarjetas propias, vendidas y con oferta, y «Browse tickets» de Orders con pedidos, sin ver.",
+   "El mercado de visitante hoy solo ofrece entradas de otros a la venta y QR de ejemplo; no hay anuncios propios ni vendidos que probar.",
+   "Teclado virtual de iOS/Android («Siguiente») no se puede emular en Chromium de escritorio: se probó con Tab, Shift+Tab y element.focus(), que usan el mismo scroll-padding. Zona segura de iPhone (--sab) no emulable: --sab=0 en esta prueba.",
+   "No pulsé Buy, Make offer ni nada que mueva dinero; solo di foco a los botones.",
+   "No se probó con Safari/WebKit ni Firefox; solo Chromium."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En el móvil, al pasar de un campo a otro con «Siguiente» o Tab, el campo, la caja del QR o el botón ya se ve entero, sin quedar detrás de la barra de abajo ni de la de arriba.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no se probó con sesión (carpeta de sesión vacía): «Browse tickets» de Orders con pedidos y tarjetas propias/vendidas/con oferta sin ver; al ser una regla CSS global del móvil no depende de la sesión, pero queda pendiente para la QA humana. Teclado real de iPhone/Android y zona segura (--sab) no emulados. En escritorio 1280 el nav pegajoso puede tapar algún control enfocado con Tab (selector de Sell, cabeceras de día en Map): fuera de lo prometido (solo ≤819 px), candidato a otra PR pequeña. Sin punto en la Test guide (C-54): aceptable para un ajuste CSS sin pantalla propia. Las PR posteriores (Paloma #603-#611) no lo rompieron: la regla sigue publicada con SW v20.379.",
+  "criterio_nuevo": "💡 C-40: al revisar scroll/foco en móvil, recorrer con Tab y comprobar con elementFromPoint que el control enfocado no queda bajo .tabbar ni nav.top, también en horizontal y dentro de las hojas.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Publicado: sw.js sirve sides-shell-v20.379 (≥ v19.900) e index.html trae html{scroll-padding-bottom/top} en el bloque móvil (comprobado por el CEO con curl)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_tab_sell.png"
+   },
+   {
+    "que": "Contraste en Sell: sin la regla, el nav tapa la etiqueta «Event» del selector enfocado y la caja del QR queda pegada a la tab bar; con la regla publicada, el selector se ve entero bajo el nav (visto por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_contraste_con_fix_sell.png"
+   },
+   {
+    "que": "Hoja de entrada (Digital Asset NYC): foco en Buy, botón visible entero sobre la barra, Make offer al lado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_Digita_0_hoja_foco_Buy.png"
+   },
+   {
+    "que": "Horizontal 740×360: Market con Tab, nada bajo la tab bar de 46 px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/740x360_horizontal_visitante_tab_market.png"
+   },
+   {
+    "que": "Escritorio 1280 Sell con Tab: sin tab bar, la regla no aplica; el nav pegajoso puede tapar controles enfocados (fuera del alcance de la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/1280_visitante_tab_sell.png"
+   },
+   {
+    "que": "Errores JS en recorridos del jefe y pasada base: 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-547/jefe/390_visitante_mercado_ahora.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (/home/node/.dentro-sesion/ vacío): no se vio Orders con pedidos ni tarjetas propias/vendidas/con oferta.",
+   "Teclado virtual («Siguiente») y zona segura de iPhone no emulables en Chromium; se juzga con Tab, Shift+Tab y focus(), que usan el mismo scroll-padding.",
+   "Solo Chromium; ni Safari/WebKit ni Firefox.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-14T03:53:16Z",
+ "salida": "✅"
+}
