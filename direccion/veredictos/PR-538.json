@@ -1,0 +1,188 @@
+{
+ "pr": 538,
+ "titulo": "My feedback: a failed load shows ↻ Try again instead of a dead end",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T05:25:57Z",
+ "commit": "7e503aca473160ed0c43f1ee6ac4f515269d35d3",
+ "ficheros": [
+  "web/feedback.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "Si «My feedback» no carga, ya aparece ↻ Try again y al pulsarlo la hoja sigue abierta con la lista; la guía de pruebas no dice que hay que probarlo.",
+ "motivos": [
+  "En la guía publicada el punto «My feedback and its status» (https://sides-preview.vercel.app/?t=fb-mine) solo dice que se abre la lista con estados. No dice que, si falla la carga, se ve «Couldn't load it» y un botón ↻ Try again, ni que al pulsarlo la misma hoja vuelve a pedir la lista. Actualiza ese punto (qué probar, qué debe pasar, cuenta «any») y pon el enlace en la PR. La PR no tocó guide.js."
+ ],
+ "ojo": "Esta PR no toca dinero, escrow ni mainnet. El botón sigue en lo publicado (feedback.js?v=32); las PR posteriores de Paloma no lo quitaron. En Admin > Feedback, si la lista falla, sigue sin botón: esta PR no lo prometía. Alertas de #feedback, ajenas a esta PR: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min parado; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd. No hay feedback enlazado a la PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea3e6a08f822/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: fallo de My feedback muestra ↻ Try again (48 px, dentro de la hoja)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_visitante_error_try_again.png"
+   },
+   {
+    "que": "visitante: pulsar ↻ Try again deja la hoja abierta y sustituye el error por la lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_visitante_tras_reintentar.png"
+   },
+   {
+    "que": "visitante: fallo de My feedback muestra ↻ Try again",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_visitante_error_try_again.png"
+   },
+   {
+    "que": "visitante: pulsar ↻ Try again deja la hoja abierta y sustituye el error por la lista",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_visitante_tras_reintentar.png"
+   },
+   {
+    "que": "comprador: la cuenta se ve un instante (saldo en la barra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_comprador_dentro.png"
+   },
+   {
+    "que": "comprador: al abrir My feedback la sesión ya dice Session ended y vuelve a Sign in; el reintento se vio ya como visitante",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_comprador_error_try_again.png"
+   },
+   {
+    "que": "comprador en el teléfono: la sesión no se sostiene (Session ended · sign in again)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_comprador_sesion.png"
+   }
+  ],
+  "limites": [
+   "No pulsé comprar, ofertar, aceptar, rechazar ni retirar.",
+   "La PR no cambia tarjetas ni hojas de entrada o QR (con o sin colateral, propia, de otro o vendida). Esas pantallas salen en la pasada base y no las volví a recorrer.",
+   "El fallo de carga lo forcé (la primera petición de la lista responde 500). No vi un fallo natural del servidor.",
+   "La sesión de comprador no se sostiene: en escritorio se ve el saldo y, al abrir la burbuja, Privy dice «Session ended · sign in again». En el teléfono pasa igual. realLogin() abre el cuadro de Privy y no completa. S.user no se puede leer desde fuera. No vi la lista con avisos de esa cuenta; tras el reintento salió «Nothing sent».",
+   "El texto del error enseña el mensaje crudo del servidor («forced_review» en la prueba). Ya era así antes del botón."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_visitante_error_try_again.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_visitante_tras_reintentar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_visitante_error_try_again.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_visitante_tras_reintentar.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_comprador_error_try_again.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_comprador_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea3e6a08f822/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-ea3e6a08f822/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-538/390_visitante_error_try_again.jpg",
+   "direccion/pruebas/PR-538/390_visitante_tras_reintentar.jpg",
+   "direccion/pruebas/PR-538/1280_visitante_error_try_again.jpg",
+   "direccion/pruebas/PR-538/1280_visitante_tras_reintentar.jpg",
+   "direccion/pruebas/PR-538/1280_comprador_error_try_again.jpg",
+   "direccion/pruebas/PR-538/390_comprador_sesion.jpg",
+   "direccion/pruebas/PR-538/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-538/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "Si «My feedback» no carga, ya aparece ↻ Try again y al pulsarlo la hoja sigue abierta con la lista; la guía de pruebas no dice que hay que probarlo.",
+  "motivos": [
+   "En la guía publicada el punto «My feedback and its status» (https://sides-preview.vercel.app/?t=fb-mine) solo dice que se abre la lista con estados. No dice que, si falla la carga, se ve «Couldn't load it» y un botón ↻ Try again, ni que al pulsarlo la misma hoja vuelve a pedir la lista. Actualiza ese punto (qué probar, qué debe pasar, cuenta «any») y pon el enlace en la PR. La PR no tocó guide.js."
+  ],
+  "ojo": "Esta PR no toca dinero, escrow ni mainnet. El botón sigue en lo publicado (feedback.js?v=32); las PR posteriores de Paloma no lo quitaron. En Admin > Feedback, si la lista falla, sigue sin botón: esta PR no lo prometía. Alertas de #feedback, ajenas a esta PR: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min parado; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd. No hay feedback enlazado a la PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: fallo de My feedback muestra ↻ Try again (48 px, dentro de la hoja)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_visitante_error_try_again.png"
+   },
+   {
+    "que": "visitante: pulsar ↻ Try again deja la hoja abierta y sustituye el error por la lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_visitante_tras_reintentar.png"
+   },
+   {
+    "que": "visitante: fallo de My feedback muestra ↻ Try again",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_visitante_error_try_again.png"
+   },
+   {
+    "que": "visitante: pulsar ↻ Try again deja la hoja abierta y sustituye el error por la lista",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_visitante_tras_reintentar.png"
+   },
+   {
+    "que": "comprador: la cuenta se ve un instante (saldo en la barra)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_comprador_dentro.png"
+   },
+   {
+    "que": "comprador: al abrir My feedback la sesión ya dice Session ended y vuelve a Sign in; el reintento se vio ya como visitante",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/1280_comprador_error_try_again.png"
+   },
+   {
+    "que": "comprador en el teléfono: la sesión no se sostiene (Session ended · sign in again)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-538/jefe/390_comprador_sesion.png"
+   }
+  ],
+  "limites": [
+   "No pulsé comprar, ofertar, aceptar, rechazar ni retirar.",
+   "La PR no cambia tarjetas ni hojas de entrada o QR (con o sin colateral, propia, de otro o vendida). Esas pantallas salen en la pasada base y no las volví a recorrer.",
+   "El fallo de carga lo forcé (la primera petición de la lista responde 500). No vi un fallo natural del servidor.",
+   "La sesión de comprador no se sostiene: en escritorio se ve el saldo y, al abrir la burbuja, Privy dice «Session ended · sign in again». En el teléfono pasa igual. realLogin() abre el cuadro de Privy y no completa. S.user no se puede leer desde fuera. No vi la lista con avisos de esa cuenta; tras el reintento salió «Nothing sent».",
+   "El texto del error enseña el mensaje crudo del servidor («forced_review» en la prueba). Ya era así antes del botón."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T01:36:10Z",
+ "salida": "🔁"
+}
