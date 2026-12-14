@@ -1,0 +1,333 @@
+{
+ "pr": 596,
+ "titulo": "Events: likes / dislikes per event (Seeker app #35) + schema_v26 event_votes (test DB)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T17:56:44Z",
+ "commit": "b1602a9dfc7301f3905cd12a5dc5cb1ff310c957",
+ "ficheros": [
+  "api/social.js",
+  "supabase/schema_v26_event_votes.sql"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-31",
+  "C-01",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "Ya se guardan «me gusta / no me gusta» por evento en la app de pruebas (uno por persona); todavía no hay botón, así que comprar, ofertar y el escrow se ven igual que antes.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: solo backend; cuando llegue el botón (Seeker #35 o web) tendrá que traer su punto en la Test guide (C-54) y probarse con sesión: votar, cambiar, quitar y ver el recuento. Cualquier fallo de la base (no solo tabla ausente) hace que GET devuelva available:false sin avisar, y GET lee hasta 20000 filas para contar en JS: vale para pruebas, conviene agregarlo en SQL si crece. La PR está en el área de Pagos pero no toca dinero. El SQL ya está aplicado en la base de pruebas (available:true, hay votos en breakpoint27 y ethdenver27); la base principal lo necesitará antes de su próxima release, con OK de Redox (C-31).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-596",
+  "base": "/home/node/.dentro-direccion/pruebas/base-5c804e41b532/hechos.json",
+  "jefe": [
+   {
+    "que": "GET /api/social?votes=1 sin sesión en la app publicada: 200, available:true, counts por evento, mine vacío",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/social vote sin Bearer: 401 missing_token, no escribe nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado cargado con clic real: sin controles de voto (la PR es solo backend, no cambia la UI)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tocar/clic en tarjeta QR sin colateral de otro (AI Agents Night, ETHDenver): abre su hoja, Buy y Make offer visibles, sin cambios de precio ni textos de dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_hoja_1_qr_ETHDenver.png"
+   },
+   {
+    "que": "tocar/clic en segunda tarjeta del mismo evento: abre su hoja con Buy + Make offer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_hoja_2_ETHDenver.png"
+   },
+   {
+    "que": "pantalla mapa carga igual, sin errores de página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_mapa.png"
+   },
+   {
+    "que": "GET /api/social?votes=1 sin sesión en la app publicada: 200, available:true, counts por evento, mine vacío",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/social vote sin Bearer: 401 missing_token, no escribe nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado cargado con clic real: sin controles de voto (la PR es solo backend, no cambia la UI)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tocar/clic en tarjeta QR sin colateral de otro (AI Agents Night, ETHDenver): abre su hoja, Buy y Make offer visibles, sin cambios de precio ni textos de dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_hoja_1_qr_ETHDenver.png"
+   },
+   {
+    "que": "tocar/clic en segunda tarjeta del mismo evento: abre su hoja con Buy + Make offer",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_hoja_2_ETHDenver.png"
+   },
+   {
+    "que": "pantalla mapa carga igual, sin errores de página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_mapa.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no se probó nada con sesión. Votar, borrar voto, 'mine', unknown event (400 bad_event), bad_vote (400) y el límite 60/h solo se juzgan por el código del diff y la prueba offline que declara la PR.",
+   "El POST de voto con sesión escribe en la base de pruebas; aunque no mueve dinero, no se pulsó. Solo se comprobó el rechazo sin Bearer (401).",
+   "Mis clics abrieron hojas QR de ETHDenver (con y sin sesión visitante); las hojas de entrada con/sin colateral, propias, vendidas y con oferta solo están cubiertas por la pasada base (sin desborde ni errores JS), no por mi script. La PR no toca web/, así que no hay motivo para que cambien.",
+   "Los 401 de consola en mi script vienen de mi propio POST sin token, no de la app (la pasada base: errores_js vacío).",
+   "No se comprobó que el despliegue sea el commit b1602a9d: sw.js sirve sides-shell-v20.379 y origin/main ya va por #660; la ruta de votos responde, así que el código está publicado.",
+   "Contrato/escrow: la PR no toca programa ni pagos; C-31 sin mainnet ni dinero real (sin ficheros fuera de api/social.js y el SQL).",
+   "Sin sesión de pruebas guardada: no se pudo votar, cambiar ni quitar voto, ni ver «mine», 400 bad_event/bad_vote o el límite de 60/h; se juzgan por el diff y la prueba offline de la PR. Que haya votos en counts indica que el POST con sesión ya funcionó en pruebas.",
+   "No se pulsó ningún POST con sesión (escribiría en la base de pruebas).",
+   "sw.js sirve sides-shell-v20.379 y main ya va por PR posteriores; la PR no toca web/ (C-50 no aplica) y la ruta de votos responde en producción de pruebas, así que el código está publicado.",
+   "Las capturas de la carpeta del jefe y de la pasada base se abrieron con Read porque view_image no tiene acceso a esa ruta."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_hoja_1_qr_ETHDenver.png",
+   "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_hoja_2_ETHDenver.png",
+   "/home/node/.dentro-direccion/pruebas/base-5c804e41b532/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_hoja_1_qr_ETHDenver.png",
+   "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_hoja_2_ETHDenver.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-596/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-596/390_visitante_hoja_1_qr_ETHDenver.jpg",
+   "direccion/pruebas/PR-596/1280_visitante_hoja_2_ETHDenver.jpg",
+   "direccion/pruebas/PR-596/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-596/1280_visitante_hoja_1_qr_ETHDenver.jpg",
+   "direccion/pruebas/PR-596/390_visitante_hoja_2_ETHDenver.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-31",
+   "C-01",
+   "C-51",
+   "C-53"
+  ],
+  "linea": "Los votos por evento funcionan en el backend de la app de pruebas; no hay botón todavía y la compra, las ofertas y el escrow no cambian.",
+  "motivos": [],
+  "ojo": "Solo backend: sin botón de like/dislike no hay nada que ver ni tocar en la app (C-54 no aplica hasta que llegue la UI en la Seeker). Con sesión no se pudo probar 'mine' ni votar. GET ?votes=1 lee hasta 20000 filas y cuenta en JS: vale para la prueba, habrá que agregarlo en SQL si crece. La descripción pedía a Redox correr el SQL, pero la tabla ya responde available:true en sides-preview.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "GET /api/social?votes=1 sin sesión en la app publicada: 200, available:true, counts por evento, mine vacío",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/social vote sin Bearer: 401 missing_token, no escribe nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado cargado con clic real: sin controles de voto (la PR es solo backend, no cambia la UI)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tocar/clic en tarjeta QR sin colateral de otro (AI Agents Night, ETHDenver): abre su hoja, Buy y Make offer visibles, sin cambios de precio ni textos de dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_hoja_1_qr_ETHDenver.png"
+   },
+   {
+    "que": "tocar/clic en segunda tarjeta del mismo evento: abre su hoja con Buy + Make offer",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_hoja_2_ETHDenver.png"
+   },
+   {
+    "que": "pantalla mapa carga igual, sin errores de página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_mapa.png"
+   },
+   {
+    "que": "GET /api/social?votes=1 sin sesión en la app publicada: 200, available:true, counts por evento, mine vacío",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/social vote sin Bearer: 401 missing_token, no escribe nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado cargado con clic real: sin controles de voto (la PR es solo backend, no cambia la UI)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tocar/clic en tarjeta QR sin colateral de otro (AI Agents Night, ETHDenver): abre su hoja, Buy y Make offer visibles, sin cambios de precio ni textos de dinero",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_hoja_1_qr_ETHDenver.png"
+   },
+   {
+    "que": "tocar/clic en segunda tarjeta del mismo evento: abre su hoja con Buy + Make offer",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_hoja_2_ETHDenver.png"
+   },
+   {
+    "que": "pantalla mapa carga igual, sin errores de página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_mapa.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no se probó nada con sesión. Votar, borrar voto, 'mine', unknown event (400 bad_event), bad_vote (400) y el límite 60/h solo se juzgan por el código del diff y la prueba offline que declara la PR.",
+   "El POST de voto con sesión escribe en la base de pruebas; aunque no mueve dinero, no se pulsó. Solo se comprobó el rechazo sin Bearer (401).",
+   "Mis clics abrieron hojas QR de ETHDenver (con y sin sesión visitante); las hojas de entrada con/sin colateral, propias, vendidas y con oferta solo están cubiertas por la pasada base (sin desborde ni errores JS), no por mi script. La PR no toca web/, así que no hay motivo para que cambien.",
+   "Los 401 de consola en mi script vienen de mi propio POST sin token, no de la app (la pasada base: errores_js vacío).",
+   "No se comprobó que el despliegue sea el commit b1602a9d: sw.js sirve sides-shell-v20.379 y origin/main ya va por #660; la ruta de votos responde, así que el código está publicado.",
+   "Contrato/escrow: la PR no toca programa ni pagos; C-31 sin mainnet ni dinero real (sin ficheros fuera de api/social.js y el SQL)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-31",
+   "C-01",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Ya se guardan «me gusta / no me gusta» por evento en la app de pruebas (uno por persona); todavía no hay botón, así que comprar, ofertar y el escrow se ven igual que antes.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: solo backend; cuando llegue el botón (Seeker #35 o web) tendrá que traer su punto en la Test guide (C-54) y probarse con sesión: votar, cambiar, quitar y ver el recuento. Cualquier fallo de la base (no solo tabla ausente) hace que GET devuelva available:false sin avisar, y GET lee hasta 20000 filas para contar en JS: vale para pruebas, conviene agregarlo en SQL si crece. La PR está en el área de Pagos pero no toca dinero. El SQL ya está aplicado en la base de pruebas (available:true, hay votos en breakpoint27 y ethdenver27); la base principal lo necesitará antes de su próxima release, con OK de Redox (C-31).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "GET /api/social?votes=1 sin sesión en sides-preview (curl del CEO): 200, available:true, counts {breakpoint27:{up:1}, ethdenver27:{up:1}}, mine vacío",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/social vote sin Bearer (curl del CEO): 401 missing_token, no escribe",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado 390: carga igual que antes, sin controles de voto ni cambios visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja QR AI Agents Night 390: precio, Buy y Make offer juntos, sin textos de dinero nuevos ni desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/390_visitante_hoja_1_qr_ETHDenver.png"
+   },
+   {
+    "que": "hoja QR segunda tarjeta 1280: igual, Buy + Make offer, sin cambios",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-596/jefe/1280_visitante_hoja_2_ETHDenver.png"
+   },
+   {
+    "que": "pasada base, hoja de entrada con colateral 390: texto de colateral «test USDC», Buy + Make offer, sin desborde; errores_js vacío",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-5c804e41b532/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "diff: solo api/social.js y supabase/schema_v26_event_votes.sql; tabla con RLS y sin acceso anon; sin programa, pagos, web/ ni mainnet",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas guardada: no se pudo votar, cambiar ni quitar voto, ni ver «mine», 400 bad_event/bad_vote o el límite de 60/h; se juzgan por el diff y la prueba offline de la PR. Que haya votos en counts indica que el POST con sesión ya funcionó en pruebas.",
+   "No se pulsó ningún POST con sesión (escribiría en la base de pruebas).",
+   "sw.js sirve sides-shell-v20.379 y main ya va por PR posteriores; la PR no toca web/ (C-50 no aplica) y la ruta de votos responde en producción de pruebas, así que el código está publicado.",
+   "Las capturas de la carpeta del jefe y de la pasada base se abrieron con Read porque view_image no tiene acceso a esa ruta."
+  ]
+ },
+ "fecha": "2026-12-14T23:24:13Z",
+ "salida": "✅"
+}
