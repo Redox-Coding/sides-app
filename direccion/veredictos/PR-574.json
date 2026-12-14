@@ -1,0 +1,601 @@
+{
+ "pr": 574,
+ "titulo": "/api/pay tokens: CoinGecko 24 h price change per token (change_24h_pct)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T11:52:07Z",
+ "commit": "ceb714f1a9c2fd01a5b7956acfb1eb0757b08f41",
+ "ficheros": [
+  "api/_coingecko.js",
+  "api/pay.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-31",
+  "C-53"
+ ],
+ "linea": "«Qué puede pagar» devuelve ahora cuánto ha subido o bajado en 24 h cada token con precio de CoinGecko (SOL y Bonk en la wallet de prueba); el resto va vacío y no cambian reglas, orden, importes ni presupuestos.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la #574 es solo API; el porcentaje visible (Account › Your tokens y Pay with any token) lo pinta la #577 y nadie lo ha probado con sesión: hay que revisarlo allí con sesión en 390 y 1280, y que la #577 tenga su punto en la Test guide (C-54). Solo 2 de 40 tokens traen cifra: correcto según la PR, pero la app no debe enseñar «0 %» ni «—» raro en los demás. «SOL shows its real pool» (posterior) no lo rompió: SOL sigue con cifra y pool SOL/USDC de 14,3 M$.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-574",
+  "base": "/home/node/.dentro-direccion/pruebas/base-6645e4114875/hechos.json",
+  "jefe": [
+   {
+    "que": "tarjeta entrada_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_tarjeta_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta qr_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_tarjeta_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_qr_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "pantalla Chats abre sin error (control; la PR no la toca)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "pantalla Sell abre sin error (control; la PR no la toca)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "/api/pay?tokens=1: cada token trae change_24h_pct (número o null) · SOL 0.2771801009448664, USDC None, con valor: 2/40 (los no valorados por CoinGecko van a null)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "orden/estados siguen igual (usdc, ok, … low_liquidity) · usdc,ok,ok,low_liquidity,low_liquidity,low_liquidity",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "quote SOL y Bonk siguen respondiendo ok con precio · SOL ok=True Bonk ok=True ({\"ok\": true, \"network\": \"solana-mainnet\", \"router\": \"jupiter\", \"quote\": {\"mint\": \"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "errores de entrada intactos (mint USDC/mal formado → 400) · usdc 400 / mint malo 400",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "/api/pay?rates=1 sigue ok (usdcRates no tocado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "tarjeta entrada_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_tarjeta_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta qr_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_tarjeta_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_qr_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "pantalla Chats abre sin error (control; la PR no la toca)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "pantalla Sell abre sin error (control; la PR no la toca)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "/api/pay?tokens=1: cada token trae change_24h_pct (número o null) · SOL 0.2771801009448664, USDC None, con valor: 2/40 (los no valorados por CoinGecko van a null)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "orden/estados siguen igual (usdc, ok, … low_liquidity) · usdc,ok,ok,low_liquidity,low_liquidity,low_liquidity",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "quote SOL y Bonk siguen respondiendo ok con precio · SOL ok=True Bonk ok=True ({\"ok\": true, \"network\": \"solana-mainnet\", \"router\": \"jupiter\", \"quote\": {\"mint\": \"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "errores de entrada intactos (mint USDC/mal formado → 400) · usdc 400 / mint malo 400",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "/api/pay?rates=1 sigue ok (usdcRates no tocado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío): no pude probar con sesión. Todo lo de «comprador» queda sin probar (C-01): Account › Your tokens y checkout › Pay with any token, que es donde #577 pinta el porcentaje, en verde/rojo y oculto para USDC y tokens sin precio.",
+   "Sin sesión recorrí tarjeta y hoja de entrada con colateral, entrada sin colateral y QR sin colateral (ajenas, a la venta) en 390 táctil y 1280, y pulsé Buy solo hasta «Sign in to buy»; no pulsé nada que mueva dinero. Los demás estados (propia, vendida, con oferta) no están en el mercado de visitante y no los vi.",
+   "La API se probó en vivo desde el navegador (fetch mismo origen) con una wallet pública con 40 tokens, quote de SOL/Bonk/USDC y un mint mal formado. Los 400 de la consola son de esas dos peticiones de error que hice yo a propósito.",
+   "No se vio ninguna operación de swap, escrow ni oferta: la PR no las toca (solo lectura de precios de mainnet, sin dinero ni binario del programa), así que no hay salidas del flujo de dinero que juzgar.",
+   "Playwright solo arrancó con PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node: el node empaquetado en pw-lib falla por falta de libatomic.so.1 en este servidor.",
+   "Sin sesión de comprador (no existe estado_comprador.json): no se vio dónde se pinta el porcentaje; eso es de la #577 y queda para su revisión.",
+   "La PR solo lee precios públicos de mainnet (CoinGecko) como ya hacía /api/pay; no toca swap, escrow, comisiones ni dinero, así que C-31 no aplica y no hay flujo de dinero que juzgar.",
+   "No hay feedback enlazado: se juzgó contra la descripción de la PR (#572) y el código del commit ceb714f1 (aditivo, usa num() existente, mismas llamadas y caché)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json",
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json",
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_qr_sin_colateral_tras_buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_colateral_tras_buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_sin_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_sin_colateral_tras_buy.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-574/390_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-574/390_visitante_hoja_qr_sin_colateral_tras_buy.jpg",
+   "direccion/pruebas/PR-574/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-574/1280_visitante_hoja_entrada_colateral_tras_buy.jpg",
+   "direccion/pruebas/PR-574/1280_visitante_hoja_entrada_sin_colateral.jpg",
+   "direccion/pruebas/PR-574/1280_visitante_hoja_entrada_sin_colateral_tras_buy.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-31"
+  ],
+  "linea": "«Qué puede pagar» ya devuelve el cambio de precio en 24 h de cada token valorado por CoinGecko, sin tocar reglas, orden ni importes.",
+  "motivos": [],
+  "ojo": "Con sesión no se pudo ver la fila con «+0,4 % 24 h» (esa parte visible la añadió después la #577 en Account › Your tokens y en Pay with any token; la #574 es solo API). Solo 2 de 40 tokens de una wallet de prueba traen cifra (SOL y Bonk): el resto va a null y la app no pinta nada, como declara la PR. La #577 tampoco añade punto a la Test guide (C-54) que yo encuentre. El arreglo posterior «SOL shows its real pool» no rompió change_24h_pct (SOL sigue con cifra y liquidez 14,3 M$).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tarjeta entrada_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_tarjeta_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta qr_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_tarjeta_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_qr_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "pantalla Chats abre sin error (control; la PR no la toca)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "pantalla Sell abre sin error (control; la PR no la toca)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "/api/pay?tokens=1: cada token trae change_24h_pct (número o null) · SOL 0.2771801009448664, USDC None, con valor: 2/40 (los no valorados por CoinGecko van a null)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "orden/estados siguen igual (usdc, ok, … low_liquidity) · usdc,ok,ok,low_liquidity,low_liquidity,low_liquidity",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "quote SOL y Bonk siguen respondiendo ok con precio · SOL ok=True Bonk ok=True ({\"ok\": true, \"network\": \"solana-mainnet\", \"router\": \"jupiter\", \"quote\": {\"mint\": \"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "errores de entrada intactos (mint USDC/mal formado → 400) · usdc 400 / mint malo 400",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "/api/pay?rates=1 sigue ok (usdcRates no tocado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "tarjeta entrada_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta entrada_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_tarjeta_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_entrada_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta qr_sin_colateral: sin texto 24 h/undefined/NaN (la PR no cambia la tarjeta)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_tarjeta_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral abre con su anuncio, sin undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "hoja qr_sin_colateral: Buy como visitante (se para en lo que salga; no se pulsa pagar) · pide entrar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_hoja_qr_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "pantalla Chats abre sin error (control; la PR no la toca)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "pantalla Sell abre sin error (control; la PR no la toca)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "/api/pay?tokens=1: cada token trae change_24h_pct (número o null) · SOL 0.2771801009448664, USDC None, con valor: 2/40 (los no valorados por CoinGecko van a null)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "orden/estados siguen igual (usdc, ok, … low_liquidity) · usdc,ok,ok,low_liquidity,low_liquidity,low_liquidity",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "quote SOL y Bonk siguen respondiendo ok con precio · SOL ok=True Bonk ok=True ({\"ok\": true, \"network\": \"solana-mainnet\", \"router\": \"jupiter\", \"quote\": {\"mint\": \"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "errores de entrada intactos (mint USDC/mal formado → 400) · usdc 400 / mint malo 400",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "/api/pay?rates=1 sigue ok (usdcRates no tocado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío): no pude probar con sesión. Todo lo de «comprador» queda sin probar (C-01): Account › Your tokens y checkout › Pay with any token, que es donde #577 pinta el porcentaje, en verde/rojo y oculto para USDC y tokens sin precio.",
+   "Sin sesión recorrí tarjeta y hoja de entrada con colateral, entrada sin colateral y QR sin colateral (ajenas, a la venta) en 390 táctil y 1280, y pulsé Buy solo hasta «Sign in to buy»; no pulsé nada que mueva dinero. Los demás estados (propia, vendida, con oferta) no están en el mercado de visitante y no los vi.",
+   "La API se probó en vivo desde el navegador (fetch mismo origen) con una wallet pública con 40 tokens, quote de SOL/Bonk/USDC y un mint mal formado. Los 400 de la consola son de esas dos peticiones de error que hice yo a propósito.",
+   "No se vio ninguna operación de swap, escrow ni oferta: la PR no las toca (solo lectura de precios de mainnet, sin dinero ni binario del programa), así que no hay salidas del flujo de dinero que juzgar.",
+   "Playwright solo arrancó con PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node: el node empaquetado en pw-lib falla por falta de libatomic.so.1 en este servidor."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-31",
+   "C-53"
+  ],
+  "linea": "«Qué puede pagar» devuelve ahora cuánto ha subido o bajado en 24 h cada token con precio de CoinGecko (SOL y Bonk en la wallet de prueba); el resto va vacío y no cambian reglas, orden, importes ni presupuestos.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la #574 es solo API; el porcentaje visible (Account › Your tokens y Pay with any token) lo pinta la #577 y nadie lo ha probado con sesión: hay que revisarlo allí con sesión en 390 y 1280, y que la #577 tenga su punto en la Test guide (C-54). Solo 2 de 40 tokens traen cifra: correcto según la PR, pero la app no debe enseñar «0 %» ni «—» raro en los demás. «SOL shows its real pool» (posterior) no lo rompió: SOL sigue con cifra y pool SOL/USDC de 14,3 M$.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "GET /api/pay?tokens=1 publicado (lo repetí yo): 40/40 tokens traen el campo change_24h_pct; con número SOL 0,33 y Bonk −0,85; USDC y tokens sin precio CoinGecko en null; estados usdc/ok/ok/low_liquidity… igual que antes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_390.json"
+   },
+   {
+    "que": "quote de SOL sigue ok con precio 57,6 $ y pool real (camino quote usa solPrice)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/api_1280.json"
+   },
+   {
+    "que": "hoja entrada con colateral: igual que antes, sin undefined/NaN, Buy y Make offer juntos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Buy en QR sin colateral sin sesión → «Sign in to buy», no mueve dinero",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/390_visitante_hoja_qr_sin_colateral_tras_buy.png"
+   },
+   {
+    "que": "tarjeta entrada sin colateral sin cambios ni texto roto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-574/jefe/1280_visitante_tarjeta_entrada_sin_colateral.png"
+   },
+   {
+    "que": "pasada base: hoja QR sin colateral coincide con lo que vio el jefe (la PR no toca la web)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-6645e4114875/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (no existe estado_comprador.json): no se vio dónde se pinta el porcentaje; eso es de la #577 y queda para su revisión.",
+   "La PR solo lee precios públicos de mainnet (CoinGecko) como ya hacía /api/pay; no toca swap, escrow, comisiones ni dinero, así que C-31 no aplica y no hay flujo de dinero que juzgar.",
+   "No hay feedback enlazado: se juzgó contra la descripción de la PR (#572) y el código del commit ceb714f1 (aditivo, usa num() existente, mismas llamadas y caché)."
+  ]
+ },
+ "fecha": "2026-12-14T14:11:11Z",
+ "salida": "✅"
+}
