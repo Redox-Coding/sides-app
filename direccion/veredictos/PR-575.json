@@ -1,0 +1,273 @@
+{
+ "pr": 575,
+ "titulo": "My tickets: an order link opened before your orders load opens the order (not the list); unknown order says so",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T12:06:35Z",
+ "commit": "1aa8dd6046b35c38bd86a49097ed2298fd9068af",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-54",
+  "C-05",
+  "C-20"
+ ],
+ "linea": "Abrir un enlace a tu pedido antes de entrar ya no te pierde en la lista: el código lo promete bien, pero no está en la guía de pruebas y la parte con sesión no se ha podido ver aquí.",
+ "motivos": [
+  "C-54: la PR no toca web/guide.js ni pone el enlace ?t=<punto>. Falta un punto en la 🧪 Test guide: «abre un enlace #orders/<id> en frío (sin sesión o sesión cargando), entra, y debe abrir ese pedido; con un id que no es tuyo, toast «This order isn't in your account · showing your tickets»», con cuenta comprador y un botón Go que lleve a esa pantalla. Sin punto en la guía no hay ✅.",
+  "C-01: la prueba del trabajador (ordcold1212.cjs) cubre iPhone 13 / Pixel 7 / 320 con sesión, pero ninguna en escritorio 1280, que C-01 exige. Hay que repetir ordcold1212 en 1280 con ratón y dejar la captura en la PR.",
+  "Lo que se ve con sesión (abrir el pedido tras el primer sync y el toast de «no es tuyo») no se ha podido reproducir en esta revisión: no hay estado_comprador.json en /home/node/.dentro-sesion/. Queda juzgado solo por el diff y por el log del trabajador; con sesión no se puede dar por bueno (C-01).",
+  "Duda menor sobre el código: window.SIDES_WANTO también se rellena para visitantes y no se borra hasta el primer sync. Si alguien llega con un enlace en frío, navega por la app, entra más tarde y justo en el primer sync está en #orders, se le abre ese pedido viejo. Es raro y poco dañino, pero conviene vaciarlo al salir de #orders/ o al cambiar de ruta."
+ ],
+ "ojo": "Lo posterior no lo rompe: ninguno de los cambios fusionados después (#578 mensajes de Sign in, #603-#611 Paloma, Grok/paloma al publicar o comprar) toca SIDES_WANTO ni openOrder; las dos líneas de real.js y la de app.js siguen en origin/main. Sin sesión todo sigue limpio: 0 errores JS en 390 y 1280. El texto del toast son dos frases en una línea; C-20 pide lo mínimo, por ejemplo «Not your order · showing your tickets».",
+ "criterio_nuevo": "💡 Cualquier PR que cambia rutas o enlaces (#orders/<id>, ?l=, ?t=) debe traer en la PR el enlace de prueba en frío para esa ruta y una captura en 390 y 1280.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-575",
+  "base": "/home/node/.dentro-direccion/pruebas/base-6645e4114875/hechos.json",
+  "jefe": [
+   {
+    "que": "carga en frío en #orders/<uuid> sin sesión: cae en My tickets con «Sign in to see your tickets», sin error ni toast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_uuid_frio.png"
+   },
+   {
+    "que": "#orders/zzz (no UUID) sin sesión: no rompe, queda en #orders",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_idmalo.png"
+   },
+   {
+    "que": "pantalla My tickets sin sesión, 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_lista.png"
+   },
+   {
+    "que": "enlace de pedido frío y luego ir a #market: no secuestra la navegación",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_movido_a_market.png"
+   },
+   {
+    "que": "tras el enlace frío, tarjeta del mercado abre su hoja (C-10)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_hoja_tras_enlace.png"
+   },
+   {
+    "que": "tras el enlace frío, botón Sign in abre «Sign in to Dentro», Escape la cierra; Browse tickets lleva a #market",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_uuid_signin_hoja.png"
+   },
+   {
+    "que": "carga en frío en #orders/<uuid> sin sesión: cae en My tickets con «Sign in to see your tickets», sin error ni toast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_uuid_frio.png"
+   },
+   {
+    "que": "#orders/zzz (no UUID) sin sesión: no rompe, queda en #orders",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_idmalo.png"
+   },
+   {
+    "que": "pantalla My tickets sin sesión, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_lista.png"
+   },
+   {
+    "que": "enlace de pedido frío y luego ir a #market: no secuestra la navegación",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_movido_a_market.png"
+   },
+   {
+    "que": "tras el enlace frío, tarjeta del mercado abre su hoja (C-10)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_hoja_tras_enlace.png"
+   },
+   {
+    "que": "tras el enlace frío, botón Sign in abre «Sign in to Dentro», Escape la cierra; Browse tickets lleva a #market",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_uuid_signin_hoja.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ está vacía, sin estado_comprador.json): no he podido probar con sesión ni la apertura del pedido tras el primer sync, ni el toast de pedido ajeno, ni el reload sobre un pedido abierto con pedidos en caché.",
+   "Sin sesión solo se ve el camino del visitante: carga en frío, Sign in, Browse tickets y navegación a otra pestaña. No se han probado tarjetas de entrada/QR con y sin colateral, propias, de otro o vendidas, porque esta PR solo toca el router de #orders y esas tarjetas necesitan pedidos reales.",
+   "Nada de lo que mueve dinero se ha pulsado ni se ha probado (compras, ofertas, pagos).",
+   "Sin FEEDBACK enlazado: no he abierto la sección #feedback (requiere sesión) ni comprobado C-70.",
+   "Las capturas con view_image no se pudieron abrir (ruta no permitida); las he mirado con Read: 390 y 1280 sin errores ni desbordes.",
+   "La publicada hoy sirve app v308 / real v198 / SW v20.379, posteriores a esta PR (v303/v196/v20.320); lo juzgado es el comportamiento actual, y el código de la PR sigue intacto en origin/main."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_uuid_frio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_idmalo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_lista.png",
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_movido_a_market.png",
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_hoja_tras_enlace.png",
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_uuid_signin_hoja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_hoja_tras_enlace.png",
+   "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_uuid_signin_hoja.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-575/390_visitante_orders_uuid_frio.jpg",
+   "direccion/pruebas/PR-575/390_visitante_orders_idmalo.jpg",
+   "direccion/pruebas/PR-575/390_visitante_orders_lista.jpg",
+   "direccion/pruebas/PR-575/390_visitante_movido_a_market.jpg",
+   "direccion/pruebas/PR-575/1280_visitante_hoja_tras_enlace.jpg",
+   "direccion/pruebas/PR-575/1280_visitante_orders_uuid_signin_hoja.jpg",
+   "direccion/pruebas/PR-575/390_visitante_hoja_tras_enlace.jpg",
+   "direccion/pruebas/PR-575/390_visitante_orders_uuid_signin_hoja.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-54",
+   "C-05",
+   "C-20"
+  ],
+  "linea": "Abrir un enlace a tu pedido antes de entrar ya no te pierde en la lista: el código lo promete bien, pero no está en la guía de pruebas y la parte con sesión no se ha podido ver aquí.",
+  "motivos": [
+   "C-54: la PR no toca web/guide.js ni pone el enlace ?t=<punto>. Falta un punto en la 🧪 Test guide: «abre un enlace #orders/<id> en frío (sin sesión o sesión cargando), entra, y debe abrir ese pedido; con un id que no es tuyo, toast «This order isn't in your account · showing your tickets»», con cuenta comprador y un botón Go que lleve a esa pantalla. Sin punto en la guía no hay ✅.",
+   "C-01: la prueba del trabajador (ordcold1212.cjs) cubre iPhone 13 / Pixel 7 / 320 con sesión, pero ninguna en escritorio 1280, que C-01 exige. Hay que repetir ordcold1212 en 1280 con ratón y dejar la captura en la PR.",
+   "Lo que se ve con sesión (abrir el pedido tras el primer sync y el toast de «no es tuyo») no se ha podido reproducir en esta revisión: no hay estado_comprador.json en /home/node/.dentro-sesion/. Queda juzgado solo por el diff y por el log del trabajador; con sesión no se puede dar por bueno (C-01).",
+   "Duda menor sobre el código: window.SIDES_WANTO también se rellena para visitantes y no se borra hasta el primer sync. Si alguien llega con un enlace en frío, navega por la app, entra más tarde y justo en el primer sync está en #orders, se le abre ese pedido viejo. Es raro y poco dañino, pero conviene vaciarlo al salir de #orders/ o al cambiar de ruta."
+  ],
+  "ojo": "Lo posterior no lo rompe: ninguno de los cambios fusionados después (#578 mensajes de Sign in, #603-#611 Paloma, Grok/paloma al publicar o comprar) toca SIDES_WANTO ni openOrder; las dos líneas de real.js y la de app.js siguen en origin/main. Sin sesión todo sigue limpio: 0 errores JS en 390 y 1280. El texto del toast son dos frases en una línea; C-20 pide lo mínimo, por ejemplo «Not your order · showing your tickets».",
+  "criterio_nuevo": "💡 Cualquier PR que cambia rutas o enlaces (#orders/<id>, ?l=, ?t=) debe traer en la PR el enlace de prueba en frío para esa ruta y una captura en 390 y 1280.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "carga en frío en #orders/<uuid> sin sesión: cae en My tickets con «Sign in to see your tickets», sin error ni toast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_uuid_frio.png"
+   },
+   {
+    "que": "#orders/zzz (no UUID) sin sesión: no rompe, queda en #orders",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_idmalo.png"
+   },
+   {
+    "que": "pantalla My tickets sin sesión, 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_lista.png"
+   },
+   {
+    "que": "enlace de pedido frío y luego ir a #market: no secuestra la navegación",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_movido_a_market.png"
+   },
+   {
+    "que": "tras el enlace frío, tarjeta del mercado abre su hoja (C-10)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_hoja_tras_enlace.png"
+   },
+   {
+    "que": "tras el enlace frío, botón Sign in abre «Sign in to Dentro», Escape la cierra; Browse tickets lleva a #market",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/390_visitante_orders_uuid_signin_hoja.png"
+   },
+   {
+    "que": "carga en frío en #orders/<uuid> sin sesión: cae en My tickets con «Sign in to see your tickets», sin error ni toast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_uuid_frio.png"
+   },
+   {
+    "que": "#orders/zzz (no UUID) sin sesión: no rompe, queda en #orders",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_idmalo.png"
+   },
+   {
+    "que": "pantalla My tickets sin sesión, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_lista.png"
+   },
+   {
+    "que": "enlace de pedido frío y luego ir a #market: no secuestra la navegación",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_movido_a_market.png"
+   },
+   {
+    "que": "tras el enlace frío, tarjeta del mercado abre su hoja (C-10)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_hoja_tras_enlace.png"
+   },
+   {
+    "que": "tras el enlace frío, botón Sign in abre «Sign in to Dentro», Escape la cierra; Browse tickets lleva a #market",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-575/jefe/1280_visitante_orders_uuid_signin_hoja.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ está vacía, sin estado_comprador.json): no he podido probar con sesión ni la apertura del pedido tras el primer sync, ni el toast de pedido ajeno, ni el reload sobre un pedido abierto con pedidos en caché.",
+   "Sin sesión solo se ve el camino del visitante: carga en frío, Sign in, Browse tickets y navegación a otra pestaña. No se han probado tarjetas de entrada/QR con y sin colateral, propias, de otro o vendidas, porque esta PR solo toca el router de #orders y esas tarjetas necesitan pedidos reales.",
+   "Nada de lo que mueve dinero se ha pulsado ni se ha probado (compras, ofertas, pagos).",
+   "Sin FEEDBACK enlazado: no he abierto la sección #feedback (requiere sesión) ni comprobado C-70.",
+   "Las capturas con view_image no se pudieron abrir (ruta no permitida); las he mirado con Read: 390 y 1280 sin errores ni desbordes.",
+   "La publicada hoy sirve app v308 / real v198 / SW v20.379, posteriores a esta PR (v303/v196/v20.320); lo juzgado es el comportamiento actual, y el código de la PR sigue intacto en origin/main."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T14:19:29Z",
+ "salida": "🔁"
+}
