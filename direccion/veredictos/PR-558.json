@@ -1,0 +1,856 @@
+{
+ "pr": 558,
+ "titulo": "Map: day chips and pins are named starting with what they show (voice control, WCAG 2.5.3)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T09:21:40Z",
+ "commit": "7bb188382813ce74a624e19e55e7c909a1647aaf",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En el mapa no cambia nada a la vista; quien usa control por voz ya puede decir «toca Sat 20» o «toca All 8» y el chip responde. Los pines se nombran por lo que muestran («21 09h»).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en la primera carga del mapa los 8 pines salen sin aria-label (390 y 1280); solo lo reciben tras tocar un chip o cambiar de evento. El control por voz funciona igual (el nombre cae a lo visible, «21 09h»), pero se pierde el nombre del side event para lector de pantalla. Ya pasaba antes de la PR (`if(me)` en renderMap, cuando el marcador aún no tiene elemento); arreglo sugerido: poner el aria-label dentro del html del divIcon. Sin punto en la 🧪 Test guide (C-54): al ser solo nombre accesible, sin cambio visible, no lo trato como fallo. Con sesión no se probó (no hay sesión de pruebas), pero el mapa no depende de la cuenta. Sin alertas de Feedback que toquen esta PR.",
+ "criterio_nuevo": "💡 Un cambio de accesibilidad (nombre accesible, foco, ARIA) se comprueba también en la carga fría de la pantalla, no solo tras interactuar; y C-54 debería aclarar si estos cambios sin efecto visible necesitan punto en la guía.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-558",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3404eb8f58a4/hechos.json",
+  "jefe": [
+   {
+    "que": "Chips de día (7): el nombre accesible empieza por lo visible — «All 8, all days (8 events)» vs «ALL 8»; «Sat 20, 1 event, March» vs «SAT 20»; «Sun 21, 1 event, March» vs «SUN 21»; «Mon 22, 2 events, March» vs «MON 22»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Texto visible de los chips con espacios (sin «Sat201 event») — ['ALL 8', 'SAT 20', 'SUN 21', 'MON 22']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Altura del chip sin cambio visual (54 px) — [54]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría del mapa: pines (8) con aria-label (la PR dice que empieza por lo visible) — 8 de 8 pines sin aria-label (null); el nombre cae al contenido «20 11h» + title",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría: nombre accesible del pin (aria-label o, si no hay, su contenido) empieza por lo visible → control por voz «21 09h» funciona",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Pines: title sin cambio (fecha · hora · nombre) — Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "axe label-content-name-mismatch en #map (sin día elegido) — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Clic en chip «All 8, all days (8 events)»: se marca, chips y pines siguen con nombre = texto — pines 8 ['20 11h', '21 09h', '22 13h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_0_all-8-all-days-8-events.png"
+   },
+   {
+    "que": "Clic en chip «Sat 20, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['11h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_1_sat-20-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Sun 21, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['09h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_2_sun-21-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Mon 22, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['13h', '16h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_3_mon-22-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Tue 23, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['19h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_4_tue-23-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Wed 24, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['15h', '20h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_5_wed-24-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Thu 25, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['18h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_6_thu-25-1-event-march.png"
+   },
+   {
+    "que": "Clic en «All»: chip All activo, nombre «All N, all days (N events)» — All 8, all days (8 events)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_all.png"
+   },
+   {
+    "que": "Teclado: Enter en un chip lo activa — foco en vreal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_teclado_enter.png"
+   },
+   {
+    "que": "Clic en pin qr abre la hoja de ESE side event — h2='Solana Builders Breakfast' esperado≈'Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_hoja_desde_pin_qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_tras_cerrar_qr.png"
+   },
+   {
+    "que": "Clic en pin sin-qr abre la hoja de ESE side event — h2='Restaking Coffee' esperado≈'Restaking Coffee'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_hoja_desde_pin_sin-qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_tras_cerrar_sin-qr.png"
+   },
+   {
+    "que": "Clic en tarjeta de la lista del mapa abre su hoja — h2='Restaking Coffee'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_hoja_desde_lista.png"
+   },
+   {
+    "que": "Evento «MAR 24 ETHDenver 2027 , Mar 24»: chips 7, pines 8 con nombre = texto — axe 0; chips ['All 8, all days (8 events)', 'Sat 20, 1 event, March', 'Sun 21, 1 event, March']; pin 20 11h · Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_0.png"
+   },
+   {
+    "que": "Evento «APR 21 TOKEN2049 Dubai , Apr 2»: chips 5, pines 4 con nombre = texto — axe 0; chips ['All 4, all days (4 events)', 'Mon 19, 1 event, April', 'Tue 20, 1 event, April']; pin 19 09h · Apr 19 · 09:00 · RWA Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_1.png"
+   },
+   {
+    "que": "Evento «MAR 30 Digital Asset Summit NY»: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_2.png"
+   },
+   {
+    "que": "Evento «APR 12 EthCC[10] , Apr 12–15, »: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_3.png"
+   },
+   {
+    "que": "Chips de día (7): el nombre accesible empieza por lo visible — «All 8, all days (8 events)» vs «ALL 8 all days»; «Sat 20, 1 event, March» vs «SAT 20 1 event»; «Sun 21, 1 event, March» vs «SUN 21 1 event»; «Mon 22, 2 events, March» vs «MON 22 2 events»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Texto visible de los chips con espacios (sin «Sat201 event») — ['ALL 8 all days', 'SAT 20 1 event', 'SUN 21 1 event', 'MON 22 2 events']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Altura del chip en 1280: 72 px = min-height del CSS que la PR no toca (la cifra de 54 px es de 390)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría del mapa: pines (8) con aria-label (la PR dice que empieza por lo visible) — 8 de 8 pines sin aria-label (null); el nombre cae al contenido «20 11h» + title",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría: nombre accesible del pin (aria-label o, si no hay, su contenido) empieza por lo visible → control por voz «21 09h» funciona",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Pines: title sin cambio (fecha · hora · nombre) — Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "axe label-content-name-mismatch en #map (sin día elegido) — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Clic en chip «All 8, all days (8 events)»: se marca, chips y pines siguen con nombre = texto — pines 8 ['20 11h', '21 09h', '22 13h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_0_all-8-all-days-8-events.png"
+   },
+   {
+    "que": "Clic en chip «Sat 20, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['11h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_1_sat-20-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Sun 21, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['09h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_2_sun-21-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Mon 22, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['13h', '16h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_3_mon-22-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Tue 23, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['19h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_4_tue-23-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Wed 24, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['15h', '20h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_5_wed-24-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Thu 25, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['18h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_6_thu-25-1-event-march.png"
+   },
+   {
+    "que": "Clic en «All»: chip All activo, nombre «All N, all days (N events)» — All 8, all days (8 events)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_all.png"
+   },
+   {
+    "que": "Teclado: Enter en un chip lo activa — foco en vreal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_teclado_enter.png"
+   },
+   {
+    "que": "Clic en pin qr abre la hoja de ESE side event — h2='Solana Builders Breakfast' esperado≈'Solana Builders Breakfast'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_pin_qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_tras_cerrar_qr.png"
+   },
+   {
+    "que": "Clic en pin sin-qr abre la hoja de ESE side event — h2='Restaking Coffee' esperado≈'Restaking Coffee'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_pin_sin-qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_tras_cerrar_sin-qr.png"
+   },
+   {
+    "que": "Clic en tarjeta de la lista del mapa abre su hoja — h2='Restaking Coffee'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_lista.png"
+   },
+   {
+    "que": "Evento «MAR 24 ETHDenver 2027 , Mar 24»: chips 7, pines 8 con nombre = texto — axe 0; chips ['All 8, all days (8 events)', 'Sat 20, 1 event, March', 'Sun 21, 1 event, March']; pin 20 11h · Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_0.png"
+   },
+   {
+    "que": "Evento «APR 21 TOKEN2049 Dubai , Apr 2»: chips 5, pines 4 con nombre = texto — axe 0; chips ['All 4, all days (4 events)', 'Mon 19, 1 event, April', 'Tue 20, 1 event, April']; pin 19 09h · Apr 19 · 09:00 · RWA Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_1.png"
+   },
+   {
+    "que": "Evento «MAR 30 Digital Asset Summit NY»: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_2.png"
+   },
+   {
+    "que": "Evento «APR 12 EthCC[10] , Apr 12–15, »: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_3.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión con cuenta: /home/node/.dentro-sesion/ está vacía (no hay estado_comprador.json) y la pasada base también dice «solo se probó sin sesión». Los chips y pines del mapa no dependen de la sesión (la PR no toca nada con cuenta) pero la variante «con sesión» no se probó; el autor declara 8 nodos con sesión o con día elegido y lo comprobé con día elegido sin sesión: 0 fallos de axe.",
+   "Entrada y QR de side event (con y sin colateral, propia, de otro, vendida, con oferta): la PR no toca tarjetas ni hojas del mercado. Solo abrí con clic la hoja de side event desde un pin con QR («Solana Builders Breakfast», «2 QR for sale · from $40») y sin QR («Restaking Coffee»), en 390 y 1280, y paré antes de «I want a QR» y de cualquier compra. El resto de tipos de tarjeta no se probaron porque la PR no los cambia.",
+   "Vista «All of <mes>» (mapScope==='mo'): la rama sigue en el código (el chip «Mar 8, whole month of March») pero el mapa ya no la ofrece desde #275; no es alcanzable con clics, así que el nombre del chip de mes no se pudo probar en la app.",
+   "Control por voz real (Voice Control, TalkBack) no probado: se verifica el nombre accesible con atributos y la regla axe label-content-name-mismatch (axe-core local, solo esa regla) en #map en cada estado.",
+   "Los eventos Digital Asset Summit y EthCC no tienen side events publicados: 0 chips y 0 pines, sin errores; no hay nada que probar ahí.",
+   "Playwright no arrancaba con su `node` empaquetado (falta libatomic.so.1): lo corrí con un pw copiado a /home/node/.dentro-direccion/scratch-558/pw y el `node` del sistema; Chromium real, sin variables de proxy, --no-proxy-server --disable-dev-shm-usage.",
+   "Después de la PR se publicaron v308 / SW v20.379: el mapa sigue con el código de la PR (grep en origin/main y app.js?v=308 publicado) y los otros PR (Paloma #603-#611, Grok…) no lo rompieron en lo probado; 0 errores de consola/JS en mi pasada.",
+   "Sin sesión de pruebas: variante con sesión no probada (el mapa no depende de la cuenta).",
+   "Control por voz real (Voice Control/TalkBack) no probado: se juzga por atributos y axe label-content-name-mismatch.",
+   "Chip de vista «mes» no alcanzable desde #275; su nombre no se pudo ver en la app.",
+   "Capturas de la pasada base solo sin sesión (390_visitante_pantalla_map / 1280); no las abrí porque las del jefe cubren la misma pantalla tras la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png",
+   "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png",
+   "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_1_sat-20-1-event-march.png",
+   "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_lista.png",
+   "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_pin_qr.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-558/390_visitante_mapa_inicial.jpg",
+   "direccion/pruebas/PR-558/1280_visitante_mapa_inicial.jpg",
+   "direccion/pruebas/PR-558/390_visitante_mapa_chip_1_sat-20-1-event-march.jpg",
+   "direccion/pruebas/PR-558/1280_visitante_mapa_hoja_desde_lista.jpg",
+   "direccion/pruebas/PR-558/1280_visitante_mapa_hoja_desde_pin_qr.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En el mapa, los chips de día y los pines se nombran empezando por lo que se ve (por ejemplo «Sat 20, 1 event, March»), así que el control por voz «toca Sat 20» los encuentra; sigue así en lo publicado hoy.",
+  "motivos": [],
+  "ojo": "1) Primera carga del mapa: los 8 pines salen sin aria-label (null) en 390 y 1280; solo después de tocar un chip, cambiar de evento o volver al mapa el aria-label empieza por lo visible («21 09h · Mar 21 · …»). Efecto: la PR lo promete para los pines pero en la carga fría el nombre cae al contenido («21 09h»), que sí coincide con lo visible y axe pasa; se pierde solo el nombre del evento. Causa probable: `mk.getElement()` aún no existe cuando el mapa no tiene vista y el `if(me)` se salta el setAttribute (web/app.js, renderMap); poner el aria-label en la opción del divIcon (html del pin) o tras fitBounds lo arreglaría. 2) La PR no añade punto a la 🧪 Test guide (C-54); al ser un cambio solo de nombre accesible, sin efecto visible, no era fácil, pero queda sin punto. 3) La pasada base no entró con sesión (sin sesión de pruebas), y mi script tampoco: lo de con sesión no se dio por bueno.",
+  "criterio_nuevo": "💡 C-54: aclarar si un cambio solo de accesibilidad (nombre accesible, foco, ARIA) necesita punto en la guía; y comprobar siempre la carga fría de una pantalla además del estado tras interactuar (aquí el aria-label de los pines solo existe tras un segundo render).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Chips de día (7): el nombre accesible empieza por lo visible — «All 8, all days (8 events)» vs «ALL 8»; «Sat 20, 1 event, March» vs «SAT 20»; «Sun 21, 1 event, March» vs «SUN 21»; «Mon 22, 2 events, March» vs «MON 22»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Texto visible de los chips con espacios (sin «Sat201 event») — ['ALL 8', 'SAT 20', 'SUN 21', 'MON 22']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Altura del chip sin cambio visual (54 px) — [54]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría del mapa: pines (8) con aria-label (la PR dice que empieza por lo visible) — 8 de 8 pines sin aria-label (null); el nombre cae al contenido «20 11h» + title",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría: nombre accesible del pin (aria-label o, si no hay, su contenido) empieza por lo visible → control por voz «21 09h» funciona",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Pines: title sin cambio (fecha · hora · nombre) — Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "axe label-content-name-mismatch en #map (sin día elegido) — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Clic en chip «All 8, all days (8 events)»: se marca, chips y pines siguen con nombre = texto — pines 8 ['20 11h', '21 09h', '22 13h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_0_all-8-all-days-8-events.png"
+   },
+   {
+    "que": "Clic en chip «Sat 20, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['11h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_1_sat-20-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Sun 21, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['09h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_2_sun-21-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Mon 22, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['13h', '16h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_3_mon-22-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Tue 23, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['19h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_4_tue-23-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Wed 24, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['15h', '20h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_5_wed-24-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Thu 25, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['18h']; axe 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_6_thu-25-1-event-march.png"
+   },
+   {
+    "que": "Clic en «All»: chip All activo, nombre «All N, all days (N events)» — All 8, all days (8 events)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_all.png"
+   },
+   {
+    "que": "Teclado: Enter en un chip lo activa — foco en vreal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_teclado_enter.png"
+   },
+   {
+    "que": "Clic en pin qr abre la hoja de ESE side event — h2='Solana Builders Breakfast' esperado≈'Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_hoja_desde_pin_qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_tras_cerrar_qr.png"
+   },
+   {
+    "que": "Clic en pin sin-qr abre la hoja de ESE side event — h2='Restaking Coffee' esperado≈'Restaking Coffee'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_hoja_desde_pin_sin-qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_tras_cerrar_sin-qr.png"
+   },
+   {
+    "que": "Clic en tarjeta de la lista del mapa abre su hoja — h2='Restaking Coffee'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_hoja_desde_lista.png"
+   },
+   {
+    "que": "Evento «MAR 24 ETHDenver 2027 , Mar 24»: chips 7, pines 8 con nombre = texto — axe 0; chips ['All 8, all days (8 events)', 'Sat 20, 1 event, March', 'Sun 21, 1 event, March']; pin 20 11h · Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_0.png"
+   },
+   {
+    "que": "Evento «APR 21 TOKEN2049 Dubai , Apr 2»: chips 5, pines 4 con nombre = texto — axe 0; chips ['All 4, all days (4 events)', 'Mon 19, 1 event, April', 'Tue 20, 1 event, April']; pin 19 09h · Apr 19 · 09:00 · RWA Breakfast",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_1.png"
+   },
+   {
+    "que": "Evento «MAR 30 Digital Asset Summit NY»: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_2.png"
+   },
+   {
+    "que": "Evento «APR 12 EthCC[10] , Apr 12–15, »: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_evento_3.png"
+   },
+   {
+    "que": "Chips de día (7): el nombre accesible empieza por lo visible — «All 8, all days (8 events)» vs «ALL 8 all days»; «Sat 20, 1 event, March» vs «SAT 20 1 event»; «Sun 21, 1 event, March» vs «SUN 21 1 event»; «Mon 22, 2 events, March» vs «MON 22 2 events»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Texto visible de los chips con espacios (sin «Sat201 event») — ['ALL 8 all days', 'SAT 20 1 event', 'SUN 21 1 event', 'MON 22 2 events']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Altura del chip en 1280: 72 px = min-height del CSS que la PR no toca (la cifra de 54 px es de 390)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría del mapa: pines (8) con aria-label (la PR dice que empieza por lo visible) — 8 de 8 pines sin aria-label (null); el nombre cae al contenido «20 11h» + title",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Carga fría: nombre accesible del pin (aria-label o, si no hay, su contenido) empieza por lo visible → control por voz «21 09h» funciona",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Pines: title sin cambio (fecha · hora · nombre) — Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "axe label-content-name-mismatch en #map (sin día elegido) — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Clic en chip «All 8, all days (8 events)»: se marca, chips y pines siguen con nombre = texto — pines 8 ['20 11h', '21 09h', '22 13h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_0_all-8-all-days-8-events.png"
+   },
+   {
+    "que": "Clic en chip «Sat 20, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['11h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_1_sat-20-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Sun 21, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['09h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_2_sun-21-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Mon 22, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['13h', '16h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_3_mon-22-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Tue 23, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['19h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_4_tue-23-1-event-march.png"
+   },
+   {
+    "que": "Clic en chip «Wed 24, 2 events, March»: se marca, chips y pines siguen con nombre = texto — pines 2 ['15h', '20h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_5_wed-24-2-events-march.png"
+   },
+   {
+    "que": "Clic en chip «Thu 25, 1 event, March»: se marca, chips y pines siguen con nombre = texto — pines 1 ['18h']; axe 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_chip_6_thu-25-1-event-march.png"
+   },
+   {
+    "que": "Clic en «All»: chip All activo, nombre «All N, all days (N events)» — All 8, all days (8 events)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_all.png"
+   },
+   {
+    "que": "Teclado: Enter en un chip lo activa — foco en vreal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_teclado_enter.png"
+   },
+   {
+    "que": "Clic en pin qr abre la hoja de ESE side event — h2='Solana Builders Breakfast' esperado≈'Solana Builders Breakfast'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_pin_qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_tras_cerrar_qr.png"
+   },
+   {
+    "que": "Clic en pin sin-qr abre la hoja de ESE side event — h2='Restaking Coffee' esperado≈'Restaking Coffee'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_pin_sin-qr.png"
+   },
+   {
+    "que": "Cerrar la hoja (Escape) vuelve al mapa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_tras_cerrar_sin-qr.png"
+   },
+   {
+    "que": "Clic en tarjeta de la lista del mapa abre su hoja — h2='Restaking Coffee'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_hoja_desde_lista.png"
+   },
+   {
+    "que": "Evento «MAR 24 ETHDenver 2027 , Mar 24»: chips 7, pines 8 con nombre = texto — axe 0; chips ['All 8, all days (8 events)', 'Sat 20, 1 event, March', 'Sun 21, 1 event, March']; pin 20 11h · Mar 20 · 11:00 · Restaking Coffee",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_0.png"
+   },
+   {
+    "que": "Evento «APR 21 TOKEN2049 Dubai , Apr 2»: chips 5, pines 4 con nombre = texto — axe 0; chips ['All 4, all days (4 events)', 'Mon 19, 1 event, April', 'Tue 20, 1 event, April']; pin 19 09h · Apr 19 · 09:00 · RWA Breakfast",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_1.png"
+   },
+   {
+    "que": "Evento «MAR 30 Digital Asset Summit NY»: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_2.png"
+   },
+   {
+    "que": "Evento «APR 12 EthCC[10] , Apr 12–15, »: chips 0, pines 0 con nombre = texto — axe 0; chips []; pin -",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_evento_3.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión con cuenta: /home/node/.dentro-sesion/ está vacía (no hay estado_comprador.json) y la pasada base también dice «solo se probó sin sesión». Los chips y pines del mapa no dependen de la sesión (la PR no toca nada con cuenta) pero la variante «con sesión» no se probó; el autor declara 8 nodos con sesión o con día elegido y lo comprobé con día elegido sin sesión: 0 fallos de axe.",
+   "Entrada y QR de side event (con y sin colateral, propia, de otro, vendida, con oferta): la PR no toca tarjetas ni hojas del mercado. Solo abrí con clic la hoja de side event desde un pin con QR («Solana Builders Breakfast», «2 QR for sale · from $40») y sin QR («Restaking Coffee»), en 390 y 1280, y paré antes de «I want a QR» y de cualquier compra. El resto de tipos de tarjeta no se probaron porque la PR no los cambia.",
+   "Vista «All of <mes>» (mapScope==='mo'): la rama sigue en el código (el chip «Mar 8, whole month of March») pero el mapa ya no la ofrece desde #275; no es alcanzable con clics, así que el nombre del chip de mes no se pudo probar en la app.",
+   "Control por voz real (Voice Control, TalkBack) no probado: se verifica el nombre accesible con atributos y la regla axe label-content-name-mismatch (axe-core local, solo esa regla) en #map en cada estado.",
+   "Los eventos Digital Asset Summit y EthCC no tienen side events publicados: 0 chips y 0 pines, sin errores; no hay nada que probar ahí.",
+   "Playwright no arrancaba con su `node` empaquetado (falta libatomic.so.1): lo corrí con un pw copiado a /home/node/.dentro-direccion/scratch-558/pw y el `node` del sistema; Chromium real, sin variables de proxy, --no-proxy-server --disable-dev-shm-usage.",
+   "Después de la PR se publicaron v308 / SW v20.379: el mapa sigue con el código de la PR (grep en origin/main y app.js?v=308 publicado) y los otros PR (Paloma #603-#611, Grok…) no lo rompieron en lo probado; 0 errores de consola/JS en mi pasada."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En el mapa no cambia nada a la vista; quien usa control por voz ya puede decir «toca Sat 20» o «toca All 8» y el chip responde. Los pines se nombran por lo que muestran («21 09h»).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en la primera carga del mapa los 8 pines salen sin aria-label (390 y 1280); solo lo reciben tras tocar un chip o cambiar de evento. El control por voz funciona igual (el nombre cae a lo visible, «21 09h»), pero se pierde el nombre del side event para lector de pantalla. Ya pasaba antes de la PR (`if(me)` en renderMap, cuando el marcador aún no tiene elemento); arreglo sugerido: poner el aria-label dentro del html del divIcon. Sin punto en la 🧪 Test guide (C-54): al ser solo nombre accesible, sin cambio visible, no lo trato como fallo. Con sesión no se probó (no hay sesión de pruebas), pero el mapa no depende de la cuenta. Sin alertas de Feedback que toquen esta PR.",
+  "criterio_nuevo": "💡 Un cambio de accesibilidad (nombre accesible, foco, ARIA) se comprueba también en la carga fría de la pantalla, no solo tras interactuar; y C-54 debería aclarar si estos cambios sin efecto visible necesitan punto en la guía.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Mapa inicial: chips «ALL 8», «SAT 20»… se ven igual que antes, separados y sin cortes; pines legibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Mapa inicial en escritorio: chips con «1 event / 2 events» bajo el día, sin roturas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/1280_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Tocar «SAT 20»: se marca, queda 1 pin «11h» y la lista muestra Restaking Coffee; nombre «Sat 20, 1 event, March» (jefe, axe 0)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_chip_1_sat-20-1-event-march.png"
+   },
+   {
+    "que": "Carga fría: pines sin aria-label (8/8), nombre accesible = texto visible «20 11h»; previo a la PR, voz funciona",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-558/jefe/390_visitante_mapa_inicial.png"
+   },
+   {
+    "que": "Diff: solo cambia aria-label de chips y pines + espacios entre spans; app.js?v=300 y SW subidos; lo publicado (v308) mantiene el código, las PR de la Paloma no tocan el mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: variante con sesión no probada (el mapa no depende de la cuenta).",
+   "Control por voz real (Voice Control/TalkBack) no probado: se juzga por atributos y axe label-content-name-mismatch.",
+   "Chip de vista «mes» no alcanzable desde #275; su nombre no se pudo ver en la app.",
+   "Capturas de la pasada base solo sin sesión (390_visitante_pantalla_map / 1280); no las abrí porque las del jefe cubren la misma pantalla tras la PR."
+  ]
+ },
+ "fecha": "2026-12-14T08:24:42Z",
+ "salida": "✅"
+}
