@@ -1,0 +1,246 @@
+{
+ "pr": 546,
+ "titulo": "Test guide: «Admin › QR review, Reports, Transfers» point — one decision per item, for #467 (guide.js v29, SW v19.880)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T06:36:12Z",
+ "commit": "b96192aaac78d6f2e4fb9bcee0284d0757b773c5",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-50",
+  "C-54",
+  "C-01",
+  "C-12"
+ ],
+ "linea": "La guía de pruebas tiene el punto nuevo del panel de admin, pero dice que Reject nunca pide motivo y la app publicada sí lo pide.",
+ "motivos": [
+  "web/guide.js (punto admin-lock, campo ok) dice «Reject never asks for a reason», pero real.js adminAct (reject_listing) abre prompt(\"Why is this QR rejected? (admins only)\") y flows.js (transfer_failed, botón Couldn't) abre prompt(\"What went wrong? (admins only)\"). Ya era así en el commit b96192aa y sigue publicado (real.js?v=198, flows.js?v=16). Quien siga la guía tocando Reject (o Couldn't) primero verá un diálogo del navegador que la guía dice que no existe: lo anotará como fallo o no sabrá si pasó la prueba. Cambiar el texto a «Reject / Couldn't ask for a reason first (OK sends; Cancel sends nothing); after Approve or Done, Reject/Dismiss/Couldn't are grey and do nothing», o quitar los prompts si la intención era que no pidan motivo.",
+  "Paso «Approve y enseguida Reject»: tras Approve, Reject queda gris (sib en adminAct), así que el prompt solo sale si Reject se toca primero. La guía no distingue los dos casos; hay que poner los dos pasos (tocar Reject solo, y luego Approve + Reject) para probar de verdad un único envío.",
+  "La PR no pudo probar el Go con cuenta admin real (lo dice en la descripción). El 🙋 a Redox sigue pendiente: sin esa prueba el Go hasta QR review sigue sin confirmarse en la app publicada."
+ ],
+ "ojo": "Versiones bien: guide.js?v=28→29 y SW v19.860→v19.880 en la misma PR (C-50); la app publicada hoy ya sirve guide.js?v=49 / SW v20.379 y el punto admin-lock sigue ahí sin cambios (ningún PR posterior lo ha roto ni arreglado). Abrir #admin como visitante en 390 dio 17 errores de consola «403» (en 1280 no); no es de esta PR, la pasada base no registró errores JS, pero conviene mirarlo.",
+ "criterio_nuevo": "💡 Un punto de la guía cuyo «Should happen» afirma que algo NO aparece (diálogo, motivo, confirmación) se contrasta con el código publicado: buscar prompt()/confirm() del flujo antes de aprobar.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-546",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/hechos.json",
+  "jefe": [
+   {
+    "que": "Test guide #guide: existe la tarjeta «Admin › QR review, Reports, Transfers: one decision per item» con Go, Report y enlace (texto del punto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_guia_tarjeta_admin-lock.png"
+   },
+   {
+    "que": "Test guide #guide: misma tarjeta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_guia_tarjeta_admin-lock.png"
+   },
+   {
+    "que": "Tocar Go del punto sin sesión: abre «Sign in to Dentro» y se queda en #guide (el punto pide cuenta admin)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_tras_go_admin-lock.png"
+   },
+   {
+    "que": "Clic en Go sin sesión (ratón): se queda en #guide, sin pestaña QR review",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_tras_go_admin-lock.png"
+   },
+   {
+    "que": "Enlace ?t=admin-lock sin sesión: la app arranca sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_deeplink_admin-lock.png"
+   },
+   {
+    "que": "Enlace ?t=admin-lock sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_deeplink_admin-lock.png"
+   },
+   {
+    "que": "#admin directo como visitante: muestra Arbitration, sin pestañas de admin (radtab=0) y sin botones Approve/Reject (no hay forma de enviar nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_admin_directo.png"
+   },
+   {
+    "que": "#admin directo como visitante",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_admin_directo.png"
+   },
+   {
+    "que": "Mapa, Sell, Tickets y guía siguen abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_map.png"
+   },
+   {
+    "que": "Mapa, Sell, Tickets y guía siguen abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_map.png"
+   },
+   {
+    "que": "Contraste del texto «Reject never asks for a reason» con la app publicada: real.js (reject_listing) y flows.js (transfer_failed) sirven prompt() de motivo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_guia_tarjeta_admin-lock.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe, así que no se probó con sesión; la pasada base también fue solo visitante (C-01: lo de sesión no se puede dar por bueno).",
+   "Aunque hubiera sesión de comprador, el punto pide la cuenta de admin de Redox: no pude tocar Go hasta QR review, ni Approve+Reject, Done+Dismiss ni Done+Couldn't; ni se debe (mueven decisiones reales). La contradicción del «Reject never asks» sale de leer el código publicado (real.js?v=198, flows.js?v=16), no de un clic.",
+   "No pude comprobar el commit exacto b96192aa en el despliegue: sw.js publicado es v20.379 (posterior). Sí está servido el punto admin-lock en guide.js?v=49.",
+   "El Playwright del entorno necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el node que trae); scripts en /home/node/.dentro-direccion/scripts-jefe/pr546.py y pr546b.py."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_guia_tarjeta_admin-lock.png",
+   "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_guia_tarjeta_admin-lock.png",
+   "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_tras_go_admin-lock.png",
+   "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_tras_go_admin-lock.png",
+   "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-546/390_visitante_guia_tarjeta_admin-lock.jpg",
+   "direccion/pruebas/PR-546/1280_visitante_guia_tarjeta_admin-lock.jpg",
+   "direccion/pruebas/PR-546/390_visitante_tras_go_admin-lock.jpg",
+   "direccion/pruebas/PR-546/1280_visitante_tras_go_admin-lock.jpg",
+   "direccion/pruebas/PR-546/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-50",
+   "C-54",
+   "C-01",
+   "C-12"
+  ],
+  "linea": "La guía de pruebas tiene el punto nuevo del panel de admin, pero dice que Reject nunca pide motivo y la app publicada sí lo pide.",
+  "motivos": [
+   "web/guide.js (punto admin-lock, campo ok) dice «Reject never asks for a reason», pero real.js adminAct (reject_listing) abre prompt(\"Why is this QR rejected? (admins only)\") y flows.js (transfer_failed, botón Couldn't) abre prompt(\"What went wrong? (admins only)\"). Ya era así en el commit b96192aa y sigue publicado (real.js?v=198, flows.js?v=16). Quien siga la guía tocando Reject (o Couldn't) primero verá un diálogo del navegador que la guía dice que no existe: lo anotará como fallo o no sabrá si pasó la prueba. Cambiar el texto a «Reject / Couldn't ask for a reason first (OK sends; Cancel sends nothing); after Approve or Done, Reject/Dismiss/Couldn't are grey and do nothing», o quitar los prompts si la intención era que no pidan motivo.",
+   "Paso «Approve y enseguida Reject»: tras Approve, Reject queda gris (sib en adminAct), así que el prompt solo sale si Reject se toca primero. La guía no distingue los dos casos; hay que poner los dos pasos (tocar Reject solo, y luego Approve + Reject) para probar de verdad un único envío.",
+   "La PR no pudo probar el Go con cuenta admin real (lo dice en la descripción). El 🙋 a Redox sigue pendiente: sin esa prueba el Go hasta QR review sigue sin confirmarse en la app publicada."
+  ],
+  "ojo": "Versiones bien: guide.js?v=28→29 y SW v19.860→v19.880 en la misma PR (C-50); la app publicada hoy ya sirve guide.js?v=49 / SW v20.379 y el punto admin-lock sigue ahí sin cambios (ningún PR posterior lo ha roto ni arreglado). Abrir #admin como visitante en 390 dio 17 errores de consola «403» (en 1280 no); no es de esta PR, la pasada base no registró errores JS, pero conviene mirarlo.",
+  "criterio_nuevo": "💡 Un punto de la guía cuyo «Should happen» afirma que algo NO aparece (diálogo, motivo, confirmación) se contrasta con el código publicado: buscar prompt()/confirm() del flujo antes de aprobar.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Test guide #guide: existe la tarjeta «Admin › QR review, Reports, Transfers: one decision per item» con Go, Report y enlace (texto del punto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_guia_tarjeta_admin-lock.png"
+   },
+   {
+    "que": "Test guide #guide: misma tarjeta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_guia_tarjeta_admin-lock.png"
+   },
+   {
+    "que": "Tocar Go del punto sin sesión: abre «Sign in to Dentro» y se queda en #guide (el punto pide cuenta admin)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_tras_go_admin-lock.png"
+   },
+   {
+    "que": "Clic en Go sin sesión (ratón): se queda en #guide, sin pestaña QR review",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_tras_go_admin-lock.png"
+   },
+   {
+    "que": "Enlace ?t=admin-lock sin sesión: la app arranca sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_deeplink_admin-lock.png"
+   },
+   {
+    "que": "Enlace ?t=admin-lock sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_deeplink_admin-lock.png"
+   },
+   {
+    "que": "#admin directo como visitante: muestra Arbitration, sin pestañas de admin (radtab=0) y sin botones Approve/Reject (no hay forma de enviar nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_admin_directo.png"
+   },
+   {
+    "que": "#admin directo como visitante",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_admin_directo.png"
+   },
+   {
+    "que": "Mapa, Sell, Tickets y guía siguen abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_map.png"
+   },
+   {
+    "que": "Mapa, Sell, Tickets y guía siguen abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/1280_visitante_map.png"
+   },
+   {
+    "que": "Contraste del texto «Reject never asks for a reason» con la app publicada: real.js (reject_listing) y flows.js (transfer_failed) sirven prompt() de motivo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-546/jefe/390_visitante_guia_tarjeta_admin-lock.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe, así que no se probó con sesión; la pasada base también fue solo visitante (C-01: lo de sesión no se puede dar por bueno).",
+   "Aunque hubiera sesión de comprador, el punto pide la cuenta de admin de Redox: no pude tocar Go hasta QR review, ni Approve+Reject, Done+Dismiss ni Done+Couldn't; ni se debe (mueven decisiones reales). La contradicción del «Reject never asks» sale de leer el código publicado (real.js?v=198, flows.js?v=16), no de un clic.",
+   "No pude comprobar el commit exacto b96192aa en el despliegue: sw.js publicado es v20.379 (posterior). Sí está servido el punto admin-lock en guide.js?v=49.",
+   "El Playwright del entorno necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el node que trae); scripts en /home/node/.dentro-direccion/scripts-jefe/pr546.py y pr546b.py."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T02:48:29Z",
+ "salida": "🔁"
+}
