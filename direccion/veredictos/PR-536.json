@@ -1,0 +1,593 @@
+{
+ "pr": 536,
+ "titulo": "Test guide: «Sell a ticket as a file: no file or a bad file» opens Sell › ETHPrague › Main ticket at 50 (guide.js v25, SW v19.560)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T04:17:11Z",
+ "commit": "7a763387b10d11909399230a53ef552b518ea399",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-20",
+  "C-40",
+  "C-50",
+  "C-52",
+  "C-54"
+ ],
+ "linea": "En la guía de pruebas hay un punto nuevo, «Sell a ticket as a file». Su Go abre Sell con ETHPrague 2027, Main ticket y precio 50, y deja resaltada la caja de subida. Sin archivo, con un .txt o con un PDF grande sale una línea roja bajo la caja y no se publica nada. Con un PNG se ve su nombre y la línea roja desaparece.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el punto pide probar «a PDF over 1.5 MB», pero la caja solo menciona «QR screenshot or Wallet pass» y el error habla de «PNG/JPG». El paso funciona («too big»), aunque al usuario le choca probar un formato que la pantalla no ofrece. Al publicar sin archivo, el mismo texto sale dos veces: en el aviso de arriba y en la línea roja (C-20, menor). «Main ticket» sí aparece: es la tarjeta de tipo (en 1280 se ve arriba); «Standard» es el Ticket type, así que no hay contradicción. Las PR de Paloma de después no tocan este punto.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-536",
+  "base": "/home/node/.dentro-direccion/pruebas/base-e2908a99a291/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante: abrir ?t=sell-file-errors y esperar al Go (no rompe; pide cuenta o abre Sell)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_visitante_enlace_t_sell-file-errors.png"
+   },
+   {
+    "que": "visitante: Sell › ETHPrague › Main ticket 50 › Publish abre «Sign in…» sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "comprador: ?t=sell-file-errors → Sell, ETHPrague 2027, precio 50, caja de subida a la vista",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_go_punto.png"
+   },
+   {
+    "que": "comprador: Publish sin archivo → línea roja bajo la caja, foco en la caja, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_publish_sin_archivo.png"
+   },
+   {
+    "que": "comprador: elegir .txt → «That file can't be used…» bajo la caja, foco, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_archivo_txt.png"
+   },
+   {
+    "que": "comprador: PDF 1,7 MB → «That file is too big · max 1.5 MB», foco, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_grande.png"
+   },
+   {
+    "que": "comprador: repetir el mismo PDF grande vuelve a mostrar el error (el input no se queda con el valor)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_grande_repetido.png"
+   },
+   {
+    "que": "comprador: teclado, Enter en la caja abre el selector y .txt da error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_teclado_enter_txt.png"
+   },
+   {
+    "que": "comprador: PNG → muestra su nombre en la caja y desaparece la línea roja, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_png_ok.png"
+   },
+   {
+    "que": "comprador: con PNG ya elegido, un .txt da el error y no se pisa en silencio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_png_luego_txt.png"
+   },
+   {
+    "que": "comprador: ninguna hoja/anuncio se abrió durante las pruebas (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_estado_final.png"
+   },
+   {
+    "que": "comprador (simulado): cambiar a ETHDenver en Sell no rompe la pantalla (sin desborde, 0 errores JS)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_otro_evento.png"
+   },
+   {
+    "que": "visitante: abrir ?t=sell-file-errors y esperar al Go (no rompe; pide cuenta o abre Sell)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_visitante_enlace_t_sell-file-errors.png"
+   },
+   {
+    "que": "visitante: Sell › ETHPrague › Main ticket 50 › Publish abre «Sign in…» sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "comprador: ?t=sell-file-errors → Sell, ETHPrague 2027, precio 50, caja de subida a la vista",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_go_punto.png"
+   },
+   {
+    "que": "comprador: Publish sin archivo → línea roja bajo la caja, foco en la caja, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_publish_sin_archivo.png"
+   },
+   {
+    "que": "comprador: elegir .txt → «That file can't be used…» bajo la caja, foco, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_archivo_txt.png"
+   },
+   {
+    "que": "comprador: PDF 1,7 MB → «That file is too big · max 1.5 MB», foco, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_pdf_grande.png"
+   },
+   {
+    "que": "comprador: repetir el mismo PDF grande vuelve a mostrar el error (el input no se queda con el valor)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_pdf_grande_repetido.png"
+   },
+   {
+    "que": "comprador: teclado, Enter en la caja abre el selector y .txt da error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_teclado_enter_txt.png"
+   },
+   {
+    "que": "comprador: PNG → muestra su nombre en la caja y desaparece la línea roja, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_png_ok.png"
+   },
+   {
+    "que": "comprador: con PNG ya elegido, un .txt da el error y no se pisa en silencio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_png_luego_txt.png"
+   },
+   {
+    "que": "comprador: ninguna hoja/anuncio se abrió durante las pruebas (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_estado_final.png"
+   },
+   {
+    "que": "comprador (simulado): cambiar a ETHDenver en Sell no rompe la pantalla (sin desborde, 0 errores JS)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_otro_evento.png"
+   },
+   {
+    "que": "comprador: #guide/sell lista el punto «Sell a ticket as a file…» con Go",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_guia_grupo_sell.png"
+   },
+   {
+    "que": "comprador: la pantalla de Sell muestra el texto «Main ticket» que dice el punto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_sell_tras_go_main_ticket.png"
+   },
+   {
+    "que": "comprador: un PDF pequeño válido (la guía dice «a PDF over 1.5 MB» y las pistas ya no nombran PDF)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_pequeno.png"
+   },
+   {
+    "que": "comprador: #guide/sell lista el punto «Sell a ticket as a file…» con Go",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_guia_grupo_sell.png"
+   },
+   {
+    "que": "comprador: la pantalla de Sell muestra el texto «Main ticket» que dice el punto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_sell_tras_go_main_ticket.png"
+   },
+   {
+    "que": "comprador: un PDF pequeño válido (la guía dice «a PDF over 1.5 MB» y las pistas ya no nombran PDF)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_pdf_pequeno.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y la pasada base también fue solo visitante: lo de «con sesión» se probó con una sesión SIMULADA en el navegador (RealUI.enter con usuario falso y Privy falso), con todas las llamadas no-GET a /api abortadas. Valida la interfaz y la validación del cliente, no el login real ni el servidor.",
+   "No se pulsó nada que publique: con archivo PNG válido se paró sin tocar Publish; 0 POST a /api/listings en todo el script. Lo que ocurre en el servidor al publicar un archivo válido (lectura del QR, custodia) no se probó; se juzga con las pruebas de la PR.",
+   "La sección #feedback con sesión real no se pudo abrir; la PR no enlaza ningún feedback, así que no había nada que comprobar ahí.",
+   "Solo se probó en Chromium con el selector de archivos de Playwright (expect_file_chooser); en un iPhone real el selector de iOS es el sistema y no se pudo ver.",
+   "Los casos de tarjetas, hojas, QR y colateral del brief no aplican: la PR solo toca la guía de pruebas y no cambia ninguna tarjeta ni hoja.",
+   "La sesión es simulada en el navegador (no existe estado_comprador.json): no se probó con un login real ni el servidor al publicar un archivo válido.",
+   "Solo Chromium; no se vio el selector de archivos de un iPhone real.",
+   "No se pulsó nada que publique ni mueva dinero."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_go_punto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_publish_sin_archivo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_grande.png",
+   "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_png_ok.png",
+   "/home/node/.dentro-direccion/pruebas/base-e2908a99a291/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-e2908a99a291/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-e2908a99a291/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-e2908a99a291/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-536/390_comprador_go_punto.jpg",
+   "direccion/pruebas/PR-536/390_comprador_publish_sin_archivo.jpg",
+   "direccion/pruebas/PR-536/390_comprador_pdf_grande.jpg",
+   "direccion/pruebas/PR-536/390_comprador_png_ok.jpg",
+   "direccion/pruebas/PR-536/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-536/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-536/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-536/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-20",
+   "C-23",
+   "C-40",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "El punto de la guía abre Sell con ETHPrague y precio 50, y los cuatro casos de archivo (sin archivo, .txt, PDF grande, PNG) se comportan como promete la PR.",
+  "motivos": [],
+  "ojo": "Sin cambios en el comportamiento desde el fusionado (guide v49 / SW v20.379 publicados, el punto sigue igual y las PR de Paloma no lo tocan). Menor: el texto del punto dice «a PDF over 1.5 MB» mientras la caja de ETHPrague ya anuncia solo «QR screenshot or Wallet pass» (un PDF pequeño se acepta y uno de 1,7 MB da «too big», así que el paso funciona); y la guía dice «Main ticket» mientras el selector de Sell muestra «Standard». No bloquea.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante: abrir ?t=sell-file-errors y esperar al Go (no rompe; pide cuenta o abre Sell)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_visitante_enlace_t_sell-file-errors.png"
+   },
+   {
+    "que": "visitante: Sell › ETHPrague › Main ticket 50 › Publish abre «Sign in…» sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "comprador: ?t=sell-file-errors → Sell, ETHPrague 2027, precio 50, caja de subida a la vista",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_go_punto.png"
+   },
+   {
+    "que": "comprador: Publish sin archivo → línea roja bajo la caja, foco en la caja, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_publish_sin_archivo.png"
+   },
+   {
+    "que": "comprador: elegir .txt → «That file can't be used…» bajo la caja, foco, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_archivo_txt.png"
+   },
+   {
+    "que": "comprador: PDF 1,7 MB → «That file is too big · max 1.5 MB», foco, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_grande.png"
+   },
+   {
+    "que": "comprador: repetir el mismo PDF grande vuelve a mostrar el error (el input no se queda con el valor)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_grande_repetido.png"
+   },
+   {
+    "que": "comprador: teclado, Enter en la caja abre el selector y .txt da error",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_teclado_enter_txt.png"
+   },
+   {
+    "que": "comprador: PNG → muestra su nombre en la caja y desaparece la línea roja, 0 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_png_ok.png"
+   },
+   {
+    "que": "comprador: con PNG ya elegido, un .txt da el error y no se pisa en silencio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_png_luego_txt.png"
+   },
+   {
+    "que": "comprador: ninguna hoja/anuncio se abrió durante las pruebas (C-10)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_estado_final.png"
+   },
+   {
+    "que": "comprador (simulado): cambiar a ETHDenver en Sell no rompe la pantalla (sin desborde, 0 errores JS)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_otro_evento.png"
+   },
+   {
+    "que": "visitante: abrir ?t=sell-file-errors y esperar al Go (no rompe; pide cuenta o abre Sell)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_visitante_enlace_t_sell-file-errors.png"
+   },
+   {
+    "que": "visitante: Sell › ETHPrague › Main ticket 50 › Publish abre «Sign in…» sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_visitante_sell_publish_sin_sesion.png"
+   },
+   {
+    "que": "comprador: ?t=sell-file-errors → Sell, ETHPrague 2027, precio 50, caja de subida a la vista",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_go_punto.png"
+   },
+   {
+    "que": "comprador: Publish sin archivo → línea roja bajo la caja, foco en la caja, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_publish_sin_archivo.png"
+   },
+   {
+    "que": "comprador: elegir .txt → «That file can't be used…» bajo la caja, foco, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_archivo_txt.png"
+   },
+   {
+    "que": "comprador: PDF 1,7 MB → «That file is too big · max 1.5 MB», foco, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_pdf_grande.png"
+   },
+   {
+    "que": "comprador: repetir el mismo PDF grande vuelve a mostrar el error (el input no se queda con el valor)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_pdf_grande_repetido.png"
+   },
+   {
+    "que": "comprador: teclado, Enter en la caja abre el selector y .txt da error",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_teclado_enter_txt.png"
+   },
+   {
+    "que": "comprador: PNG → muestra su nombre en la caja y desaparece la línea roja, 0 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_png_ok.png"
+   },
+   {
+    "que": "comprador: con PNG ya elegido, un .txt da el error y no se pisa en silencio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_png_luego_txt.png"
+   },
+   {
+    "que": "comprador: ninguna hoja/anuncio se abrió durante las pruebas (C-10)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_estado_final.png"
+   },
+   {
+    "que": "comprador (simulado): cambiar a ETHDenver en Sell no rompe la pantalla (sin desborde, 0 errores JS)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_otro_evento.png"
+   },
+   {
+    "que": "comprador: #guide/sell lista el punto «Sell a ticket as a file…» con Go",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_guia_grupo_sell.png"
+   },
+   {
+    "que": "comprador: la pantalla de Sell muestra el texto «Main ticket» que dice el punto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_sell_tras_go_main_ticket.png"
+   },
+   {
+    "que": "comprador: un PDF pequeño válido (la guía dice «a PDF over 1.5 MB» y las pistas ya no nombran PDF)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_pequeno.png"
+   },
+   {
+    "que": "comprador: #guide/sell lista el punto «Sell a ticket as a file…» con Go",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_guia_grupo_sell.png"
+   },
+   {
+    "que": "comprador: la pantalla de Sell muestra el texto «Main ticket» que dice el punto",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_sell_tras_go_main_ticket.png"
+   },
+   {
+    "que": "comprador: un PDF pequeño válido (la guía dice «a PDF over 1.5 MB» y las pistas ya no nombran PDF)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_pdf_pequeno.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y la pasada base también fue solo visitante: lo de «con sesión» se probó con una sesión SIMULADA en el navegador (RealUI.enter con usuario falso y Privy falso), con todas las llamadas no-GET a /api abortadas. Valida la interfaz y la validación del cliente, no el login real ni el servidor.",
+   "No se pulsó nada que publique: con archivo PNG válido se paró sin tocar Publish; 0 POST a /api/listings en todo el script. Lo que ocurre en el servidor al publicar un archivo válido (lectura del QR, custodia) no se probó; se juzga con las pruebas de la PR.",
+   "La sección #feedback con sesión real no se pudo abrir; la PR no enlaza ningún feedback, así que no había nada que comprobar ahí.",
+   "Solo se probó en Chromium con el selector de archivos de Playwright (expect_file_chooser); en un iPhone real el selector de iOS es el sistema y no se pudo ver.",
+   "Los casos de tarjetas, hojas, QR y colateral del brief no aplican: la PR solo toca la guía de pruebas y no cambia ninguna tarjeta ni hoja."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-20",
+   "C-40",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "En la guía de pruebas hay un punto nuevo, «Sell a ticket as a file». Su Go abre Sell con ETHPrague 2027, Main ticket y precio 50, y deja resaltada la caja de subida. Sin archivo, con un .txt o con un PDF grande sale una línea roja bajo la caja y no se publica nada. Con un PNG se ve su nombre y la línea roja desaparece.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el punto pide probar «a PDF over 1.5 MB», pero la caja solo menciona «QR screenshot or Wallet pass» y el error habla de «PNG/JPG». El paso funciona («too big»), aunque al usuario le choca probar un formato que la pantalla no ofrece. Al publicar sin archivo, el mismo texto sale dos veces: en el aviso de arriba y en la línea roja (C-20, menor). «Main ticket» sí aparece: es la tarjeta de tipo (en 1280 se ve arriba); «Standard» es el Ticket type, así que no hay contradicción. Las PR de Paloma de después no tocan este punto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Go del punto: Sell, ETHPrague 2027, precio 50 y caja resaltada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_go_punto.png"
+   },
+   {
+    "que": "Publish sin archivo: línea roja bajo la caja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_publish_sin_archivo.png"
+   },
+   {
+    "que": "PDF de 1,7 MB: «That file is too big · max 1.5 MB»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_pdf_grande.png"
+   },
+   {
+    "que": "PNG: se ve el nombre y desaparece la línea roja",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_comprador_png_ok.png"
+   },
+   {
+    "que": ".txt: «That file can't be used…» bajo la caja; se ven la tarjeta Main ticket y la barra de la guía",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/1280_comprador_archivo_txt.png"
+   },
+   {
+    "que": "visitante con ?t=sell-file-errors: pide iniciar sesión sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-536/jefe/390_visitante_enlace_t_sell-file-errors.png"
+   }
+  ],
+  "limites": [
+   "La sesión es simulada en el navegador (no existe estado_comprador.json): no se probó con un login real ni el servidor al publicar un archivo válido.",
+   "Solo Chromium; no se vio el selector de archivos de un iPhone real.",
+   "No se pulsó nada que publique ni mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-14T01:10:30Z",
+ "salida": "✅"
+}
