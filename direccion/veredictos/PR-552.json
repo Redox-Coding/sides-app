@@ -1,0 +1,326 @@
+{
+ "pr": 552,
+ "titulo": "Test guide: «Ask Dentro to step in: locked while it sends» point (follow-up to #473)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T08:02:42Z",
+ "commit": "7c249d89fe9f8887904c459cd15b615079b89650",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-10",
+  "C-54",
+  "C-05",
+  "C-01"
+ ],
+ "linea": "El punto de la guía pide escribir en Details, pero al tocar esa casilla la hoja se cierra y te lleva al pedido, así que no se puede ver el bloqueo.",
+ "motivos": [
+  "C-10 + C-54 · hoja «Ask Dentro to step in» (390 táctil y 1280 ratón, comprador): tocar la casilla Details —con la hoja en reposo y también durante «Sending…»— cambia la URL de #chats/<id> a #orders/<id> y cierra la hoja. Es justo el paso que el punto manda hacer («write something in Details … while it says Sending…, type in Details»), así que el tester no puede completarlo con el dedo. Causa: app.js:587 pone $('mBody').dataset.o=oid y el manejador de clics (app.js:17 CLK incluye [data-o]; app.js:729 `else if(d.o){…openOrder(d.o)}`) trata cualquier toque en la hoja que no sea una opción como «abrir pedido». Cambiar: no usar data-o en #mBody (guardar el id en otra clave, p. ej. data-oid, o en una variable) o que el manejador ignore toques sobre textarea/input/label; y volver a probar con toque real sobre Details (no solo focus()).",
+  "C-05 · la prueba del trabajador (stepin1212.cjs) escribe en Details sin tocar la casilla, por eso pasó ×3; la regla es tocar cada casilla como un humano. Con foco por teclado el bloqueo sí funciona (lo comprobé), pero un usuario real llega con el dedo."
+ ],
+ "ojo": "Hoy ningún botón de la app real deja un pedido en «issue», así que el punto solo se puede probar con un pedido de fixture (el trabajador ya lo dijo a Redox); sin él, Go explica y manda saltarlo (comprobado, 390 y 1280). El fallo de Details es anterior a #552 (viene de la hoja de app.js), pero esta PR lo expone al pedir ese paso. Ninguna PR posterior (#603-#611, Paloma) toca este flujo; guide.js sigue sirviendo el punto (v49 hoy, SW v20.379).",
+ "criterio_nuevo": "💡 C-05: en hojas con casillas de texto, la prueba toca la casilla con el dedo/ratón en sus coordenadas (touchscreen.tap / mouse.click), no solo focus() ni fill(), y comprueba que la URL y la hoja siguen igual.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-552",
+  "base": "/home/node/.dentro-direccion/pruebas/base-78d617556f4b/hechos.json",
+  "jefe": [
+   {
+    "que": "el punto «Ask Dentro to step in: locked while it sends» sale en la guía (grupo Orders and complaints) con qué probar, qué debe pasar y Go; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_visitante_guia_punto.png"
+   },
+   {
+    "que": "Go sin sesión: abre «Sign in» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_visitante_go-sin-sesion.png"
+   },
+   {
+    "que": "[sesión simulada, pedido en issue] Go llega a #chats/<id> con la hoja «Ask Dentro to step in» abierta; Send request gris hasta elegir motivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-go.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR la casilla Details (tap / clic) con la hoja abierta: sale de la hoja a #orders/<id> y la hoja se cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR Details durante «Sending…»: también sale a #orders/<id> y cierra la hoja; el bloqueo del punto no se puede ver con el dedo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_durante-sending_tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] con foco por teclado en Details: durante «Sending…» el motivo 0 sigue marcado, Details solo lectura y sin cambios, botón gris «Sending…»; Escape no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_durante-sending.png"
+   },
+   {
+    "que": "[sesión simulada] tras el fallo vuelve «Send request», el motivo sale bajo el botón, todo se desbloquea, se cambia de motivo y Escape cierra; un solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-fallo.png"
+   },
+   {
+    "que": "[sesión simulada, sin pedido en issue] Go explica «No ticket waiting for Dentro» y no abre nada; sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_sinissue_tras-go.png"
+   },
+   {
+    "que": "el punto «Ask Dentro to step in: locked while it sends» sale en la guía (grupo Orders and complaints) con qué probar, qué debe pasar y Go; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_visitante_guia_punto.png"
+   },
+   {
+    "que": "Go sin sesión: abre «Sign in» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_visitante_go-sin-sesion.png"
+   },
+   {
+    "que": "[sesión simulada, pedido en issue] Go llega a #chats/<id> con la hoja «Ask Dentro to step in» abierta; Send request gris hasta elegir motivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_tras-go.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR la casilla Details (tap / clic) con la hoja abierta: sale de la hoja a #orders/<id> y la hoja se cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_tras-tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR Details durante «Sending…»: también sale a #orders/<id> y cierra la hoja; el bloqueo del punto no se puede ver con el dedo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_durante-sending_tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] con foco por teclado en Details: durante «Sending…» el motivo 0 sigue marcado, Details solo lectura y sin cambios, botón gris «Sending…»; Escape no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_durante-sending.png"
+   },
+   {
+    "que": "[sesión simulada] tras el fallo vuelve «Send request», el motivo sale bajo el botón, todo se desbloquea, se cambia de motivo y Escape cierra; un solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_tras-fallo.png"
+   },
+   {
+    "que": "[sesión simulada, sin pedido en issue] Go explica «No ticket waiting for Dentro» y no abre nada; sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_sinissue_tras-go.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo cubrió visitante. Todo lo marcado «comprador» es una sesión SIMULADA en mi propio navegador sobre la app publicada: S.user real falso, /api interceptado (un pedido en estado issue para «Lucia QA», POST de prepare retardado 3,5 s y fallido) y token/firma falsos. No se probó contra el servidor real ni con un pedido en issue real (C-01: lo que solo se ve con sesión real no se puede dar por bueno del todo).",
+   "El fallo de tocar Details se reproduce en la app publicada y se explica por el código (app.js:587, 17, 729), que no depende de la sesión; aun así no lo vi con sesión real.",
+   "No se probó el camino feliz (que Dentro entre al chat con estado dispute): exige firma y mueve dinero de prueba. Se juzga con lo que el trabajador dejó en la PR.",
+   "Los tipos de tarjeta del mercado (entrada/QR, con y sin colateral, propia, vendida) no se ven afectados: la PR solo toca la guía; en la pasada base (visitante, 390 y 1280) 0 errores JS y 0 desbordes.",
+   "Feedback: ninguno enlazado; no se revisó la sección #feedback (requiere sesión).",
+   "En una primera pasada el visitante a 1280 registró 403 de recursos; no se repitió en la segunda (sin errores JS ni HTTP ≥400).",
+   "Entorno: el node empaquetado de Playwright falla por falta de libatomic.so.1; usé una copia de la librería con el node del sistema (solo herramienta de prueba)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_visitante_guia_punto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_visitante_go-sin-sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-go.png",
+   "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-tocar-details.png",
+   "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_durante-sending_tocar-details.png",
+   "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_tras-tocar-details.png",
+   "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_durante-sending_tocar-details.png",
+   "/home/node/.dentro-direccion/pruebas/base-78d617556f4b/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-552/390_visitante_guia_punto.jpg",
+   "direccion/pruebas/PR-552/390_visitante_go-sin-sesion.jpg",
+   "direccion/pruebas/PR-552/390_sim_conissue_tras-go.jpg",
+   "direccion/pruebas/PR-552/390_sim_conissue_tras-tocar-details.jpg",
+   "direccion/pruebas/PR-552/390_sim_durante-sending_tocar-details.jpg",
+   "direccion/pruebas/PR-552/1280_sim_conissue_tras-tocar-details.jpg",
+   "direccion/pruebas/PR-552/1280_sim_durante-sending_tocar-details.jpg",
+   "direccion/pruebas/PR-552/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-10",
+   "C-54",
+   "C-05",
+   "C-01"
+  ],
+  "linea": "El punto de la guía pide escribir en Details, pero al tocar esa casilla la hoja se cierra y te lleva al pedido, así que no se puede ver el bloqueo.",
+  "motivos": [
+   "C-10 + C-54 · hoja «Ask Dentro to step in» (390 táctil y 1280 ratón, comprador): tocar la casilla Details —con la hoja en reposo y también durante «Sending…»— cambia la URL de #chats/<id> a #orders/<id> y cierra la hoja. Es justo el paso que el punto manda hacer («write something in Details … while it says Sending…, type in Details»), así que el tester no puede completarlo con el dedo. Causa: app.js:587 pone $('mBody').dataset.o=oid y el manejador de clics (app.js:17 CLK incluye [data-o]; app.js:729 `else if(d.o){…openOrder(d.o)}`) trata cualquier toque en la hoja que no sea una opción como «abrir pedido». Cambiar: no usar data-o en #mBody (guardar el id en otra clave, p. ej. data-oid, o en una variable) o que el manejador ignore toques sobre textarea/input/label; y volver a probar con toque real sobre Details (no solo focus()).",
+   "C-05 · la prueba del trabajador (stepin1212.cjs) escribe en Details sin tocar la casilla, por eso pasó ×3; la regla es tocar cada casilla como un humano. Con foco por teclado el bloqueo sí funciona (lo comprobé), pero un usuario real llega con el dedo."
+  ],
+  "ojo": "Hoy ningún botón de la app real deja un pedido en «issue», así que el punto solo se puede probar con un pedido de fixture (el trabajador ya lo dijo a Redox); sin él, Go explica y manda saltarlo (comprobado, 390 y 1280). El fallo de Details es anterior a #552 (viene de la hoja de app.js), pero esta PR lo expone al pedir ese paso. Ninguna PR posterior (#603-#611, Paloma) toca este flujo; guide.js sigue sirviendo el punto (v49 hoy, SW v20.379).",
+  "criterio_nuevo": "💡 C-05: en hojas con casillas de texto, la prueba toca la casilla con el dedo/ratón en sus coordenadas (touchscreen.tap / mouse.click), no solo focus() ni fill(), y comprueba que la URL y la hoja siguen igual.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "el punto «Ask Dentro to step in: locked while it sends» sale en la guía (grupo Orders and complaints) con qué probar, qué debe pasar y Go; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_visitante_guia_punto.png"
+   },
+   {
+    "que": "Go sin sesión: abre «Sign in» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_visitante_go-sin-sesion.png"
+   },
+   {
+    "que": "[sesión simulada, pedido en issue] Go llega a #chats/<id> con la hoja «Ask Dentro to step in» abierta; Send request gris hasta elegir motivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-go.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR la casilla Details (tap / clic) con la hoja abierta: sale de la hoja a #orders/<id> y la hoja se cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR Details durante «Sending…»: también sale a #orders/<id> y cierra la hoja; el bloqueo del punto no se puede ver con el dedo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_durante-sending_tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] con foco por teclado en Details: durante «Sending…» el motivo 0 sigue marcado, Details solo lectura y sin cambios, botón gris «Sending…»; Escape no cierra",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_durante-sending.png"
+   },
+   {
+    "que": "[sesión simulada] tras el fallo vuelve «Send request», el motivo sale bajo el botón, todo se desbloquea, se cambia de motivo y Escape cierra; un solo POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_conissue_tras-fallo.png"
+   },
+   {
+    "que": "[sesión simulada, sin pedido en issue] Go explica «No ticket waiting for Dentro» y no abre nada; sin desborde",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/390_sim_sinissue_tras-go.png"
+   },
+   {
+    "que": "el punto «Ask Dentro to step in: locked while it sends» sale en la guía (grupo Orders and complaints) con qué probar, qué debe pasar y Go; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_visitante_guia_punto.png"
+   },
+   {
+    "que": "Go sin sesión: abre «Sign in» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_visitante_go-sin-sesion.png"
+   },
+   {
+    "que": "[sesión simulada, pedido en issue] Go llega a #chats/<id> con la hoja «Ask Dentro to step in» abierta; Send request gris hasta elegir motivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_tras-go.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR la casilla Details (tap / clic) con la hoja abierta: sale de la hoja a #orders/<id> y la hoja se cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_tras-tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] TOCAR Details durante «Sending…»: también sale a #orders/<id> y cierra la hoja; el bloqueo del punto no se puede ver con el dedo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_durante-sending_tocar-details.png"
+   },
+   {
+    "que": "[sesión simulada] con foco por teclado en Details: durante «Sending…» el motivo 0 sigue marcado, Details solo lectura y sin cambios, botón gris «Sending…»; Escape no cierra",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_durante-sending.png"
+   },
+   {
+    "que": "[sesión simulada] tras el fallo vuelve «Send request», el motivo sale bajo el botón, todo se desbloquea, se cambia de motivo y Escape cierra; un solo POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_conissue_tras-fallo.png"
+   },
+   {
+    "que": "[sesión simulada, sin pedido en issue] Go explica «No ticket waiting for Dentro» y no abre nada; sin desborde",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-552/jefe/1280_sim_sinissue_tras-go.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo cubrió visitante. Todo lo marcado «comprador» es una sesión SIMULADA en mi propio navegador sobre la app publicada: S.user real falso, /api interceptado (un pedido en estado issue para «Lucia QA», POST de prepare retardado 3,5 s y fallido) y token/firma falsos. No se probó contra el servidor real ni con un pedido en issue real (C-01: lo que solo se ve con sesión real no se puede dar por bueno del todo).",
+   "El fallo de tocar Details se reproduce en la app publicada y se explica por el código (app.js:587, 17, 729), que no depende de la sesión; aun así no lo vi con sesión real.",
+   "No se probó el camino feliz (que Dentro entre al chat con estado dispute): exige firma y mueve dinero de prueba. Se juzga con lo que el trabajador dejó en la PR.",
+   "Los tipos de tarjeta del mercado (entrada/QR, con y sin colateral, propia, vendida) no se ven afectados: la PR solo toca la guía; en la pasada base (visitante, 390 y 1280) 0 errores JS y 0 desbordes.",
+   "Feedback: ninguno enlazado; no se revisó la sección #feedback (requiere sesión).",
+   "En una primera pasada el visitante a 1280 registró 403 de recursos; no se repitió en la segunda (sin errores JS ni HTTP ≥400).",
+   "Entorno: el node empaquetado de Playwright falla por falta de libatomic.so.1; usé una copia de la librería con el node del sistema (solo herramienta de prueba)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T06:14:20Z",
+ "salida": "🔁"
+}
