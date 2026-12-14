@@ -1,0 +1,280 @@
+{
+ "pr": 594,
+ "titulo": "Pay: SOL shows its real pool, not MONERO",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T17:31:43Z",
+ "commit": "4a01e9d1d5c392c72cabcc1c671155919514febd",
+ "ficheros": [
+  "api/_coingecko.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-31",
+  "C-01",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Al pagar con otro token, SOL ya sale con su pool real (SOL/USDC, unos 14 M$) en vez de un MONERO falso con miles de millones; precio igual y nada de pagos, escrow ni contrato cambia.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: si un token solo tiene pools falsos y no se encuentra ninguno honesto, se queda sin pool pero con la liquidez inflada, y podría salir «Can pay»; la UI no enseña el nombre del pool, solo liquidez y estado. Sin sesión de comprador no se vio la lista «Pay with any token» en el checkout: se juzga por /api/pay publicada. Cambio solo de datos de API: no añade punto en la 🧪 Test guide (C-54); sin alertas de Feedback en el mensaje (C-70).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-594",
+  "base": "/home/node/.dentro-direccion/pruebas/base-b33c3a43eb5c/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado sin sesión carga y /api/pay (la que alimenta «Con qué puedes pagar») devuelve SOL con pool «SOL / USDC» ≈ $14,05 M, sin MONERO, liquidez = pool, SOL ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #0 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_0.png"
+   },
+   {
+    "que": "hoja QR #0: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_0_tras_buy.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #1 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_1.png"
+   },
+   {
+    "que": "hoja QR #1: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_1_tras_buy.png"
+   },
+   {
+    "que": "mercado sin sesión carga y /api/pay (la que alimenta «Con qué puedes pagar») devuelve SOL con pool «SOL / USDC» ≈ $14,05 M, sin MONERO, liquidez = pool, SOL ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #0 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_0.png"
+   },
+   {
+    "que": "hoja QR #0: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_0_tras_buy.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #1 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_1.png"
+   },
+   {
+    "que": "hoja QR #1: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_1_tras_buy.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no vi con sesión «Your tokens» en la cuenta ni la lista «Pay with any token» del checkout (C-01). Lo cubrí leyendo el mismo endpoint /api/pay?tokens=1 en la app publicada con wallets públicas de solo lectura (SOL → SOL / USDC, liquidez 14.05 M$, status ok, razón «About 0.0179 SOL»).",
+   "Sin sesión, el mercado solo publica dos anuncios, ambos Guest-list QR sin colateral de otro; no hay entrada, con colateral, propia ni vendida para probar. No existe cambio visual por tipo de tarjeta: el diff solo toca api/_coingecko.js.",
+   "Buy sin sesión no mostró «Pay with any token»: no pude llegar al selector de token con la sesión; no pulsé nada que mueva dinero.",
+   "El fallo de MONERO depende de lo que CoinGecko devuelva hoy; no puedo reproducir el feed antiguo, solo confirmar que el resultado actual es honesto.",
+   "Contrato y escrow no cambian (diff solo en api/_coingecko.js); no se tocó mainnet para firmar; el límite de swap en preview sigue en 0 ($).",
+   "Sin sesión de comprador: no se vio el selector «Pay with any token» en el checkout ni «Your tokens»; se juzgó con la misma API publicada que lo alimenta.",
+   "No se puede reproducir el feed antiguo de CoinGecko con MONERO; solo se confirma que hoy la respuesta es honesta.",
+   "view_image no tiene acceso a la carpeta de pruebas; las capturas se miraron con el lector de ficheros.",
+   "No se pulsó nada que mueva dinero; diff solo en api/_coingecko.js, sin tocar escrow, contrato ni firma."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_0_tras_buy.png",
+   "/home/node/.dentro-direccion/pruebas/base-b33c3a43eb5c/hechos.json",
+   "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_0_tras_buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_1_tras_buy.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-594/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-594/390_visitante_hoja_0_tras_buy.jpg",
+   "direccion/pruebas/PR-594/1280_visitante_hoja_0.jpg",
+   "direccion/pruebas/PR-594/1280_visitante_hoja_0_tras_buy.jpg",
+   "direccion/pruebas/PR-594/1280_visitante_hoja_1.jpg",
+   "direccion/pruebas/PR-594/1280_visitante_hoja_1_tras_buy.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-31",
+   "C-01",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "SOL ya aparece con su pool real (SOL/USDC, unos 14 M$) y no con el MONERO falso; el precio sigue igual y nada de pagos cambia.",
+  "motivos": [],
+  "ojo": "Si un token solo tiene pools falsos, ahora queda sin pool pero conserva la liquidez total inflada (puede salir «Can pay»); y la UI no pinta el nombre del pool, solo liquidez y estado. La PR no añade punto a la guía de pruebas (C-54), aunque es un cambio solo de API.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado sin sesión carga y /api/pay (la que alimenta «Con qué puedes pagar») devuelve SOL con pool «SOL / USDC» ≈ $14,05 M, sin MONERO, liquidez = pool, SOL ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #0 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_0.png"
+   },
+   {
+    "que": "hoja QR #0: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_0_tras_buy.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #1 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_1.png"
+   },
+   {
+    "que": "hoja QR #1: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_1_tras_buy.png"
+   },
+   {
+    "que": "mercado sin sesión carga y /api/pay (la que alimenta «Con qué puedes pagar») devuelve SOL con pool «SOL / USDC» ≈ $14,05 M, sin MONERO, liquidez = pool, SOL ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #0 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_0.png"
+   },
+   {
+    "que": "hoja QR #0: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_0_tras_buy.png"
+   },
+   {
+    "que": "tarjeta Guest-list QR (sin colateral, de otro, a la venta) #1 → toca/clic abre su hoja «AI Agents Night»; sin «MONERO»; sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_1.png"
+   },
+   {
+    "que": "hoja QR #1: pulsar Buy sin sesión llega al paso previo/entrada sin pagar; sin «MONERO»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/1280_visitante_hoja_1_tras_buy.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no vi con sesión «Your tokens» en la cuenta ni la lista «Pay with any token» del checkout (C-01). Lo cubrí leyendo el mismo endpoint /api/pay?tokens=1 en la app publicada con wallets públicas de solo lectura (SOL → SOL / USDC, liquidez 14.05 M$, status ok, razón «About 0.0179 SOL»).",
+   "Sin sesión, el mercado solo publica dos anuncios, ambos Guest-list QR sin colateral de otro; no hay entrada, con colateral, propia ni vendida para probar. No existe cambio visual por tipo de tarjeta: el diff solo toca api/_coingecko.js.",
+   "Buy sin sesión no mostró «Pay with any token»: no pude llegar al selector de token con la sesión; no pulsé nada que mueva dinero.",
+   "El fallo de MONERO depende de lo que CoinGecko devuelva hoy; no puedo reproducir el feed antiguo, solo confirmar que el resultado actual es honesto.",
+   "Contrato y escrow no cambian (diff solo en api/_coingecko.js); no se tocó mainnet para firmar; el límite de swap en preview sigue en 0 ($)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-31",
+   "C-01",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Al pagar con otro token, SOL ya sale con su pool real (SOL/USDC, unos 14 M$) en vez de un MONERO falso con miles de millones; precio igual y nada de pagos, escrow ni contrato cambia.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: si un token solo tiene pools falsos y no se encuentra ninguno honesto, se queda sin pool pero con la liquidez inflada, y podría salir «Can pay»; la UI no enseña el nombre del pool, solo liquidez y estado. Sin sesión de comprador no se vio la lista «Pay with any token» en el checkout: se juzga por /api/pay publicada. Cambio solo de datos de API: no añade punto en la 🧪 Test guide (C-54); sin alertas de Feedback en el mensaje (C-70).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "GET /api/pay?tokens=1 en sides-preview con wallet pública de solo lectura (need 5 $): SOL status ok, pool «SOL / USDC» Czfq3x…44zE, liquidez 14,05 M$ = la del pool, «About 0.0893 SOL»; ninguna mención a MONERO en la respuesta; tokens basura siguen en low_liquidity",
+    "tamano": "api",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado sin sesión carga (capturas del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja QR «AI Agents Night» → Buy sin sesión abre «Sign in to buy» sin pagar nada; sin MONERO ni desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-594/jefe/390_visitante_hoja_0_tras_buy.png"
+   },
+   {
+    "que": "pasada base: 0 errores JS y 0 fallos en mercado, hojas (entrada con/sin colateral, QR), mapa, vender, pedidos y guía",
+    "tamano": "390/1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-b33c3a43eb5c/hechos.json"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: no se vio el selector «Pay with any token» en el checkout ni «Your tokens»; se juzgó con la misma API publicada que lo alimenta.",
+   "No se puede reproducir el feed antiguo de CoinGecko con MONERO; solo se confirma que hoy la respuesta es honesta.",
+   "view_image no tiene acceso a la carpeta de pruebas; las capturas se miraron con el lector de ficheros.",
+   "No se pulsó nada que mueva dinero; diff solo en api/_coingecko.js, sin tocar escrow, contrato ni firma."
+  ]
+ },
+ "fecha": "2026-12-14T22:08:02Z",
+ "salida": "✅"
+}
