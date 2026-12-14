@@ -1,0 +1,1090 @@
+{
+ "pr": 597,
+ "titulo": "Grok si no hay cupo, y la paloma al publicar o comprar",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T18:01:20Z",
+ "commit": "77b17f9224e8f3e322797e5ac9a6a782af627aa9",
+ "ficheros": [
+  "direccion/scripts/revision_direccion.py",
+  "web/app.js",
+  "web/index.html",
+  "web/paloma.js",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "decidir",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-23",
+  "C-43",
+  "C-53",
+  "C-54"
+ ],
+ "linea": "Hoy, al publicar o comprar, no aparece ninguna paloma: Redox la quitó en #611 hasta aprobarla. Redox, ¿vuelve? Propongo dejarla fuera y, si vuelve, que lo haga en una PR nueva que cumpla lo de abajo.",
+ "motivos": [
+  "Lo que se ve hoy (sides-preview, SW v20.379, app.js v308, real.js v198): paloma.js da 404, index.html y sw.js ya no la cargan y loop.html la marca «Cancelada · No entra en la app hasta que lo digáis». En las capturas tras «Publish» y con el evento dentro:published (390 y 1280, visitante) solo sale «Sign in to sell», sin escena. La mitad visible de #597 ya no existe por decisión de Redox; no hay nada que devolver al trabajador mientras Redox no diga si vuelve.",
+  "Si vuelve, #597 tal como se fusionó no llegaba al listón: (1) se probó solo con node --check y py_compile, sin clics en una compra ni en una publicación reales (C-01, C-05); (2) los textos «Tu petición ha sido enviada» y «Tu entrada ha llegado» estaban en español en una app en inglés (C-23); (3) con «reducir movimiento» la escena se quedaba quieta a pantalla completa en vez de mostrar solo el texto, como prometía la PR (C-43); (4) en real.js la escena de compra solo salía si el pago no estaba en «confirming», y en devnet suele estarlo, así que al comprar en la app de pruebas casi nunca se vería; (5) la capa tapaba toda la app 5,2 s, justo cuando se abre la orden con el QR, y solo se cerraba tocando: Escape no hacía nada; (6) no tenía punto en la guía de pruebas ni enlace ?t= (C-54); (7) juntaba en una PR el respaldo con Grok de la Dirección y un cambio de interfaz (C-53)."
+ ],
+ "ojo": "🎬 Ojo: el respaldo con Grok (revision_direccion.py: si falla por cupo, relanza el turno una vez con xai/grok-4.7) sigue en main, pero no se ve en la app y nadie lo ha probado: conviene que el próximo turno que falle por cupo deje en el log «cupo → xai/grok-4.7» y un veredicto válido. Sin sesión de comprador, nada de lo de comprar o publicar con sesión está probado.",
+ "criterio_nuevo": "💡 Una animación o escena a pantalla completa solo entra con el OK de Redox. Además: texto en inglés; se cierra con un toque y con Escape; con «reducir movimiento», solo el texto; no tapa más de 2 s lo que viene después (la orden con el QR); y se prueba con clics en una compra y una publicación reales de la app de pruebas, también cuando el pago está en «confirming» (C-23, C-43, C-54).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-597",
+  "base": "/home/node/.dentro-direccion/pruebas/base-5c804e41b532/hechos.json",
+  "jefe": [
+   {
+    "que": "al cargar: paloma.js/Paloma no existen en la app publicada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de qr·sin-colateral (MAR 23 19:00 AI Agents NightSa)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_0.png"
+   },
+   {
+    "que": "Buy en qr·sin-colateral → siguiente paso (sin pagar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_0_tras_Buy.png"
+   },
+   {
+    "que": "pantalla Sell: botones finales visibles, sin publicar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: pulsar Publish sin datos/sin sesión → no sale paloma ni \"Tu petición ha sido enviada\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_sell_tras_publish_vacio.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispararía la paloma al publicar): ya no pinta nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_evento_published.png"
+   },
+   {
+    "que": "GET /paloma.js no sirve el script de la paloma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js sin paloma.js en el shell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "al cargar: paloma.js/Paloma no existen en la app publicada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de qr·sin-colateral (MAR 23 19:00 AI Agents NightSa)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_0.png"
+   },
+   {
+    "que": "Buy en qr·sin-colateral → siguiente paso (sin pagar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_0_tras_Buy.png"
+   },
+   {
+    "que": "pantalla Sell: botones finales visibles, sin publicar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: pulsar Publish sin datos/sin sesión → no sale paloma ni \"Tu petición ha sido enviada\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_sell_tras_publish_vacio.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispararía la paloma al publicar): ya no pinta nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_evento_published.png"
+   },
+   {
+    "que": "GET /paloma.js no sirve el script de la paloma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js sin paloma.js en el shell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr-sin-colateral_e0c0: abrir hoja y Buy (sin pagar) – MAR 23 19:00 AI Agents NightSample Base ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_e0c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c0: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c1: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c2: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c2.png"
+   },
+   {
+    "que": "qr-sin-colateral_e1c3: abrir hoja y Buy (sin pagar) – APR 21 18:00 Agents Hack NightSample Vir",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_e1c3.png"
+   },
+   {
+    "que": "entrada-colateral_e1c4: abrir hoja y Buy (sin pagar) – APR 21 Main VIP Dubai · Madinat Jumeirah",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e1c4.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c5: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c5.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c6: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c6.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c0: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e2c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c1: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e2c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c2: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e2c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c0: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c0.png"
+   },
+   {
+    "que": "entrada-colateral_e3c1: abrir hoja y Buy (sin pagar) – APR 12 Main Day Pass Cannes · Palais des",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c1.png"
+   },
+   {
+    "que": "entrada-colateral_e3c2: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c3: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c3.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e4c0: abrir hoja y Buy (sin pagar) – APR 19 Main Three Day Pass On Luma · 202",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e4c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c0: abrir hoja y Buy (sin pagar) – JUN 14 Main Pro Pass On Luma · ETHConf 2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e5c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c1: abrir hoja y Buy (sin pagar) – JUN 14 Main General Pass On Luma · ETHCo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e5c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c0: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e6c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c1: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e6c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e7c0: abrir hoja y Buy (sin pagar) – OCT 6 Main General Admission Singapore ·",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e7c0.png"
+   },
+   {
+    "que": "entrada-colateral_e7c1: abrir hoja y Buy (sin pagar) – OCT 6 Main VIP Singapore · Marina Bay Sa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e7c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c0: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e8c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c1: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e8c1.png"
+   },
+   {
+    "que": "qr-sin-colateral_e0c0: abrir hoja y Buy (sin pagar) – MAR 23 19:00 AI Agents NightSample Base ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_e0c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c0: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c1: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c2: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c2.png"
+   },
+   {
+    "que": "qr-sin-colateral_e1c3: abrir hoja y Buy (sin pagar) – APR 21 18:00 Agents Hack NightSample Vir",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_e1c3.png"
+   },
+   {
+    "que": "entrada-colateral_e1c4: abrir hoja y Buy (sin pagar) – APR 21 Main VIP Dubai · Madinat Jumeirah",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e1c4.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c5: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c5.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c6: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c6.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c0: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e2c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c1: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e2c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c2: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e2c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c0: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c0.png"
+   },
+   {
+    "que": "entrada-colateral_e3c1: abrir hoja y Buy (sin pagar) – APR 12 Main Day Pass Cannes · Palais des",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c1.png"
+   },
+   {
+    "que": "entrada-colateral_e3c2: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c3: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c3.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e4c0: abrir hoja y Buy (sin pagar) – APR 19 Main Three Day Pass On Luma · 202",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e4c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c0: abrir hoja y Buy (sin pagar) – JUN 14 Main Pro Pass On Luma · ETHConf 2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e5c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c1: abrir hoja y Buy (sin pagar) – JUN 14 Main General Pass On Luma · ETHCo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e5c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c0: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e6c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c1: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e6c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e7c0: abrir hoja y Buy (sin pagar) – OCT 6 Main General Admission Singapore ·",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e7c0.png"
+   },
+   {
+    "que": "entrada-colateral_e7c1: abrir hoja y Buy (sin pagar) – OCT 6 Main VIP Singapore · Marina Bay Sa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e7c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c0: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e8c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c1: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e8c1.png"
+   }
+  ],
+  "limites": [
+   "Sesión de comprador no disponible: /home/node/.dentro-sesion/estado_comprador.json no existe (el directorio está vacío; la pasada base también lo dice). Todo lo de 'comprador' (pago de verdad, publicar de verdad, Mis tickets con entradas propias, vendidas o con oferta, y el estado confirming de real.js) NO se probó; ahí solo se pudo juzgar por el código del commit.",
+   "No pulsé Pay ni Publish con datos: el Buy de visitante abre «Sign in to …» y para ahí. Por eso la escena original de #597 no se pudo ver funcionar (ya no está publicada); la juzgo por su código.",
+   "Tarjetas propias, vendidas y con oferta: el visitante no tiene ninguna; solo se probaron las de 'otro, a la venta' (24 tarjetas en 9 eventos).",
+   "No pude mirar las capturas con view_image (la ruta de pruebas no está en el directorio permitido); me baso en comprobaciones de DOM, texto y red, no en el aspecto visual.",
+   "Mitad Grok de la PR (direccion/scripts/revision_direccion.py): no es interfaz y no se prueba desde la app; leído el diff: relanza con xai/grok-4.7 una sola vez cuando el fallo es de cupo.",
+   "Sección Feedback (#feedback) no revisada con sesión; la PR no enlaza feedback.",
+   "La escena de #597 ya no está publicada (#611): se juzga por su código y por la descripción, no viéndola funcionar.",
+   "No hay sesión de comprador (/home/node/.dentro-sesion/estado_comprador.json no existe): sin pruebas de comprar o publicar con sesión, de «My tickets» ni del estado «confirming».",
+   "No he pulsado nada que mueva dinero (Pay o Publish con datos).",
+   "El respaldo con Grok de revision_direccion.py no se ve en la app; solo he leído el diff y comprobado que sigue en main.",
+   "No se pasaron alertas de la sección Feedback y no hay copia local de ALERTAS.md; la PR no enlaza feedback (C-70 sin comprobar)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_sell_tras_publish_vacio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_evento_published.png",
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_evento_published.png",
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_0_tras_Buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e1c4.png",
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e1c4_tras_Buy.png",
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c0.png",
+   "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c0_tras_Buy.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-597/390_visitante_sell_tras_publish_vacio.jpg",
+   "direccion/pruebas/PR-597/390_visitante_evento_published.jpg",
+   "direccion/pruebas/PR-597/1280_visitante_evento_published.jpg",
+   "direccion/pruebas/PR-597/390_visitante_hoja_qr-sin-colateral_0_tras_Buy.jpg",
+   "direccion/pruebas/PR-597/1280_visitante_hoja_entrada-colateral_e1c4.jpg",
+   "direccion/pruebas/PR-597/1280_visitante_hoja_entrada-colateral_e1c4_tras_Buy.jpg",
+   "direccion/pruebas/PR-597/1280_visitante_hoja_entrada-colateral_e3c0.jpg",
+   "direccion/pruebas/PR-597/1280_visitante_hoja_entrada-colateral_e3c0_tras_Buy.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "decidir",
+  "criterios": [
+   "C-01",
+   "C-23",
+   "C-53",
+   "C-54"
+  ],
+  "linea": "La paloma ya no existe en la app publicada: al publicar o comprar no pasa nada nuevo, porque #611 la quitó hasta que Redox la apruebe.",
+  "motivos": [
+   "En sides-preview (commit con #611, SW v20.379) no hay paloma.js (404), ni window.Paloma, ni #paloma: comprobado con clics reales en 390 táctil y 1280, sin sesión, en 24 tarjetas/hojas (entrada con y sin colateral, QR de side event) y en Sell. Lo que prometía #597 (carta que se dobla, paloma, «Tu entrada ha llegado») no se ve hoy; es decisión de Redox (#611, y loop.html la marca «Cancelada»).",
+   "Si Redox la aprueba y vuelve, #597 tal como se fusionó no valía (la prueba fue solo node --check y py_compile, sin clics: C-01/C-05): el texto «Tu petición ha sido enviada» / «Tu entrada ha llegado» iba en español dentro de una interfaz en inglés (C-23); no añadió punto en la guía de pruebas ni enlace ?t= (C-54); y mezcló un cambio de scripts de Dirección (Grok) con uno de interfaz (C-53).",
+   "Código de #597 (leído en el commit): la capa fija z-index 80 tapaba la app 5,2 s y solo se cerraba con un toque (sin Escape ni foco); en real.js solo salía si st !== \"confirming\", así que con pago aún confirmando no había escena; con reduced-motion dejaba la escena estática en vez de solo texto como prometía."
+  ],
+  "ojo": "🎬 Ojo: nada que arreglar hoy en la app; la mitad Grok de la PR (revision_direccion.py, respaldo cuando hay cupo) no se ve en la app y no pude probarla. Falta sesión de comprador en el servidor de pruebas, así que con sesión no hay prueba (C-01).",
+  "criterio_nuevo": "💡 Una animación o escena nueva de la interfaz entra solo con OK de Redox, con texto en inglés, escape/toque para cerrarla, reduced-motion solo texto, y probada con clics en compra y publicación reales de la app de pruebas (C-23, C-43, C-54).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "al cargar: paloma.js/Paloma no existen en la app publicada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de qr·sin-colateral (MAR 23 19:00 AI Agents NightSa)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_0.png"
+   },
+   {
+    "que": "Buy en qr·sin-colateral → siguiente paso (sin pagar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_0_tras_Buy.png"
+   },
+   {
+    "que": "pantalla Sell: botones finales visibles, sin publicar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: pulsar Publish sin datos/sin sesión → no sale paloma ni \"Tu petición ha sido enviada\"",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_sell_tras_publish_vacio.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispararía la paloma al publicar): ya no pinta nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_evento_published.png"
+   },
+   {
+    "que": "GET /paloma.js no sirve el script de la paloma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js sin paloma.js en el shell",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "al cargar: paloma.js/Paloma no existen en la app publicada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de qr·sin-colateral (MAR 23 19:00 AI Agents NightSa)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_0.png"
+   },
+   {
+    "que": "Buy en qr·sin-colateral → siguiente paso (sin pagar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_0_tras_Buy.png"
+   },
+   {
+    "que": "pantalla Sell: botones finales visibles, sin publicar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "Sell: pulsar Publish sin datos/sin sesión → no sale paloma ni \"Tu petición ha sido enviada\"",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_sell_tras_publish_vacio.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispararía la paloma al publicar): ya no pinta nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_evento_published.png"
+   },
+   {
+    "que": "GET /paloma.js no sirve el script de la paloma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js sin paloma.js en el shell",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "qr-sin-colateral_e0c0: abrir hoja y Buy (sin pagar) – MAR 23 19:00 AI Agents NightSample Base ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_e0c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c0: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c1: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c2: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c2.png"
+   },
+   {
+    "que": "qr-sin-colateral_e1c3: abrir hoja y Buy (sin pagar) – APR 21 18:00 Agents Hack NightSample Vir",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_e1c3.png"
+   },
+   {
+    "que": "entrada-colateral_e1c4: abrir hoja y Buy (sin pagar) – APR 21 Main VIP Dubai · Madinat Jumeirah",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e1c4.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c5: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c5.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c6: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e1c6.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c0: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e2c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c1: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e2c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c2: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e2c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c0: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c0.png"
+   },
+   {
+    "que": "entrada-colateral_e3c1: abrir hoja y Buy (sin pagar) – APR 12 Main Day Pass Cannes · Palais des",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c1.png"
+   },
+   {
+    "que": "entrada-colateral_e3c2: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c3: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e3c3.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e4c0: abrir hoja y Buy (sin pagar) – APR 19 Main Three Day Pass On Luma · 202",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e4c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c0: abrir hoja y Buy (sin pagar) – JUN 14 Main Pro Pass On Luma · ETHConf 2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e5c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c1: abrir hoja y Buy (sin pagar) – JUN 14 Main General Pass On Luma · ETHCo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e5c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c0: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e6c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c1: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e6c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e7c0: abrir hoja y Buy (sin pagar) – OCT 6 Main General Admission Singapore ·",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e7c0.png"
+   },
+   {
+    "que": "entrada-colateral_e7c1: abrir hoja y Buy (sin pagar) – OCT 6 Main VIP Singapore · Marina Bay Sa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-colateral_e7c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c0: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e8c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c1: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_entrada-sin-colateral_e8c1.png"
+   },
+   {
+    "que": "qr-sin-colateral_e0c0: abrir hoja y Buy (sin pagar) – MAR 23 19:00 AI Agents NightSample Base ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_e0c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c0: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c1: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c2: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c2.png"
+   },
+   {
+    "que": "qr-sin-colateral_e1c3: abrir hoja y Buy (sin pagar) – APR 21 18:00 Agents Hack NightSample Vir",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_qr-sin-colateral_e1c3.png"
+   },
+   {
+    "que": "entrada-colateral_e1c4: abrir hoja y Buy (sin pagar) – APR 21 Main VIP Dubai · Madinat Jumeirah",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e1c4.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c5: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c5.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e1c6: abrir hoja y Buy (sin pagar) – APR 21 Main General Admission Dubai · Ma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e1c6.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c0: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e2c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c1: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e2c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e2c2: abrir hoja y Buy (sin pagar) – MAR 30 Main General Admission On Luma · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e2c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c0: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c0.png"
+   },
+   {
+    "que": "entrada-colateral_e3c1: abrir hoja y Buy (sin pagar) – APR 12 Main Day Pass Cannes · Palais des",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c1.png"
+   },
+   {
+    "que": "entrada-colateral_e3c2: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c2.png"
+   },
+   {
+    "que": "entrada-colateral_e3c3: abrir hoja y Buy (sin pagar) – APR 12 Main Full Pass Cannes · Palais de",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e3c3.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e4c0: abrir hoja y Buy (sin pagar) – APR 19 Main Three Day Pass On Luma · 202",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e4c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c0: abrir hoja y Buy (sin pagar) – JUN 14 Main Pro Pass On Luma · ETHConf 2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e5c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e5c1: abrir hoja y Buy (sin pagar) – JUN 14 Main General Pass On Luma · ETHCo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e5c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c0: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e6c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e6c1: abrir hoja y Buy (sin pagar) – SEP 8 Main General Admission On Luma · S",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e6c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e7c0: abrir hoja y Buy (sin pagar) – OCT 6 Main General Admission Singapore ·",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e7c0.png"
+   },
+   {
+    "que": "entrada-colateral_e7c1: abrir hoja y Buy (sin pagar) – OCT 6 Main VIP Singapore · Marina Bay Sa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-colateral_e7c1.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c0: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e8c0.png"
+   },
+   {
+    "que": "entrada-sin-colateral_e8c1: abrir hoja y Buy (sin pagar) – OCT 12 Main General Admission Lisbon · C",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_hoja_entrada-sin-colateral_e8c1.png"
+   }
+  ],
+  "limites": [
+   "Sesión de comprador no disponible: /home/node/.dentro-sesion/estado_comprador.json no existe (el directorio está vacío; la pasada base también lo dice). Todo lo de 'comprador' (pago de verdad, publicar de verdad, Mis tickets con entradas propias, vendidas o con oferta, y el estado confirming de real.js) NO se probó; ahí solo se pudo juzgar por el código del commit.",
+   "No pulsé Pay ni Publish con datos: el Buy de visitante abre «Sign in to …» y para ahí. Por eso la escena original de #597 no se pudo ver funcionar (ya no está publicada); la juzgo por su código.",
+   "Tarjetas propias, vendidas y con oferta: el visitante no tiene ninguna; solo se probaron las de 'otro, a la venta' (24 tarjetas en 9 eventos).",
+   "No pude mirar las capturas con view_image (la ruta de pruebas no está en el directorio permitido); me baso en comprobaciones de DOM, texto y red, no en el aspecto visual.",
+   "Mitad Grok de la PR (direccion/scripts/revision_direccion.py): no es interfaz y no se prueba desde la app; leído el diff: relanza con xai/grok-4.7 una sola vez cuando el fallo es de cupo.",
+   "Sección Feedback (#feedback) no revisada con sesión; la PR no enlaza feedback."
+  ]
+ },
+ "ceo": {
+  "veredicto": "decidir",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-23",
+   "C-43",
+   "C-53",
+   "C-54"
+  ],
+  "linea": "Hoy, al publicar o comprar, no aparece ninguna paloma: Redox la quitó en #611 hasta aprobarla. Redox, ¿vuelve? Propongo dejarla fuera y, si vuelve, que lo haga en una PR nueva que cumpla lo de abajo.",
+  "motivos": [
+   "Lo que se ve hoy (sides-preview, SW v20.379, app.js v308, real.js v198): paloma.js da 404, index.html y sw.js ya no la cargan y loop.html la marca «Cancelada · No entra en la app hasta que lo digáis». En las capturas tras «Publish» y con el evento dentro:published (390 y 1280, visitante) solo sale «Sign in to sell», sin escena. La mitad visible de #597 ya no existe por decisión de Redox; no hay nada que devolver al trabajador mientras Redox no diga si vuelve.",
+   "Si vuelve, #597 tal como se fusionó no llegaba al listón: (1) se probó solo con node --check y py_compile, sin clics en una compra ni en una publicación reales (C-01, C-05); (2) los textos «Tu petición ha sido enviada» y «Tu entrada ha llegado» estaban en español en una app en inglés (C-23); (3) con «reducir movimiento» la escena se quedaba quieta a pantalla completa en vez de mostrar solo el texto, como prometía la PR (C-43); (4) en real.js la escena de compra solo salía si el pago no estaba en «confirming», y en devnet suele estarlo, así que al comprar en la app de pruebas casi nunca se vería; (5) la capa tapaba toda la app 5,2 s, justo cuando se abre la orden con el QR, y solo se cerraba tocando: Escape no hacía nada; (6) no tenía punto en la guía de pruebas ni enlace ?t= (C-54); (7) juntaba en una PR el respaldo con Grok de la Dirección y un cambio de interfaz (C-53)."
+  ],
+  "ojo": "🎬 Ojo: el respaldo con Grok (revision_direccion.py: si falla por cupo, relanza el turno una vez con xai/grok-4.7) sigue en main, pero no se ve en la app y nadie lo ha probado: conviene que el próximo turno que falle por cupo deje en el log «cupo → xai/grok-4.7» y un veredicto válido. Sin sesión de comprador, nada de lo de comprar o publicar con sesión está probado.",
+  "criterio_nuevo": "💡 Una animación o escena a pantalla completa solo entra con el OK de Redox. Además: texto en inglés; se cierra con un toque y con Escape; con «reducir movimiento», solo el texto; no tapa más de 2 s lo que viene después (la orden con el QR); y se prueba con clics en una compra y una publicación reales de la app de pruebas, también cuando el pago está en «confirming» (C-23, C-43, C-54).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "sides-preview sirve el commit con #611: sw.js v20.379 sin paloma.js; index.html carga app.js v308 y real.js v198, sin paloma.js",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET /paloma.js → 404",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Sell: Publish sin sesión → «Sign in to sell», sin paloma ni texto en español (captura del jefe, revisada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_sell_tras_publish_vacio.png"
+   },
+   {
+    "que": "evento dentro:published: la pantalla no cambia, no aparece ninguna escena (captura del jefe, revisada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_evento_published.png"
+   },
+   {
+    "que": "evento dentro:published en escritorio: solo la ventana «Sign in to sell», sin escena (captura del jefe, revisada)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/1280_visitante_evento_published.png"
+   },
+   {
+    "que": "Buy en hoja de QR sin colateral → «Sign in to buy», sin escena (captura del jefe, revisada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-597/jefe/390_visitante_hoja_qr-sin-colateral_0_tras_Buy.png"
+   },
+   {
+    "que": "pasada base: pantalla Sell intacta, sin nada de la paloma (revisada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-5c804e41b532/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "código de 77b17f92 leído: textos en español, reduced-motion sin quitar la escena, sin escena con st === «confirming», sin Escape, capa de 5,2 s; sin punto en guide.js",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "La escena de #597 ya no está publicada (#611): se juzga por su código y por la descripción, no viéndola funcionar.",
+   "No hay sesión de comprador (/home/node/.dentro-sesion/estado_comprador.json no existe): sin pruebas de comprar o publicar con sesión, de «My tickets» ni del estado «confirming».",
+   "No he pulsado nada que mueva dinero (Pay o Publish con datos).",
+   "El respaldo con Grok de revision_direccion.py no se ve en la app; solo he leído el diff y comprobado que sigue en main.",
+   "No se pasaron alertas de la sección Feedback y no hay copia local de ALERTAS.md; la PR no enlaza feedback (C-70 sin comprobar)."
+  ]
+ },
+ "fecha": "2026-12-14T23:42:26Z",
+ "salida": "🙋"
+}
