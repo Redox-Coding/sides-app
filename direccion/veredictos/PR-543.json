@@ -1,0 +1,952 @@
+{
+ "pr": 543,
+ "titulo": "Market: tapping a side event keeps the strip's scroll and focus instead of jumping back to the first card (app.js v287, SW v19.820)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T05:57:43Z",
+ "commit": "5b3e95644acc79027f2984bb9469ffba90651d43",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-10",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En Market › Side events with QRs, al tocar un side event o «Sample data · info» la tira se queda donde estaba y la tarjeta elegida sigue a la vista y con el foco; antes volvía a la primera tarjeta.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) C-54: no hay punto en la 🧪 Test guide ni enlace ?t= para esto; como es un arreglo de comportamiento y no una función nueva no lo devuelvo, pero el próximo cambio de la tira debe añadir «Market › Side events with QRs: toca una tarjeta lejos del inicio» con Go al Market de ETHDenver. (2) Con los datos publicados hoy ETHDenver solo tiene 1 QR, así que la tira no se desplaza y el usuario no puede ver el arreglo; se verificó sembrando 7 anuncios en el navegador del jefe. (3) Fuera de lo que prometía: el chip «Remove filter» deja el foco en <body> al quitar el filtro (la tira sí conserva el scroll). Las PR posteriores (#548…#611, Paloma) no tocan este código: sigue en app.js v308 publicado.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-543",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/hechos.json",
+  "jefe": [
+   {
+    "que": "tira presente, scrollable — cards=8 max=1600",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_inicial.png"
+   },
+   {
+    "que": "tocar tarjeta #2 (s1): conserva scroll y queda visible — scroll 130→130, visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "tocar tarjeta #2: foco en la tarjeta y aria-pressed — activeElement=card:s1 pressed=true",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "«Sample data · info»: abre la nota, conserva scroll y foco en el botón — scroll 130→130 nota=True foco=note-btn",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_nota_abierta.png"
+   },
+   {
+    "que": "«Hide info»: cierra la nota, conserva scroll y foco — scroll→130 nota=False foco=note-btn",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_nota_cerrada.png"
+   },
+   {
+    "que": "teclado: Enter sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_teclado_enter.png"
+   },
+   {
+    "que": "teclado: Espacio sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "teclado: Tab tras repintar pasa a la tarjeta siguiente (no vuelve al inicio) — foco card:s1→card:s6 scroll=431",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "buscador: escribir (otro renderMarket) no devuelve la tira al principio — scroll 130→130",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_buscador.png"
+   },
+   {
+    "que": "buscador: el foco sigue en la casilla mientras se escribe (la tira no lo roba) — activeElement.id=mQ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras elegir un side event, el listado muestra solo sus QR — 1 tarjeta(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja del QR (cierro con X): abre ESE anuncio — tarjeta='Solana Builders Breakfast, $40' h2='Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_X.png"
+   },
+   {
+    "que": "cerrar hoja con X: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tras_cerrar_X.png"
+   },
+   {
+    "que": "abrir hoja del QR (cierro con Escape): abre ESE anuncio — tarjeta='Solana Builders Breakfast, $40' h2='Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_Escape.png"
+   },
+   {
+    "que": "cerrar hoja con Escape: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tras_cerrar_Escape.png"
+   },
+   {
+    "que": "tira presente, scrollable — cards=8 max=918",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tira_inicial.png"
+   },
+   {
+    "que": "tocar tarjeta #2 (s1): conserva scroll y queda visible — scroll 130→130, visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "tocar tarjeta #2: foco en la tarjeta y aria-pressed — activeElement=card:s1 pressed=true",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "tocar tarjeta #3 (s6): conserva scroll y queda visible — scroll 130→130, visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta3.png"
+   },
+   {
+    "que": "tocar tarjeta #3: foco en la tarjeta y aria-pressed — activeElement=card:s6 pressed=true",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta3.png"
+   },
+   {
+    "que": "«Sample data · info»: abre la nota, conserva scroll y foco en el botón — scroll 130→130 nota=True foco=note-btn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_nota_abierta.png"
+   },
+   {
+    "que": "«Hide info»: cierra la nota, conserva scroll y foco — scroll→130 nota=False foco=note-btn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_nota_cerrada.png"
+   },
+   {
+    "que": "teclado: Enter sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s6",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_teclado_enter.png"
+   },
+   {
+    "que": "teclado: Espacio sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s6",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "teclado: Tab tras repintar pasa a la tarjeta siguiente (no vuelve al inicio) — foco card:s6→card:s7 scroll=130",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "buscador: escribir (otro renderMarket) no devuelve la tira al principio — scroll 130→130",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_buscador.png"
+   },
+   {
+    "que": "buscador: el foco sigue en la casilla mientras se escribe (la tira no lo roba) — activeElement.id=mQ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras elegir un side event, el listado muestra solo sus QR — 1 tarjeta(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja del QR (cierro con X): abre ESE anuncio — tarjeta='Stablecoins & Payments Lunch, $37' h2='Stablecoins & Payments Lunch'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_X.png"
+   },
+   {
+    "que": "cerrar hoja con X: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tras_cerrar_X.png"
+   },
+   {
+    "que": "abrir hoja del QR (cierro con Escape): abre ESE anuncio — tarjeta='Stablecoins & Payments Lunch, $37' h2='Stablecoins & Payments Lunch'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_Escape.png"
+   },
+   {
+    "que": "cerrar hoja con Escape: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tras_cerrar_Escape.png"
+   },
+   {
+    "que": "tarjeta media (s2) con la tira desplazada: scroll, visibilidad y foco — scroll 923→923 visible=True foco=card:s2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_media_tocada.png"
+   },
+   {
+    "que": "misma tarjeta media otra vez: scroll conservado, foco en la tarjeta — scroll 923→923 pressed=false foco=card:s2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta ultima (s4) con la tira desplazada: scroll, visibilidad y foco — scroll 1600→1600 visible=True foco=card:s4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_ultima_tocada.png"
+   },
+   {
+    "que": "misma tarjeta ultima otra vez: scroll conservado, foco en la tarjeta — scroll 1600→1600 pressed=false foco=card:s4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chip «Remove filter» con la tira desplazada: no devuelve la tira al principio — scroll 1600→1600 pressed=[] foco=BODY.vreal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_quitar_filtro.png"
+   },
+   {
+    "que": "hoja QR con colateral (side s5): se abre y muestra colateral — tarjetas=1 sheet='Restaking Coffee\\nETHDenver 2027 · EigenLayer · Mar 20 · 11:00 · Civic '",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_con_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR con colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_buy_visitante_con_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (con colateral): tira con scroll y sin hoja abierta — scroll 0→0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja QR sin colateral (side s6): se abre y no muestra colateral — tarjetas=1 sheet='Stablecoins & Payments Lunch\\nETHDenver 2027 · Circle · Mar 22 · 13:30 '",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR sin colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_buy_visitante_sin_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (sin colateral): tira con scroll y sin hoja abierta — scroll 431→431",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta media (s2) con la tira desplazada: scroll, visibilidad y foco — scroll 367→367 visible=True foco=card:s2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tira_media_tocada.png"
+   },
+   {
+    "que": "misma tarjeta media otra vez: scroll conservado, foco en la tarjeta — scroll 367→367 pressed=false foco=card:s2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta ultima (s4) con la tira desplazada: scroll, visibilidad y foco — scroll 918→918 visible=True foco=card:s4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tira_ultima_tocada.png"
+   },
+   {
+    "que": "misma tarjeta ultima otra vez: scroll conservado, foco en la tarjeta — scroll 918→918 pressed=false foco=card:s4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chip «Remove filter» con la tira desplazada: no devuelve la tira al principio — scroll 918→918 pressed=[] foco=BODY.vreal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_quitar_filtro.png"
+   },
+   {
+    "que": "hoja QR con colateral (side s5): se abre y muestra colateral — tarjetas=1 sheet='Restaking Coffee\\nETHDenver 2027 · EigenLayer · Mar 20 · 11:00 · Civic '",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_con_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR con colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_buy_visitante_con_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (con colateral): tira con scroll y sin hoja abierta — scroll 0→0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja QR sin colateral (side s6): se abre y no muestra colateral — tarjetas=1 sheet='Stablecoins & Payments Lunch\\nETHDenver 2027 · Circle · Mar 22 · 13:30 '",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR sin colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_buy_visitante_sin_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (sin colateral): tira con scroll y sin hoja abierta — scroll 90→90",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base (visitante): sin errores JS ni fallos; estado publicado con 1 sola tarjeta en la tira",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/390_visitante_mercado.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se probó como visitante; con sesión no se pudo ver (ni la tira ni las hojas de anuncios propios, vendidos o con oferta). La PR no cambia nada que dependa de la sesión, pero no lo puedo dar por probado.",
+   "La app publicada solo tiene 1 QR de ETHDenver (Morlito, sin colateral), así que la tira no puede desplazarse. Para reproducir el caso de la PR añadí en mi navegador (S.listings.push + renderMarket, nada enviado ni guardado) 7 anuncios QR clonados de otros side events (4 con colateral 25 USDC, 3 sin) y 1 vendido; solo se verificó el código de la tira, no datos reales.",
+   "En 390 el gesto táctil de arrastre sintético (CDP synthesizeScrollGesture) no movió la tira, así que el scroll previo se fijó por scrollLeft (130, ~40 % y máximo); los toques en tarjetas, botón de nota, chip, hojas y Buy fueron taps táctiles reales. En 1280 el scroll previo fue con rueda del ratón y los clics con ratón.",
+   "Tipos de tarjeta: solo existen QR en este evento (ETHDenver es sideOnly y no muestra entradas); los QR propios, vendidos y con oferta no se pueden ver como visitante (los vendidos ni salen en el mercado). Probé QR con y sin colateral de otro vendedor: abrir hoja, cerrar con X y con Escape, Buy sin sesión → «Sign in to buy». No pulsé nada que mueva dinero.",
+   "No probé lector de pantalla real (VoiceOver/TalkBack): el foco se midió con document.activeElement y aria-pressed.",
+   "Playwright necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al node empaquetado le falta libatomic.so.1 en este host.",
+   "Scripts en /home/node/.dentro-direccion/scripts-jefe/pr543.py y pr543b.py; resultados en resultado_script*.json junto a las capturas.",
+   "Sin sesión de pruebas (no hay estado_comprador.json): todo visitante. La PR no toca nada que dependa de la sesión.",
+   "Los datos publicados tienen 1 QR en ETHDenver: el caso con tira desplazable solo se vio con anuncios sembrados en el navegador del jefe (sin enviar nada).",
+   "Sin lector de pantalla real; el foco se midió con document.activeElement y aria-pressed.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tap_tarjeta2.png",
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_ultima_tocada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_nota_abierta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta3.png",
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_Escape.png",
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_X.png",
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_con_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-543/390_visitante_tap_tarjeta2.jpg",
+   "direccion/pruebas/PR-543/390_visitante_tira_ultima_tocada.jpg",
+   "direccion/pruebas/PR-543/390_visitante_nota_abierta.jpg",
+   "direccion/pruebas/PR-543/1280_visitante_tap_tarjeta3.jpg",
+   "direccion/pruebas/PR-543/1280_visitante_hoja_qr_Escape.jpg",
+   "direccion/pruebas/PR-543/1280_visitante_hoja_qr_X.jpg",
+   "direccion/pruebas/PR-543/1280_visitante_hoja_qr_con_colateral.jpg",
+   "direccion/pruebas/PR-543/1280_visitante_hoja_qr_sin_colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-40",
+   "C-43",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "En Market › Side events with QRs, tocar una tarjeta o «Sample data · info» ya no devuelve la tira al principio y el foco se queda donde estaba.",
+  "motivos": [],
+  "ojo": "C-54: la PR no añade punto a la Test guide (guide.js no tiene nada sobre la tira de side events del Market) ni enlace ?t= en la descripción; conviene un punto «Market › Side events with QRs: toca una tarjeta lejos del inicio» con Go al Market de ETHDenver. Además, hoy la app publicada solo tiene 1 QR de ETHDenver (1 tarjeta en la tira, no hay scroll): el fallo original no se puede ver con los datos publicados; lo verifiqué sembrando en mi navegador 7 anuncios de prueba más (ver limites). Menor, fuera de lo que prometía la PR: el chip «Remove filter» (en kindTabs) deja el foco en <body> al quitar el filtro, aunque la tira conserva el scroll.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tira presente, scrollable — cards=8 max=1600",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_inicial.png"
+   },
+   {
+    "que": "tocar tarjeta #2 (s1): conserva scroll y queda visible — scroll 130→130, visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "tocar tarjeta #2: foco en la tarjeta y aria-pressed — activeElement=card:s1 pressed=true",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "«Sample data · info»: abre la nota, conserva scroll y foco en el botón — scroll 130→130 nota=True foco=note-btn",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_nota_abierta.png"
+   },
+   {
+    "que": "«Hide info»: cierra la nota, conserva scroll y foco — scroll→130 nota=False foco=note-btn",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_nota_cerrada.png"
+   },
+   {
+    "que": "teclado: Enter sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_teclado_enter.png"
+   },
+   {
+    "que": "teclado: Espacio sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "teclado: Tab tras repintar pasa a la tarjeta siguiente (no vuelve al inicio) — foco card:s1→card:s6 scroll=431",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "buscador: escribir (otro renderMarket) no devuelve la tira al principio — scroll 130→130",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_buscador.png"
+   },
+   {
+    "que": "buscador: el foco sigue en la casilla mientras se escribe (la tira no lo roba) — activeElement.id=mQ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras elegir un side event, el listado muestra solo sus QR — 1 tarjeta(s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja del QR (cierro con X): abre ESE anuncio — tarjeta='Solana Builders Breakfast, $40' h2='Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_X.png"
+   },
+   {
+    "que": "cerrar hoja con X: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tras_cerrar_X.png"
+   },
+   {
+    "que": "abrir hoja del QR (cierro con Escape): abre ESE anuncio — tarjeta='Solana Builders Breakfast, $40' h2='Solana Builders Breakfast'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_Escape.png"
+   },
+   {
+    "que": "cerrar hoja con Escape: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tras_cerrar_Escape.png"
+   },
+   {
+    "que": "tira presente, scrollable — cards=8 max=918",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tira_inicial.png"
+   },
+   {
+    "que": "tocar tarjeta #2 (s1): conserva scroll y queda visible — scroll 130→130, visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "tocar tarjeta #2: foco en la tarjeta y aria-pressed — activeElement=card:s1 pressed=true",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "tocar tarjeta #3 (s6): conserva scroll y queda visible — scroll 130→130, visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta3.png"
+   },
+   {
+    "que": "tocar tarjeta #3: foco en la tarjeta y aria-pressed — activeElement=card:s6 pressed=true",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta3.png"
+   },
+   {
+    "que": "«Sample data · info»: abre la nota, conserva scroll y foco en el botón — scroll 130→130 nota=True foco=note-btn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_nota_abierta.png"
+   },
+   {
+    "que": "«Hide info»: cierra la nota, conserva scroll y foco — scroll→130 nota=False foco=note-btn",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_nota_cerrada.png"
+   },
+   {
+    "que": "teclado: Enter sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s6",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_teclado_enter.png"
+   },
+   {
+    "que": "teclado: Espacio sobre la tarjeta conserva scroll y foco — scroll 130→130 foco=card:s6",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "teclado: Tab tras repintar pasa a la tarjeta siguiente (no vuelve al inicio) — foco card:s6→card:s7 scroll=130",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "buscador: escribir (otro renderMarket) no devuelve la tira al principio — scroll 130→130",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_buscador.png"
+   },
+   {
+    "que": "buscador: el foco sigue en la casilla mientras se escribe (la tira no lo roba) — activeElement.id=mQ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras elegir un side event, el listado muestra solo sus QR — 1 tarjeta(s)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja del QR (cierro con X): abre ESE anuncio — tarjeta='Stablecoins & Payments Lunch, $37' h2='Stablecoins & Payments Lunch'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_X.png"
+   },
+   {
+    "que": "cerrar hoja con X: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tras_cerrar_X.png"
+   },
+   {
+    "que": "abrir hoja del QR (cierro con Escape): abre ESE anuncio — tarjeta='Stablecoins & Payments Lunch, $37' h2='Stablecoins & Payments Lunch'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_Escape.png"
+   },
+   {
+    "que": "cerrar hoja con Escape: se cierra y la tira conserva el scroll — scroll 130→130 cerrada=True foco=ARTICLE.card lst tkt q",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tras_cerrar_Escape.png"
+   },
+   {
+    "que": "tarjeta media (s2) con la tira desplazada: scroll, visibilidad y foco — scroll 923→923 visible=True foco=card:s2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_media_tocada.png"
+   },
+   {
+    "que": "misma tarjeta media otra vez: scroll conservado, foco en la tarjeta — scroll 923→923 pressed=false foco=card:s2",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta ultima (s4) con la tira desplazada: scroll, visibilidad y foco — scroll 1600→1600 visible=True foco=card:s4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_ultima_tocada.png"
+   },
+   {
+    "que": "misma tarjeta ultima otra vez: scroll conservado, foco en la tarjeta — scroll 1600→1600 pressed=false foco=card:s4",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chip «Remove filter» con la tira desplazada: no devuelve la tira al principio — scroll 1600→1600 pressed=[] foco=BODY.vreal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_quitar_filtro.png"
+   },
+   {
+    "que": "hoja QR con colateral (side s5): se abre y muestra colateral — tarjetas=1 sheet='Restaking Coffee\\nETHDenver 2027 · EigenLayer · Mar 20 · 11:00 · Civic '",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_con_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR con colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_buy_visitante_con_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (con colateral): tira con scroll y sin hoja abierta — scroll 0→0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja QR sin colateral (side s6): se abre y no muestra colateral — tarjetas=1 sheet='Stablecoins & Payments Lunch\\nETHDenver 2027 · Circle · Mar 22 · 13:30 '",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR sin colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_buy_visitante_sin_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (sin colateral): tira con scroll y sin hoja abierta — scroll 431→431",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta media (s2) con la tira desplazada: scroll, visibilidad y foco — scroll 367→367 visible=True foco=card:s2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tira_media_tocada.png"
+   },
+   {
+    "que": "misma tarjeta media otra vez: scroll conservado, foco en la tarjeta — scroll 367→367 pressed=false foco=card:s2",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta ultima (s4) con la tira desplazada: scroll, visibilidad y foco — scroll 918→918 visible=True foco=card:s4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tira_ultima_tocada.png"
+   },
+   {
+    "que": "misma tarjeta ultima otra vez: scroll conservado, foco en la tarjeta — scroll 918→918 pressed=false foco=card:s4",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "chip «Remove filter» con la tira desplazada: no devuelve la tira al principio — scroll 918→918 pressed=[] foco=BODY.vreal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_quitar_filtro.png"
+   },
+   {
+    "que": "hoja QR con colateral (side s5): se abre y muestra colateral — tarjetas=1 sheet='Restaking Coffee\\nETHDenver 2027 · EigenLayer · Mar 20 · 11:00 · Civic '",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_con_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR con colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_buy_visitante_con_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (con colateral): tira con scroll y sin hoja abierta — scroll 0→0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja QR sin colateral (side s6): se abre y no muestra colateral — tarjetas=1 sheet='Stablecoins & Payments Lunch\\nETHDenver 2027 · Circle · Mar 22 · 13:30 '",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Buy sin sesión en hoja QR sin colateral: abre «Sign in to…» (no compra) — Sign in to buy  Buying keeps your money safe with Dentro unt",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_buy_visitante_sin_colateral.png"
+   },
+   {
+    "que": "tras cerrar hojas (sin colateral): tira con scroll y sin hoja abierta — scroll 90→90",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base (visitante): sin errores JS ni fallos; estado publicado con 1 sola tarjeta en la tira",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/390_visitante_mercado.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se probó como visitante; con sesión no se pudo ver (ni la tira ni las hojas de anuncios propios, vendidos o con oferta). La PR no cambia nada que dependa de la sesión, pero no lo puedo dar por probado.",
+   "La app publicada solo tiene 1 QR de ETHDenver (Morlito, sin colateral), así que la tira no puede desplazarse. Para reproducir el caso de la PR añadí en mi navegador (S.listings.push + renderMarket, nada enviado ni guardado) 7 anuncios QR clonados de otros side events (4 con colateral 25 USDC, 3 sin) y 1 vendido; solo se verificó el código de la tira, no datos reales.",
+   "En 390 el gesto táctil de arrastre sintético (CDP synthesizeScrollGesture) no movió la tira, así que el scroll previo se fijó por scrollLeft (130, ~40 % y máximo); los toques en tarjetas, botón de nota, chip, hojas y Buy fueron taps táctiles reales. En 1280 el scroll previo fue con rueda del ratón y los clics con ratón.",
+   "Tipos de tarjeta: solo existen QR en este evento (ETHDenver es sideOnly y no muestra entradas); los QR propios, vendidos y con oferta no se pueden ver como visitante (los vendidos ni salen en el mercado). Probé QR con y sin colateral de otro vendedor: abrir hoja, cerrar con X y con Escape, Buy sin sesión → «Sign in to buy». No pulsé nada que mueva dinero.",
+   "No probé lector de pantalla real (VoiceOver/TalkBack): el foco se midió con document.activeElement y aria-pressed.",
+   "Playwright necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al node empaquetado le falta libatomic.so.1 en este host.",
+   "Scripts en /home/node/.dentro-direccion/scripts-jefe/pr543.py y pr543b.py; resultados en resultado_script*.json junto a las capturas."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En Market › Side events with QRs, al tocar un side event o «Sample data · info» la tira se queda donde estaba y la tarjeta elegida sigue a la vista y con el foco; antes volvía a la primera tarjeta.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) C-54: no hay punto en la 🧪 Test guide ni enlace ?t= para esto; como es un arreglo de comportamiento y no una función nueva no lo devuelvo, pero el próximo cambio de la tira debe añadir «Market › Side events with QRs: toca una tarjeta lejos del inicio» con Go al Market de ETHDenver. (2) Con los datos publicados hoy ETHDenver solo tiene 1 QR, así que la tira no se desplaza y el usuario no puede ver el arreglo; se verificó sembrando 7 anuncios en el navegador del jefe. (3) Fuera de lo que prometía: el chip «Remove filter» deja el foco en <body> al quitar el filtro (la tira sí conserva el scroll). Las PR posteriores (#548…#611, Paloma) no tocan este código: sigue en app.js v308 publicado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "comprobar que sides-preview sirve el cambio: app.js?v=308 contiene el guardado de scroll y foco de la tira",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta #2 con la tira desplazada: la tira no vuelve al principio, tarjeta visible y marcada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tap_tarjeta2.png"
+   },
+   {
+    "que": "tocar la última tarjeta (DePIN Rooftop): sigue a la vista y aparece el chip con su nombre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_tira_ultima_tocada.png"
+   },
+   {
+    "que": "«Sample data · info» abre la nota y la tira debajo sigue desplazada en la tarjeta elegida",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_nota_abierta.png"
+   },
+   {
+    "que": "tocar tarjeta #3 en escritorio: scroll conservado, tarjeta marcada y filtro aplicado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/1280_visitante_tap_tarjeta3.png"
+   },
+   {
+    "que": "chip «Remove filter»: la tira conserva el scroll y se listan los 8; el foco cae en body (menor, fuera de alcance)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-543/jefe/390_visitante_quitar_filtro.png"
+   },
+   {
+    "que": "pasada base publicada: mercado con 1 sola tarjeta en la tira, nada cortado, 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/390_visitante_mercado.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (no hay estado_comprador.json): todo visitante. La PR no toca nada que dependa de la sesión.",
+   "Los datos publicados tienen 1 QR en ETHDenver: el caso con tira desplazable solo se vio con anuncios sembrados en el navegador del jefe (sin enviar nada).",
+   "Sin lector de pantalla real; el foco se midió con document.activeElement y aria-pressed.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-14T02:22:31Z",
+ "salida": "✅"
+}
