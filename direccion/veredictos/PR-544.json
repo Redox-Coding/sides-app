@@ -1,0 +1,263 @@
+{
+ "pr": 544,
+ "titulo": "Test guide: «Order chat» point says how Send behaves, for #466 (guide.js v27, SW v19.840)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T06:06:30Z",
+ "commit": "1fc57a7529a89a823ffe0f595c13b259d9e0499f",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-50",
+  "C-52",
+  "C-01",
+  "C-40",
+  "C-12",
+  "C-20"
+ ],
+ "linea": "En la guía de pruebas, el punto «Order chat» ya explica qué pasa al pulsar Send (el texto y el teclado se quedan, «Sending…», la caja se vacía al enviarse y, si falla, el texto sigue ahí para reintentar), y el chat publicado hace justo eso.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Nadie lo ha probado con sesión y clicando en un chat de pedido real: ni la PR (su script solo lee el texto) ni el jefe (no hay sesión de pruebas). Lo prometido coincide con real.js publicado (sendMsg: readOnly, «Sending…», vacía la caja solo si el texto no cambió, en error muestra un toast y deja el texto, mousedown preventDefault para que no se cierre el teclado), pero C-01 queda pendiente con sesión. (2) sendMsg no tiene tiempo límite: si el servidor no contesta, Send se queda en «Sending…» (C-12); conviene una PR aparte. (3) El «ok» pasó de 1 a 4 frases: sirve para testers, pero roza C-20.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-544",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/hechos.json",
+  "jefe": [
+   {
+    "que": "Guía de pruebas (#guide): punto «Order chat» muestra el texto nuevo completo (Tap Send / teclado / Sending… / se vacía / sin dobles / si falla / simulated seller), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_guia_punto_order_chat.png"
+   },
+   {
+    "que": "Go del punto Order chat sin sesión: abre «Sign in to…» sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_go_order_chat_sin_sesion.png"
+   },
+   {
+    "que": "Enlace ?t=chat-order sin sesión: tras cargar abre «Sign in to Dentro» (lo esperado, el punto exige sesión), sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_enlace_t_chat-order.png"
+   },
+   {
+    "que": "#chats sin sesión pide Sign in y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_chats.png"
+   },
+   {
+    "que": "Guía de pruebas (#guide): punto «Order chat» muestra el texto nuevo completo (Tap Send / teclado / Sending… / se vacía / sin dobles / si falla / simulated seller), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_guia_punto_order_chat.png"
+   },
+   {
+    "que": "Go del punto Order chat sin sesión: abre «Sign in to…» sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_go_order_chat_sin_sesion.png"
+   },
+   {
+    "que": "Enlace ?t=chat-order sin sesión: tras cargar abre «Sign in to Dentro» (lo esperado, el punto exige sesión), sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_enlace_t_chat-order.png"
+   },
+   {
+    "que": "#chats sin sesión pide Sign in y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_chats.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json), así que solo probé como visitante; la pasada base también fue solo visitante. No pude ver Send, «Sending…», el teclado ni el fallo con un chat de pedido real (C-01 pendiente con sesión).",
+   "Lo del teclado que se queda en móvil no es comprobable en Chromium de escritorio emulado; se juzga por el código (mousedown preventDefault, readOnly, i.focus()).",
+   "Sin feedback enlazado: se juzgó contra la descripción de la PR; no comprobé #feedback (no hay feedback de la PR).",
+   "Pruebas hechas contra lo publicado hoy (guide v49, real v198, SW v20.379), que incluye las PR posteriores (Paloma #603-#611 y otras): ninguna toca el punto chat-order ni sendMsg; el texto del punto sigue idéntico al de la PR.",
+   "Playwright del sistema no arranca (falta libatomic): usé la copia en scripts-jefe/pwcopy con node del sistema. Script: /home/node/.dentro-direccion/scripts-jefe-544/jefe544.py y dl.py. Errores JS en consola: 0.",
+   "Sin sesión de pruebas: no se pudo pulsar Send en un chat de pedido real ni forzar un fallo; lo prometido se contrasta leyendo real.js publicado.",
+   "Que el teclado no se cierre en un móvil real no se puede comprobar en Chromium emulado; se juzga por el código.",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR.",
+   "Las PR posteriores (Paloma #603-#611 y otras) no tocan el punto chat-order ni sendMsg; el texto publicado sigue idéntico al de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_guia_punto_order_chat.png",
+   "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_guia_punto_order_chat.png",
+   "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_enlace_t_chat-order.png",
+   "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-544/390_visitante_guia_punto_order_chat.jpg",
+   "direccion/pruebas/PR-544/1280_visitante_guia_punto_order_chat.jpg",
+   "direccion/pruebas/PR-544/390_visitante_enlace_t_chat-order.jpg",
+   "direccion/pruebas/PR-544/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-544/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-544/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-544/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-54",
+   "C-50",
+   "C-01",
+   "C-05",
+   "C-12",
+   "C-20"
+  ],
+  "linea": "La guía de pruebas ya explica cómo se comporta Send en el chat de un pedido, y el código publicado hace lo que dice.",
+  "motivos": [],
+  "ojo": "(1) Con sesión no pude probar el chat real (Send → «Sending…» → caja vacía / texto conservado si falla): la carpeta de sesión de pruebas está vacía, y la PR tampoco lo probó con clics (su script solo lee el texto de la guía). Lo prometido solo se contrasta leyendo real.js publicado (v198, sendMsg: readOnly + «Sending…» + aria-disabled, vacía solo si el texto no cambió, en error deja el texto y toast), que coincide. (2) sendMsg no tiene tiempo límite: si el servidor no responde, la caja queda en «Sending…» sin salida (C-12; el feedback sí lo tiene desde #559). (3) El «ok» de la guía pasó de 1 a 4 frases; para testers vale, pero roza C-20.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Guía de pruebas (#guide): punto «Order chat» muestra el texto nuevo completo (Tap Send / teclado / Sending… / se vacía / sin dobles / si falla / simulated seller), sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_guia_punto_order_chat.png"
+   },
+   {
+    "que": "Go del punto Order chat sin sesión: abre «Sign in to…» sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_go_order_chat_sin_sesion.png"
+   },
+   {
+    "que": "Enlace ?t=chat-order sin sesión: tras cargar abre «Sign in to Dentro» (lo esperado, el punto exige sesión), sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_enlace_t_chat-order.png"
+   },
+   {
+    "que": "#chats sin sesión pide Sign in y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_chats.png"
+   },
+   {
+    "que": "Guía de pruebas (#guide): punto «Order chat» muestra el texto nuevo completo (Tap Send / teclado / Sending… / se vacía / sin dobles / si falla / simulated seller), sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_guia_punto_order_chat.png"
+   },
+   {
+    "que": "Go del punto Order chat sin sesión: abre «Sign in to…» sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_go_order_chat_sin_sesion.png"
+   },
+   {
+    "que": "Enlace ?t=chat-order sin sesión: tras cargar abre «Sign in to Dentro» (lo esperado, el punto exige sesión), sin errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_enlace_t_chat-order.png"
+   },
+   {
+    "que": "#chats sin sesión pide Sign in y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_chats.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json), así que solo probé como visitante; la pasada base también fue solo visitante. No pude ver Send, «Sending…», el teclado ni el fallo con un chat de pedido real (C-01 pendiente con sesión).",
+   "Lo del teclado que se queda en móvil no es comprobable en Chromium de escritorio emulado; se juzga por el código (mousedown preventDefault, readOnly, i.focus()).",
+   "Sin feedback enlazado: se juzgó contra la descripción de la PR; no comprobé #feedback (no hay feedback de la PR).",
+   "Pruebas hechas contra lo publicado hoy (guide v49, real v198, SW v20.379), que incluye las PR posteriores (Paloma #603-#611 y otras): ninguna toca el punto chat-order ni sendMsg; el texto del punto sigue idéntico al de la PR.",
+   "Playwright del sistema no arranca (falta libatomic): usé la copia en scripts-jefe/pwcopy con node del sistema. Script: /home/node/.dentro-direccion/scripts-jefe-544/jefe544.py y dl.py. Errores JS en consola: 0."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-54",
+   "C-50",
+   "C-52",
+   "C-01",
+   "C-40",
+   "C-12",
+   "C-20"
+  ],
+  "linea": "En la guía de pruebas, el punto «Order chat» ya explica qué pasa al pulsar Send (el texto y el teclado se quedan, «Sending…», la caja se vacía al enviarse y, si falla, el texto sigue ahí para reintentar), y el chat publicado hace justo eso.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Nadie lo ha probado con sesión y clicando en un chat de pedido real: ni la PR (su script solo lee el texto) ni el jefe (no hay sesión de pruebas). Lo prometido coincide con real.js publicado (sendMsg: readOnly, «Sending…», vacía la caja solo si el texto no cambió, en error muestra un toast y deja el texto, mousedown preventDefault para que no se cierre el teclado), pero C-01 queda pendiente con sesión. (2) sendMsg no tiene tiempo límite: si el servidor no contesta, Send se queda en «Sending…» (C-12); conviene una PR aparte. (3) El «ok» pasó de 1 a 4 frases: sirve para testers, pero roza C-20.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Guía (#guide), punto «Order chat»: texto nuevo completo, legible y sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_guia_punto_order_chat.png"
+   },
+   {
+    "que": "Guía (#guide), punto «Order chat»: texto nuevo en 3 líneas, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/1280_visitante_guia_punto_order_chat.png"
+   },
+   {
+    "que": "Enlace ?t=chat-order sin sesión: abre «Sign in to Dentro» (el punto exige sesión), sin romper",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-544/jefe/390_visitante_enlace_t_chat-order.png"
+   },
+   {
+    "que": "Publicado: index usa guide.js?v=49 y contiene el texto de la PR; sendMsg en real.js publicado hace lo que dice la guía",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: no se pudo pulsar Send en un chat de pedido real ni forzar un fallo; lo prometido se contrasta leyendo real.js publicado.",
+   "Que el teclado no se cierre en un móvil real no se puede comprobar en Chromium emulado; se juzga por el código.",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR.",
+   "Las PR posteriores (Paloma #603-#611 y otras) no tocan el punto chat-order ni sendMsg; el texto publicado sigue idéntico al de la PR."
+  ]
+ },
+ "fecha": "2026-12-14T02:34:24Z",
+ "salida": "✅"
+}
