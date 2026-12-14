@@ -1,0 +1,280 @@
+{
+ "pr": 535,
+ "titulo": "Sell › collateral: a live rate that doesn't load says so and fills in when it arrives, instead of «Loading…» forever",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T03:22:00Z",
+ "commit": "cd05d8849a5a2036b43d1d697eb8a74d44ebcc5c",
+ "ficheros": [
+  "web/collateral.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-01",
+  "C-54",
+  "C-12",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "El aviso de que el tipo de cambio no carga no está en la guía, y sin entrar en la cuenta no se puede ver en Vender.",
+ "motivos": [
+  "En la guía de pruebas no hay un punto para este caso. Hay que añadir uno, con cuenta iniciada, que abra Vender, ponga la moneda en EUR (y lo mismo vale para GBP y AED), marque Add collateral y diga qué debe pasar: al momento «Loading the live EUR rate…», a los 20 s «Couldn't load the live EUR rate yet…» sin quitar el foco, y al llegar el tipo los botones 25 %, 50 % y 100 %. El enlace tiene que ser https://sides-preview.vercel.app/?t= con el id de ese punto."
+ ],
+ "ojo": "El texto prometido sigue en el collateral.js publicado (v=23, service worker sides-shell-v20.379, posterior a v18 y v19.530). Las PR de la paloma no lo tocan. paint() sale enseguida si no hay sesión, así que un visitante no ve la caja. pay.js sigue pudiendo dejar «Loading the live rate…» en el precio cuando el reintento de 60 s tiene éxito; la PR lo dejó fuera a propósito. En Feedback, la app pide entrar para ver la lista. Siguen las alertas: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados parado más de 20 min, y varios «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd). Esta PR no trae feedback enlazado.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e2908a99a291/hechos.json",
+  "jefe": [
+   {
+    "que": "entrar con la sesión de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_comprador_login.png"
+   },
+   {
+    "que": "Vender sin sesión: no hay caja Add collateral (390)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_vender_sin_caja.png"
+   },
+   {
+    "que": "Vender sin sesión: no hay caja Add collateral (1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_vender_sin_caja.png"
+   },
+   {
+    "que": "hoja entrada con colateral de otro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada con colateral de otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada sin colateral de otro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada sin colateral de otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja QR de side event sin colateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "hoja QR de side event sin colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "hoja entrada VIP con colateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja entrada VIP con colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_vip_colateral.png"
+   },
+   {
+    "que": "la guía no menciona el tipo que no carga",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_guia.png"
+   },
+   {
+    "que": "sección Feedback pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_feedback.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada (estado_comprador.json, 9 dic) abre Privy y pide el email; S.user.real no llega. El aviso del tipo y los importes solo se pintan con sesión, así que no se clicó el cambio ni en 390 ni en 1280.",
+   "Sin sesión, pay.js no reintenta el tipo cada 60 s. No se pudo ver cómo la caja se rellena sola al llegar el tipo.",
+   "No hay un QR publicado con colateral. El colateral visto es de entradas (Three Day Pass y VIP de TOKEN2049).",
+   "No se pudo abrir un anuncio propio ni uno vendido.",
+   "No se pulsó Publicar, Buy, Make offer ni nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_comprador_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_vender_sin_caja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_vender_sin_caja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_entrada_colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_guia.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_entrada_sin_colateral.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_qr.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-535/390_comprador_login.jpg",
+   "direccion/pruebas/PR-535/390_visitante_vender_sin_caja.jpg",
+   "direccion/pruebas/PR-535/1280_visitante_vender_sin_caja.jpg",
+   "direccion/pruebas/PR-535/390_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-535/390_visitante_guia.jpg",
+   "direccion/pruebas/PR-535/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-535/1280_visitante_hoja_entrada_sin_colateral.jpg",
+   "direccion/pruebas/PR-535/1280_visitante_hoja_qr.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-54",
+   "C-12",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "El aviso de que el tipo de cambio no carga no está en la guía, y sin entrar en la cuenta no se puede ver en Vender.",
+  "motivos": [
+   "En la guía de pruebas no hay un punto para este caso. Hay que añadir uno, con cuenta iniciada, que abra Vender, ponga la moneda en EUR (y lo mismo vale para GBP y AED), marque Add collateral y diga qué debe pasar: al momento «Loading the live EUR rate…», a los 20 s «Couldn't load the live EUR rate yet…» sin quitar el foco, y al llegar el tipo los botones 25 %, 50 % y 100 %. El enlace tiene que ser https://sides-preview.vercel.app/?t= con el id de ese punto."
+  ],
+  "ojo": "El texto prometido sigue en el collateral.js publicado (v=23, service worker sides-shell-v20.379, posterior a v18 y v19.530). Las PR de la paloma no lo tocan. paint() sale enseguida si no hay sesión, así que un visitante no ve la caja. pay.js sigue pudiendo dejar «Loading the live rate…» en el precio cuando el reintento de 60 s tiene éxito; la PR lo dejó fuera a propósito. En Feedback, la app pide entrar para ver la lista. Siguen las alertas: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados parado más de 20 min, y varios «aplicado» sin PR fusionada (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd). Esta PR no trae feedback enlazado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "entrar con la sesión de comprador",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_comprador_login.png"
+   },
+   {
+    "que": "Vender sin sesión: no hay caja Add collateral (390)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_vender_sin_caja.png"
+   },
+   {
+    "que": "Vender sin sesión: no hay caja Add collateral (1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_vender_sin_caja.png"
+   },
+   {
+    "que": "hoja entrada con colateral de otro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada con colateral de otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada sin colateral de otro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja entrada sin colateral de otro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "hoja QR de side event sin colateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "hoja QR de side event sin colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "hoja entrada VIP con colateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_hoja_qr_colateral.png"
+   },
+   {
+    "que": "hoja entrada VIP con colateral",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/1280_visitante_hoja_vip_colateral.png"
+   },
+   {
+    "que": "la guía no menciona el tipo que no carga",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_guia.png"
+   },
+   {
+    "que": "sección Feedback pide entrar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-535/jefe/390_visitante_feedback.png"
+   }
+  ],
+  "limites": [
+   "La sesión guardada (estado_comprador.json, 9 dic) abre Privy y pide el email; S.user.real no llega. El aviso del tipo y los importes solo se pintan con sesión, así que no se clicó el cambio ni en 390 ni en 1280.",
+   "Sin sesión, pay.js no reintenta el tipo cada 60 s. No se pudo ver cómo la caja se rellena sola al llegar el tipo.",
+   "No hay un QR publicado con colateral. El colateral visto es de entradas (Three Day Pass y VIP de TOKEN2049).",
+   "No se pudo abrir un anuncio propio ni uno vendido.",
+   "No se pulsó Publicar, Buy, Make offer ni nada que mueva dinero."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T01:11:22Z",
+ "salida": "🔁"
+}
