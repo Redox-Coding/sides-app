@@ -1,0 +1,202 @@
+{
+ "pr": 561,
+ "titulo": "Test guide: 'Report a listing' and new 'Sell: Publish locks…' point describe the 'Sending…/Publishing…' locks (follow-up #478, #481)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-12T10:04:22Z",
+ "commit": "7449887e8bdda60f81bcf4faf541834c0f1c44f3",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54"
+ ],
+ "linea": "El texto nuevo del reporte sí está en la guía y la hoja se queda en Sending…, pero el Go de «Publish locks…» abre el formulario de un QR, no el paso en el que el precio se bloquea.",
+ "motivos": [
+  "En 390 y en 1280, Go del punto «Sell: Publish locks price, currency and note while it sends» abre Vender en ETHDenver como QR de side event y resalta Publish. Se ve «Upload your QR screenshot» y el precio ya está a la vista. No aparecen los tres pasos de «ticket first» ni el paso 2 en verde, que es de lo que habla el texto. Cambia el Go para que deje una entrada con transferencia de Luma (Digital Asset Summit, Main ticket). Si no hay un borrador con el paso 2 en verde, que lo diga en la hoja, en vez de resaltar el Publish de un QR."
+ ],
+ "ojo": "La cuenta de comprador no entra (el token caducó) y la pasada base tampoco. En Feedback siguen las alertas: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados lleva más de 20 min sin correr, y hay «aplicado» sin PR (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd). Esta PR no trae feedback enlazado. Las PRs de la paloma no quitaron estos textos de la guía.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-0f8210738606/hechos.json",
+  "jefe": [
+   {
+    "que": "la guía muestra el candado de Sending… en Report a listing",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_guia_punto_reporte.png"
+   },
+   {
+    "que": "Go de Report a listing abre la hoja Report this listing",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_go_reporte.png"
+   },
+   {
+    "que": "reporte vacío en entrada con colateral: aviso rojo y la hoja sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_reporte_entrada_colateral_otro_vacio.png"
+   },
+   {
+    "que": "mientras sale Sending… la caja de la entrada con colateral queda bloqueada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_entrada_colateral_durante.png"
+   },
+   {
+    "que": "mientras sale Sending… la caja de la entrada con colateral queda bloqueada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/1280_candado_entrada_colateral_durante.png"
+   },
+   {
+    "que": "mientras sale Sending… la caja del QR queda bloqueada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_qr_durante.png"
+   },
+   {
+    "que": "Go de Publish locks abre el QR de ETHDenver, no ticket first",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_go_vender.png"
+   },
+   {
+    "que": "Go de Publish locks abre el QR de ETHDenver, no ticket first",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/1280_candado_go_vender.png"
+   }
+  ],
+  "limites": [
+   "estado_comprador.json no entra: el token de Privy caducó hace unos cinco días, realLogin abre Sign in to Dentro y S.user.real no llega. La pasada base tampoco entró. Las hojas de reporte se abrieron sobre los anuncios públicos, con la misma marca que pone el sync al haber sesión, y el POST se respondió en el navegador con un fallo: no se creó un reporte.",
+   "No vi Publishing… ni el candado de precio, moneda y nota. No había un borrador con el paso 2 en verde y no creé uno, porque eso escribe un anuncio.",
+   "En el mercado no hay un QR con colateral, ni un anuncio vendido, ni uno propio (sin cuenta). El reporte sí se probó en entrada con colateral, entrada sin colateral y QR sin colateral.",
+   "El clic en ✕ y Escape durante Sending… lo registró la herramienta cuando el envío de prueba ya había vuelto a Send report. No sirve para decir que la hoja se cierra mal. Sí vi la caja bloqueada, el botón en Sending… y la ✕ marcada como desactivada.",
+   "Alertas de Feedback ajenas a esta PR: 7 parados más de 24 h, el cálculo de estados parado más de 20 min, y varios «aplicado» sin PR fusionada."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_guia_punto_reporte.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_go_reporte.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_reporte_entrada_colateral_otro_vacio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_entrada_colateral_durante.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_go_vender.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/1280_candado_go_vender.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_hoja_entrada_colateral_otro.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_hoja_entrada_sin_colateral_otro.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-561/390_visitante_guia_punto_reporte.jpg",
+   "direccion/pruebas/PR-561/390_visitante_go_reporte.jpg",
+   "direccion/pruebas/PR-561/390_visitante_reporte_entrada_colateral_otro_vacio.jpg",
+   "direccion/pruebas/PR-561/390_candado_entrada_colateral_durante.jpg",
+   "direccion/pruebas/PR-561/390_candado_go_vender.jpg",
+   "direccion/pruebas/PR-561/1280_candado_go_vender.jpg",
+   "direccion/pruebas/PR-561/390_visitante_hoja_entrada_colateral_otro.jpg",
+   "direccion/pruebas/PR-561/390_visitante_hoja_entrada_sin_colateral_otro.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54"
+  ],
+  "linea": "El texto nuevo del reporte sí está en la guía y la hoja se queda en Sending…, pero el Go de «Publish locks…» abre el formulario de un QR, no el paso en el que el precio se bloquea.",
+  "motivos": [
+   "En 390 y en 1280, Go del punto «Sell: Publish locks price, currency and note while it sends» abre Vender en ETHDenver como QR de side event y resalta Publish. Se ve «Upload your QR screenshot» y el precio ya está a la vista. No aparecen los tres pasos de «ticket first» ni el paso 2 en verde, que es de lo que habla el texto. Cambia el Go para que deje una entrada con transferencia de Luma (Digital Asset Summit, Main ticket). Si no hay un borrador con el paso 2 en verde, que lo diga en la hoja, en vez de resaltar el Publish de un QR."
+  ],
+  "ojo": "La cuenta de comprador no entra (el token caducó) y la pasada base tampoco. En Feedback siguen las alertas: 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09), el cálculo de estados lleva más de 20 min sin correr, y hay «aplicado» sin PR (239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd, ce2d40bd). Esta PR no trae feedback enlazado. Las PRs de la paloma no quitaron estos textos de la guía.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "la guía muestra el candado de Sending… en Report a listing",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_guia_punto_reporte.png"
+   },
+   {
+    "que": "Go de Report a listing abre la hoja Report this listing",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_go_reporte.png"
+   },
+   {
+    "que": "reporte vacío en entrada con colateral: aviso rojo y la hoja sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_visitante_reporte_entrada_colateral_otro_vacio.png"
+   },
+   {
+    "que": "mientras sale Sending… la caja de la entrada con colateral queda bloqueada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_entrada_colateral_durante.png"
+   },
+   {
+    "que": "mientras sale Sending… la caja de la entrada con colateral queda bloqueada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/1280_candado_entrada_colateral_durante.png"
+   },
+   {
+    "que": "mientras sale Sending… la caja del QR queda bloqueada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_qr_durante.png"
+   },
+   {
+    "que": "Go de Publish locks abre el QR de ETHDenver, no ticket first",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/390_candado_go_vender.png"
+   },
+   {
+    "que": "Go de Publish locks abre el QR de ETHDenver, no ticket first",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-561/jefe/1280_candado_go_vender.png"
+   }
+  ],
+  "limites": [
+   "estado_comprador.json no entra: el token de Privy caducó hace unos cinco días, realLogin abre Sign in to Dentro y S.user.real no llega. La pasada base tampoco entró. Las hojas de reporte se abrieron sobre los anuncios públicos, con la misma marca que pone el sync al haber sesión, y el POST se respondió en el navegador con un fallo: no se creó un reporte.",
+   "No vi Publishing… ni el candado de precio, moneda y nota. No había un borrador con el paso 2 en verde y no creé uno, porque eso escribe un anuncio.",
+   "En el mercado no hay un QR con colateral, ni un anuncio vendido, ni uno propio (sin cuenta). El reporte sí se probó en entrada con colateral, entrada sin colateral y QR sin colateral.",
+   "El clic en ✕ y Escape durante Sending… lo registró la herramienta cuando el envío de prueba ya había vuelto a Send report. No sirve para decir que la hoja se cierra mal. Sí vi la caja bloqueada, el botón en Sending… y la ✕ marcada como desactivada.",
+   "Alertas de Feedback ajenas a esta PR: 7 parados más de 24 h, el cálculo de estados parado más de 20 min, y varios «aplicado» sin PR fusionada."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T09:30:33Z",
+ "salida": "🔁"
+}
