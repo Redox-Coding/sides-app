@@ -1,0 +1,1222 @@
+{
+ "pr": 559,
+ "titulo": "Feedback: 'Include screenshots' locked while 'Sending…', 40 s limit with a way out, Test guide point (follow-up #477)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T09:41:52Z",
+ "commit": "ee0778c82846d161eb34558f72c6aef66138e624",
+ "ficheros": [
+  "web/feedback.js",
+  "web/guide.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-10",
+  "C-12",
+  "C-05",
+  "C-54",
+  "C-50",
+  "C-51"
+ ],
+ "linea": "Mientras la hoja de Feedback dice «Sending…» ya no se puede desmarcar «Include screenshots» y a los 40 s sale «Couldn't send it. Try again.», pero la captura atenuada sigue dejándote dibujar y hacer zoom.",
+ "motivos": [
+  "Hoja Feedback, 390 táctil y 1280, visitante: con «Sending…» activo (hoja aria-busy, zona al opacity .5) arrastrar el dedo/ratón sobre la captura sigue dibujando una marca (canvas cambia; pointer-events:auto) y los botones «+», «−» y «Bigger» siguen respondiendo (100 %→150 %, Bigger→Smaller). Se ven apagados como si no funcionaran, pero funcionan: la marca no va en el envío en curso (se exporta al pulsar Send) y se pierde en silencio si el envío sale bien. Cambiar: mientras aria-busy=true poner pointer-events:none en .fbshot, .fbzoom, .fbtl, .fbcols y .fbshots (o ignorar esos eventos si ST.busy), y que los onclick directos de #fbZin/#fbZout/#fbZfit/#fbBig/#fbUndo/#fbRedo salgan si ST.busy; ampliar el punto fb-send-lock de la guía con «draw on the screenshot or zoom» y probar con arrastre real en 390 y 1280."
+ ],
+ "ojo": "Lo prometido se cumple: casilla marcada y deshabilitada en 390 y 1280 (mercado y sobre las 3 hojas de anuncio: entrada con y sin colateral, QR), Cancel/Esc/Atrás/fuera no cierran, el texto y los chips no cambian, 40,0 s → «Couldn't send it. Try again.» con texto y tick intactos, el reintento sale con la captura (1 POST) y el punto fb-send-lock de la guía + ?t= + Go funcionan; sin errores JS; versiones subidas (feedback v32, guide v34, real v187, SW v20.140) y siguen publicadas hoy (feedback.js no se tocó después). Dos cosas menores: (1) en 390, si el usuario sube por la hoja mientras espera, el «Couldn't send it» queda junto al botón Send, fuera de pantalla (no hay aviso arriba); (2) el límite de 40 s cancela el cliente pero el servidor puede haber guardado ya el feedback y el reintento lo duplicaría.",
+ "criterio_nuevo": "💡 C-10 (ampliar): «Bloqueada» significa inerte para dedo, ratón y teclado: si una zona se atenúa durante «Sending…»/«Publishing…», ningún control de esa zona (también arrastrar sobre un lienzo y los botones con onclick directo) debe responder; se prueba con arrastre real y con un clic en cada botón atenuado.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-559",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0f8210738606/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado: Sending… → botón «Sending…», hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: Sending… → Include screenshots marcada y deshabilitada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: tocar Include screenshots durante Sending… no la desmarca",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_toca_include.png"
+   },
+   {
+    "que": "mercado: Cancel / Esc / Back / fuera no cierran la hoja mientras envía",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_cancel_esc_back.png"
+   },
+   {
+    "que": "mercado: escribir en el texto durante Sending… no cambia nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: tocar un chip (Bug) durante Sending… no cambia",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: sin respuesta → a los ~40 s sale «Couldn't send it. Try again.»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error se desbloquea y conserva texto + tick",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error la hoja vuelve a opacidad 1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: el reintento sale CON la captura (tick conservado) y la hoja se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_reintento_ok.png"
+   },
+   {
+    "que": "mercado: durante Sending… solo salió 1 POST",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "control: con la hoja libre, arrastrar sobre la captura dibuja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante Sending… arrastrar sobre la captura atenuada sigue dibujando (queda una marca roja que no sale en el envío en curso)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_canvas_durante_envio.png"
+   },
+   {
+    "que": "durante Sending… tocar zoom + cambia 100 % → 150 % (la hoja dice «bloqueada»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "nota: tras dibujar durante Sending… Undo queda activo (marca nueva en la captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras 40 s sale el error y la hoja se libera (otra vez, sin hoja de anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_error_40s.png"
+   },
+   {
+    "que": "Cancel cierra tras el error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir→Cancel→abrir→Atrás del navegador: cierra la hoja y se queda en Dentro (sin envío)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_reabrir_atras.png"
+   },
+   {
+    "que": "enlace ?t=fb-send-lock (como lo comparte Telegram)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_enlace_t_esperado.png"
+   },
+   {
+    "que": "guía #guide: punto «Send feedback: locked while it sends» presente con su texto (Sending…, 40 seconds)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía: Go abre exactamente la hoja de Feedback del punto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_guia_go.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_qr_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "mercado: Sending… → botón «Sending…», hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: Sending… → Include screenshots marcada y deshabilitada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: tocar Include screenshots durante Sending… no la desmarca",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_toca_include.png"
+   },
+   {
+    "que": "mercado: Cancel / Esc / Back / fuera no cierran la hoja mientras envía",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_cancel_esc_back.png"
+   },
+   {
+    "que": "mercado: escribir en el texto durante Sending… no cambia nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: tocar un chip (Bug) durante Sending… no cambia",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: sin respuesta → a los ~40 s sale «Couldn't send it. Try again.»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error se desbloquea y conserva texto + tick",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error la hoja vuelve a opacidad 1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: el reintento sale CON la captura (tick conservado) y la hoja se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_reintento_ok.png"
+   },
+   {
+    "que": "mercado: durante Sending… solo salió 1 POST",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "control: con la hoja libre, arrastrar sobre la captura dibuja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante Sending… arrastrar sobre la captura atenuada sigue dibujando (queda una marca roja que no sale en el envío en curso)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_canvas_durante_envio.png"
+   },
+   {
+    "que": "durante Sending… tocar zoom + cambia 100 % → 150 % (la hoja dice «bloqueada»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "nota: tras dibujar durante Sending… Undo queda activo (marca nueva en la captura)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras 40 s sale el error y la hoja se libera (otra vez, sin hoja de anuncio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_error_40s.png"
+   },
+   {
+    "que": "Cancel cierra tras el error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir→Cancel→abrir→Atrás del navegador: cierra la hoja y se queda en Dentro (sin envío)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_reabrir_atras.png"
+   },
+   {
+    "que": "enlace ?t=fb-send-lock (como lo comparte Telegram)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_enlace_t_esperado.png"
+   },
+   {
+    "que": "guía #guide: punto «Send feedback: locked while it sends» presente con su texto (Sending…, 40 seconds)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía: Go abre exactamente la hoja de Feedback del punto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_guia_go.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_qr_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "durante Sending… zoom +, zoom − y Bigger siguen respondiendo (atenuados .5); Fit, Move, herramientas, colores, chips, + Screenshot, Voice note y «My feedback» sí quedan inertes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_controles_durante_envio.png"
+   },
+   {
+    "que": "durante Sending… zoom +, zoom − y Bigger siguen respondiendo (atenuados .5); Fit, Move, herramientas, colores, chips, + Screenshot, Voice note y «My feedback» sí quedan inertes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_controles_durante_envio.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no hay estado_comprador.json) y la pasada base también fue solo visitante; todas mis pruebas son «visitante». No comprobé la hoja con cuenta ni la sección #feedback (C-70, requiere sesión). En los PNG de jefe/ con «comprador» en el nombre (de un intento anterior, 15:41-15:49) no me apoyo: no los he podido reproducir ahora.",
+   "Ningún POST llegó al servidor real: /api/feedback se interceptó (colgado hasta que el cliente cancela, respuesta 500 a los 5 s o éxito simulado). El 40 s y el reintento con captura se probaron así; no la red móvil real ni un servidor lento de verdad.",
+   "No probé nota de voz conservada tras el error ni varias capturas (necesita micrófono / varias pantallas); solo 1 captura con y sin marca. Tampoco Include screenshots desmarcada antes de enviar.",
+   "Toques simulados con Playwright (tap y eventos táctiles CDP en 390), no un iPhone/Android reales; «Atrás» probado con history.back()/go_back en Chromium, no el botón del sistema.",
+   "PR posteriores: feedback.js no se tocó después (sigue v32) y guide.js/real.js publicados conservan el punto fb-send-lock y «signal: opt.signal»; las de Paloma (#603-#611) y #567/#575 tocan real.js y no las revisé a fondo: solo vi que, con sus cambios publicados hoy, el envío con límite de 40 s sigue funcionando.",
+   "No hubo feedback enlazado: juzgado contra la descripción de la PR (C-02 no aplicable)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_enviando.png",
+   "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_toca_include.png",
+   "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_cancel_esc_back.png",
+   "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_canvas_durante_envio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_canvas_durante_envio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_controles_durante_envio.png",
+   "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_controles_durante_envio.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-559/390_visitante_mercado_hoja_enviando.jpg",
+   "direccion/pruebas/PR-559/390_visitante_mercado_toca_include.jpg",
+   "direccion/pruebas/PR-559/390_visitante_mercado_cancel_esc_back.jpg",
+   "direccion/pruebas/PR-559/390_visitante_canvas_durante_envio.jpg",
+   "direccion/pruebas/PR-559/1280_visitante_canvas_durante_envio.jpg",
+   "direccion/pruebas/PR-559/390_visitante_controles_durante_envio.jpg",
+   "direccion/pruebas/PR-559/1280_visitante_controles_durante_envio.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-10",
+   "C-12",
+   "C-05",
+   "C-54",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Mientras la hoja de Feedback dice «Sending…» ya no se puede desmarcar «Include screenshots» y a los 40 s sale «Couldn't send it. Try again.», pero la captura atenuada sigue dejándote dibujar y hacer zoom.",
+  "motivos": [
+   "Hoja Feedback, 390 táctil y 1280, visitante: con «Sending…» activo (hoja aria-busy, zona al opacity .5) arrastrar el dedo/ratón sobre la captura sigue dibujando una marca (canvas cambia; pointer-events:auto) y los botones «+», «−» y «Bigger» siguen respondiendo (100 %→150 %, Bigger→Smaller). Se ven apagados como si no funcionaran, pero funcionan: la marca no va en el envío en curso (se exporta al pulsar Send) y se pierde en silencio si el envío sale bien. Cambiar: mientras aria-busy=true poner pointer-events:none en .fbshot, .fbzoom, .fbtl, .fbcols y .fbshots (o ignorar esos eventos si ST.busy), y que los onclick directos de #fbZin/#fbZout/#fbZfit/#fbBig/#fbUndo/#fbRedo salgan si ST.busy; ampliar el punto fb-send-lock de la guía con «draw on the screenshot or zoom» y probar con arrastre real en 390 y 1280."
+  ],
+  "ojo": "Lo prometido se cumple: casilla marcada y deshabilitada en 390 y 1280 (mercado y sobre las 3 hojas de anuncio: entrada con y sin colateral, QR), Cancel/Esc/Atrás/fuera no cierran, el texto y los chips no cambian, 40,0 s → «Couldn't send it. Try again.» con texto y tick intactos, el reintento sale con la captura (1 POST) y el punto fb-send-lock de la guía + ?t= + Go funcionan; sin errores JS; versiones subidas (feedback v32, guide v34, real v187, SW v20.140) y siguen publicadas hoy (feedback.js no se tocó después). Dos cosas menores: (1) en 390, si el usuario sube por la hoja mientras espera, el «Couldn't send it» queda junto al botón Send, fuera de pantalla (no hay aviso arriba); (2) el límite de 40 s cancela el cliente pero el servidor puede haber guardado ya el feedback y el reintento lo duplicaría.",
+  "criterio_nuevo": "💡 C-10 (ampliar): «Bloqueada» significa inerte para dedo, ratón y teclado: si una zona se atenúa durante «Sending…»/«Publishing…», ningún control de esa zona (también arrastrar sobre un lienzo y los botones con onclick directo) debe responder; se prueba con arrastre real y con un clic en cada botón atenuado.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado: Sending… → botón «Sending…», hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: Sending… → Include screenshots marcada y deshabilitada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: tocar Include screenshots durante Sending… no la desmarca",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_toca_include.png"
+   },
+   {
+    "que": "mercado: Cancel / Esc / Back / fuera no cierran la hoja mientras envía",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_cancel_esc_back.png"
+   },
+   {
+    "que": "mercado: escribir en el texto durante Sending… no cambia nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: tocar un chip (Bug) durante Sending… no cambia",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: sin respuesta → a los ~40 s sale «Couldn't send it. Try again.»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error se desbloquea y conserva texto + tick",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error la hoja vuelve a opacidad 1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: el reintento sale CON la captura (tick conservado) y la hoja se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_mercado_reintento_ok.png"
+   },
+   {
+    "que": "mercado: durante Sending… solo salió 1 POST",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "control: con la hoja libre, arrastrar sobre la captura dibuja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante Sending… arrastrar sobre la captura atenuada sigue dibujando (queda una marca roja que no sale en el envío en curso)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_canvas_durante_envio.png"
+   },
+   {
+    "que": "durante Sending… tocar zoom + cambia 100 % → 150 % (la hoja dice «bloqueada»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "nota: tras dibujar durante Sending… Undo queda activo (marca nueva en la captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras 40 s sale el error y la hoja se libera (otra vez, sin hoja de anuncio)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_error_40s.png"
+   },
+   {
+    "que": "Cancel cierra tras el error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir→Cancel→abrir→Atrás del navegador: cierra la hoja y se queda en Dentro (sin envío)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_reabrir_atras.png"
+   },
+   {
+    "que": "enlace ?t=fb-send-lock (como lo comparte Telegram)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_enlace_t_esperado.png"
+   },
+   {
+    "que": "guía #guide: punto «Send feedback: locked while it sends» presente con su texto (Sending…, 40 seconds)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía: Go abre exactamente la hoja de Feedback del punto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_guia_go.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_entrada_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_qr_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_hoja_qr_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "mercado: Sending… → botón «Sending…», hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: Sending… → Include screenshots marcada y deshabilitada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_enviando.png"
+   },
+   {
+    "que": "mercado: tocar Include screenshots durante Sending… no la desmarca",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_toca_include.png"
+   },
+   {
+    "que": "mercado: Cancel / Esc / Back / fuera no cierran la hoja mientras envía",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_cancel_esc_back.png"
+   },
+   {
+    "que": "mercado: escribir en el texto durante Sending… no cambia nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: tocar un chip (Bug) durante Sending… no cambia",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado: sin respuesta → a los ~40 s sale «Couldn't send it. Try again.»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error se desbloquea y conserva texto + tick",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: tras el error la hoja vuelve a opacidad 1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_hoja_error.png"
+   },
+   {
+    "que": "mercado: el reintento sale CON la captura (tick conservado) y la hoja se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_mercado_reintento_ok.png"
+   },
+   {
+    "que": "mercado: durante Sending… solo salió 1 POST",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "control: con la hoja libre, arrastrar sobre la captura dibuja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "durante Sending… arrastrar sobre la captura atenuada sigue dibujando (queda una marca roja que no sale en el envío en curso)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_canvas_durante_envio.png"
+   },
+   {
+    "que": "durante Sending… tocar zoom + cambia 100 % → 150 % (la hoja dice «bloqueada»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "nota: tras dibujar durante Sending… Undo queda activo (marca nueva en la captura)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tras 40 s sale el error y la hoja se libera (otra vez, sin hoja de anuncio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_error_40s.png"
+   },
+   {
+    "que": "Cancel cierra tras el error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir→Cancel→abrir→Atrás del navegador: cierra la hoja y se queda en Dentro (sin envío)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_reabrir_atras.png"
+   },
+   {
+    "que": "enlace ?t=fb-send-lock (como lo comparte Telegram)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_enlace_t_esperado.png"
+   },
+   {
+    "que": "guía #guide: punto «Send feedback: locked while it sends» presente con su texto (Sending…, 40 seconds)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "guía: Go abre exactamente la hoja de Feedback del punto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_guia_go.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_entrada_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_entrada_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: abrir y cancelar Feedback sobre la hoja deja la hoja del anuncio abierta",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja_qr_sin-colateral: con la hoja del anuncio abierta, el bubble abre Feedback con captura y casilla marcada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_1_feedback_abierto.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Sending… → casilla marcada y bloqueada, hoja aria-busy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_2_enviando.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: durante Sending… no cierran la hoja: incluir=ok, cancel=ok, esc=ok, fuera=ok, atras=ok",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_3_toques.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: el servidor responde 500 → error visible, hoja desbloqueada, texto y tick intactos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_4_error.png"
+   },
+   {
+    "que": "hoja_qr_sin-colateral: Cancel cierra Feedback y debajo sigue la hoja del anuncio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_hoja_qr_sin-colateral_5_tras_cancel.png"
+   },
+   {
+    "que": "durante Sending… zoom +, zoom − y Bigger siguen respondiendo (atenuados .5); Fit, Move, herramientas, colores, chips, + Screenshot, Voice note y «My feedback» sí quedan inertes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/390_visitante_controles_durante_envio.png"
+   },
+   {
+    "que": "durante Sending… zoom +, zoom − y Bigger siguen respondiendo (atenuados .5); Fit, Move, herramientas, colores, chips, + Screenshot, Voice note y «My feedback» sí quedan inertes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-559/jefe/1280_visitante_controles_durante_envio.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión: /home/node/.dentro-sesion/ está vacío (no hay estado_comprador.json) y la pasada base también fue solo visitante; todas mis pruebas son «visitante». No comprobé la hoja con cuenta ni la sección #feedback (C-70, requiere sesión). En los PNG de jefe/ con «comprador» en el nombre (de un intento anterior, 15:41-15:49) no me apoyo: no los he podido reproducir ahora.",
+   "Ningún POST llegó al servidor real: /api/feedback se interceptó (colgado hasta que el cliente cancela, respuesta 500 a los 5 s o éxito simulado). El 40 s y el reintento con captura se probaron así; no la red móvil real ni un servidor lento de verdad.",
+   "No probé nota de voz conservada tras el error ni varias capturas (necesita micrófono / varias pantallas); solo 1 captura con y sin marca. Tampoco Include screenshots desmarcada antes de enviar.",
+   "Toques simulados con Playwright (tap y eventos táctiles CDP en 390), no un iPhone/Android reales; «Atrás» probado con history.back()/go_back en Chromium, no el botón del sistema.",
+   "PR posteriores: feedback.js no se tocó después (sigue v32) y guide.js/real.js publicados conservan el punto fb-send-lock y «signal: opt.signal»; las de Paloma (#603-#611) y #567/#575 tocan real.js y no las revisé a fondo: solo vi que, con sus cambios publicados hoy, el envío con límite de 40 s sigue funcionando.",
+   "No hubo feedback enlazado: juzgado contra la descripción de la PR (C-02 no aplicable)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-14T09:15:46Z",
+ "salida": "🔁"
+}
