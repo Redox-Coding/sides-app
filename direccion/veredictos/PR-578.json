@@ -1,0 +1,713 @@
+{
+ "pr": 578,
+ "titulo": "Sign in: plain-words reason when it fails instead of raw codes",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T13:01:02Z",
+ "commit": "3089d4e93af86e0d5edbc396161dc184192ea510",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-12",
+  "C-23",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si «Sign in» falla, el aviso ahora dice por qué en palabras llanas (sin conexión, bloqueador, cuenta bloqueada, Dentro con problemas…) en vez de códigos como privy_unavailable o http_500; cerrar la ventana de login sigue sin avisar.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) C-20: el aviso de Privy bloqueado («couldn't load the sign-in window · check your connection or turn off content blockers, then try again») son ~20 palabras y ocupa 3-4 líneas en 390/320 tapando filtros y la primera tarjeta unos segundos; mejor algo como «Sign-in failed · turn off content blockers and try again». (2) C-54: no añade punto en la 🧪 Test guide ni enlace ?t= (guide.js no tiene ningún paso de login fallido). (3) Los códigos sin traducir caen a texto con espacios y escapado («http 404», «weird code <b>x</b>» se ve como texto, no como HTML), como declara la PR. Nada posterior (Paloma #603-#611, Grok) tocó realLogin/signErr: la app publicada (app.js?v=308, SW sides-shell-v20.379) sirve signErr idéntico al de la PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-578",
+  "base": "/home/node/.dentro-direccion/pruebas/base-a39174407990/hechos.json",
+  "jefe": [
+   {
+    "que": "entrada_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_api500.png"
+   },
+   {
+    "que": "entrada_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_blocked403.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me sin red → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_sinred.png"
+   },
+   {
+    "que": "entrada_colateral: 429 rate_limited → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_rate429.png"
+   },
+   {
+    "que": "entrada_colateral: 401 token_expired → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_expirado401.png"
+   },
+   {
+    "que": "entrada_colateral: 503 db_unreachable → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_db503.png"
+   },
+   {
+    "que": "entrada_colateral: código desconocido <b>x_y</b> → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_otro.png"
+   },
+   {
+    "que": "entrada_colateral: cerrar la ventana de Privy no muestra error (ventana Privy cerrada (silencioso)); toast=''",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_cerrar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_sin_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_sin_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_sin_colateral_api500.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_sin_colateral_blocked403.png"
+   },
+   {
+    "que": "qr: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_qr_bloqueado.png"
+   },
+   {
+    "que": "qr: /api/me 500 → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_qr_api500.png"
+   },
+   {
+    "que": "qr: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_qr_blocked403.png"
+   },
+   {
+    "que": "Make offer sin sesión → Sign in → fallo con Privy bloqueado: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_hoja_make_offer_signin_aviso.png"
+   },
+   {
+    "que": "pantalla orders sin sesión → Sign in → fallo: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_pantalla_orders_signin_aviso.png"
+   },
+   {
+    "que": "entrada_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_api500.png"
+   },
+   {
+    "que": "entrada_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_blocked403.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me sin red → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_sinred.png"
+   },
+   {
+    "que": "entrada_colateral: 429 rate_limited → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_rate429.png"
+   },
+   {
+    "que": "entrada_colateral: 401 token_expired → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_expirado401.png"
+   },
+   {
+    "que": "entrada_colateral: 503 db_unreachable → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_db503.png"
+   },
+   {
+    "que": "entrada_colateral: código desconocido <b>x_y</b> → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_otro.png"
+   },
+   {
+    "que": "entrada_colateral: cerrar la ventana de Privy no muestra error (ventana Privy cerrada (silencioso)); toast=''",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_cerrar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_sin_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_sin_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_sin_colateral_api500.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_sin_colateral_blocked403.png"
+   },
+   {
+    "que": "qr: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_qr_bloqueado.png"
+   },
+   {
+    "que": "qr: /api/me 500 → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_qr_api500.png"
+   },
+   {
+    "que": "qr: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_qr_blocked403.png"
+   },
+   {
+    "que": "Make offer sin sesión → Sign in → fallo con Privy bloqueado: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_hoja_make_offer_signin_aviso.png"
+   },
+   {
+    "que": "pantalla orders sin sesión → Sign in → fallo: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_pantalla_orders_signin_aviso.png"
+   },
+   {
+    "que": "320: aviso largo (Privy bloqueado) cabe en pantalla; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/320_visitante_privy_bloqueado.png"
+   },
+   {
+    "que": "pantalla Sell sin sesión → «Sign in» de la barra → fallo (Privy bloqueado): aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_pantalla_sell_signin_barra_aviso.png"
+   },
+   {
+    "que": "pantalla Sell sin sesión → «Sign in» de la barra → fallo (Privy bloqueado): aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_pantalla_sell_signin_barra_aviso.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no probé con sesión (comprador). Lo que esta PR cambia solo ocurre al fallar el login (no hay sesión por definición); el flujo con sesión iniciada y la sección #feedback con sesión no se pudieron comprobar (C-70 no aplicable: sin feedback enlazado).",
+   "No se puede forzar un fallo real de Privy/servidor en producción: simulé con Playwright (route) el bloqueo de privy/main.js, un Privy de prueba que devuelve token, y /api/me con 500/503/403 account_blocked/429/401 token_expired/sin red; el login real con Privy (email/wallet) no se ejecutó.",
+   "Tipos de tarjeta probados: entrada con colateral (Three Day Pass), entrada sin colateral (General Admission) y QR de side event (Agents Hack Night), todas de otro vendedor y a la venta; no hay tarjetas propias, vendidas ni con oferta que abran el login con visitante. Los escenarios completos (9) solo en la entrada con colateral; en las otras dos, Privy bloqueado, /api/me 500 y 403 account_blocked. También desde Make offer, la pantalla Sell (botón de la barra) y Orders. Todas las rutas de login pasan por el mismo realLogin().",
+   "Nada que mueva dinero: solo llegué a «Buy»/«Make offer» → hoja «Sign in to Dentro» → «Sign in or create an account»; no pulsé comprar, ofertar ni aceptar. 320 comprobado solo con Privy bloqueado (aviso más largo).",
+   "Pasada base: hechos.json sin fallos ni errores JS (solo visitante, sin sesión guardada). En mis 37 pasos tampoco hubo errores JS de página/consola (salvo el 'Failed to load resource' 500/403 provocado a propósito, que filtré).",
+   "Sin sesión de pruebas (ni el jefe ni la pasada base): el cambio solo aparece al fallar el login, así que se juzga sin sesión; el login real con Privy (email/wallet) no se ejecutó.",
+   "Los fallos se simularon con Playwright (privy/main.js bloqueado, /api/me 500/503/403/429/401/sin red); no se puede forzar un fallo real en producción.",
+   "Revisé 8 capturas clave (jefe + base); las 37 pruebas del jefe cubren entrada con/sin colateral, QR, Make offer, Sell y Orders en 390 y 1280, todas por el mismo realLogin().",
+   "Nada que mueva dinero: solo hasta la hoja «Sign in to Dentro»."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_bloqueado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/320_visitante_privy_bloqueado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_blocked403.png",
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_sinred.png",
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_hoja_signin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_sin_colateral_hoja_signin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_hoja_make_offer_signin.png",
+   "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_hoja_make_offer_signin_aviso.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-578/390_visitante_entrada_colateral_bloqueado.jpg",
+   "direccion/pruebas/PR-578/320_visitante_privy_bloqueado.jpg",
+   "direccion/pruebas/PR-578/390_visitante_entrada_colateral_blocked403.jpg",
+   "direccion/pruebas/PR-578/390_visitante_entrada_colateral_sinred.jpg",
+   "direccion/pruebas/PR-578/1280_visitante_entrada_colateral_hoja_signin.jpg",
+   "direccion/pruebas/PR-578/1280_visitante_entrada_sin_colateral_hoja_signin.jpg",
+   "direccion/pruebas/PR-578/1280_visitante_hoja_make_offer_signin.jpg",
+   "direccion/pruebas/PR-578/1280_visitante_hoja_make_offer_signin_aviso.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-23",
+   "C-40",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Si «Sign in» falla, el aviso dice el motivo en palabras llanas en vez del código interno, y la app publicada lo cumple.",
+  "motivos": [],
+  "ojo": "Dos detalles menores, no bloquean. (1) C-20: el aviso de «Privy bloqueado» son ~20 palabras y ocupa 3-4 líneas en 390/320 tapando las tarjetas (dura ~7 s, se cierra al tocar); podría ser «Sign-in failed · turn off content blockers and try again». (2) C-54: la PR no añade punto en la 🧪 Test guide ni enlace ?t= (guide.js sin 'Sign-in failed'). Además, los códigos sin traducir caen al texto con espacios («http 404», «no session», «wallet not connected»), como declara la PR. Nada posterior (Paloma #603-#611, Grok) tocó signErr/realLogin: en la app publicada (app.js?v=308, SW v20.379) sigue igual.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "entrada_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_api500.png"
+   },
+   {
+    "que": "entrada_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_blocked403.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me sin red → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_sinred.png"
+   },
+   {
+    "que": "entrada_colateral: 429 rate_limited → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_rate429.png"
+   },
+   {
+    "que": "entrada_colateral: 401 token_expired → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_expirado401.png"
+   },
+   {
+    "que": "entrada_colateral: 503 db_unreachable → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_db503.png"
+   },
+   {
+    "que": "entrada_colateral: código desconocido <b>x_y</b> → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_otro.png"
+   },
+   {
+    "que": "entrada_colateral: cerrar la ventana de Privy no muestra error (ventana Privy cerrada (silencioso)); toast=''",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_cerrar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_sin_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_sin_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_sin_colateral_api500.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_sin_colateral_blocked403.png"
+   },
+   {
+    "que": "qr: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_qr_bloqueado.png"
+   },
+   {
+    "que": "qr: /api/me 500 → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_qr_api500.png"
+   },
+   {
+    "que": "qr: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_qr_blocked403.png"
+   },
+   {
+    "que": "Make offer sin sesión → Sign in → fallo con Privy bloqueado: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_hoja_make_offer_signin_aviso.png"
+   },
+   {
+    "que": "pantalla orders sin sesión → Sign in → fallo: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_pantalla_orders_signin_aviso.png"
+   },
+   {
+    "que": "entrada_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_api500.png"
+   },
+   {
+    "que": "entrada_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_blocked403.png"
+   },
+   {
+    "que": "entrada_colateral: /api/me sin red → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_sinred.png"
+   },
+   {
+    "que": "entrada_colateral: 429 rate_limited → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_rate429.png"
+   },
+   {
+    "que": "entrada_colateral: 401 token_expired → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_expirado401.png"
+   },
+   {
+    "que": "entrada_colateral: 503 db_unreachable → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_db503.png"
+   },
+   {
+    "que": "entrada_colateral: código desconocido <b>x_y</b> → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_otro.png"
+   },
+   {
+    "que": "entrada_colateral: cerrar la ventana de Privy no muestra error (ventana Privy cerrada (silencioso)); toast=''",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_cerrar.png"
+   },
+   {
+    "que": "entrada_sin_colateral: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_sin_colateral_bloqueado.png"
+   },
+   {
+    "que": "entrada_sin_colateral: /api/me 500 → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_sin_colateral_api500.png"
+   },
+   {
+    "que": "entrada_sin_colateral: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_sin_colateral_blocked403.png"
+   },
+   {
+    "que": "qr: privy/main.js bloqueado → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_qr_bloqueado.png"
+   },
+   {
+    "que": "qr: /api/me 500 → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_qr_api500.png"
+   },
+   {
+    "que": "qr: 403 account_blocked → aviso en palabras llanas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_qr_blocked403.png"
+   },
+   {
+    "que": "Make offer sin sesión → Sign in → fallo con Privy bloqueado: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_hoja_make_offer_signin_aviso.png"
+   },
+   {
+    "que": "pantalla orders sin sesión → Sign in → fallo: aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_pantalla_orders_signin_aviso.png"
+   },
+   {
+    "que": "320: aviso largo (Privy bloqueado) cabe en pantalla; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/320_visitante_privy_bloqueado.png"
+   },
+   {
+    "que": "pantalla Sell sin sesión → «Sign in» de la barra → fallo (Privy bloqueado): aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_pantalla_sell_signin_barra_aviso.png"
+   },
+   {
+    "que": "pantalla Sell sin sesión → «Sign in» de la barra → fallo (Privy bloqueado): aviso llano; toast='Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_pantalla_sell_signin_barra_aviso.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no probé con sesión (comprador). Lo que esta PR cambia solo ocurre al fallar el login (no hay sesión por definición); el flujo con sesión iniciada y la sección #feedback con sesión no se pudieron comprobar (C-70 no aplicable: sin feedback enlazado).",
+   "No se puede forzar un fallo real de Privy/servidor en producción: simulé con Playwright (route) el bloqueo de privy/main.js, un Privy de prueba que devuelve token, y /api/me con 500/503/403 account_blocked/429/401 token_expired/sin red; el login real con Privy (email/wallet) no se ejecutó.",
+   "Tipos de tarjeta probados: entrada con colateral (Three Day Pass), entrada sin colateral (General Admission) y QR de side event (Agents Hack Night), todas de otro vendedor y a la venta; no hay tarjetas propias, vendidas ni con oferta que abran el login con visitante. Los escenarios completos (9) solo en la entrada con colateral; en las otras dos, Privy bloqueado, /api/me 500 y 403 account_blocked. También desde Make offer, la pantalla Sell (botón de la barra) y Orders. Todas las rutas de login pasan por el mismo realLogin().",
+   "Nada que mueva dinero: solo llegué a «Buy»/«Make offer» → hoja «Sign in to Dentro» → «Sign in or create an account»; no pulsé comprar, ofertar ni aceptar. 320 comprobado solo con Privy bloqueado (aviso más largo).",
+   "Pasada base: hechos.json sin fallos ni errores JS (solo visitante, sin sesión guardada). En mis 37 pasos tampoco hubo errores JS de página/consola (salvo el 'Failed to load resource' 500/403 provocado a propósito, que filtré)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-12",
+   "C-23",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si «Sign in» falla, el aviso ahora dice por qué en palabras llanas (sin conexión, bloqueador, cuenta bloqueada, Dentro con problemas…) en vez de códigos como privy_unavailable o http_500; cerrar la ventana de login sigue sin avisar.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) C-20: el aviso de Privy bloqueado («couldn't load the sign-in window · check your connection or turn off content blockers, then try again») son ~20 palabras y ocupa 3-4 líneas en 390/320 tapando filtros y la primera tarjeta unos segundos; mejor algo como «Sign-in failed · turn off content blockers and try again». (2) C-54: no añade punto en la 🧪 Test guide ni enlace ?t= (guide.js no tiene ningún paso de login fallido). (3) Los códigos sin traducir caen a texto con espacios y escapado («http 404», «weird code <b>x</b>» se ve como texto, no como HTML), como declara la PR. Nada posterior (Paloma #603-#611, Grok) tocó realLogin/signErr: la app publicada (app.js?v=308, SW sides-shell-v20.379) sirve signErr idéntico al de la PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "entrada con colateral, Privy bloqueado → «Sign-in failed · couldn't load the sign-in window · check your connection or turn off content blockers, then try again»; cabe entero, tapa filtros",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_bloqueado.png"
+   },
+   {
+    "que": "mismo aviso largo en 320: 4 líneas, cabe, tapa la cabecera de la primera tarjeta",
+    "tamano": "320",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/320_visitante_privy_bloqueado.png"
+   },
+   {
+    "que": "403 account_blocked → «this account is blocked · write to us in Feedback»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_blocked403.png"
+   },
+   {
+    "que": "sin red → «no connection · check your internet and try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_sinred.png"
+   },
+   {
+    "que": "código desconocido con HTML → se ve como texto escapado, sin guiones bajos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_otro.png"
+   },
+   {
+    "que": "cerrar la ventana de Privy → sin aviso de error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/390_visitante_entrada_colateral_cerrar.png"
+   },
+   {
+    "que": "/api/me 500 → «Dentro is having trouble · try again in a minute», una línea, centrado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-578/jefe/1280_visitante_entrada_colateral_api500.png"
+   },
+   {
+    "que": "pasada base: hoja de entrada con colateral sin sesión (Buy / Make offer abren el login), sin errores JS ni fallos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-a39174407990/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "publicado: sides-preview sirve app.js?v=308 y sw sides-shell-v20.379 con signErr igual al del commit 3089d4e",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (ni el jefe ni la pasada base): el cambio solo aparece al fallar el login, así que se juzga sin sesión; el login real con Privy (email/wallet) no se ejecutó.",
+   "Los fallos se simularon con Playwright (privy/main.js bloqueado, /api/me 500/503/403/429/401/sin red); no se puede forzar un fallo real en producción.",
+   "Revisé 8 capturas clave (jefe + base); las 37 pruebas del jefe cubren entrada con/sin colateral, QR, Make offer, Sell y Orders en 390 y 1280, todas por el mismo realLogin().",
+   "Nada que mueva dinero: solo hasta la hoja «Sign in to Dentro»."
+  ]
+ },
+ "fecha": "2026-12-14T21:04:42Z",
+ "salida": "✅"
+}
