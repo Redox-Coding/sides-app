@@ -1,0 +1,218 @@
+{
+ "pr": 549,
+ "titulo": "Feedback dates in English like the rest of the app, not the phone's language",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T07:16:43Z",
+ "commit": "bc6d2b0a6668b4787e9809706022793039538759",
+ "ficheros": [
+  "web/fbstatus.js",
+  "web/feedback.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-23",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Las fechas de «My feedback» salen en inglés y cortas («Dec 12, 02:08 PM») aunque el móvil esté en español, y siguen así en lo publicado hoy.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en My feedback la línea de estado llega cruda del servidor y sale en español («Aplicado · PR #549») justo debajo de «✅ Applied»; no es de esta PR, pero choca con C-23 y con el propio objetivo de la PR. Admin › Feedback y la lista de la sección #feedback solo se han visto por código publicado (sin sesión de pruebas).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-549",
+  "base": "/home/node/.dentro-direccion/pruebas/base-a53d603d70c9/hechos.json",
+  "jefe": [
+   {
+    "que": "Móvil en es-ES (el mismo Date da «12/12/2026, 14:08:33»): burbuja dorada → «My feedback and its status» con 3 tarjetas simuladas (aplicado con PR, pendiente, hecho); fechas «Dec 12, 02:08 PM», «Dec 4, 04:45 AM», «Nov 30, 07:05 AM»; sin segundos ni día/mes ambiguo; sin desborde; 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_hoja_my_feedback.png"
+   },
+   {
+    "que": "Lo mismo con ratón en escritorio, locale es-ES: mismas 3 fechas en formato inglés, sin desborde, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_hoja_my_feedback.png"
+   },
+   {
+    "que": "Hoja «Send feedback» (paso previo con clic real en la burbuja) abre sin romperse tras las PR posteriores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_hoja_enviar_feedback.png"
+   },
+   {
+    "que": "Hoja «Send feedback» con ratón en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_hoja_enviar_feedback.png"
+   },
+   {
+    "que": "Sección #feedback sin sesión: pide «Sign in» y no rompe (la lista con fechas solo se ve con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_seccion_feedback.png"
+   },
+   {
+    "que": "Sección #feedback sin sesión en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_seccion_feedback.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe (la carpeta está vacía; la pasada base también lo dice). Nada probado con sesión (comprador).",
+   "Admin › Feedback (adminList) y la lista de la sección Feedback (fbstatus when()) solo se ven con cuenta admin/equipo: no clicados. Verificado en el JS servido por sides-preview: feedback.js v32 línea fdate/adminList y fbstatus.js v10 when() usan toLocaleString(\"en-US\", …); git grep en origin/main no deja ningún toLocaleString sin locale en web/.",
+   "My feedback se probó con la API /api/social?feedback=1&mine=1 simulada solo en mi navegador (datos inventados); el formato de fecha es cliente puro, pero las fechas reales del servidor no se han visto.",
+   "Pasada base: solo sin sesión; sin fallos ni errores JS. Tarjetas de entrada/QR, con/sin colateral, propia/vendida: no las toca la PR (solo fechas de Feedback), por eso no se repiten.",
+   "Publicado: la app sirve hoy feedback.js?v=32, fbstatus.js?v=10 y SW v20.379 (posteriores a esta PR); la corrección de #549 sigue intacta. Las PR #550, #553, #559 y #564 tocaron los mismos ficheros sin deshacerla. Las de la paloma (#603-#611) no tocan feedback.js ni fbstatus.js.",
+   "No se probó nada que mueva dinero; la PR tampoco lo toca. «Part of #5» no enlaza ningún feedback concreto, juzgado contra la descripción.",
+   "Sin sesión de pruebas (no existe estado_comprador.json): Admin › Feedback y la lista con fechas de la sección #feedback no se han clicado; juzgados por el JS publicado.",
+   "My feedback probado con la API simulada en el navegador del jefe (datos inventados); el formato es de cliente, pero no se han visto fechas reales del servidor.",
+   "La PR no toca dinero, escrow ni mainnet: C-30…C-35 no aplican. «Part of #5» no enlaza ningún feedback de 8 caracteres; juzgado contra la descripción."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_hoja_my_feedback.png",
+   "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_hoja_my_feedback.png",
+   "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_hoja_enviar_feedback.png",
+   "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_hoja_enviar_feedback.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-549/390_visitante_hoja_my_feedback.jpg",
+   "direccion/pruebas/PR-549/1280_visitante_hoja_my_feedback.jpg",
+   "direccion/pruebas/PR-549/1280_visitante_hoja_enviar_feedback.jpg",
+   "direccion/pruebas/PR-549/390_visitante_hoja_enviar_feedback.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-23",
+   "C-50",
+   "C-52",
+   "C-51"
+  ],
+  "linea": "Las fechas de Feedback salen como «Dec 12, 02:08 PM» en inglés aunque el móvil esté en español, y siguen así en lo publicado hoy.",
+  "motivos": [],
+  "ojo": "No toca dinero, pagos, escrow, mainnet ni contrato: checklist de Pagos sin aplicación (C-30…C-35, C-31 no se activan). Admin › Feedback y la sección #feedback con datos exigen sesión y no hay storage_state de pruebas: se juzgan por código publicado (mismo fdate/when con en-US en el JS servido) y no por clics. Menor: el texto de estado que ve el usuario en My feedback viene crudo del servidor y puede salir en español («Aplicado · PR #…»); no es de esta PR, pero contradice «todo en inglés» (C-23).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Móvil en es-ES (el mismo Date da «12/12/2026, 14:08:33»): burbuja dorada → «My feedback and its status» con 3 tarjetas simuladas (aplicado con PR, pendiente, hecho); fechas «Dec 12, 02:08 PM», «Dec 4, 04:45 AM», «Nov 30, 07:05 AM»; sin segundos ni día/mes ambiguo; sin desborde; 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_hoja_my_feedback.png"
+   },
+   {
+    "que": "Lo mismo con ratón en escritorio, locale es-ES: mismas 3 fechas en formato inglés, sin desborde, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_hoja_my_feedback.png"
+   },
+   {
+    "que": "Hoja «Send feedback» (paso previo con clic real en la burbuja) abre sin romperse tras las PR posteriores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_hoja_enviar_feedback.png"
+   },
+   {
+    "que": "Hoja «Send feedback» con ratón en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_hoja_enviar_feedback.png"
+   },
+   {
+    "que": "Sección #feedback sin sesión: pide «Sign in» y no rompe (la lista con fechas solo se ve con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_seccion_feedback.png"
+   },
+   {
+    "que": "Sección #feedback sin sesión en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_seccion_feedback.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe (la carpeta está vacía; la pasada base también lo dice). Nada probado con sesión (comprador).",
+   "Admin › Feedback (adminList) y la lista de la sección Feedback (fbstatus when()) solo se ven con cuenta admin/equipo: no clicados. Verificado en el JS servido por sides-preview: feedback.js v32 línea fdate/adminList y fbstatus.js v10 when() usan toLocaleString(\"en-US\", …); git grep en origin/main no deja ningún toLocaleString sin locale en web/.",
+   "My feedback se probó con la API /api/social?feedback=1&mine=1 simulada solo en mi navegador (datos inventados); el formato de fecha es cliente puro, pero las fechas reales del servidor no se han visto.",
+   "Pasada base: solo sin sesión; sin fallos ni errores JS. Tarjetas de entrada/QR, con/sin colateral, propia/vendida: no las toca la PR (solo fechas de Feedback), por eso no se repiten.",
+   "Publicado: la app sirve hoy feedback.js?v=32, fbstatus.js?v=10 y SW v20.379 (posteriores a esta PR); la corrección de #549 sigue intacta. Las PR #550, #553, #559 y #564 tocaron los mismos ficheros sin deshacerla. Las de la paloma (#603-#611) no tocan feedback.js ni fbstatus.js.",
+   "No se probó nada que mueva dinero; la PR tampoco lo toca. «Part of #5» no enlaza ningún feedback concreto, juzgado contra la descripción."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-23",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Las fechas de «My feedback» salen en inglés y cortas («Dec 12, 02:08 PM») aunque el móvil esté en español, y siguen así en lo publicado hoy.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en My feedback la línea de estado llega cruda del servidor y sale en español («Aplicado · PR #549») justo debajo de «✅ Applied»; no es de esta PR, pero choca con C-23 y con el propio objetivo de la PR. Admin › Feedback y la lista de la sección #feedback solo se han visto por código publicado (sin sesión de pruebas).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Móvil en es-ES: burbuja dorada → My feedback con 3 tarjetas; fechas «Dec 12, 02:08 PM», «Dec 4, 04:45 AM», «Nov 30, 07:05 AM», sin segundos ni día/mes ambiguo, sin desborde (visto por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/390_visitante_hoja_my_feedback.png"
+   },
+   {
+    "que": "Lo mismo en escritorio con ratón: mismas fechas en inglés, hoja bien centrada (visto por el CEO)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-549/jefe/1280_visitante_hoja_my_feedback.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve feedback.js?v=32 (fdate con en-US), fbstatus.js?v=10 (when con en-US) y SW sides-shell-v20.379; la corrección de #549 sigue intacta tras las PR posteriores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (no existe estado_comprador.json): Admin › Feedback y la lista con fechas de la sección #feedback no se han clicado; juzgados por el JS publicado.",
+   "My feedback probado con la API simulada en el navegador del jefe (datos inventados); el formato es de cliente, pero no se han visto fechas reales del servidor.",
+   "La PR no toca dinero, escrow ni mainnet: C-30…C-35 no aplican. «Part of #5» no enlaza ningún feedback de 8 caracteres; juzgado contra la descripción."
+  ]
+ },
+ "fecha": "2026-12-14T04:18:47Z",
+ "salida": "✅"
+}
