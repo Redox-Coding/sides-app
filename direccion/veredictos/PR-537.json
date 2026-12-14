@@ -1,0 +1,394 @@
+{
+ "pr": 537,
+ "titulo": "Visitor: retry a failed listings load at 5/15/30 s instead of showing only samples for 60 s",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T04:57:09Z",
+ "commit": "28dde8b9219a95358a9a5396ec4d152a9dd3e324",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/visitor.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si la primera carga de anuncios falla, el visitante sin cuenta ve los anuncios reales a los ~6 s en vez de pasar un minuto viendo solo «Sample».",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no añade punto a la 🧪 Test guide (C-54). Es un arreglo de un fallo de red que no se puede provocar desde la app, así que un botón Go no tendría sentido; si Redox lo exige, basta una nota en la guía. La PR habla de reintentos a 0/5/15 s, pero en lo publicado son a ~5, ~20 y ~50 s (5+15+30 acumulados): sigue cumpliendo lo prometido y no hay bucle. Nada posterior lo rompió: visitor.js publicado es el de esta PR (?v=17) y las PR de la paloma no lo tocan; sw ya va por v20.379. Sin alertas de Feedback en el mensaje.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-537",
+  "base": "/home/node/.dentro-direccion/pruebas/base-ea3e6a08f822/hechos.json",
+  "jefe": [
+   {
+    "que": "1 fallo (500) y luego OK: a los ~10 s hay anuncios reales (antes de reintentar solo muestras) [a 2,5 s pub=0 · a ~10 s pub=27 · peticiones=[(1, 0.7, '500'), (2, 0.7, '500'), (3, 5.9, 'ok')] · desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_tras_fallo_10s_recuperado.png"
+   },
+   {
+    "que": "tras recuperarse, un nuevo fallo vuelve a reintentar a los 5 s (contador reiniciado) [peticiones a t=[0.0, 5.0] · pub=27]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta→hoja qr sin colateral (ejemplo) en ethdenver27: abre ESE anuncio; X cierra; Escape cierra [h2='Solana Builders Breakfast' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_hoja_qr_sin-colateral_ejemplo.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada sin colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='General Admission' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_hoja_entrada_sin-colateral_real.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada con colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='VIP' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_hoja_entrada_colateral_real.png"
+   },
+   {
+    "que": "fallo persistente 25 s: sin bucle, siguen las tarjetas de ejemplo, sin desborde [peticiones a 25 s=4 [0.7, 0.7, 5.8, 20.8, 50.8] · pub=0 · tarjetas=9 · desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_fallo_persistente_25s_ejemplos.png"
+   },
+   {
+    "que": "fallo persistente 55 s: un solo reintento más (a ~50 s) y ya no hay más hasta el ciclo de 60 s, sin más hasta el ciclo de 60 s [peticiones a 55 s=5 [0.7, 0.7, 5.8, 20.8, 50.8]]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "1 fallo (500) y luego OK: a los ~10 s hay anuncios reales (antes de reintentar solo muestras) [a 2,5 s pub=0 · a ~10 s pub=27 · peticiones=[(1, 1.6, '500'), (2, 1.7, '500'), (3, 6.8, 'ok')] · desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_tras_fallo_10s_recuperado.png"
+   },
+   {
+    "que": "tras recuperarse, un nuevo fallo vuelve a reintentar a los 5 s (contador reiniciado) [peticiones a t=[0.0, 5.0] · pub=27]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta→hoja qr sin colateral (ejemplo) en ethdenver27: abre ESE anuncio; X cierra; Escape cierra [h2='Solana Builders Breakfast' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_qr_sin-colateral_ejemplo.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada sin colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='General Admission' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_entrada_sin-colateral_real.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada con colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='VIP' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_entrada_colateral_real.png"
+   },
+   {
+    "que": "fallo persistente 25 s: sin bucle, siguen las tarjetas de ejemplo, sin desborde [peticiones a 25 s=4 [0.8, 0.9, 5.9, 20.9, 51.0] · pub=0 · tarjetas=9 · desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_fallo_persistente_25s_ejemplos.png"
+   },
+   {
+    "que": "fallo persistente 55 s: un solo reintento más (a ~50 s) y ya no hay más hasta el ciclo de 60 s, sin más hasta el ciclo de 60 s [peticiones a 55 s=5 [0.8, 0.9, 5.9, 20.9, 51.0]]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "errores JS/consola en toda la prueba (solo aparecen los 500 simulados por mí): 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "errores JS/consola en toda la prueba (solo aparecen los 500 simulados por mí): 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía, así que no pude probar con sesión ni abrir #feedback. La PR no enlaza feedback y la capa visitor.js solo corre sin cuenta (ON()), por lo que con sesión no cambia nada; no lo he podido ver.",
+   "Los fallos los simulé con page.route en el navegador (500 en /api/listings); no toqué datos ni servidor. No probé corte de red real ni modo offline (la PR dice que no cambia).",
+   "Solo hay QR de side event de ejemplo («Sample»); no hay QR real a la venta publicado, así que probé tarjeta+hoja de QR de ejemplo. Las hojas de entrada se probaron con anuncios reales (sin y con colateral). No hay anuncios propios ni vendidos visibles para un visitante, ni hoja con oferta: no aplicables sin sesión.",
+   "No se pulsó Buy ni Make offer: se llegó a la hoja (botones visibles) y se cerró con X y con Escape.",
+   "Entorno: el node de Playwright no arranca (falta libatomic.so.1), usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node; la app se recarga sola una vez al primer arranque (service worker), y lo tuve en cuenta con reintentos en el script.",
+   "La captura de 2 s en 390 muestra «Listings · 9» todo ejemplo y la de 10 s «Listings · 1» y «1 for sale» en ETHDenver; no pude comparar contra main antes de la PR (ya no existe un despliegue anterior), me apoyo en que la prueba de la PR lo hizo y en que aquí el mismo escenario se recupera.",
+   "El fallo de /api/listings solo se pudo simular (page.route, prueba del jefe); no se probó un corte de red real ni el modo offline.",
+   "Con sesión no aplica (visitor.js solo corre sin cuenta) y no hay sesión de pruebas disponible.",
+   "No se pudo comparar contra el despliegue anterior a la PR; el «antes» se toma de la prueba de la PR y de la captura de 2 s."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_tras_fallo_2s_solo_ejemplos.png",
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_tras_fallo_10s_recuperado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_tras_fallo_10s_recuperado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_fallo_persistente_25s_ejemplos.png",
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_entrada_colateral_real.png",
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_entrada_sin-colateral_real.png",
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_qr_sin-colateral_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_hoja_entrada_colateral_real.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-537/390_visitante_tras_fallo_2s_solo_ejemplos.jpg",
+   "direccion/pruebas/PR-537/390_visitante_tras_fallo_10s_recuperado.jpg",
+   "direccion/pruebas/PR-537/1280_visitante_tras_fallo_10s_recuperado.jpg",
+   "direccion/pruebas/PR-537/390_visitante_fallo_persistente_25s_ejemplos.jpg",
+   "direccion/pruebas/PR-537/1280_visitante_hoja_entrada_colateral_real.jpg",
+   "direccion/pruebas/PR-537/1280_visitante_hoja_entrada_sin-colateral_real.jpg",
+   "direccion/pruebas/PR-537/1280_visitante_hoja_qr_sin-colateral_ejemplo.jpg",
+   "direccion/pruebas/PR-537/390_visitante_hoja_entrada_colateral_real.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si la primera carga de anuncios falla, el visitante ve los reales a los ~6 s en vez de esperar un minuto con solo ejemplos.",
+  "motivos": [],
+  "ojo": "La PR no añade punto a la 🧪 Test guide (C-54): el fallo no se puede provocar desde la app, así que no hay botón Go razonable; si Redox lo exige, bastaría una nota. Nada posterior lo rompió: visitor.js sigue idéntico a esta PR en origin/main (ningún commit lo toca desde entonces, publicado con ?v=17; el sw ya va por v20.379) y las PR de la paloma no lo tocan. La PR dice «4 GET: app.js + visitor 0/5/15 s»: en mis pruebas hay 4 peticiones a los 25 s (app.js + visitor a 0, 5 y 20 s) y solo una más a los ~50 s; en 390 a veces app.js no hace petición propia y salen 3 hasta los 25 s. Ni bucle ni más de 5 en 55 s.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "1 fallo (500) y luego OK: a los ~10 s hay anuncios reales (antes de reintentar solo muestras) [a 2,5 s pub=0 · a ~10 s pub=27 · peticiones=[(1, 0.7, '500'), (2, 0.7, '500'), (3, 5.9, 'ok')] · desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_tras_fallo_10s_recuperado.png"
+   },
+   {
+    "que": "tras recuperarse, un nuevo fallo vuelve a reintentar a los 5 s (contador reiniciado) [peticiones a t=[0.0, 5.0] · pub=27]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta→hoja qr sin colateral (ejemplo) en ethdenver27: abre ESE anuncio; X cierra; Escape cierra [h2='Solana Builders Breakfast' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_hoja_qr_sin-colateral_ejemplo.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada sin colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='General Admission' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_hoja_entrada_sin-colateral_real.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada con colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='VIP' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_hoja_entrada_colateral_real.png"
+   },
+   {
+    "que": "fallo persistente 25 s: sin bucle, siguen las tarjetas de ejemplo, sin desborde [peticiones a 25 s=4 [0.7, 0.7, 5.8, 20.8, 50.8] · pub=0 · tarjetas=9 · desborde=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_fallo_persistente_25s_ejemplos.png"
+   },
+   {
+    "que": "fallo persistente 55 s: un solo reintento más (a ~50 s) y ya no hay más hasta el ciclo de 60 s, sin más hasta el ciclo de 60 s [peticiones a 55 s=5 [0.7, 0.7, 5.8, 20.8, 50.8]]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "1 fallo (500) y luego OK: a los ~10 s hay anuncios reales (antes de reintentar solo muestras) [a 2,5 s pub=0 · a ~10 s pub=27 · peticiones=[(1, 1.6, '500'), (2, 1.7, '500'), (3, 6.8, 'ok')] · desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_tras_fallo_10s_recuperado.png"
+   },
+   {
+    "que": "tras recuperarse, un nuevo fallo vuelve a reintentar a los 5 s (contador reiniciado) [peticiones a t=[0.0, 5.0] · pub=27]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tarjeta→hoja qr sin colateral (ejemplo) en ethdenver27: abre ESE anuncio; X cierra; Escape cierra [h2='Solana Builders Breakfast' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_qr_sin-colateral_ejemplo.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada sin colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='General Admission' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_entrada_sin-colateral_real.png"
+   },
+   {
+    "que": "tarjeta→hoja entrada con colateral (real) en token27: abre ESE anuncio; X cierra; Escape cierra [h2='VIP' lst_ok=True botones=['Buy', 'Make offer'] X=True Esc=True desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_hoja_entrada_colateral_real.png"
+   },
+   {
+    "que": "fallo persistente 25 s: sin bucle, siguen las tarjetas de ejemplo, sin desborde [peticiones a 25 s=4 [0.8, 0.9, 5.9, 20.9, 51.0] · pub=0 · tarjetas=9 · desborde=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_fallo_persistente_25s_ejemplos.png"
+   },
+   {
+    "que": "fallo persistente 55 s: un solo reintento más (a ~50 s) y ya no hay más hasta el ciclo de 60 s, sin más hasta el ciclo de 60 s [peticiones a 55 s=5 [0.8, 0.9, 5.9, 20.9, 51.0]]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "errores JS/consola en toda la prueba (solo aparecen los 500 simulados por mí): 0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "errores JS/consola en toda la prueba (solo aparecen los 500 simulados por mí): 0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía, así que no pude probar con sesión ni abrir #feedback. La PR no enlaza feedback y la capa visitor.js solo corre sin cuenta (ON()), por lo que con sesión no cambia nada; no lo he podido ver.",
+   "Los fallos los simulé con page.route en el navegador (500 en /api/listings); no toqué datos ni servidor. No probé corte de red real ni modo offline (la PR dice que no cambia).",
+   "Solo hay QR de side event de ejemplo («Sample»); no hay QR real a la venta publicado, así que probé tarjeta+hoja de QR de ejemplo. Las hojas de entrada se probaron con anuncios reales (sin y con colateral). No hay anuncios propios ni vendidos visibles para un visitante, ni hoja con oferta: no aplicables sin sesión.",
+   "No se pulsó Buy ni Make offer: se llegó a la hoja (botones visibles) y se cerró con X y con Escape.",
+   "Entorno: el node de Playwright no arranca (falta libatomic.so.1), usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node; la app se recarga sola una vez al primer arranque (service worker), y lo tuve en cuenta con reintentos en el script.",
+   "La captura de 2 s en 390 muestra «Listings · 9» todo ejemplo y la de 10 s «Listings · 1» y «1 for sale» en ETHDenver; no pude comparar contra main antes de la PR (ya no existe un despliegue anterior), me apoyo en que la prueba de la PR lo hizo y en que aquí el mismo escenario se recupera."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si la primera carga de anuncios falla, el visitante sin cuenta ve los anuncios reales a los ~6 s en vez de pasar un minuto viendo solo «Sample».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no añade punto a la 🧪 Test guide (C-54). Es un arreglo de un fallo de red que no se puede provocar desde la app, así que un botón Go no tendría sentido; si Redox lo exige, basta una nota en la guía. La PR habla de reintentos a 0/5/15 s, pero en lo publicado son a ~5, ~20 y ~50 s (5+15+30 acumulados): sigue cumpliendo lo prometido y no hay bucle. Nada posterior lo rompió: visitor.js publicado es el de esta PR (?v=17) y las PR de la paloma no lo tocan; sw ya va por v20.379. Sin alertas de Feedback en el mensaje.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Primera carga con 500: a los 2 s solo se ven las 9 tarjetas «Sample» (estado de antes)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_tras_fallo_2s_solo_ejemplos.png"
+   },
+   {
+    "que": "Tras el reintento de los 5 s: la pantalla queda igual que en la pasada base sin fallo (ETHDenver «1 for sale», TOKEN2049 «6 for sale»); sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_tras_fallo_10s_recuperado.png"
+   },
+   {
+    "que": "Lo mismo en escritorio: recuperado a los ~7 s, barra de eventos con los recuentos reales",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/1280_visitante_tras_fallo_10s_recuperado.png"
+   },
+   {
+    "que": "Fallo persistente: siguen las tarjetas de ejemplo, nada en blanco, sin bucle (5 peticiones en 55 s)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-537/jefe/390_visitante_fallo_persistente_25s_ejemplos.png"
+   },
+   {
+    "que": "Referencia de la pasada base sin fallo para comparar el estado recuperado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-ea3e6a08f822/390_visitante_mercado.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve visitor.js?v=17 con failed()/FAILS; sw sides-shell-v20.379; pasada base 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "El fallo de /api/listings solo se pudo simular (page.route, prueba del jefe); no se probó un corte de red real ni el modo offline.",
+   "Con sesión no aplica (visitor.js solo corre sin cuenta) y no hay sesión de pruebas disponible.",
+   "No se pudo comparar contra el despliegue anterior a la PR; el «antes» se toma de la prueba de la PR y de la captura de 2 s."
+  ]
+ },
+ "fecha": "2026-12-14T01:27:18Z",
+ "salida": "✅"
+}
