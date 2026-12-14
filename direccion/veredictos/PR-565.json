@@ -1,0 +1,670 @@
+{
+ "pr": 565,
+ "titulo": "Sell › Publish: lock the collateral too while 'Publishing…' runs + test guide points (follow-up #484, #485)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T11:12:11Z",
+ "commit": "bedbed4b6b7ce595c7d99a34f279d7367cc13e5d",
+ "ficheros": [
+  "web/collateral.js",
+  "web/guide.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-52",
+  "C-54"
+ ],
+ "linea": "Mientras sale «Publishing…» en Vender, el colateral (casilla, 25/50/100 %, Other e importe) queda gris y no cambia, así que se bloquea el importe que veías; la guía trae los puntos sell-coll-lock y order-cancel-lock y su Go lleva a su sitio.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la guía sell-coll-lock dice «Collateral $15.00 USDC», pero en la app publicada con la tasa real sale y se bloquea 15.01 (precio 30 → 30.01); el probador verá otra cifra. Mejor «la mitad del precio que veías». Lo fusionado después (guide v49, real v198, SW v20.379) conserva lo de esta PR; collateral.js sigue en v23. Sin sesión real: publicar y cancelar se probaron con sesión simulada y peticiones retenidas. Sin alertas de #feedback enlazadas.",
+ "criterio_nuevo": "💡 C-54: si el «Should happen» de un punto de la guía da una cifra, que sea la que sale en sides-preview con la tasa real, o que se exprese como porcentaje o «el importe que veías».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-565",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f9c2e9d98351/hechos.json",
+  "jefe": [
+   {
+    "que": "Sell › QR de side event › Publish sin sesión abre «Sign in» y no publica (0 POST, sin bloqueo colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_sell_publish_pide_cuenta.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja QR sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_hoja_QR_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada con colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Guía ?t=sell-qr#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_go_sell-qr.png"
+   },
+   {
+    "que": "Guía ?t=sell-coll-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Guía ?t=order-cancel-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Sell QR + colateral 50 % (precio 30), Publish con POST retenido 3 s: toques reales en 100 %, 25 %, Other, casilla, importe y precio, más clics/inputs programáticos y repintado → todo igual, controles desactivados, aria-busy, 1 POST, prepare del importe visto; al terminar editable",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat50_precio30_publica_ok_publishing.png"
+   },
+   {
+    "que": "Mismo flujo con el POST fallando (400): tras el error todo editable y con lo escrito",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat50_precio30_publica_falla_publishing.png"
+   },
+   {
+    "que": "Colateral «Other» 12,5: durante Publishing… no cambia, se bloquea 12.5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat_other12.5_ok_publishing.png"
+   },
+   {
+    "que": "QR sin colateral (casilla desmarcada): Publishing… bloquea la caja y no se envía prepare",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_sin_colateral_ok_publishing.png"
+   },
+   {
+    "que": "Tras el error, toque real en 100 % y en la casilla vuelven a funcionar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_tras_error_editable.png"
+   },
+   {
+    "que": "Precio 12: los % ya desactivados (<5 USDC) siguen desactivados al acabar; los demás vuelven",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_precio12_despues.png"
+   },
+   {
+    "que": "Entrada (Main ticket): DentroCollLock sin controles no rompe",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_entrada_luma_sin_caja_colateral.png"
+   },
+   {
+    "que": "Guía con sesión: sell-qr / sell-coll-lock / order-cancel-lock salen con su texto; Go de sell-coll-lock abre Sell con precio 30 y colateral 50 %",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock sin pedido impagado: explica «You need an unpaid order» con botón «Open checkout»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock con pedido impagado (inyectado en la página): abre #orders/<id> y resalta Cancel",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_order-cancel-lock_con_pedido_impagado.png"
+   },
+   {
+    "que": "Tocar Cancel (petición retenida, no enviada): «Cancelling…», Pay now y Cancel desactivados",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_order-cancel-lock_tras_cancel.png"
+   },
+   {
+    "que": "Sell › QR de side event › Publish sin sesión abre «Sign in» y no publica (0 POST, sin bloqueo colgado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_sell_publish_pide_cuenta.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja QR sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_QR_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada con colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Guía ?t=sell-qr#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_go_sell-qr.png"
+   },
+   {
+    "que": "Guía ?t=sell-coll-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Guía ?t=order-cancel-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Sell QR + colateral 50 % (precio 30), Publish con POST retenido 3 s: toques reales en 100 %, 25 %, Other, casilla, importe y precio, más clics/inputs programáticos y repintado → todo igual, controles desactivados, aria-busy, 1 POST, prepare del importe visto; al terminar editable",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_colat50_precio30_publica_ok_publishing.png"
+   },
+   {
+    "que": "Mismo flujo con el POST fallando (400): tras el error todo editable y con lo escrito",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_colat50_precio30_publica_falla_publishing.png"
+   },
+   {
+    "que": "Colateral «Other» 12,5: durante Publishing… no cambia, se bloquea 12.5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_colat_other12.5_ok_publishing.png"
+   },
+   {
+    "que": "QR sin colateral (casilla desmarcada): Publishing… bloquea la caja y no se envía prepare",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_sin_colateral_ok_publishing.png"
+   },
+   {
+    "que": "Tras el error, toque real en 100 % y en la casilla vuelven a funcionar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_tras_error_editable.png"
+   },
+   {
+    "que": "Precio 12: los % ya desactivados (<5 USDC) siguen desactivados al acabar; los demás vuelven",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_precio12_despues.png"
+   },
+   {
+    "que": "Entrada (Main ticket): DentroCollLock sin controles no rompe",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_entrada_luma_sin_caja_colateral.png"
+   },
+   {
+    "que": "Guía con sesión: sell-qr / sell-coll-lock / order-cancel-lock salen con su texto; Go de sell-coll-lock abre Sell con precio 30 y colateral 50 %",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock sin pedido impagado: explica «You need an unpaid order» con botón «Open checkout»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock con pedido impagado (inyectado en la página): abre #orders/<id> y resalta Cancel",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_go_order-cancel-lock_con_pedido_impagado.png"
+   },
+   {
+    "que": "Tocar Cancel (petición retenida, no enviada): «Cancelling…», Pay now y Cancel desactivados",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_order-cancel-lock_tras_cancel.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): el «comprador» es una sesión simulada en la página (RealUI.enter con usuario falso, /api interceptada, Privy bloqueado). Todo lo que depende del servidor con cuenta real no se probó.",
+   "Publish se probó con POST /api/listings retenido y respondido por mi script (nunca llegó al servidor); la firma/aprobación de wallet del colateral (collateral=prepare) tampoco se ejecutó. Lo que mueve dinero se juzga con las pruebas de la PR (pubcoll1212.cjs: 3 tamaños, main FALLA → rama PASA) y con mi comprobación de que el importe preparado coincide con el visto (15.01 / 12.5).",
+   "order-cancel-lock se probó con un pedido «pending» inyectado en S.orders y la petición de Cancel retenida; no hay pedido impagado real ni se cancela nada en el servidor. El bloqueo de Pay now al cancelar viene de otra PR; aquí solo se verifica que la guía y su Go llevan a él.",
+   "Con la sesión simulada el mercado queda vacío (RealUI.enter reinicia los anuncios), así que tarjetas propias, vendidas o con oferta no se pudieron abrir con sesión; sí las tres tarjetas de otro (entrada con/sin colateral y QR) como visitante. Sin sesión de verdad no se pudo comprobar la sección #feedback (C-70): la PR no enlaza feedback.",
+   "Los 400 en consola de la pasada son mis propias respuestas simuladas (prepare y POST de prueba); ningún pageerror de JS.",
+   "Sin sesión de pruebas real: el comprador del jefe era simulado; publicar, aprobar el colateral en la wallet y cancelar en el servidor no se ejecutaron (se juzga con pubcoll1212.cjs de la PR: main falla → rama pasa en 3 tamaños).",
+   "No se pulsó nada que mueva dinero.",
+   "Sección #feedback no revisada con sesión; la PR no enlaza feedback."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat50_precio30_publica_ok_publishing.png",
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_guia_sell-coll-lock.png",
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_order-cancel-lock.png",
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_order-cancel-lock_tras_cancel.png",
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_QR_sin-colat.png",
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_entrada_colat.png",
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_entrada_sin-colat.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-565/390_comprador_qr_colat50_precio30_publica_ok_publishing.jpg",
+   "direccion/pruebas/PR-565/390_comprador_guia_sell-coll-lock.jpg",
+   "direccion/pruebas/PR-565/390_comprador_go_order-cancel-lock.jpg",
+   "direccion/pruebas/PR-565/390_comprador_order-cancel-lock_tras_cancel.jpg",
+   "direccion/pruebas/PR-565/1280_visitante_hoja_QR_sin-colat.jpg",
+   "direccion/pruebas/PR-565/1280_visitante_hoja_entrada_colat.jpg",
+   "direccion/pruebas/PR-565/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-565/1280_visitante_hoja_entrada_sin-colat.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "Mientras sale «Publishing…» en Vender, el colateral (casilla, 25/50/100 %, Other e importe) queda bloqueado y se bloquea el importe que viste; la guía tiene los puntos nuevos y Go lleva a su sitio.",
+  "motivos": [],
+  "ojo": "La guía sell-coll-lock promete «Collateral $15.00 USDC» con precio 30 al 50 %, pero la app publicada muestra y bloquea 15.01 (30 → 30.01 con la tasa USDC real; en la prueba del trabajador era 15 exacto por tasa simulada). No rompe nada, pero el probador verá 15.01: conviene redactarlo como «la mitad del precio» o «el importe que veías». Lo posterior (guide v49, real v198, SW v20.379) conserva todo lo de esta PR; collateral.js sigue en v23 sin cambios. Pasada base solo con visitante (sin sesión de pruebas guardada).",
+  "criterio_nuevo": "💡 C-54: si el «Should happen» de un punto de guía da una cifra, que sea la que sale con la tasa real de sides-preview (o expresarla como porcentaje), no la de un servidor local con tasa simulada.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sell › QR de side event › Publish sin sesión abre «Sign in» y no publica (0 POST, sin bloqueo colgado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_sell_publish_pide_cuenta.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja QR sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_hoja_QR_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada con colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Guía ?t=sell-qr#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_go_sell-qr.png"
+   },
+   {
+    "que": "Guía ?t=sell-coll-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Guía ?t=order-cancel-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_visitante_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Sell QR + colateral 50 % (precio 30), Publish con POST retenido 3 s: toques reales en 100 %, 25 %, Other, casilla, importe y precio, más clics/inputs programáticos y repintado → todo igual, controles desactivados, aria-busy, 1 POST, prepare del importe visto; al terminar editable",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat50_precio30_publica_ok_publishing.png"
+   },
+   {
+    "que": "Mismo flujo con el POST fallando (400): tras el error todo editable y con lo escrito",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat50_precio30_publica_falla_publishing.png"
+   },
+   {
+    "que": "Colateral «Other» 12,5: durante Publishing… no cambia, se bloquea 12.5",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat_other12.5_ok_publishing.png"
+   },
+   {
+    "que": "QR sin colateral (casilla desmarcada): Publishing… bloquea la caja y no se envía prepare",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_sin_colateral_ok_publishing.png"
+   },
+   {
+    "que": "Tras el error, toque real en 100 % y en la casilla vuelven a funcionar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_tras_error_editable.png"
+   },
+   {
+    "que": "Precio 12: los % ya desactivados (<5 USDC) siguen desactivados al acabar; los demás vuelven",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_precio12_despues.png"
+   },
+   {
+    "que": "Entrada (Main ticket): DentroCollLock sin controles no rompe",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_entrada_luma_sin_caja_colateral.png"
+   },
+   {
+    "que": "Guía con sesión: sell-qr / sell-coll-lock / order-cancel-lock salen con su texto; Go de sell-coll-lock abre Sell con precio 30 y colateral 50 %",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock sin pedido impagado: explica «You need an unpaid order» con botón «Open checkout»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock con pedido impagado (inyectado en la página): abre #orders/<id> y resalta Cancel",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_order-cancel-lock_con_pedido_impagado.png"
+   },
+   {
+    "que": "Tocar Cancel (petición retenida, no enviada): «Cancelling…», Pay now y Cancel desactivados",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_order-cancel-lock_tras_cancel.png"
+   },
+   {
+    "que": "Sell › QR de side event › Publish sin sesión abre «Sign in» y no publica (0 POST, sin bloqueo colgado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_sell_publish_pide_cuenta.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja QR sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_QR_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada sin colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Clic en tarjeta abre su hoja entrada con colateral (de otro); sin bloqueo de publicación colgado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Guía ?t=sell-qr#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_go_sell-qr.png"
+   },
+   {
+    "que": "Guía ?t=sell-coll-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Guía ?t=order-cancel-lock#guide: el punto sale con el texto nuevo; Go sin sesión abre «Sign in to Dentro»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_visitante_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Sell QR + colateral 50 % (precio 30), Publish con POST retenido 3 s: toques reales en 100 %, 25 %, Other, casilla, importe y precio, más clics/inputs programáticos y repintado → todo igual, controles desactivados, aria-busy, 1 POST, prepare del importe visto; al terminar editable",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_colat50_precio30_publica_ok_publishing.png"
+   },
+   {
+    "que": "Mismo flujo con el POST fallando (400): tras el error todo editable y con lo escrito",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_colat50_precio30_publica_falla_publishing.png"
+   },
+   {
+    "que": "Colateral «Other» 12,5: durante Publishing… no cambia, se bloquea 12.5",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_colat_other12.5_ok_publishing.png"
+   },
+   {
+    "que": "QR sin colateral (casilla desmarcada): Publishing… bloquea la caja y no se envía prepare",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_qr_sin_colateral_ok_publishing.png"
+   },
+   {
+    "que": "Tras el error, toque real en 100 % y en la casilla vuelven a funcionar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_tras_error_editable.png"
+   },
+   {
+    "que": "Precio 12: los % ya desactivados (<5 USDC) siguen desactivados al acabar; los demás vuelven",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_precio12_despues.png"
+   },
+   {
+    "que": "Entrada (Main ticket): DentroCollLock sin controles no rompe",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_entrada_luma_sin_caja_colateral.png"
+   },
+   {
+    "que": "Guía con sesión: sell-qr / sell-coll-lock / order-cancel-lock salen con su texto; Go de sell-coll-lock abre Sell con precio 30 y colateral 50 %",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_go_sell-coll-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock sin pedido impagado: explica «You need an unpaid order» con botón «Open checkout»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock con pedido impagado (inyectado en la página): abre #orders/<id> y resalta Cancel",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_go_order-cancel-lock_con_pedido_impagado.png"
+   },
+   {
+    "que": "Tocar Cancel (petición retenida, no enviada): «Cancelling…», Pay now y Cancel desactivados",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/1280_comprador_order-cancel-lock_tras_cancel.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): el «comprador» es una sesión simulada en la página (RealUI.enter con usuario falso, /api interceptada, Privy bloqueado). Todo lo que depende del servidor con cuenta real no se probó.",
+   "Publish se probó con POST /api/listings retenido y respondido por mi script (nunca llegó al servidor); la firma/aprobación de wallet del colateral (collateral=prepare) tampoco se ejecutó. Lo que mueve dinero se juzga con las pruebas de la PR (pubcoll1212.cjs: 3 tamaños, main FALLA → rama PASA) y con mi comprobación de que el importe preparado coincide con el visto (15.01 / 12.5).",
+   "order-cancel-lock se probó con un pedido «pending» inyectado en S.orders y la petición de Cancel retenida; no hay pedido impagado real ni se cancela nada en el servidor. El bloqueo de Pay now al cancelar viene de otra PR; aquí solo se verifica que la guía y su Go llevan a él.",
+   "Con la sesión simulada el mercado queda vacío (RealUI.enter reinicia los anuncios), así que tarjetas propias, vendidas o con oferta no se pudieron abrir con sesión; sí las tres tarjetas de otro (entrada con/sin colateral y QR) como visitante. Sin sesión de verdad no se pudo comprobar la sección #feedback (C-70): la PR no enlaza feedback.",
+   "Los 400 en consola de la pasada son mis propias respuestas simuladas (prepare y POST de prueba); ningún pageerror de JS."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "Mientras sale «Publishing…» en Vender, el colateral (casilla, 25/50/100 %, Other e importe) queda gris y no cambia, así que se bloquea el importe que veías; la guía trae los puntos sell-coll-lock y order-cancel-lock y su Go lleva a su sitio.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la guía sell-coll-lock dice «Collateral $15.00 USDC», pero en la app publicada con la tasa real sale y se bloquea 15.01 (precio 30 → 30.01); el probador verá otra cifra. Mejor «la mitad del precio que veías». Lo fusionado después (guide v49, real v198, SW v20.379) conserva lo de esta PR; collateral.js sigue en v23. Sin sesión real: publicar y cancelar se probaron con sesión simulada y peticiones retenidas. Sin alertas de #feedback enlazadas.",
+  "criterio_nuevo": "💡 C-54: si el «Should happen» de un punto de la guía da una cifra, que sea la que sale en sides-preview con la tasa real, o que se exprese como porcentaje o «el importe que veías».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Sell QR, precio 30, colateral 50 %, durante Publishing…: caja gris, 50 % / 15.01 marcado, nada cambia",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_qr_colat50_precio30_publica_ok_publishing.png"
+   },
+   {
+    "que": "Guía sell-coll-lock: texto nuevo legible, sin cortes; promete $15.00 (la app da 15.01)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_guia_sell-coll-lock.png"
+   },
+   {
+    "que": "Go de order-cancel-lock sin pedido impagado: hoja «You need an unpaid order» con «Open checkout»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_go_order-cancel-lock.png"
+   },
+   {
+    "que": "Pedido impagado: tras Cancel, «Cancelling…» y Pay now apagado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-565/jefe/390_comprador_order-cancel-lock_tras_cancel.png"
+   },
+   {
+    "que": "Publicado: index sirve real.js v198, collateral.js v23, guide.js v49, SW sides-shell-v20.379 (incluyen esta PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas real: el comprador del jefe era simulado; publicar, aprobar el colateral en la wallet y cancelar en el servidor no se ejecutaron (se juzga con pubcoll1212.cjs de la PR: main falla → rama pasa en 3 tamaños).",
+   "No se pulsó nada que mueva dinero.",
+   "Sección #feedback no revisada con sesión; la PR no enlaza feedback."
+  ]
+ },
+ "fecha": "2026-12-14T12:09:46Z",
+ "salida": "✅"
+}
