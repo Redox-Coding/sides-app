@@ -43,7 +43,23 @@ async function make(profile, id, amount, ticketEmailIn) {
   if (!A.UUID.test(String(id || ""))) throw A.err("bad_id", 400);
   const a = r2(Number(amount)); if (!Number.isFinite(a) || a < 1) throw A.err("bad_amount", 400);
   const l = await one("listings?id=eq." + id + "&select=" + LCOLS + ",seller:profiles!listings_seller_id_fkey(id,display_name,blocked_at)");
-  if (!l || l.status !== "active" || !l.seller || l.seller.blocked_at) throw A.err("listing_unavailable", 409);
+  if (!l || !l.seller || l.seller.blocked_at) throw A.err("listing_unavailable", 409);
+  // 14-dic (feedback ef28b5bb): a checkout that never landed stays "reserved" after pending_until.
+  // The market still shows it, but an offer required status active and died. A purchase already frees it
+  // after an on-chain check (api/orders.js). Do the same here. Never free a payment that did land.
+  if (l.status === "reserved" && !(l.reserved_until && Date.parse(l.reserved_until) > Date.now())) {
+    const stale = (await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=id,escrow_order,buyer_wallet,order_seq")) || [];
+    for (const so of stale) {
+      let on = null;
+      try { on = so.escrow_order ? await X.readOrder(so.escrow_order) : null; }
+      catch (_) { throw A.err("escrow_unavailable", 503); }
+      if (on && on.buyer.toBase58() === so.buyer_wallet && String(on.order_id) === String(so.order_seq)) throw A.err("listing_unavailable", 409);
+    }
+    if (stale.length) await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
+    await A.sb("listings?id=eq." + id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null, updated_at: nowIso() } });
+    l.status = "active"; l.reserved_until = null;
+  }
+  if (l.status !== "active") throw A.err("listing_unavailable", 409);
   if (l.seller_id === profile.id) throw A.err("own_listing", 409);
   if (l.kind === "transfer" && l.custody !== "held") throw A.err("listing_unavailable", 409);
   if (l.kind === "transfer" && ((await one("listings?id=eq." + id + "&select=draft").catch(() => null)) || {}).draft) throw A.err("listing_unavailable", 409); // 10-dic draft (ticket first)
