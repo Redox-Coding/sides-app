@@ -1,0 +1,405 @@
+{
+ "pr": 564,
+ "titulo": "Feedback section: a status the app doesn't know no longer breaks Details (shows as '• <status>' in grey)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T10:56:12Z",
+ "commit": "5641cd47efa72af117b798d7a9fc4348d0487b3b",
+ "ficheros": [
+  "web/fbstatus.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-70"
+ ],
+ "linea": "En Feedback, si llega un estado que la app no conoce, «Details» ya se abre: ese estado sale como «• nombre» en gris y el texto, los veredictos y el historial se pueden leer.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: una clave como «constructor» sale en el historial sin icono (se ve en la tarjeta de prueba cccc3333, en 390); es menor y se puede arreglar con Object.hasOwn más adelante. Si el estado desconocido es el de la propia tarjeta, sigue saliendo como «Received» (es de antes de esta PR y la PR lo dice). Una clave con HTML se muestra como texto, sin ejecutarse. No hay punto en la Test guide (C-54), pero es un arreglo interno de la sección Feedback y no una función nueva. Lo publicado sirve fbstatus.js?v=10 con sm() y sw v20.379. Las PR posteriores (Paloma #603-#611) no tocan fbstatus.js, así que nada lo rompió después. La pasada base no tiene errores JS ni fallos.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-564",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f2fc8b31e3ec/hechos.json",
+  "jefe": [
+   {
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_visitante_feedback_sin_sesion.png",
+    "que": "abrir #feedback sin sesión: pide entrar, sin errores, pestaña Feedback oculta"
+   },
+   {
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_visitante_hoja_mercado.png",
+    "que": "tocar una tarjeta del mercado abre su hoja (Buy/Make offer visibles, no se pulsan)"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_lista_nuevo.png",
+    "que": "lista Feedback (nuevo): se pintan las 5 tarjetas con sesión simulada [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_aaaa1111_nuevo.png",
+    "que": "Details de la tarjeta aaaa1111 (known) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_nuevo.png",
+    "que": "Details de la tarjeta bbbb2222 (unknown) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_cccc3333_nuevo.png",
+    "que": "Details de la tarjeta cccc3333 (edge) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_dddd4444_nuevo.png",
+    "que": "Details de la tarjeta dddd4444 (empty) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_filtro_received_nuevo.png",
+    "que": "filtro «Received» (nuevo): la tarjeta de estado desconocido ya no cuenta como received? (solo informativo: cae en received) [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "que": "CONTROL con el fbstatus anterior a la PR (v9 inyectado en el navegador): Details de la tarjeta con veredicto/historial desconocido NO abre y lanza «reading 'c'» (confirma el bug que describe la PR)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_antiguo.png"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_visitante_feedback_sin_sesion.png",
+    "que": "abrir #feedback sin sesión: pide entrar, sin errores, pestaña Feedback oculta"
+   },
+   {
+    "que": "tocar una tarjeta del mercado abre su hoja (Buy/Make offer visibles, no se pulsan; reintento tras un timeout de carga ajeno a la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_visitante_hoja_mercado.png"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_lista_nuevo.png",
+    "que": "lista Feedback (nuevo): se pintan las 5 tarjetas con sesión simulada [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_aaaa1111_nuevo.png",
+    "que": "Details de la tarjeta aaaa1111 (known) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_bbbb2222_nuevo.png",
+    "que": "Details de la tarjeta bbbb2222 (unknown) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_cccc3333_nuevo.png",
+    "que": "Details de la tarjeta cccc3333 (edge) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_dddd4444_nuevo.png",
+    "que": "Details de la tarjeta dddd4444 (empty) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_filtro_received_nuevo.png",
+    "que": "filtro «Received» (nuevo): la tarjeta de estado desconocido ya no cuenta como received? (solo informativo: cae en received) [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "que": "CONTROL con el fbstatus anterior a la PR (v9 inyectado en el navegador): Details de la tarjeta con veredicto/historial desconocido NO abre y lanza «reading 'c'» (confirma el bug que describe la PR)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_bbbb2222_antiguo.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío), así que no pude entrar con sesión real: la sección Feedback con sesión la probé SIMULANDO sesión (S.user.real=true, RealUI.call sin token) y la respuesta de /api/feedback?team=1 simulada en el navegador (5 tarjetas: conocida, veredicto+historial desconocidos, claves ausentes/HTML/«constructor», vacía y sin track). La lista real del servidor y las capturas reales de feedback no se vieron.",
+   "Sin sesión real no pude abrir la hoja de entrada/QR propia, vendida o con oferta: la PR no toca esas pantallas ni dinero; solo comprobé sin sesión que la hoja del mercado abre y que #feedback pide entrar, sin errores JS (390 y 1280).",
+   "No pulsé nada que mueva dinero (comprar, ofertar, aceptar, retirar). Los puntos de dinero de la checklist (cifras 2,5 %/0,05 $, doble confirmación C-30, escrow, mainnet) no aplican: la PR solo cambia pintar estados de Feedback en 3 ficheros web/.",
+   "Solo se probó la versión publicada (v20.379 del SW, ya con las PR posteriores); la PR no declara punto en la Test guide (C-54), no lo busqué más.",
+   "La sesión y /api/feedback?team=1 están simuladas en las pruebas del jefe, porque no hay estado_comprador.json: la lista real del servidor no se vio con sesión real.",
+   "Las capturas de la carpeta del jefe se miraron con Read, porque view_image no tiene permiso en /home/node/.dentro-direccion.",
+   "No se pulsó nada que mueva dinero; la PR no toca dinero, escrow ni mainnet."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_nuevo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_antiguo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_bbbb2222_nuevo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_aaaa1111_nuevo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_visitante_hoja_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_visitante_hoja_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/base-f2fc8b31e3ec/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f2fc8b31e3ec/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-564/390_comprador-simulado_feedback_details_bbbb2222_nuevo.jpg",
+   "direccion/pruebas/PR-564/390_comprador-simulado_feedback_details_bbbb2222_antiguo.jpg",
+   "direccion/pruebas/PR-564/1280_comprador-simulado_feedback_details_bbbb2222_nuevo.jpg",
+   "direccion/pruebas/PR-564/390_comprador-simulado_feedback_details_aaaa1111_nuevo.jpg",
+   "direccion/pruebas/PR-564/1280_visitante_hoja_mercado.jpg",
+   "direccion/pruebas/PR-564/390_visitante_hoja_mercado.jpg",
+   "direccion/pruebas/PR-564/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-564/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-50",
+   "C-51",
+   "C-70",
+   "C-31"
+  ],
+  "linea": "En Feedback, un estado que la app no conoce ya no rompe «Details»: se ve como «• nombre» en gris y el resto de la tarjeta se pinta.",
+  "motivos": [],
+  "ojo": "Menor: una clave que coincide con una propiedad de Object (p. ej. «constructor») pasa el `SM[k] ||` y se pinta sin icono; mejor `Object.hasOwn(SM,k)` en un futuro cambio. Y el estado propio desconocido de la tarjeta sigue cayendo en «Received» (el fallback de stage(), anterior a la PR y declarado en ella). No afecta a pagos: la PR no toca escrow, ofertas, importes ni mainnet. Verificado en la app publicada: index.html sirve fbstatus.js?v=10 y la función sm() está en el fichero desplegado; las PR posteriores (Paloma #603-#611 etc.) no tocan fbstatus.js, así que nada lo rompió después.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_visitante_feedback_sin_sesion.png",
+    "que": "abrir #feedback sin sesión: pide entrar, sin errores, pestaña Feedback oculta"
+   },
+   {
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_visitante_hoja_mercado.png",
+    "que": "tocar una tarjeta del mercado abre su hoja (Buy/Make offer visibles, no se pulsan)"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_lista_nuevo.png",
+    "que": "lista Feedback (nuevo): se pintan las 5 tarjetas con sesión simulada [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_aaaa1111_nuevo.png",
+    "que": "Details de la tarjeta aaaa1111 (known) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_nuevo.png",
+    "que": "Details de la tarjeta bbbb2222 (unknown) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_cccc3333_nuevo.png",
+    "que": "Details de la tarjeta cccc3333 (edge) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_dddd4444_nuevo.png",
+    "que": "Details de la tarjeta dddd4444 (empty) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_filtro_received_nuevo.png",
+    "que": "filtro «Received» (nuevo): la tarjeta de estado desconocido ya no cuenta como received? (solo informativo: cae en received) [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "que": "CONTROL con el fbstatus anterior a la PR (v9 inyectado en el navegador): Details de la tarjeta con veredicto/historial desconocido NO abre y lanza «reading 'c'» (confirma el bug que describe la PR)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_antiguo.png"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_visitante_feedback_sin_sesion.png",
+    "que": "abrir #feedback sin sesión: pide entrar, sin errores, pestaña Feedback oculta"
+   },
+   {
+    "que": "tocar una tarjeta del mercado abre su hoja (Buy/Make offer visibles, no se pulsan; reintento tras un timeout de carga ajeno a la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_visitante_hoja_mercado.png"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_lista_nuevo.png",
+    "que": "lista Feedback (nuevo): se pintan las 5 tarjetas con sesión simulada [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_aaaa1111_nuevo.png",
+    "que": "Details de la tarjeta aaaa1111 (known) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_bbbb2222_nuevo.png",
+    "que": "Details de la tarjeta bbbb2222 (unknown) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_cccc3333_nuevo.png",
+    "que": "Details de la tarjeta cccc3333 (edge) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_dddd4444_nuevo.png",
+    "que": "Details de la tarjeta dddd4444 (empty) con la versión nuevo [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_filtro_received_nuevo.png",
+    "que": "filtro «Received» (nuevo): la tarjeta de estado desconocido ya no cuenta como received? (solo informativo: cae en received) [sesión SIMULADA: S.user.real + API /api/feedback?team=1 simulada; no hay estado_comprador.json]"
+   },
+   {
+    "que": "CONTROL con el fbstatus anterior a la PR (v9 inyectado en el navegador): Details de la tarjeta con veredicto/historial desconocido NO abre y lanza «reading 'c'» (confirma el bug que describe la PR)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_bbbb2222_antiguo.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío), así que no pude entrar con sesión real: la sección Feedback con sesión la probé SIMULANDO sesión (S.user.real=true, RealUI.call sin token) y la respuesta de /api/feedback?team=1 simulada en el navegador (5 tarjetas: conocida, veredicto+historial desconocidos, claves ausentes/HTML/«constructor», vacía y sin track). La lista real del servidor y las capturas reales de feedback no se vieron.",
+   "Sin sesión real no pude abrir la hoja de entrada/QR propia, vendida o con oferta: la PR no toca esas pantallas ni dinero; solo comprobé sin sesión que la hoja del mercado abre y que #feedback pide entrar, sin errores JS (390 y 1280).",
+   "No pulsé nada que mueva dinero (comprar, ofertar, aceptar, retirar). Los puntos de dinero de la checklist (cifras 2,5 %/0,05 $, doble confirmación C-30, escrow, mainnet) no aplican: la PR solo cambia pintar estados de Feedback en 3 ficheros web/.",
+   "Solo se probó la versión publicada (v20.379 del SW, ya con las PR posteriores); la PR no declara punto en la Test guide (C-54), no lo busqué más."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-70"
+  ],
+  "linea": "En Feedback, si llega un estado que la app no conoce, «Details» ya se abre: ese estado sale como «• nombre» en gris y el texto, los veredictos y el historial se pueden leer.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: una clave como «constructor» sale en el historial sin icono (se ve en la tarjeta de prueba cccc3333, en 390); es menor y se puede arreglar con Object.hasOwn más adelante. Si el estado desconocido es el de la propia tarjeta, sigue saliendo como «Received» (es de antes de esta PR y la PR lo dice). Una clave con HTML se muestra como texto, sin ejecutarse. No hay punto en la Test guide (C-54), pero es un arreglo interno de la sección Feedback y no una función nueva. Lo publicado sirve fbstatus.js?v=10 con sm() y sw v20.379. Las PR posteriores (Paloma #603-#611) no tocan fbstatus.js, así que nada lo rompió después. La pasada base no tiene errores JS ni fallos.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Details de la tarjeta con veredicto «needs-info» y un historial desconocido: abre y muestra «• needs-info» y «• Reopened by the job» en gris",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_nuevo.png"
+   },
+   {
+    "que": "la misma tarjeta con el fbstatus anterior a la PR: Details no abre (confirma el bug)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_bbbb2222_antiguo.png"
+   },
+   {
+    "que": "Details de la tarjeta con estado desconocido en escritorio: abre bien, sin cortes",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/1280_comprador-simulado_feedback_details_bbbb2222_nuevo.png"
+   },
+   {
+    "que": "la tarjeta con estados conocidos se ve igual que antes (✅ Applied · CEO approved, historial 📥/🧪/✅)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_aaaa1111_nuevo.png"
+   },
+   {
+    "que": "claves raras: sin estado sale «• ?»; con HTML sale como texto, escapado; con «constructor» sale sin icono (menor)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-564/jefe/390_comprador-simulado_feedback_details_cccc3333_nuevo.png"
+   }
+  ],
+  "limites": [
+   "La sesión y /api/feedback?team=1 están simuladas en las pruebas del jefe, porque no hay estado_comprador.json: la lista real del servidor no se vio con sesión real.",
+   "Las capturas de la carpeta del jefe se miraron con Read, porque view_image no tiene permiso en /home/node/.dentro-direccion.",
+   "No se pulsó nada que mueva dinero; la PR no toca dinero, escrow ni mainnet."
+  ]
+ },
+ "fecha": "2026-12-14T10:07:28Z",
+ "salida": "✅"
+}
