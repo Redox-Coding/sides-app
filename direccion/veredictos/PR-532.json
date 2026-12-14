@@ -1,0 +1,535 @@
+{
+ "pr": 532,
+ "titulo": "Ticket page: a delivered ticket that fails to download says so with Try again (custody.js v4, SW v19.470)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T02:47:09Z",
+ "commit": "6d49c5a865dc7306e7dfae162520106f6a405686",
+ "ficheros": [
+  "web/custody.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-12",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Si Dentro ya te entregó la entrada y el archivo no baja al móvil, la página del pedido ya no dice «Dentro sends you the ticket»: dice «Your ticket is here · Delivered», «Couldn't download your ticket» y un botón Try again que la vuelve a bajar.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) archivo + enlace con el archivo caído: el título dice «Your ticket is ready to claim» encima de «Couldn't download your ticket»; mejor «Your ticket is here» cuando hay archivos entregados aunque falten (390_comprador_link_plus_file_500_1.png). (2) Try again sin red no da respuesta nueva: vuelve el mismo aviso; un toast «Still offline» ayudaría. (3) C-54: no hay punto en la 🧪 Test guide ni enlace ?t=; es un estado de error difícil de forzar a mano, por eso no bloqueo, pero queda pendiente. (4) Probado con comprador SIMULADO (no hay sesión de pruebas real) y con el SW bloqueado. Lo posterior (Paloma #603-#611) no lo rompió: sides-preview sirve custody.js?v=4 y sides-shell-v20.379.",
+ "criterio_nuevo": "💡 C-54 bis: un estado de error que no se puede provocar a mano (500 del servidor, descarga fallida) entra en la guía con un punto ?t= que lo simule (p. ej. ?t=ticket-download-fail), para que Mano o Morlito lo vean con el dedo.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-532",
+  "base": "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/hechos.json",
+  "jefe": [
+   {
+    "que": "Entrega PDF, ticket_file 500: «Your ticket is here · Delivered», «Couldn't download your ticket» y Try again (sin «Dentro sends you»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Sin desborde horizontal en la página del pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Try again con el servidor aún roto: descarga de nuevo (nueva petición), vuelve al aviso con botón activo (no se queda en «Downloading…»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_2_reintento_falla.png"
+   },
+   {
+    "que": "Try again con el servidor arreglado: sale «Open ticket (PDF)», «opens without internet», sin aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_3_reintento_ok.png"
+   },
+   {
+    "que": "2 archivos, el 2º da 500: botón del 1º + «Couldn't download your ticket (1 of 2 files)» + Try again",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_dos_archivos_falla_uno_1.png"
+   },
+   {
+    "que": "2 archivos: Try again con el 2º ya disponible → 2 «Open ticket» y sin aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_dos_archivos_falla_uno_2_reintento_ok.png"
+   },
+   {
+    "que": "Sin red (offline) tras llegar al pedido: el aviso dice «you're offline» o el detalle no pinta mentira",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_offline_1.png"
+   },
+   {
+    "que": "Wallet pass (pkpass) con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pkpass_500_1.png"
+   },
+   {
+    "que": "imagen con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_image_500_1.png"
+   },
+   {
+    "que": "Solo enlace (sin archivos) NO muestra aviso de descarga y sí «Claim your ticket»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_link_only_1.png"
+   },
+   {
+    "que": "Archivo + enlace, archivo con 500: aviso + Try again y el enlace Claim sigue ahí (título coherente)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_link_plus_file_500_1.png"
+   },
+   {
+    "que": "No entregada (status held): sigue «Held by Dentro · Dentro sends you the ticket», sin aviso falso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_held_no_entregada_1.png"
+   },
+   {
+    "que": "Entrega PDF, ticket_file 500: «Your ticket is here · Delivered», «Couldn't download your ticket» y Try again (sin «Dentro sends you»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Sin desborde horizontal en la página del pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Try again con el servidor aún roto: descarga de nuevo (nueva petición), vuelve al aviso con botón activo (no se queda en «Downloading…»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_2_reintento_falla.png"
+   },
+   {
+    "que": "Try again con el servidor arreglado: sale «Open ticket (PDF)», «opens without internet», sin aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_3_reintento_ok.png"
+   },
+   {
+    "que": "2 archivos, el 2º da 500: botón del 1º + «Couldn't download your ticket (1 of 2 files)» + Try again",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_dos_archivos_falla_uno_1.png"
+   },
+   {
+    "que": "2 archivos: Try again con el 2º ya disponible → 2 «Open ticket» y sin aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_dos_archivos_falla_uno_2_reintento_ok.png"
+   },
+   {
+    "que": "Sin red (offline) tras llegar al pedido: el aviso dice «you're offline» o el detalle no pinta mentira",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_offline_1.png"
+   },
+   {
+    "que": "Wallet pass (pkpass) con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pkpass_500_1.png"
+   },
+   {
+    "que": "imagen con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_image_500_1.png"
+   },
+   {
+    "que": "Solo enlace (sin archivos) NO muestra aviso de descarga y sí «Claim your ticket»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_link_only_1.png"
+   },
+   {
+    "que": "Archivo + enlace, archivo con 500: aviso + Try again y el enlace Claim sigue ahí (título coherente)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_link_plus_file_500_1.png"
+   },
+   {
+    "que": "No entregada (status held): sigue «Held by Dentro · Dentro sends you the ticket», sin aviso falso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_held_no_entregada_1.png"
+   },
+   {
+    "que": "Visitante abre #orders/<id>: no hay error JS, pide entrar; custody.js?v servido",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "Visitante abre #orders/<id>: no hay error JS, pide entrar; custody.js?v servido",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_visitante_pedido_sin_sesion.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo cubrió visitante. Sin sesión real no se puede ver un pedido entregado real.",
+   "El estado de comprador es SIMULADO: stub de Privy, S.user a mano y /api/orders (pedido unlocked + custody_ticket) y ticket_file (500 / PDF) interceptados en el navegador. Todo lo demás (index.html, custody.js?v=4, tickets.js, flows.js, luma.js) es el código publicado en sides-preview. No se probó un 500 real del servidor ni un pedido real con custodia.",
+   "Probado con service_workers bloqueados (para no servir cachés viejas): no se probó el comportamiento con el SW instalado y la app sin conexión real. «Offline» se probó con context.set_offline tras cargar.",
+   "No existe un pedido real de tipo QR/side event con custodia PDF; el aviso solo aplica a transfer (PDF/pkpass/imagen). La rama QR con imagen sale antes del cambio y no se tocó. Pedido de otro/vendido/propia: no aplican a la página de comprador del pedido; la pasada base cubre tarjetas y hojas del mercado sin cambios.",
+   "No se pulsó Open ticket (PDF), Save ni Claim your ticket (abren archivo/enlace externo); solo se comprobó que aparecen. Ninguna petición que mueva dinero salió (STRAY=[]).",
+   "Pasada base: sin errores JS ni fallos; «You pay» en la guía y «held by Dentro» en mercado son vigiladas ajenas a esta PR.",
+   "Sin sesión de pruebas real: el comprador y el pedido entregado son simulados (Privy stub, /api/orders y ticket_file interceptados); no se vio un 500 real ni un pedido real con custodia.",
+   "Probado con service worker bloqueado; no se probó la app instalada sin conexión real.",
+   "No se pulsó Open ticket, Save ni Claim (abren archivo/enlace externo); nada que mueva dinero.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_3_reintento_ok.png",
+   "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_dos_archivos_falla_uno_1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_link_plus_file_500_1.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-532/390_comprador_pdf_500_1.jpg",
+   "direccion/pruebas/PR-532/390_comprador_pdf_500_3_reintento_ok.jpg",
+   "direccion/pruebas/PR-532/390_comprador_dos_archivos_falla_uno_1.jpg",
+   "direccion/pruebas/PR-532/390_comprador_link_plus_file_500_1.jpg",
+   "direccion/pruebas/PR-532/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-532/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-532/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-532/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si Dentro ya te entregó la entrada y el archivo no baja, ahora lo dice («Couldn't download your ticket») y puedes tocar Try again, en móvil y en escritorio.",
+  "motivos": [],
+  "ojo": "Dos detalles menores, sin bloquear: (1) archivo + enlace con el archivo caído: el título dice «Your ticket is ready to claim» junto al aviso y el reintento, un poco contradictorio (ver 390_comprador_link_plus_file_500_1.png); (2) con Try again sin red no hay respuesta visible, solo vuelve el mismo aviso con «you're offline». Además C-54: la PR no añade punto en la guía de pruebas ni enlace ?t= (es un arreglo de estado de error, difícil de forzar sin simulación). Nada posterior (Paloma #603-#611, etc.) lo rompió: custody.js?v=4 sigue servido y SW v20.379 publicado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Entrega PDF, ticket_file 500: «Your ticket is here · Delivered», «Couldn't download your ticket» y Try again (sin «Dentro sends you»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Sin desborde horizontal en la página del pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Try again con el servidor aún roto: descarga de nuevo (nueva petición), vuelve al aviso con botón activo (no se queda en «Downloading…»)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_2_reintento_falla.png"
+   },
+   {
+    "que": "Try again con el servidor arreglado: sale «Open ticket (PDF)», «opens without internet», sin aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_3_reintento_ok.png"
+   },
+   {
+    "que": "2 archivos, el 2º da 500: botón del 1º + «Couldn't download your ticket (1 of 2 files)» + Try again",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_dos_archivos_falla_uno_1.png"
+   },
+   {
+    "que": "2 archivos: Try again con el 2º ya disponible → 2 «Open ticket» y sin aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_dos_archivos_falla_uno_2_reintento_ok.png"
+   },
+   {
+    "que": "Sin red (offline) tras llegar al pedido: el aviso dice «you're offline» o el detalle no pinta mentira",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_offline_1.png"
+   },
+   {
+    "que": "Wallet pass (pkpass) con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pkpass_500_1.png"
+   },
+   {
+    "que": "imagen con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_image_500_1.png"
+   },
+   {
+    "que": "Solo enlace (sin archivos) NO muestra aviso de descarga y sí «Claim your ticket»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_link_only_1.png"
+   },
+   {
+    "que": "Archivo + enlace, archivo con 500: aviso + Try again y el enlace Claim sigue ahí (título coherente)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_link_plus_file_500_1.png"
+   },
+   {
+    "que": "No entregada (status held): sigue «Held by Dentro · Dentro sends you the ticket», sin aviso falso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_held_no_entregada_1.png"
+   },
+   {
+    "que": "Entrega PDF, ticket_file 500: «Your ticket is here · Delivered», «Couldn't download your ticket» y Try again (sin «Dentro sends you»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Sin desborde horizontal en la página del pedido",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Try again con el servidor aún roto: descarga de nuevo (nueva petición), vuelve al aviso con botón activo (no se queda en «Downloading…»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_2_reintento_falla.png"
+   },
+   {
+    "que": "Try again con el servidor arreglado: sale «Open ticket (PDF)», «opens without internet», sin aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pdf_500_3_reintento_ok.png"
+   },
+   {
+    "que": "2 archivos, el 2º da 500: botón del 1º + «Couldn't download your ticket (1 of 2 files)» + Try again",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_dos_archivos_falla_uno_1.png"
+   },
+   {
+    "que": "2 archivos: Try again con el 2º ya disponible → 2 «Open ticket» y sin aviso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_dos_archivos_falla_uno_2_reintento_ok.png"
+   },
+   {
+    "que": "Sin red (offline) tras llegar al pedido: el aviso dice «you're offline» o el detalle no pinta mentira",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_offline_1.png"
+   },
+   {
+    "que": "Wallet pass (pkpass) con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_pkpass_500_1.png"
+   },
+   {
+    "que": "imagen con 500: aviso + Try again (mismo trato que el PDF)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_image_500_1.png"
+   },
+   {
+    "que": "Solo enlace (sin archivos) NO muestra aviso de descarga y sí «Claim your ticket»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_link_only_1.png"
+   },
+   {
+    "que": "Archivo + enlace, archivo con 500: aviso + Try again y el enlace Claim sigue ahí (título coherente)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_link_plus_file_500_1.png"
+   },
+   {
+    "que": "No entregada (status held): sigue «Held by Dentro · Dentro sends you the ticket», sin aviso falso",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_comprador_held_no_entregada_1.png"
+   },
+   {
+    "que": "Visitante abre #orders/<id>: no hay error JS, pide entrar; custody.js?v servido",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_visitante_pedido_sin_sesion.png"
+   },
+   {
+    "que": "Visitante abre #orders/<id>: no hay error JS, pide entrar; custody.js?v servido",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/1280_visitante_pedido_sin_sesion.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base solo cubrió visitante. Sin sesión real no se puede ver un pedido entregado real.",
+   "El estado de comprador es SIMULADO: stub de Privy, S.user a mano y /api/orders (pedido unlocked + custody_ticket) y ticket_file (500 / PDF) interceptados en el navegador. Todo lo demás (index.html, custody.js?v=4, tickets.js, flows.js, luma.js) es el código publicado en sides-preview. No se probó un 500 real del servidor ni un pedido real con custodia.",
+   "Probado con service_workers bloqueados (para no servir cachés viejas): no se probó el comportamiento con el SW instalado y la app sin conexión real. «Offline» se probó con context.set_offline tras cargar.",
+   "No existe un pedido real de tipo QR/side event con custodia PDF; el aviso solo aplica a transfer (PDF/pkpass/imagen). La rama QR con imagen sale antes del cambio y no se tocó. Pedido de otro/vendido/propia: no aplican a la página de comprador del pedido; la pasada base cubre tarjetas y hojas del mercado sin cambios.",
+   "No se pulsó Open ticket (PDF), Save ni Claim your ticket (abren archivo/enlace externo); solo se comprobó que aparecen. Ninguna petición que mueva dinero salió (STRAY=[]).",
+   "Pasada base: sin errores JS ni fallos; «You pay» en la guía y «held by Dentro» en mercado son vigiladas ajenas a esta PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-12",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Si Dentro ya te entregó la entrada y el archivo no baja al móvil, la página del pedido ya no dice «Dentro sends you the ticket»: dice «Your ticket is here · Delivered», «Couldn't download your ticket» y un botón Try again que la vuelve a bajar.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) archivo + enlace con el archivo caído: el título dice «Your ticket is ready to claim» encima de «Couldn't download your ticket»; mejor «Your ticket is here» cuando hay archivos entregados aunque falten (390_comprador_link_plus_file_500_1.png). (2) Try again sin red no da respuesta nueva: vuelve el mismo aviso; un toast «Still offline» ayudaría. (3) C-54: no hay punto en la 🧪 Test guide ni enlace ?t=; es un estado de error difícil de forzar a mano, por eso no bloqueo, pero queda pendiente. (4) Probado con comprador SIMULADO (no hay sesión de pruebas real) y con el SW bloqueado. Lo posterior (Paloma #603-#611) no lo rompió: sides-preview sirve custody.js?v=4 y sides-shell-v20.379.",
+  "criterio_nuevo": "💡 C-54 bis: un estado de error que no se puede provocar a mano (500 del servidor, descarga fallida) entra en la guía con un punto ?t= que lo simule (p. ej. ?t=ticket-download-fail), para que Mano o Morlito lo vean con el dedo.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Entrega PDF con descarga 500: «Your ticket is here · Delivered to you», «Couldn't download your ticket» y Try again, sin «Dentro sends you the ticket»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_1.png"
+   },
+   {
+    "que": "Try again con el servidor arreglado: «Open ticket (PDF)» + Save, «opens without internet», sin aviso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_pdf_500_3_reintento_ok.png"
+   },
+   {
+    "que": "2 archivos, falla uno: botón del primero + «(1 of 2 files)» + Try again",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_dos_archivos_falla_uno_1.png"
+   },
+   {
+    "que": "Archivo + enlace con archivo caído: aviso, Try again y Claim siguen; título «ready to claim» algo contradictorio (ojo)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_link_plus_file_500_1.png"
+   },
+   {
+    "que": "No entregada (held): sigue «Held by Dentro for you», sin aviso falso",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-532/jefe/390_comprador_held_no_entregada_1.png"
+   },
+   {
+    "que": "Pasada base: My tickets sin sesión pide entrar, 0 errores JS, 0 fallos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "sides-preview sirve custody.js?v=4 y SW sides-shell-v20.379 (curl)",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas real: el comprador y el pedido entregado son simulados (Privy stub, /api/orders y ticket_file interceptados); no se vio un 500 real ni un pedido real con custodia.",
+   "Probado con service worker bloqueado; no se probó la app instalada sin conexión real.",
+   "No se pulsó Open ticket, Save ni Claim (abren archivo/enlace externo); nada que mueva dinero.",
+   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-14T00:07:23Z",
+ "salida": "✅"
+}
