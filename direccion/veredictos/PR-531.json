@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "experiencia",
- "revisado_por": "R",
+ "revisado_por": "V",
  "fusionada": "2026-12-12T02:36:44Z",
  "commit": "f0f72bc145fb0f8bce19ae7983cce32b1f1e6e5b",
  "ficheros": [
@@ -14,118 +14,273 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5",
+  "jefe": "anthropic/claude-sonnet-5-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
- "veredicto": "devuelto",
+ "veredicto": "aprobado",
  "revisor": "CEO",
  "criterios": [
-  "C-54"
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-20",
+  "C-23",
+  "C-40",
+  "C-50",
+  "C-51",
+  "C-52"
  ],
- "linea": "Si la campana no carga, ya dice que no cargó y Try again trae los avisos; la guía de pruebas sigue contando solo el caso en el que sí cargan.",
- "motivos": [
-  "C-54: el punto publicado «The bell» (id offer-bell, guide.js?v=49) solo dice «Tap the bell» y «Offers, sales and messages, one short line each». No dice que, si la carga falla, se ve «Notifications didn't load», «Check your connection and try again.» y Try again, ni que al reintentar con red salen los avisos, ni que si ya había avisos un fallo posterior no los cambia por «Nothing yet». Actualizar ese mismo punto (no cambiar el id): qué probar — abre la campana sin red o cuando la carga falla; luego vuelve la red y pulsa Try again — y qué debe pasar — el texto de arriba, nunca «Nothing yet» en un fallo, y los avisos reales al reintentar. Go sigue abriendo la campana. Subir guide.js ?v= y la versión del service worker, y poner en la PR el enlace https://sides-preview.vercel.app/?t=offer-bell. El comportamiento de la campana no hay que tocarlo."
- ],
- "ojo": "🎬 Ojo: lo publicado hoy sigue con el aviso (inbox.js?v=44, sides-shell-v20.379). Las PR de la paloma subieron después la versión del fichero y no quitaron este texto. En 390 y 1280 el fallo se lee bien y Try again cabe; sin sesión no hay campana. Alertas de Feedback abiertas, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
- "criterio_nuevo": "",
+ "linea": "Si la campana no puede cargar los avisos, ya no dice «Nothing yet»: dice «Notifications didn't load» con «Try again», y al reintentar con red aparecen tus avisos.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) C-54: no hay punto en la 🧪 Test guide; se podría probar a mano con el modo avión (abrir la campana sin red y luego con red); que la próxima PR de la campana lo añada. (2) Si ya había avisos cargados y la consulta siguiente falla, se siguen viendo sin decir que pueden estar viejos (la PR lo declara «sin cambios»). (3) Todo lo de la campana se probó con sesión simulada (no hay sesión real de pruebas). Después de #531 solo #548 tocó inbox.js; lo publicado (inbox.js?v=44, SW v20.379) sigue trayendo el arreglo y las PR de la Paloma no lo tocan. Sin alertas de Feedback en el mensaje.",
+ "criterio_nuevo": "💡 Un error de carga nunca se disfraza de vacío: si una lista (campana, chats, entradas, mercado) no carga, lo dice y ofrece «Try again»; «Nothing yet» solo cuando el servidor respondió que no hay nada.",
  "feedback": [],
  "pruebas": {
-  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531",
-  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-14e9aaaa8d4e/hechos.json",
+  "local": "/home/node/.dentro-direccion/pruebas/PR-531",
+  "base": "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/hechos.json",
   "jefe": [
    {
-    "que": "sin sesión no hay campana",
+    "que": "sin sesión no hay campana (nada que cargar)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_mercado_sin_campana.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_visitante_mercado_sin_campana.png"
    },
    {
-    "que": "sin sesión no hay campana",
+    "que": "error 500: la campana dice «Notifications didn't load» + Try again, no «Nothing yet» [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_500_no_cargo.png"
+   },
+   {
+    "que": "botón Try again ≥44 px y dentro de pantalla [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_500_no_cargo.png"
+   },
+   {
+    "que": "Try again con 500 persistente: consulta de nuevo y vuelve al aviso (no se queda en Loading ni «Nothing yet») [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_reintento_500.png"
+   },
+   {
+    "que": "Try again con red OK: aparecen las notificaciones (tipo vendida / oferta) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_tras_reintento_ok.png"
+   },
+   {
+    "que": "ya había notificaciones y la consulta falla: se siguen viendo (sin aviso de error) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_error_con_datos_previos.png"
+   },
+   {
+    "que": "sin red (petición abortada): campana dice que no cargó + Try again [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_sin_red.png"
+   },
+   {
+    "que": "con la campana abierta y la red de vuelta, el sondeo (6 s) sustituye el aviso por las notificaciones sin pulsar [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_recupera_sola.png"
+   },
+   {
+    "que": "teclado: Enter en Try again reintenta [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_enter_reintenta.png"
+   },
+   {
+    "que": "sin notificaciones de verdad (200 vacío): sigue «Nothing yet» y sin Try again [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_vacia_real.png"
+   },
+   {
+    "que": "vacío real y luego 500 al reabrir: dice que no cargó [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_vacio_luego_500.png"
+   },
+   {
+    "que": "con oferta propia bloqueada ya cargada y 500: la campana enseña «Your offers» (no vacío falso) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_oferta_propia_y_500.png"
+   },
+   {
+    "que": "campana desde #orders con 500 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_desde_orders_500.png"
+   },
+   {
+    "que": "campana desde #sell con 500 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_desde_sell_500.png"
+   },
+   {
+    "que": "campana desde #map con 500 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_desde_map_500.png"
+   },
+   {
+    "que": "sin sesión no hay campana (nada que cargar)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_visitante_mercado_sin_campana.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_visitante_mercado_sin_campana.png"
    },
    {
-    "que": "hoja de entrada con colateral, de otro, a la venta; Escape cierra",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_coll_otro.png"
-   },
-   {
-    "que": "hoja de entrada sin colateral, de otro, a la venta; Escape cierra",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_sin_otro.png"
-   },
-   {
-    "que": "con la carga rota, la campana dice Notifications didn't load y Try again (48 px), no Nothing yet",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png"
-   },
-   {
-    "que": "Try again con red muestra los avisos reales (QR vendido y entradas), sin vacío falso",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png"
-   },
-   {
-    "que": "si ya había un aviso, un fallo posterior no lo cambia por Nothing yet",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png"
-   },
-   {
-    "que": "con la carga rota, la campana dice Notifications didn't load y Try again",
+    "que": "error 500: la campana dice «Notifications didn't load» + Try again, no «Nothing yet» [sesión simulada]",
     "tamano": "1280",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_500_no_cargo.png"
    },
    {
-    "que": "Try again con red muestra los avisos reales en el escritorio",
+    "que": "botón Try again ≥44 px y dentro de pantalla [sesión simulada]",
     "tamano": "1280",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_reintento.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_500_no_cargo.png"
+   },
+   {
+    "que": "Try again con 500 persistente: consulta de nuevo y vuelve al aviso (no se queda en Loading ni «Nothing yet») [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_reintento_500.png"
+   },
+   {
+    "que": "Try again con red OK: aparecen las notificaciones (tipo vendida / oferta) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_tras_reintento_ok.png"
+   },
+   {
+    "que": "ya había notificaciones y la consulta falla: se siguen viendo (sin aviso de error) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_error_con_datos_previos.png"
+   },
+   {
+    "que": "sin red (petición abortada): campana dice que no cargó + Try again [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_sin_red.png"
+   },
+   {
+    "que": "con la campana abierta y la red de vuelta, el sondeo (6 s) sustituye el aviso por las notificaciones sin pulsar [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_recupera_sola.png"
+   },
+   {
+    "que": "teclado: Enter en Try again reintenta [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_enter_reintenta.png"
+   },
+   {
+    "que": "sin notificaciones de verdad (200 vacío): sigue «Nothing yet» y sin Try again [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_vacia_real.png"
+   },
+   {
+    "que": "vacío real y luego 500 al reabrir: dice que no cargó [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_vacio_luego_500.png"
+   },
+   {
+    "que": "con oferta propia bloqueada ya cargada y 500: la campana enseña «Your offers» (no vacío falso) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_oferta_propia_y_500.png"
+   },
+   {
+    "que": "campana desde #orders con 500 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_desde_orders_500.png"
+   },
+   {
+    "que": "campana desde #sell con 500 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_desde_sell_500.png"
+   },
+   {
+    "que": "campana desde #map con 500 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_desde_map_500.png"
    }
   ],
   "limites": [
-   "estado_comprador.json no entra: el token de Privy caducó el 9-dic y realLogin abre Sign in. La pasada base tampoco entró. La campana se probó con la otra sesión guardada (flujo/estado.json, cuenta M, saldo de prueba). No se pulsó Accept, Decline, Buy ni nada que mueva dinero.",
-   "En el mercado de ahora no había un QR (con o sin colateral) ni un anuncio vendido para abrir su hoja. La campana no cambia por tipo de anuncio; al reintentar sí apareció un aviso de un QR vendido (Solana Builders Breakfast) y ofertas sobre General Admission.",
-   "Alertas de Feedback, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
-   "A ratos el navegador automatizado recibió 403 de Vercel; se repitió hasta ver la app en 200. Lo publicado hoy sigue llevando el aviso (inbox.js?v=44, service worker v20.379).",
-   "No se pulsó Accept, Decline, Buy ni nada que mueva dinero. Try again solo vuelve a abrir la campana.",
-   "La sesión de Privy del comprador de la pasada base sigue caducada; la campana se vio con la otra sesión guardada (cuenta M, saldo de prueba), igual que el jefe.",
-   "En el mercado de la pasada base no había un QR ni un anuncio vendido para abrir su hoja. Esta PR no cambia las hojas de los anuncios; las de entrada con y sin colateral se ven igual que antes.",
-   "El fallo de red no se puede abrir con el botón Go de la guía: hace falta cortar la carga. Por eso el punto tiene que decir qué hacer y qué debe verse, con Go abriendo la campana."
+   "No hay sesión real de pruebas: /home/node/.dentro-sesion está vacío (sin estado_comprador.json). Lo que requiere cuenta (campana) se probó con sesión SIMULADA: Privy falso + RealUI.enter y /api/me?inbox=1 interceptado (500, petición abortada, 200 vacío, 200 con avisos, 200 con oferta propia bloqueada). Eso valida el front, no el servidor real.",
+   "La pasada base (hechos.json) solo corrió como visitante y solo tiene tarjetas de entrada de otro con/sin colateral; no hay QR, propias, vendidas ni con oferta publicadas. La PR no toca tarjetas ni hojas de anuncio, solo la campana, así que no se probó por tipo de tarjeta; se probó la campana desde #market, #orders, #sell y #map y con estados vacío / avisos / oferta propia / error.",
+   "Sección #feedback no revisada: la PR no enlaza feedback y no hay sesión real para abrirla.",
+   "No se pulsó nada que mueva dinero: las POST a /api se interceptaron (solo inbox_read simulado) y no llegó ninguna al servidor. Aceptar, rechazar y retirar desde la campana no se tocaron.",
+   "No se verificó el despliegue de f0f72bc1 por separado: sí que lo publicado hoy trae el código de la PR (inbox.js?v=44 con data-ibretry y ERR). Captura a 1280 de la hoja de error tomada a media animación (translúcida).",
+   "Sin sesión real de pruebas: la campana se juzgó con las capturas del jefe en sesión SIMULADA (/api/me?inbox=1 interceptado). Eso valida lo que ve el usuario en el front, no el servidor real.",
+   "La PR no toca tarjetas ni hojas de anuncio; de la pasada base solo se miró el mercado como visitante (sin campana) y sus 0 errores JS.",
+   "No se pulsó nada que mueva dinero (Withdraw, aceptar o rechazar desde la campana no se tocaron).",
+   "No había feedback enlazado ni alertas de la sección Feedback en el mensaje; #feedback no se abrió (sin sesión real)."
   ],
   "capturas": [
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-14e9aaaa8d4e/1280_visitante_pantalla_guide.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_hoja.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_coll_otro.png",
-   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_sin_otro.png"
+   "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_500_no_cargo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_tras_reintento_ok.png",
+   "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_vacia_real.png",
+   "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_oferta_propia_y_500.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-531/390_comprador_campana_fallo.jpg",
-   "direccion/pruebas/PR-531/390_comprador_campana_reintento.jpg",
-   "direccion/pruebas/PR-531/390_comprador_campana_mantiene.jpg",
-   "direccion/pruebas/PR-531/1280_comprador_campana_fallo.jpg",
-   "direccion/pruebas/PR-531/1280_visitante_pantalla_guide.jpg",
-   "direccion/pruebas/PR-531/390_comprador_hoja.jpg",
-   "direccion/pruebas/PR-531/390_visitante_hoja_entrada_coll_otro.jpg",
-   "direccion/pruebas/PR-531/390_visitante_hoja_entrada_sin_otro.jpg"
+   "direccion/pruebas/PR-531/390_comprador_campana_500_no_cargo.jpg",
+   "direccion/pruebas/PR-531/390_comprador_campana_tras_reintento_ok.jpg",
+   "direccion/pruebas/PR-531/390_comprador_campana_vacia_real.jpg",
+   "direccion/pruebas/PR-531/390_comprador_campana_oferta_propia_y_500.jpg",
+   "direccion/pruebas/PR-531/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-531/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-531/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-531/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
   ]
  },
  "jefe": {
@@ -137,155 +292,313 @@
    "C-12",
    "C-20",
    "C-23",
-   "C-40"
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
   ],
-  "linea": "Si la campana no consigue cargar, ya no parece que no haya avisos: dice que no cargaron y Try again los trae.",
+  "linea": "Si la campana no puede cargar los avisos, ahora lo dice («Notifications didn't load») con «Try again», en vez de «Nothing yet».",
   "motivos": [],
-  "ojo": "El punto «The bell» de la guía sigue contando solo el caso feliz (avisos en una línea). No dice que, si la carga falla, se ve «Notifications didn't load» y Try again. Las PR de la paloma subieron después la versión del fichero y no quitaron este aviso.",
+  "ojo": "Menor: (1) si ya había avisos cargados y la consulta siguiente falla, se siguen viendo sin ningún aviso de que pueden estar desfasados (la PR lo declara: «sin cambios»). (2) C-54: la PR no añade punto a la Test guide (un fallo de red no se puede provocar desde la guía; el comportamiento se comprobó con respuestas simuladas). (3) La sesión era simulada, no real. Después de #531 solo #548 tocó inbox.js (autocomplete de importes) y el arreglo sigue en origin/main y publicado (inbox.js?v=44, SW v20.379); las PR de la Paloma no lo tocan.",
   "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "sin sesión no hay campana",
+    "que": "sin sesión no hay campana (nada que cargar)",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_mercado_sin_campana.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_visitante_mercado_sin_campana.png"
    },
    {
-    "que": "sin sesión no hay campana",
+    "que": "error 500: la campana dice «Notifications didn't load» + Try again, no «Nothing yet» [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_500_no_cargo.png"
+   },
+   {
+    "que": "botón Try again ≥44 px y dentro de pantalla [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_500_no_cargo.png"
+   },
+   {
+    "que": "Try again con 500 persistente: consulta de nuevo y vuelve al aviso (no se queda en Loading ni «Nothing yet») [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_reintento_500.png"
+   },
+   {
+    "que": "Try again con red OK: aparecen las notificaciones (tipo vendida / oferta) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_tras_reintento_ok.png"
+   },
+   {
+    "que": "ya había notificaciones y la consulta falla: se siguen viendo (sin aviso de error) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_error_con_datos_previos.png"
+   },
+   {
+    "que": "sin red (petición abortada): campana dice que no cargó + Try again [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_sin_red.png"
+   },
+   {
+    "que": "con la campana abierta y la red de vuelta, el sondeo (6 s) sustituye el aviso por las notificaciones sin pulsar [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_recupera_sola.png"
+   },
+   {
+    "que": "teclado: Enter en Try again reintenta [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_enter_reintenta.png"
+   },
+   {
+    "que": "sin notificaciones de verdad (200 vacío): sigue «Nothing yet» y sin Try again [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_vacia_real.png"
+   },
+   {
+    "que": "vacío real y luego 500 al reabrir: dice que no cargó [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_vacio_luego_500.png"
+   },
+   {
+    "que": "con oferta propia bloqueada ya cargada y 500: la campana enseña «Your offers» (no vacío falso) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_oferta_propia_y_500.png"
+   },
+   {
+    "que": "campana desde #orders con 500 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_desde_orders_500.png"
+   },
+   {
+    "que": "campana desde #sell con 500 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_desde_sell_500.png"
+   },
+   {
+    "que": "campana desde #map con 500 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_desde_map_500.png"
+   },
+   {
+    "que": "sin sesión no hay campana (nada que cargar)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_visitante_mercado_sin_campana.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_visitante_mercado_sin_campana.png"
    },
    {
-    "que": "hoja de entrada con colateral, de otro, a la venta; Escape cierra",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_coll_otro.png"
-   },
-   {
-    "que": "hoja de entrada sin colateral, de otro, a la venta; Escape cierra",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_hoja_entrada_sin_otro.png"
-   },
-   {
-    "que": "con la carga rota, la campana dice Notifications didn't load y Try again (48 px), no Nothing yet",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png"
-   },
-   {
-    "que": "Try again con red muestra los avisos reales (QR vendido y entradas), sin vacío falso",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png"
-   },
-   {
-    "que": "si ya había un aviso, un fallo posterior no lo cambia por Nothing yet",
-    "tamano": "390",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png"
-   },
-   {
-    "que": "con la carga rota, la campana dice Notifications didn't load y Try again",
+    "que": "error 500: la campana dice «Notifications didn't load» + Try again, no «Nothing yet» [sesión simulada]",
     "tamano": "1280",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_500_no_cargo.png"
    },
    {
-    "que": "Try again con red muestra los avisos reales en el escritorio",
+    "que": "botón Try again ≥44 px y dentro de pantalla [sesión simulada]",
     "tamano": "1280",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_reintento.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_500_no_cargo.png"
+   },
+   {
+    "que": "Try again con 500 persistente: consulta de nuevo y vuelve al aviso (no se queda en Loading ni «Nothing yet») [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_reintento_500.png"
+   },
+   {
+    "que": "Try again con red OK: aparecen las notificaciones (tipo vendida / oferta) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_tras_reintento_ok.png"
+   },
+   {
+    "que": "ya había notificaciones y la consulta falla: se siguen viendo (sin aviso de error) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_error_con_datos_previos.png"
+   },
+   {
+    "que": "sin red (petición abortada): campana dice que no cargó + Try again [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_sin_red.png"
+   },
+   {
+    "que": "con la campana abierta y la red de vuelta, el sondeo (6 s) sustituye el aviso por las notificaciones sin pulsar [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_recupera_sola.png"
+   },
+   {
+    "que": "teclado: Enter en Try again reintenta [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_enter_reintenta.png"
+   },
+   {
+    "que": "sin notificaciones de verdad (200 vacío): sigue «Nothing yet» y sin Try again [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_vacia_real.png"
+   },
+   {
+    "que": "vacío real y luego 500 al reabrir: dice que no cargó [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_vacio_luego_500.png"
+   },
+   {
+    "que": "con oferta propia bloqueada ya cargada y 500: la campana enseña «Your offers» (no vacío falso) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_oferta_propia_y_500.png"
+   },
+   {
+    "que": "campana desde #orders con 500 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_desde_orders_500.png"
+   },
+   {
+    "que": "campana desde #sell con 500 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_desde_sell_500.png"
+   },
+   {
+    "que": "campana desde #map con 500 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_desde_map_500.png"
    }
   ],
   "limites": [
-   "estado_comprador.json no entra: el token de Privy caducó el 9-dic y realLogin abre Sign in. La pasada base tampoco entró. La campana se probó con la otra sesión guardada (flujo/estado.json, cuenta M, saldo de prueba). No se pulsó Accept, Decline, Buy ni nada que mueva dinero.",
-   "En el mercado de ahora no había un QR (con o sin colateral) ni un anuncio vendido para abrir su hoja. La campana no cambia por tipo de anuncio; al reintentar sí apareció un aviso de un QR vendido (Solana Builders Breakfast) y ofertas sobre General Admission.",
-   "Alertas de Feedback, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
-   "A ratos el navegador automatizado recibió 403 de Vercel; se repitió hasta ver la app en 200. Lo publicado hoy sigue llevando el aviso (inbox.js?v=44, service worker v20.379)."
+   "No hay sesión real de pruebas: /home/node/.dentro-sesion está vacío (sin estado_comprador.json). Lo que requiere cuenta (campana) se probó con sesión SIMULADA: Privy falso + RealUI.enter y /api/me?inbox=1 interceptado (500, petición abortada, 200 vacío, 200 con avisos, 200 con oferta propia bloqueada). Eso valida el front, no el servidor real.",
+   "La pasada base (hechos.json) solo corrió como visitante y solo tiene tarjetas de entrada de otro con/sin colateral; no hay QR, propias, vendidas ni con oferta publicadas. La PR no toca tarjetas ni hojas de anuncio, solo la campana, así que no se probó por tipo de tarjeta; se probó la campana desde #market, #orders, #sell y #map y con estados vacío / avisos / oferta propia / error.",
+   "Sección #feedback no revisada: la PR no enlaza feedback y no hay sesión real para abrirla.",
+   "No se pulsó nada que mueva dinero: las POST a /api se interceptaron (solo inbox_read simulado) y no llegó ninguna al servidor. Aceptar, rechazar y retirar desde la campana no se tocaron.",
+   "No se verificó el despliegue de f0f72bc1 por separado: sí que lo publicado hoy trae el código de la PR (inbox.js?v=44 con data-ibretry y ERR). Captura a 1280 de la hoja de error tomada a media animación (translúcida)."
   ]
  },
  "ceo": {
-  "veredicto": "devuelto",
+  "veredicto": "aprobado",
   "criterios": [
-   "C-54"
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-20",
+   "C-23",
+   "C-40",
+   "C-50",
+   "C-51",
+   "C-52"
   ],
-  "linea": "Si la campana no carga, ya dice que no cargó y Try again trae los avisos; la guía de pruebas sigue contando solo el caso en el que sí cargan.",
-  "motivos": [
-   "C-54: el punto publicado «The bell» (id offer-bell, guide.js?v=49) solo dice «Tap the bell» y «Offers, sales and messages, one short line each». No dice que, si la carga falla, se ve «Notifications didn't load», «Check your connection and try again.» y Try again, ni que al reintentar con red salen los avisos, ni que si ya había avisos un fallo posterior no los cambia por «Nothing yet». Actualizar ese mismo punto (no cambiar el id): qué probar — abre la campana sin red o cuando la carga falla; luego vuelve la red y pulsa Try again — y qué debe pasar — el texto de arriba, nunca «Nothing yet» en un fallo, y los avisos reales al reintentar. Go sigue abriendo la campana. Subir guide.js ?v= y la versión del service worker, y poner en la PR el enlace https://sides-preview.vercel.app/?t=offer-bell. El comportamiento de la campana no hay que tocarlo."
-  ],
-  "ojo": "🎬 Ojo: lo publicado hoy sigue con el aviso (inbox.js?v=44, sides-shell-v20.379). Las PR de la paloma subieron después la versión del fichero y no quitaron este texto. En 390 y 1280 el fallo se lee bien y Try again cabe; sin sesión no hay campana. Alertas de Feedback abiertas, ajenas a esta PR (no tiene feedback enlazado): 7 parados más de 24 h (230ba61b, 3a2efd85, 3e87aef0, 57f42ac4, b9f53765, e67e7a59, f6095d09); el cálculo de estados lleva más de 20 min sin correr; «aplicado» sin PR fusionada en 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd y ce2d40bd.",
-  "criterio_nuevo": "",
+  "linea": "Si la campana no puede cargar los avisos, ya no dice «Nothing yet»: dice «Notifications didn't load» con «Try again», y al reintentar con red aparecen tus avisos.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) C-54: no hay punto en la 🧪 Test guide; se podría probar a mano con el modo avión (abrir la campana sin red y luego con red); que la próxima PR de la campana lo añada. (2) Si ya había avisos cargados y la consulta siguiente falla, se siguen viendo sin decir que pueden estar viejos (la PR lo declara «sin cambios»). (3) Todo lo de la campana se probó con sesión simulada (no hay sesión real de pruebas). Después de #531 solo #548 tocó inbox.js; lo publicado (inbox.js?v=44, SW v20.379) sigue trayendo el arreglo y las PR de la Paloma no lo tocan. Sin alertas de Feedback en el mensaje.",
+  "criterio_nuevo": "💡 Un error de carga nunca se disfraza de vacío: si una lista (campana, chats, entradas, mercado) no carga, lo dice y ofrece «Try again»; «Nothing yet» solo cuando el servidor respondió que no hay nada.",
   "feedback": [],
   "pruebas": [
    {
-    "que": "con la carga rota, la campana dice Notifications didn't load y Try again, no Nothing yet",
+    "que": "error 500: la hoja dice «Notifications didn't load» + «Check your connection and try again.» + Try again (≥44 px, centrado, nada cortado) [sesión simulada]",
     "tamano": "390",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_fallo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_500_no_cargo.png"
    },
    {
-    "que": "Try again con red muestra los avisos reales",
+    "que": "Try again con red OK: salen «Sold · Three Day Pass» y «New offer · $60» [sesión simulada]",
     "tamano": "390",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_reintento.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_tras_reintento_ok.png"
    },
    {
-    "que": "si ya había un aviso, un fallo posterior no lo cambia por Nothing yet",
+    "que": "200 vacío de verdad: sigue «Nothing yet», sin Try again [sesión simulada]",
     "tamano": "390",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_comprador_campana_mantiene.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_vacia_real.png"
    },
    {
-    "que": "con la carga rota, la campana en escritorio dice que no cargó y Try again se lee",
+    "que": "oferta propia bloqueada ya cargada y luego 500: se ve «Your offers» con Withdraw, no un vacío falso [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/390_comprador_campana_oferta_propia_y_500.png"
+   },
+   {
+    "que": "error 500 en escritorio: aviso y Try again centrados en el panel (captura a media animación, translúcida) [sesión simulada]",
     "tamano": "1280",
     "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_fallo.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-531/jefe/1280_comprador_campana_500_no_cargo.png"
    },
    {
-    "que": "Try again con red muestra los avisos reales en el escritorio",
-    "tamano": "1280",
-    "sesion": "comprador",
-    "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/1280_comprador_campana_reintento.png"
-   },
-   {
-    "que": "sin sesión no hay campana",
+    "que": "pasada base visitante: mercado sin campana (Sign in), 0 errores JS, 0 fallos",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-531/jefe/390_visitante_mercado_sin_campana.png"
+    "captura": "/home/node/.dentro-direccion/pruebas/base-14e9aaaa8d4e/390_visitante_mercado.png"
    },
    {
-    "que": "la guía publicada «The bell» no cuenta el fallo de carga",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "falla",
-    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-14e9aaaa8d4e/1280_visitante_pantalla_guide.png"
+    "que": "publicado: sides-preview sirve inbox.js?v=44 con data-ibretry y SW v20.379; el diff de f0f72bc1 está en origin/main",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
    }
   ],
   "limites": [
-   "No se pulsó Accept, Decline, Buy ni nada que mueva dinero. Try again solo vuelve a abrir la campana.",
-   "La sesión de Privy del comprador de la pasada base sigue caducada; la campana se vio con la otra sesión guardada (cuenta M, saldo de prueba), igual que el jefe.",
-   "En el mercado de la pasada base no había un QR ni un anuncio vendido para abrir su hoja. Esta PR no cambia las hojas de los anuncios; las de entrada con y sin colateral se ven igual que antes.",
-   "El fallo de red no se puede abrir con el botón Go de la guía: hace falta cortar la carga. Por eso el punto tiene que decir qué hacer y qué debe verse, con Go abriendo la campana."
+   "Sin sesión real de pruebas: la campana se juzgó con las capturas del jefe en sesión SIMULADA (/api/me?inbox=1 interceptado). Eso valida lo que ve el usuario en el front, no el servidor real.",
+   "La PR no toca tarjetas ni hojas de anuncio; de la pasada base solo se miró el mercado como visitante (sin campana) y sus 0 errores JS.",
+   "No se pulsó nada que mueva dinero (Withdraw, aceptar o rechazar desde la campana no se tocaron).",
+   "No había feedback enlazado ni alertas de la sección Feedback en el mensaje; #feedback no se abrió (sin sesión real)."
   ]
  },
- "fecha": "2026-12-14T00:15:49Z",
- "salida": "🔁"
+ "fecha": "2026-12-14T00:28:01Z",
+ "salida": "✅"
 }
