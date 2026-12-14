@@ -1,0 +1,499 @@
+{
+ "pr": 567,
+ "titulo": "Notify me keeps your @ through a redraw; test guide covers the Notify me and Change price/Remove listing locks (follow-up #486, #487)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T11:36:24Z",
+ "commit": "802bf0066b22bd90cdc00f08a2b8b578d4d01e81",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-50",
+  "C-52",
+  "C-54"
+ ],
+ "linea": "Si la hoja del side event se redibuja mientras Notify me dice «Saving…», tu @Telegram ya no se borra (ni tras un error), y la Test guide explica los candados de Notify me, Change price y Remove my listing.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el candado de «Removing…» (heredado de #487/#498, fuera de esta PR) se pierde si la hoja de mi anuncio se redibuja de fondo: Remove y Change price vuelven activos y un 2.º toque manda otro DELETE (captura 1280 transfer-colateral_fail; en 3 de 12 pasadas largas pasó solo, causa POR VERIFICAR). Es el mismo fallo de redibujo que esta PR arregló para el @ y choca con lo que promete el nuevo punto listing-remove-lock («Change price… greyed out»): pedir PR aparte que mantenga el bloqueo de Remove en openListing(). Menor: el error que se ve es «server said no», poco claro para un usuario (texto previo a esta PR).",
+ "criterio_nuevo": "💡 Un bloqueo «mientras guarda/borra» debe sobrevivir a un redibujo de la hoja: se prueba forzando openSide/openListing a mitad de la operación en cada hoja con candado (fallo repetido en #486/#487/#498).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-567",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f9c2e9d98351/hechos.json",
+  "jefe": [
+   {
+    "que": "8 side events del mapa (1 con QR a la venta, 7 sin): «I want a QR» sin sesión abre «Sign in to get alerts», sin caja Telegram, sin POST",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "8 side events, sesión simulada: Notify me con Email; durante «Saving…» tocar chips Telegram/Email, Enter/Espacio, 2.º Notify me y Escape no cambia nada (1 solo POST); tras error 400 todo vuelve",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s5_sin-qr_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "8 side events: Telegram «@good_handle»: durante «Saving…» escribir/Enter/tocar chip no cambia el @ ni lanza 2.º POST; tras el error el @ sigue escrito y editable",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s5_sin-qr_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "8 side events: REDIBUJO FORZADO durante «Saving…» (lo que la PR arregla): la caja sigue bloqueada, el @ sigue visible mientras guarda y tras el error, 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "8 side events: éxito: guarda 1 vez, queda «You're on the list», sin restos bloqueados (POST simulado, nada real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "Mi anuncio QR sin colateral: Remove my listing → «Removing…»: Save price, Cancel y la caja del precio bloqueados; tocar Save/Cancel/Change price, teclear, Escape y ✕ no cambia nada, 0 PATCH, 1 DELETE; si el DELETE falla todo vuelve; si va bien la hoja se cierra sin «Price changed»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_3_toques_durante_removing_qr-sin-colateral_fail.png"
+   },
+   {
+    "que": "Mi anuncio de entrada (con y sin colateral): ídem; los toques de usuario (Save, Cancel, caja, teclado, Escape, ✕) nunca sueltan el candado, 1 DELETE. En 3 de 12 pasadas largas la hoja se redibujó sola (o por mi arnés) a mitad de «Removing…» y el botón volvió a «Remove my listing»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_3_toques_durante_removing_transfer-colateral_ok.png"
+   },
+   {
+    "que": "Guía publicada: texto de price-change-lock (Remove my listing en gris), listing-remove-lock (nuevo) y side-notify (Saving… y @ se queda) presentes y coherentes con la PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_visitante_guia_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía con sesión simulada, clic real en Go ▸: listing-remove-lock abre MI anuncio con Remove y Change price y resalta Remove (~4 s); price-change-lock abre la caja de precio; side-notify abre un side event con la caja Notify me",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_go_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía sin sesión, clic en Go ▸ de los 3 puntos: abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_visitante_go_listing-remove-lock.png"
+   },
+   {
+    "que": "8 side events del mapa (1 con QR a la venta, 7 sin): «I want a QR» sin sesión abre «Sign in to get alerts», sin caja Telegram, sin POST",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "8 side events, sesión simulada: Notify me con Email; durante «Saving…» tocar chips Telegram/Email, Enter/Espacio, 2.º Notify me y Escape no cambia nada (1 solo POST); tras error 400 todo vuelve",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s5_sin-qr_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "8 side events: Telegram «@good_handle»: durante «Saving…» escribir/Enter/tocar chip no cambia el @ ni lanza 2.º POST; tras el error el @ sigue escrito y editable",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s5_sin-qr_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "8 side events: REDIBUJO FORZADO durante «Saving…» (lo que la PR arregla): la caja sigue bloqueada, el @ sigue visible mientras guarda y tras el error, 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "8 side events: éxito: guarda 1 vez, queda «You're on the list», sin restos bloqueados (POST simulado, nada real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "Mi anuncio QR sin colateral: Remove my listing → «Removing…»: Save price, Cancel y la caja del precio bloqueados; tocar Save/Cancel/Change price, teclear, Escape y ✕ no cambia nada, 0 PATCH, 1 DELETE; si el DELETE falla todo vuelve; si va bien la hoja se cierra sin «Price changed»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_qr-sin-colateral_fail.png"
+   },
+   {
+    "que": "Mi anuncio de entrada (con y sin colateral): ídem; los toques de usuario (Save, Cancel, caja, teclado, Escape, ✕) nunca sueltan el candado, 1 DELETE. En 3 de 12 pasadas largas la hoja se redibujó sola (o por mi arnés) a mitad de «Removing…» y el botón volvió a «Remove my listing»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_transfer-colateral_ok.png"
+   },
+   {
+    "que": "Guía publicada: texto de price-change-lock (Remove my listing en gris), listing-remove-lock (nuevo) y side-notify (Saving… y @ se queda) presentes y coherentes con la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_visitante_guia_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía con sesión simulada, clic real en Go ▸: listing-remove-lock abre MI anuncio con Remove y Change price y resalta Remove (~4 s); price-change-lock abre la caja de precio; side-notify abre un side event con la caja Notify me",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_go_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía sin sesión, clic en Go ▸ de los 3 puntos: abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_visitante_go_listing-remove-lock.png"
+   },
+   {
+    "que": "BORDE (fuera de lo que promete esta PR): redibujo forzado de la hoja de MI anuncio con openListing() durante «Removing…» devuelve Remove/Change price a activos y un 2.º toque envía un 2.º DELETE",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_transfer-colateral_fail.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión guardada: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y la pasada base solo cubrió visitante. «Comprador» es una sesión SIMULADA (S.user real inyectado, Privy sustituido, /api con POST bloqueados o simulados) igual que en revisiones previas; no se probó el login real ni los datos reales del servidor (lista real de espera, Telegram real).",
+   "No se envió ningún POST real de want ni DELETE/PATCH de anuncios: todos interceptados y simulados (error 400 retenido 3 s, éxito simulado). Lo que depende de la respuesta real del servidor (que /api/social guarde el @ en la lista de espera) no se pudo verificar.",
+   "Mis anuncios propios se simularon marcando como míos 3 anuncios publicados (QR sin colateral, entrada sin colateral, entrada con colateral); no había anuncios vendidos ni con oferta propios, así que Remove con ofertas pendientes y la hoja de anuncio vendido no se probaron. «Remove my listing» no existe para anuncios de otros ni para visitante (no ofrecido).",
+   "Los side events del mapa solo distinguen con y sin QR a la venta (no hay entrada/QR ni colateral en esa hoja); Notify me no vive en las hojas de anuncio, así que entrada/QR con y sin colateral solo aplican al candado de Remove/Change price.",
+   "No hay feedback enlazado a esta PR; no se revisó la sección #feedback con sesión (C-70 no aplica).",
+   "Los 64 errores de consola 'Failed to load resource 400' son los 400 que yo mismo simulé; 0 errores de JS (pageerror) en todas las pasadas. La pasada base: 0 errores JS, sin desbordes.",
+   "Estados de la 1.ª pasada de Remove con 3 fallos eran de mi arnés (anuncio marcado como mío solo en memoria, que el sync reseteaba); repetidos con la lista del servidor parcheada, el candado aguanta los toques de usuario. El redibujo espontáneo a mitad de «Removing…» no se pudo atribuir a una causa concreta.",
+   "Sin sesión real de pruebas (la pasada base solo cubrió visitante): «comprador» es la sesión SIMULADA del jefe; login real y respuesta real de /api/social (que guarde el @ en la lista) sin verificar.",
+   "Ningún POST want ni DELETE/PATCH real: todo interceptado y simulado por el jefe.",
+   "No hay feedback enlazado a esta PR: se juzgó contra la descripción; no se revisó #feedback ni alertas (C-70 no aplica).",
+   "Remove con ofertas pendientes y anuncio vendido no probados (no había anuncios propios así).",
+   "La captura de la guía con side-notify muestra el mercado, no el texto; el texto se comprobó en guide.js publicado.",
+   "Las PR posteriores (paloma #603-#611 y demás) no tocan este flujo: el código de la PR sigue en real.js v198 publicado; no se ve que lo rompieran."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png",
+   "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png",
+   "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_C_exito.png",
+   "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png",
+   "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_transfer-colateral_fail.png",
+   "/home/node/.dentro-direccion/pruebas/base-f9c2e9d98351/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f9c2e9d98351/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-567/390_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.jpg",
+   "direccion/pruebas/PR-567/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.jpg",
+   "direccion/pruebas/PR-567/390_comprador_s1_con-qr-a-la-venta_C_exito.jpg",
+   "direccion/pruebas/PR-567/1280_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.jpg",
+   "direccion/pruebas/PR-567/1280_comprador_3_toques_durante_removing_transfer-colateral_fail.jpg",
+   "direccion/pruebas/PR-567/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-567/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "Notify me ya no pierde tu @ si la hoja se redibuja mientras guarda ni tras un error, y la guía recoge los candados de Notify me, Change price y Remove listing.",
+  "motivos": [],
+  "ojo": "Lo prometido se cumple y sigue cumpliéndose en lo publicado hoy (real v198, guide v49; la paloma, #575/#576 y demás no lo han roto). Borde fuera de esta PR, heredado de #487/#498: si la hoja de mi anuncio se redibuja de fondo (forcé openListing()) mientras dice «Removing…», el candado se pierde y un 2.º toque en Remove envía otro DELETE; con toques de usuario (Save, Cancel, caja, teclado, Escape, ✕) el candado aguanta, y en 3 de 12 pasadas largas se redibujó solo (HIPÓTESIS: sync de fondo o mi arnés). La PR arregló el mismo tipo de redibujo para el @ de Notify me, pero no lo aplicó al bloqueo de Remove. Candidato a revisión aparte.",
+  "criterio_nuevo": "💡 Un bloqueo «mientras guarda/borra» debe sobrevivir a un redibujo de la hoja: se prueba forzando openSide/openListing a mitad de la operación en cada hoja con candado (el redibujo es el fallo repetido de #486/#487/#498).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "8 side events del mapa (1 con QR a la venta, 7 sin): «I want a QR» sin sesión abre «Sign in to get alerts», sin caja Telegram, sin POST",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "8 side events, sesión simulada: Notify me con Email; durante «Saving…» tocar chips Telegram/Email, Enter/Espacio, 2.º Notify me y Escape no cambia nada (1 solo POST); tras error 400 todo vuelve",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s5_sin-qr_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "8 side events: Telegram «@good_handle»: durante «Saving…» escribir/Enter/tocar chip no cambia el @ ni lanza 2.º POST; tras el error el @ sigue escrito y editable",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s5_sin-qr_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "8 side events: REDIBUJO FORZADO durante «Saving…» (lo que la PR arregla): la caja sigue bloqueada, el @ sigue visible mientras guarda y tras el error, 1 POST",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "8 side events: éxito: guarda 1 vez, queda «You're on the list», sin restos bloqueados (POST simulado, nada real)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "Mi anuncio QR sin colateral: Remove my listing → «Removing…»: Save price, Cancel y la caja del precio bloqueados; tocar Save/Cancel/Change price, teclear, Escape y ✕ no cambia nada, 0 PATCH, 1 DELETE; si el DELETE falla todo vuelve; si va bien la hoja se cierra sin «Price changed»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_3_toques_durante_removing_qr-sin-colateral_fail.png"
+   },
+   {
+    "que": "Mi anuncio de entrada (con y sin colateral): ídem; los toques de usuario (Save, Cancel, caja, teclado, Escape, ✕) nunca sueltan el candado, 1 DELETE. En 3 de 12 pasadas largas la hoja se redibujó sola (o por mi arnés) a mitad de «Removing…» y el botón volvió a «Remove my listing»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_3_toques_durante_removing_transfer-colateral_ok.png"
+   },
+   {
+    "que": "Guía publicada: texto de price-change-lock (Remove my listing en gris), listing-remove-lock (nuevo) y side-notify (Saving… y @ se queda) presentes y coherentes con la PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_visitante_guia_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía con sesión simulada, clic real en Go ▸: listing-remove-lock abre MI anuncio con Remove y Change price y resalta Remove (~4 s); price-change-lock abre la caja de precio; side-notify abre un side event con la caja Notify me",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_go_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía sin sesión, clic en Go ▸ de los 3 puntos: abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_visitante_go_listing-remove-lock.png"
+   },
+   {
+    "que": "8 side events del mapa (1 con QR a la venta, 7 sin): «I want a QR» sin sesión abre «Sign in to get alerts», sin caja Telegram, sin POST",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "8 side events, sesión simulada: Notify me con Email; durante «Saving…» tocar chips Telegram/Email, Enter/Espacio, 2.º Notify me y Escape no cambia nada (1 solo POST); tras error 400 todo vuelve",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s5_sin-qr_A2_toques_durante_guardado.png"
+   },
+   {
+    "que": "8 side events: Telegram «@good_handle»: durante «Saving…» escribir/Enter/tocar chip no cambia el @ ni lanza 2.º POST; tras el error el @ sigue escrito y editable",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s5_sin-qr_B2_telegram_tras_error.png"
+   },
+   {
+    "que": "8 side events: REDIBUJO FORZADO durante «Saving…» (lo que la PR arregla): la caja sigue bloqueada, el @ sigue visible mientras guarda y tras el error, 1 POST",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "8 side events: éxito: guarda 1 vez, queda «You're on the list», sin restos bloqueados (POST simulado, nada real)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "Mi anuncio QR sin colateral: Remove my listing → «Removing…»: Save price, Cancel y la caja del precio bloqueados; tocar Save/Cancel/Change price, teclear, Escape y ✕ no cambia nada, 0 PATCH, 1 DELETE; si el DELETE falla todo vuelve; si va bien la hoja se cierra sin «Price changed»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_qr-sin-colateral_fail.png"
+   },
+   {
+    "que": "Mi anuncio de entrada (con y sin colateral): ídem; los toques de usuario (Save, Cancel, caja, teclado, Escape, ✕) nunca sueltan el candado, 1 DELETE. En 3 de 12 pasadas largas la hoja se redibujó sola (o por mi arnés) a mitad de «Removing…» y el botón volvió a «Remove my listing»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_transfer-colateral_ok.png"
+   },
+   {
+    "que": "Guía publicada: texto de price-change-lock (Remove my listing en gris), listing-remove-lock (nuevo) y side-notify (Saving… y @ se queda) presentes y coherentes con la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_visitante_guia_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía con sesión simulada, clic real en Go ▸: listing-remove-lock abre MI anuncio con Remove y Change price y resalta Remove (~4 s); price-change-lock abre la caja de precio; side-notify abre un side event con la caja Notify me",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_go_listing-remove-lock.png"
+   },
+   {
+    "que": "Guía sin sesión, clic en Go ▸ de los 3 puntos: abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_visitante_go_listing-remove-lock.png"
+   },
+   {
+    "que": "BORDE (fuera de lo que promete esta PR): redibujo forzado de la hoja de MI anuncio con openListing() durante «Removing…» devuelve Remove/Change price a activos y un 2.º toque envía un 2.º DELETE",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_transfer-colateral_fail.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión guardada: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y la pasada base solo cubrió visitante. «Comprador» es una sesión SIMULADA (S.user real inyectado, Privy sustituido, /api con POST bloqueados o simulados) igual que en revisiones previas; no se probó el login real ni los datos reales del servidor (lista real de espera, Telegram real).",
+   "No se envió ningún POST real de want ni DELETE/PATCH de anuncios: todos interceptados y simulados (error 400 retenido 3 s, éxito simulado). Lo que depende de la respuesta real del servidor (que /api/social guarde el @ en la lista de espera) no se pudo verificar.",
+   "Mis anuncios propios se simularon marcando como míos 3 anuncios publicados (QR sin colateral, entrada sin colateral, entrada con colateral); no había anuncios vendidos ni con oferta propios, así que Remove con ofertas pendientes y la hoja de anuncio vendido no se probaron. «Remove my listing» no existe para anuncios de otros ni para visitante (no ofrecido).",
+   "Los side events del mapa solo distinguen con y sin QR a la venta (no hay entrada/QR ni colateral en esa hoja); Notify me no vive en las hojas de anuncio, así que entrada/QR con y sin colateral solo aplican al candado de Remove/Change price.",
+   "No hay feedback enlazado a esta PR; no se revisó la sección #feedback con sesión (C-70 no aplica).",
+   "Los 64 errores de consola 'Failed to load resource 400' son los 400 que yo mismo simulé; 0 errores de JS (pageerror) en todas las pasadas. La pasada base: 0 errores JS, sin desbordes.",
+   "Estados de la 1.ª pasada de Remove con 3 fallos eran de mi arnés (anuncio marcado como mío solo en memoria, que el sync reseteaba); repetidos con la lista del servidor parcheada, el candado aguanta los toques de usuario. El redibujo espontáneo a mitad de «Removing…» no se pudo atribuir a una causa concreta."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "Si la hoja del side event se redibuja mientras Notify me dice «Saving…», tu @Telegram ya no se borra (ni tras un error), y la Test guide explica los candados de Notify me, Change price y Remove my listing.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el candado de «Removing…» (heredado de #487/#498, fuera de esta PR) se pierde si la hoja de mi anuncio se redibuja de fondo: Remove y Change price vuelven activos y un 2.º toque manda otro DELETE (captura 1280 transfer-colateral_fail; en 3 de 12 pasadas largas pasó solo, causa POR VERIFICAR). Es el mismo fallo de redibujo que esta PR arregló para el @ y choca con lo que promete el nuevo punto listing-remove-lock («Change price… greyed out»): pedir PR aparte que mantenga el bloqueo de Remove en openListing(). Menor: el error que se ve es «server said no», poco claro para un usuario (texto previo a esta PR).",
+  "criterio_nuevo": "💡 Un bloqueo «mientras guarda/borra» debe sobrevivir a un redibujo de la hoja: se prueba forzando openSide/openListing a mitad de la operación en cada hoja con candado (fallo repetido en #486/#487/#498).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Publicado: sides-preview sirve real.js?v=198 y guide.js?v=49 (≥ v193/v47 de la PR), SW sides-shell-v20.379; real.js publicado contiene «if (NT.tg) NT.tv = tg» y la restauración del @ tras error; guide.js publicado contiene listing-remove-lock y el texto de side-notify («your @ still typed»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Vista por mí: redibujo forzado durante «Saving…» en side event con QR a la venta: @good_handle visible, chips y botón en gris «Saving…»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "Vista por mí: tras el error simulado (toast «server said no») el @good_handle sigue escrito y Notify me vuelve activo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_B4_redibujo_tras_error.png"
+   },
+   {
+    "que": "Vista por mí: éxito simulado: «You're on the list», «Stop notifying me», nada bloqueado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_s1_con-qr-a-la-venta_C_exito.png"
+   },
+   {
+    "que": "Vista por mí: redibujo durante «Saving…» en escritorio: @ visible y botón bloqueado, hoja sin desbordes",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_s1_con-qr-a-la-venta_B3_redibujo_guardando.png"
+   },
+   {
+    "que": "Vista por mí: sin sesión, «I want a QR» abre «Sign in to get alerts», sin caja Telegram",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_visitante_s1_con-qr-a-la-venta_signin.png"
+   },
+   {
+    "que": "Vista por mí: mi anuncio QR durante «Removing…»: Cancel, Save price y la caja en gris, botón «Removing…»; nada cortado en 390",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_2_removing_qr-sin-colateral_ok.png"
+   },
+   {
+    "que": "Vista por mí: Go ▸ de listing-remove-lock abre MI anuncio con Change price y Remove my listing",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/390_comprador_go_listing-remove-lock.png"
+   },
+   {
+    "que": "BORDE fuera de la PR: tras redibujo de fondo durante «Removing…» la hoja enseña Change price y Remove my listing activos",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-567/jefe/1280_comprador_3_toques_durante_removing_transfer-colateral_fail.png"
+   },
+   {
+    "que": "Pasada base publicada: 0 errores JS, 0 fallos, mapa en 390 sin desbordes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-f9c2e9d98351/390_visitante_pantalla_map.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión real de pruebas (la pasada base solo cubrió visitante): «comprador» es la sesión SIMULADA del jefe; login real y respuesta real de /api/social (que guarde el @ en la lista) sin verificar.",
+   "Ningún POST want ni DELETE/PATCH real: todo interceptado y simulado por el jefe.",
+   "No hay feedback enlazado a esta PR: se juzgó contra la descripción; no se revisó #feedback ni alertas (C-70 no aplica).",
+   "Remove con ofertas pendientes y anuncio vendido no probados (no había anuncios propios así).",
+   "La captura de la guía con side-notify muestra el mercado, no el texto; el texto se comprobó en guide.js publicado.",
+   "Las PR posteriores (paloma #603-#611 y demás) no tocan este flujo: el código de la PR sigue en real.js v198 publicado; no se ve que lo rompieran."
+  ]
+ },
+ "fecha": "2026-12-14T13:03:47Z",
+ "salida": "✅"
+}
