@@ -1,0 +1,1739 @@
+{
+ "pr": 539,
+ "titulo": "Seller profile (signed out): a failed listings load shows Try again and asks again, instead of a cached «Couldn't load listings right now» (real.js v184, SW v19.800)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T05:45:51Z",
+ "commit": "f1cd8a07c3d063a1483620b32e4dc5c2d7c91ce6",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-10",
+  "C-54",
+  "C-01",
+  "C-05",
+  "C-12",
+  "C-40",
+  "C-50"
+ ],
+ "linea": "En el perfil de un vendedor sin sesión, si fallan los anuncios ahora sale «Try again»; pero en el caso real (mercado también caído) al reintentar sale «Sign in to see this seller's tickets» sin tarjetas durante ~30 s.",
+ "motivos": [
+  "C-10: «Try again» promete enseñar los anuncios y, cuando el mercado tampoco había cargado (es la misma /api/listings, así que es el caso normal del fallo), tras un reintento correcto el visitante ve «For sale · 2» + «Sign in to see this seller's tickets and buy with escrow protection.» sin ninguna tarjeta hasta ~30 s después (390 y 1280, visitante, perfil de Maya C.; capturas 390/1280_visitante_perfil_tras_retry_1s.png, teclado_enter, doble_toque). Los anuncios son públicos: pedir iniciar sesión es falso y asusta. Cambiar: que el Try again del perfil recargue también S.listings (o pinte las tarjetas con lo que devuelve la llamada) para que tras el toque salgan las tarjetas; si aun así no hay tarjetas, nunca decir «Sign in to see…» a un visitante.",
+  "C-54: el botón «Try again» nuevo no tiene punto en la 🧪 Test guide (web/guide.js solo tiene «prof-seller», que no lo menciona) ni enlace ?t= en la PR. Añadir punto (p. ej. «prof-seller-retry»: qué probar, qué debe pasar, cuenta visitante, Go al perfil de un vendedor) o ampliar «prof-seller» con este estado."
+ ],
+ "ojo": "🎬 Ojo: lo que la PR arregla (el «Couldn't load» que se quedaba sin salida) sí funciona: botón de 48 px, un reintento por toque, repetible si sigue caído, Enter lo lanza, sin desborde en 390/1280 y 0 errores JS. La propia PR dio por PASS «For sale · 4 + sign-in prompt», que es justo lo que está mal. Ninguna PR posterior (#603-#611, paloma) toca renderPublicProfile; hoy se sirve real.js v198 / SW v20.379, que incluyen el cambio. No llegaron alertas de #feedback para esta PR.",
+ "criterio_nuevo": "💡 Tras un «Try again» que funciona, la pantalla muestra lo que faltaba (las tarjetas), no un conteo con un aviso de iniciar sesión; y a un visitante nunca se le dice «Sign in to see» algo que es público.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-539",
+  "base": "/home/node/.dentro-direccion/pruebas/base-ea3e6a08f822/hechos.json",
+  "jefe": [
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (500): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (500): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (abort): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (abort): Try again con el fallo vigente vuelve a pedir (2 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (abort): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (500): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (500): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (abort): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (abort): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (500): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "Morlito (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (500): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (abort): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "Morlito (abort): Try again con el fallo vigente vuelve a pedir (2 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (abort): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Try again con teclado (foco + Enter) carga los anuncios · la tecla sí lanza la petición (1) y vuelve el servicio, pero a 1,5 s la lista muestra «For sale · 2» + «Sign in to see this seller's tickets…» sin tarjetas (las tarjetas llegan hasta ~30 s después, cuando reintenta el mercado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_teclado_enter.png"
+   },
+   {
+    "que": "doble toque rápido en Try again: acaba bien (tarjetas, sin duplicar contenido) · misma causa: tras el reintento sale el conteo y «Sign in to see…» sin tarjetas hasta que reintenta el mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_doble_toque.png"
+   },
+   {
+    "que": "mercado ya cargado y la API cae después: el perfil enseña sus tarjetas, sin «Couldn't load» ni botón",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_mercado_antes_api_cae.png"
+   },
+   {
+    "que": "la API responde sin anuncios: «Nothing listed right now» y NO sale Try again",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_vacio.png"
+   },
+   {
+    "que": "perfil normal sin fallo: tarjetas, «Sign in to buy», sin Try again",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_normal.png"
+   },
+   {
+    "que": "perfil: «Sign in to buy» abre el acceso (sin romper)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_signin.png"
+   },
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (500): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (500): Try again con el fallo vigente vuelve a pedir (2 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (500): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (abort): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (abort): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (500): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (500): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (abort): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (abort): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (500): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "Morlito (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (500): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (abort): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "Morlito (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (abort): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Try again con teclado (foco + Enter) carga los anuncios · la tecla sí lanza la petición (1) y vuelve el servicio, pero a 1,5 s la lista muestra «For sale · 2» + «Sign in to see this seller's tickets…» sin tarjetas (las tarjetas llegan hasta ~30 s después, cuando reintenta el mercado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_teclado_enter.png"
+   },
+   {
+    "que": "doble toque rápido en Try again: acaba bien (tarjetas, sin duplicar contenido)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_doble_toque.png"
+   },
+   {
+    "que": "mercado ya cargado y la API cae después: el perfil enseña sus tarjetas, sin «Couldn't load» ni botón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_mercado_antes_api_cae.png"
+   },
+   {
+    "que": "la API responde sin anuncios: «Nothing listed right now» y NO sale Try again",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_vacio.png"
+   },
+   {
+    "que": "perfil normal sin fallo: tarjetas, «Sign in to buy», sin Try again",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_normal.png"
+   },
+   {
+    "que": "perfil: «Sign in to buy» abre el acceso (sin romper)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_signin.png"
+   },
+   {
+    "que": "mercado también caído: tras Try again, a 1,5 s el perfil dice «For sale · 2» y «Sign in to see this seller's tickets and buy with escrow protection.» con 0 tarjetas; a 30 s ya salen las 2 tarjetas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_tras_retry_1s.png"
+   },
+   {
+    "que": "el mismo perfil a los 30 s del reintento: las 2 tarjetas de Maya C. ya están",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_tras_retry_30s.png"
+   },
+   {
+    "que": "mercado también caído: tras Try again, a 1,5 s el perfil dice «For sale · 2» y «Sign in to see this seller's tickets and buy with escrow protection.» con 0 tarjetas; a 30 s ya salen las 2 tarjetas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_tras_retry_1s.png"
+   },
+   {
+    "que": "el mismo perfil a los 30 s del reintento: las 2 tarjetas de Maya C. ya están",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_tras_retry_30s.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json) y la pasada base solo corrió como visitante; la PR solo cambia el perfil público (sin sesión), por lo que con sesión no se pudo ni hacía falta comprobar nada (con sesión se usa otro renderizador, renderProfile, y no se probó).",
+   "No hay feedback enlazado a la PR: no se pudo contrastar con una frase literal ni revisar la sección #feedback (requiere sesión).",
+   "El fallo de /api/listings se simuló con page.route (500 y abort) en el navegador; no se pudo tumbar el servidor real. Se usaron vendedores reales del mercado (Maya C. con colateral, Sofía M. mixta, Morlito con QR), no hay anuncios vendidos ni propios/con oferta públicos en /api/listings (tarjetas «vendida», «propia» y «con oferta» no se pudieron ver en el perfil público).",
+   "Nada que mueva dinero: se llegó a abrir la hoja desde una tarjeta del perfil (Buy visible) y se cerró con Escape; no se pulsó Buy ni Make offer.",
+   "Ejecución con el driver de Playwright forzado a /usr/local/bin/node (PLAYWRIGHT_NODEJS_PATH) porque al node del driver le falta libatomic; service workers bloqueados en mis pruebas (no se probó el SW v19.800 instalado). La app publicada hoy sirve real.js v198 y SW v20.379, no los de la PR.",
+   "Capturas revisadas: 390 fallo, 390 recuperado y 390 tras_retry_1s; el resto (1280, abort, Sofía M., Morlito) se da por bueno según el jefe.",
+   "Sin sesión de pruebas: con sesión se usa renderProfile (no lo toca la PR) y no se comprobó.",
+   "Fallo de la API simulado con page.route; service workers bloqueados (no se probó el SW instalado).",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_3_recuperado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_tras_retry_1s.png",
+   "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_tras_retry_1s.png",
+   "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_teclado_enter.png",
+   "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_doble_toque.png",
+   "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_teclado_enter.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-539/390_visitante_perfil_maya_colateral_500_1_fallo.jpg",
+   "direccion/pruebas/PR-539/390_visitante_perfil_maya_colateral_500_3_recuperado.jpg",
+   "direccion/pruebas/PR-539/390_visitante_perfil_tras_retry_1s.jpg",
+   "direccion/pruebas/PR-539/1280_visitante_perfil_tras_retry_1s.jpg",
+   "direccion/pruebas/PR-539/390_visitante_perfil_teclado_enter.jpg",
+   "direccion/pruebas/PR-539/390_visitante_perfil_doble_toque.jpg",
+   "direccion/pruebas/PR-539/1280_visitante_perfil_teclado_enter.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "En el perfil de un vendedor sin sesión, si falla la carga de anuncios ahora sale «Try again» y vuelve a pedirlos; en la app publicada funciona.",
+  "motivos": [],
+  "ojo": "Lo prometido se cumple (botón 48 px, un reintento por toque, se puede repetir si sigue caído, teclado Enter lo lanza, sin desborde en 390 y 1280, 0 errores JS, ningún PR posterior toca renderPublicProfile). Pero con el mercado también caído (el caso real: es el mismo /api/listings), tras un Try again correcto el usuario ve «For sale · 2» + «Sign in to see this seller's tickets and buy with escrow protection.» sin tarjetas hasta ~30 s después, cuando reintenta visitor.js; el texto es engañoso para un visitante (los anuncios son públicos). La propia PR lo da por PASS («For sale · 4 + sign-in prompt»). Seguimiento sugerido: que el reintento del perfil refresque también S.listings (o que no diga «Sign in to see…» a un visitante). Además no hay punto en la 🧪 Test guide para este estado (C-54; es un fallo difícil de provocar a mano, y hay 'prof-seller' sin mencionarlo).",
+  "criterio_nuevo": "💡 Tras un «Try again» que funciona, la pantalla debe mostrar lo que faltaba (las tarjetas), no un conteo con un aviso de iniciar sesión.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (500): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (500): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (abort): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (abort): Try again con el fallo vigente vuelve a pedir (2 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (abort): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (500): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (500): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (abort): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (abort): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (500): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "Morlito (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (500): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (abort): sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "Morlito (abort): Try again con el fallo vigente vuelve a pedir (2 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (abort): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort) recuperado: sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Try again con teclado (foco + Enter) carga los anuncios · la tecla sí lanza la petición (1) y vuelve el servicio, pero a 1,5 s la lista muestra «For sale · 2» + «Sign in to see this seller's tickets…» sin tarjetas (las tarjetas llegan hasta ~30 s después, cuando reintenta el mercado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_teclado_enter.png"
+   },
+   {
+    "que": "doble toque rápido en Try again: acaba bien (tarjetas, sin duplicar contenido) · misma causa: tras el reintento sale el conteo y «Sign in to see…» sin tarjetas hasta que reintenta el mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_doble_toque.png"
+   },
+   {
+    "que": "mercado ya cargado y la API cae después: el perfil enseña sus tarjetas, sin «Couldn't load» ni botón",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_mercado_antes_api_cae.png"
+   },
+   {
+    "que": "la API responde sin anuncios: «Nothing listed right now» y NO sale Try again",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_vacio.png"
+   },
+   {
+    "que": "perfil normal sin fallo: tarjetas, «Sign in to buy», sin Try again",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_normal.png"
+   },
+   {
+    "que": "perfil: «Sign in to buy» abre el acceso (sin romper)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_signin.png"
+   },
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (500): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (500): Try again con el fallo vigente vuelve a pedir (2 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (500): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Maya C.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Maya C. (abort): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Maya C. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_1_fallo.png"
+   },
+   {
+    "que": "Maya C. (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Maya C. (abort): al volver el servicio, Try again carga sus anuncios (2 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_3_recuperado.png"
+   },
+   {
+    "que": "Maya C. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Maya C. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_maya_colateral_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (500): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (500): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Sofía M.: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Sofía M. (abort): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Sofía M. ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_1_fallo.png"
+   },
+   {
+    "que": "Sofía M. (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Sofía M. (abort): al volver el servicio, Try again carga sus anuncios (3 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_3_recuperado.png"
+   },
+   {
+    "que": "Sofía M. (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Sofía M. (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_sofia_mixto_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (500) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (500): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_1_fallo.png"
+   },
+   {
+    "que": "Morlito (500): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (500): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (500): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (500): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_500_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "perfil de Morlito: carga de anuncios falla (abort) → sale «Try again»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "perfil de Morlito (abort): sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "botón Try again de Morlito ≥44px de alto y dentro de pantalla",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_1_fallo.png"
+   },
+   {
+    "que": "Morlito (abort): Try again con el fallo vigente vuelve a pedir (1 peticiones) y deja el botón, no se queda cargando",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_2_reintento_sigue_fallando.png"
+   },
+   {
+    "que": "Morlito (abort): al volver el servicio, Try again carga sus anuncios (4 tarjetas), sin «Couldn't load»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort) recuperado: sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_3_recuperado.png"
+   },
+   {
+    "que": "Morlito (abort): tocar tarjeta del perfil recuperado abre su hoja (Buy visible)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Morlito (abort): Escape cierra la hoja y el perfil sigue",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_morlito_qr_abort_4_hoja_desde_perfil.png"
+   },
+   {
+    "que": "Try again con teclado (foco + Enter) carga los anuncios · la tecla sí lanza la petición (1) y vuelve el servicio, pero a 1,5 s la lista muestra «For sale · 2» + «Sign in to see this seller's tickets…» sin tarjetas (las tarjetas llegan hasta ~30 s después, cuando reintenta el mercado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_teclado_enter.png"
+   },
+   {
+    "que": "doble toque rápido en Try again: acaba bien (tarjetas, sin duplicar contenido)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_doble_toque.png"
+   },
+   {
+    "que": "mercado ya cargado y la API cae después: el perfil enseña sus tarjetas, sin «Couldn't load» ni botón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_mercado_antes_api_cae.png"
+   },
+   {
+    "que": "la API responde sin anuncios: «Nothing listed right now» y NO sale Try again",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_vacio.png"
+   },
+   {
+    "que": "perfil normal sin fallo: tarjetas, «Sign in to buy», sin Try again",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_normal.png"
+   },
+   {
+    "que": "perfil: «Sign in to buy» abre el acceso (sin romper)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_signin.png"
+   },
+   {
+    "que": "mercado también caído: tras Try again, a 1,5 s el perfil dice «For sale · 2» y «Sign in to see this seller's tickets and buy with escrow protection.» con 0 tarjetas; a 30 s ya salen las 2 tarjetas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_tras_retry_1s.png"
+   },
+   {
+    "que": "el mismo perfil a los 30 s del reintento: las 2 tarjetas de Maya C. ya están",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_tras_retry_30s.png"
+   },
+   {
+    "que": "mercado también caído: tras Try again, a 1,5 s el perfil dice «For sale · 2» y «Sign in to see this seller's tickets and buy with escrow protection.» con 0 tarjetas; a 30 s ya salen las 2 tarjetas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_tras_retry_1s.png"
+   },
+   {
+    "que": "el mismo perfil a los 30 s del reintento: las 2 tarjetas de Maya C. ya están",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_tras_retry_30s.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json) y la pasada base solo corrió como visitante; la PR solo cambia el perfil público (sin sesión), por lo que con sesión no se pudo ni hacía falta comprobar nada (con sesión se usa otro renderizador, renderProfile, y no se probó).",
+   "No hay feedback enlazado a la PR: no se pudo contrastar con una frase literal ni revisar la sección #feedback (requiere sesión).",
+   "El fallo de /api/listings se simuló con page.route (500 y abort) en el navegador; no se pudo tumbar el servidor real. Se usaron vendedores reales del mercado (Maya C. con colateral, Sofía M. mixta, Morlito con QR), no hay anuncios vendidos ni propios/con oferta públicos en /api/listings (tarjetas «vendida», «propia» y «con oferta» no se pudieron ver en el perfil público).",
+   "Nada que mueva dinero: se llegó a abrir la hoja desde una tarjeta del perfil (Buy visible) y se cerró con Escape; no se pulsó Buy ni Make offer.",
+   "Ejecución con el driver de Playwright forzado a /usr/local/bin/node (PLAYWRIGHT_NODEJS_PATH) porque al node del driver le falta libatomic; service workers bloqueados en mis pruebas (no se probó el SW v19.800 instalado). La app publicada hoy sirve real.js v198 y SW v20.379, no los de la PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-10",
+   "C-54",
+   "C-01",
+   "C-05",
+   "C-12",
+   "C-40",
+   "C-50"
+  ],
+  "linea": "En el perfil de un vendedor sin sesión, si fallan los anuncios ahora sale «Try again»; pero en el caso real (mercado también caído) al reintentar sale «Sign in to see this seller's tickets» sin tarjetas durante ~30 s.",
+  "motivos": [
+   "C-10: «Try again» promete enseñar los anuncios y, cuando el mercado tampoco había cargado (es la misma /api/listings, así que es el caso normal del fallo), tras un reintento correcto el visitante ve «For sale · 2» + «Sign in to see this seller's tickets and buy with escrow protection.» sin ninguna tarjeta hasta ~30 s después (390 y 1280, visitante, perfil de Maya C.; capturas 390/1280_visitante_perfil_tras_retry_1s.png, teclado_enter, doble_toque). Los anuncios son públicos: pedir iniciar sesión es falso y asusta. Cambiar: que el Try again del perfil recargue también S.listings (o pinte las tarjetas con lo que devuelve la llamada) para que tras el toque salgan las tarjetas; si aun así no hay tarjetas, nunca decir «Sign in to see…» a un visitante.",
+   "C-54: el botón «Try again» nuevo no tiene punto en la 🧪 Test guide (web/guide.js solo tiene «prof-seller», que no lo menciona) ni enlace ?t= en la PR. Añadir punto (p. ej. «prof-seller-retry»: qué probar, qué debe pasar, cuenta visitante, Go al perfil de un vendedor) o ampliar «prof-seller» con este estado."
+  ],
+  "ojo": "🎬 Ojo: lo que la PR arregla (el «Couldn't load» que se quedaba sin salida) sí funciona: botón de 48 px, un reintento por toque, repetible si sigue caído, Enter lo lanza, sin desborde en 390/1280 y 0 errores JS. La propia PR dio por PASS «For sale · 4 + sign-in prompt», que es justo lo que está mal. Ninguna PR posterior (#603-#611, paloma) toca renderPublicProfile; hoy se sirve real.js v198 / SW v20.379, que incluyen el cambio. No llegaron alertas de #feedback para esta PR.",
+  "criterio_nuevo": "💡 Tras un «Try again» que funciona, la pantalla muestra lo que faltaba (las tarjetas), no un conteo con un aviso de iniciar sesión; y a un visitante nunca se le dice «Sign in to see» algo que es público.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "perfil de Maya C., /api/listings 500: sale «Couldn't load listings right now» + «Try again», sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_1_fallo.png"
+   },
+   {
+    "que": "al volver el servicio (mercado ya cargado), Try again pinta las 2 tarjetas de Maya C.",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_maya_colateral_500_3_recuperado.png"
+   },
+   {
+    "que": "mercado también caído: tras Try again correcto, «For sale · 2» + «Sign in to see this seller's tickets…» sin tarjetas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/390_visitante_perfil_tras_retry_1s.png"
+   },
+   {
+    "que": "mismo caso en escritorio (según el jefe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-539/jefe/1280_visitante_perfil_tras_retry_1s.png"
+   },
+   {
+    "que": "diff de la PR: el botón solo reintenta /api/listings del perfil; no refresca S.listings, y la rama «P.n > 0 sin tarjetas» sigue diciendo «Sign in to see…»",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "web/guide.js: sin punto para este estado (solo «prof-seller»)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Capturas revisadas: 390 fallo, 390 recuperado y 390 tras_retry_1s; el resto (1280, abort, Sofía M., Morlito) se da por bueno según el jefe.",
+   "Sin sesión de pruebas: con sesión se usa renderProfile (no lo toca la PR) y no se comprobó.",
+   "Fallo de la API simulado con page.route; service workers bloqueados (no se probó el SW instalado).",
+   "Sin feedback enlazado: se juzga contra la descripción de la PR."
+  ]
+ },
+ "fecha": "2026-12-14T01:44:50Z",
+ "salida": "🔁"
+}
