@@ -1,0 +1,798 @@
+{
+ "pr": 545,
+ "titulo": "Test guide: with Reduce motion on, Go jumps to the highlighted spot instead of smooth-scrolling (guide.js v28, SW v19.860)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-12T06:21:54Z",
+ "commit": "ba54e9d9529b71e182bd9bca1bb99db5d21c56f6",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-43",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Con «Reducir movimiento» activado, el botón Go de la 🧪 Test guide salta directo al punto resaltado; sin él sigue haciendo scroll suave.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el Go de «Share a listing» (mk-share) abre la hoja del anuncio pero no resalta nada, porque busca «#mBody [data-share]» y el botón Compartir del anuncio es [data-lshare] (390 y 1280, con y sin Reduce motion; ya pasaba antes de esta PR). Así que el PASS de mk-share en la PR no probaba nada. Arreglo aparte: cambiar el hl de mk-share a «#mBody [data-lshare]» (C-54). Las PR posteriores de la paloma (#603–#611) no tocaron hl(): en lo publicado (guide.js v49) la línea sigue igual.",
+ "criterio_nuevo": "💡 C-54: el script de prueba de una PR de la guía comprueba que cada Go con hl deja un .ghl visible; un hl que no encuentra su elemento pasa en silencio y da un PASS falso (p. ej. mk-share).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-545",
+  "base": "/home/node/.dentro-direccion/pruebas/base-0ca188fa0631/hechos.json",
+  "jefe": [
+   {
+    "que": "Go «mk-events» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (Reduce motion): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (Reduce motion): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (Reduce motion): behavior=auto (esperado auto), resaltado=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (normal): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (normal): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (normal): behavior=smooth (esperado smooth), resaltado=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (Reduce motion): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (Reduce motion): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (Reduce motion): behavior=auto (esperado auto), resaltado=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (normal): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (normal): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (normal): behavior=smooth (esperado smooth), resaltado=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (341px): behavior=auto; posiciones de scroll muestreadas por fotograma: 2 (['341', '0']…); scrollY final=0; Reduce motion: salto directo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (341px): behavior=smooth; posiciones de scroll muestreadas por fotograma: 17 (['341', '339', '329', '305', '250']…); scrollY final=0; sin Reduce motion: scroll suave (control)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (534px): behavior=auto; posiciones de scroll muestreadas por fotograma: 2 (['534', '0']…); scrollY final=0; Reduce motion: salto directo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (534px): behavior=smooth; posiciones de scroll muestreadas por fotograma: 17 (['534', '532', '504', '466', '392']…); scrollY final=0; sin Reduce motion: scroll suave (control)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=auto (esperado auto); resaltado visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=smooth (esperado smooth); resaltado visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=auto (esperado auto); resaltado visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=smooth (esperado smooth); resaltado visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_enlace_t_mk-events_v2.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo probar con sesión ni realLogin(); la pasada base también quedó solo en visitante. Los puntos «signed» de la guía (sell-*, report-listing, offer-make-lock, order-*) no se pudieron ejecutar; el cambio de la PR (hl() con matchMedia) es el mismo código para todos, pero no está visto con sesión (C-01).",
+   "Tarjetas y hojas por tipo (entrada y QR, con y sin colateral, propia/de otro, vendida): el Go de la guía solo abre el anuncio fijo de pruebas (QR de side event, de otro, a la venta, sin colateral); no hay Go que abra los demás tipos, así que el cambio no se pudo ejercitar en ellos. La PR no toca tarjetas ni hojas, solo hl().",
+   "Con el mercado actual (pocos anuncios), el único Go que obliga a un scroll largo es mk-events tras desplazar la página (341 px en 390, 534 px en 1280): Reduce motion = 2 posiciones por fotograma (salto), sin Reduce motion = 17 (suave). En el resto el objetivo ya estaba a la vista, así que ahí solo se pudo comprobar el `behavior` pedido y el resaltado.",
+   "El valor `behavior` se midió envolviendo Element.prototype.scrollIntoView en la página; la emulación de Reduce motion es reduced_motion de Playwright, no el ajuste real de iPhone.",
+   "Sección #feedback y feedback enlazado: la PR no cita ninguno, no aplica.",
+   "No se probó ningún flujo de dinero (ni hacía falta): ningún Go pulsado compra, ofrece ni envía.",
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo probar con sesión ni realLogin(); la pasada base también quedó solo en visitante. Los puntos «signed» de la guía (sell-*, report-listing, offer-make-lock, order-*) no se pudieron ejecutar; el cambio de la PR (hl() con matchMedia) es el mismo código para todos, pero no está visto con sesión (C-01).",
+   "Tarjetas y hojas por tipo (entrada y QR, con y sin colateral, propia/de otro, vendida): el Go de la guía solo abre el anuncio fijo de pruebas (QR de side event, de otro, a la venta, sin colateral); no hay Go que abra los demás tipos, así que el cambio no se pudo ejercitar en ellos. La PR no toca tarjetas ni hojas, solo hl().",
+   "Con el mercado actual (pocos anuncios), el único Go que obliga a un scroll largo es mk-events tras desplazar la página (341 px en 390, 534 px en 1280): Reduce motion = 2 posiciones por fotograma (salto), sin Reduce motion = 17 (suave). En el resto el objetivo ya estaba a la vista, así que ahí solo se pudo comprobar el `behavior` pedido y el resaltado.",
+   "El valor `behavior` se midió envolviendo Element.prototype.scrollIntoView en la página; la emulación de Reduce motion es reduced_motion de Playwright, no el ajuste real de iPhone.",
+   "Sección #feedback y feedback enlazado: la PR no cita ninguno, no aplica.",
+   "No se probó ningún flujo de dinero (ni hacía falta): ningún Go pulsado compra, ofrece ni envía.",
+   "El CEO vio las capturas 390 rm mk-events y mk-share y la 1280 rm prof-seller, y confirmó en el código publicado el selector [data-share] frente a [data-lshare]."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-events.png",
+   "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-pixel.png",
+   "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-share.png",
+   "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_prof-seller.png",
+   "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-share.png",
+   "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-share.png",
+   "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-share.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-545/390_visitante_rm_go_mk-events.jpg",
+   "direccion/pruebas/PR-545/390_visitante_rm_go_mk-pixel.jpg",
+   "direccion/pruebas/PR-545/390_visitante_rm_go_mk-share.jpg",
+   "direccion/pruebas/PR-545/390_visitante_rm_go_prof-seller.jpg",
+   "direccion/pruebas/PR-545/390_visitante_normal_go_mk-share.jpg",
+   "direccion/pruebas/PR-545/1280_visitante_rm_go_mk-share.jpg",
+   "direccion/pruebas/PR-545/1280_visitante_normal_go_mk-share.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-43",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Con «Reducir movimiento» el botón Go de la guía de pruebas salta directo al punto resaltado, y sin él sigue siendo suave.",
+  "motivos": [],
+  "ojo": "La PR cumple lo que promete y sigue así en lo publicado (guide.js v49, SW v20.379; las PR de la paloma no lo tocaron: la línea de hl() sigue ahí). Pero el punto «Share a listing» (mk-share), uno de los 3 que la PR dice haber probado, no resalta nada: su Go abre la hoja y busca «#mBody [data-share]», que solo existe en «Share profile»; el botón de compartir del anuncio es [data-lshare]. Ya era así al fusionar (ba54e9d9), así que ese «PASS» era vacío: nunca llamaba a scrollIntoView. Prueba válida real: mk-events, mk-pixel y prof-seller. Arreglo aparte: cambiar el selector del Go de mk-share a «#mBody [data-lshare]» (C-54, Go lleva EXACTAMENTE a esa pantalla).",
+  "criterio_nuevo": "💡 C-54: el script de la PR de una guía debe comprobar que cada Go con hl deja un `.ghl` visible; un punto cuyo hl no encuentra su elemento pasa en silencio y da un PASS falso (p. ej. mk-share).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Go «mk-events» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (Reduce motion): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (Reduce motion): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (Reduce motion): behavior=auto (esperado auto), resaltado=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (normal): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (normal): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (normal): behavior=smooth (esperado smooth), resaltado=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (Reduce motion): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (Reduce motion): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (Reduce motion): behavior=auto (esperado auto), resaltado=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (normal): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (normal): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (normal): behavior=smooth (esperado smooth), resaltado=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (341px): behavior=auto; posiciones de scroll muestreadas por fotograma: 2 (['341', '0']…); scrollY final=0; Reduce motion: salto directo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (341px): behavior=smooth; posiciones de scroll muestreadas por fotograma: 17 (['341', '339', '329', '305', '250']…); scrollY final=0; sin Reduce motion: scroll suave (control)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (534px): behavior=auto; posiciones de scroll muestreadas por fotograma: 2 (['534', '0']…); scrollY final=0; Reduce motion: salto directo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (534px): behavior=smooth; posiciones de scroll muestreadas por fotograma: 17 (['534', '532', '504', '466', '392']…); scrollY final=0; sin Reduce motion: scroll suave (control)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=auto (esperado auto); resaltado visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=smooth (esperado smooth); resaltado visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=auto (esperado auto); resaltado visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=smooth (esperado smooth); resaltado visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_enlace_t_mk-events_v2.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo probar con sesión ni realLogin(); la pasada base también quedó solo en visitante. Los puntos «signed» de la guía (sell-*, report-listing, offer-make-lock, order-*) no se pudieron ejecutar; el cambio de la PR (hl() con matchMedia) es el mismo código para todos, pero no está visto con sesión (C-01).",
+   "Tarjetas y hojas por tipo (entrada y QR, con y sin colateral, propia/de otro, vendida): el Go de la guía solo abre el anuncio fijo de pruebas (QR de side event, de otro, a la venta, sin colateral); no hay Go que abra los demás tipos, así que el cambio no se pudo ejercitar en ellos. La PR no toca tarjetas ni hojas, solo hl().",
+   "Con el mercado actual (pocos anuncios), el único Go que obliga a un scroll largo es mk-events tras desplazar la página (341 px en 390, 534 px en 1280): Reduce motion = 2 posiciones por fotograma (salto), sin Reduce motion = 17 (suave). En el resto el objetivo ya estaba a la vista, así que ahí solo se pudo comprobar el `behavior` pedido y el resaltado.",
+   "El valor `behavior` se midió envolviendo Element.prototype.scrollIntoView en la página; la emulación de Reduce motion es reduced_motion de Playwright, no el ajuste real de iPhone.",
+   "Sección #feedback y feedback enlazado: la PR no cita ninguno, no aplica.",
+   "No se probó ningún flujo de dinero (ni hacía falta): ningún Go pulsado compra, ofrece ni envía."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-43",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Con «Reducir movimiento» activado, el botón Go de la 🧪 Test guide salta directo al punto resaltado; sin él sigue haciendo scroll suave.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el Go de «Share a listing» (mk-share) abre la hoja del anuncio pero no resalta nada, porque busca «#mBody [data-share]» y el botón Compartir del anuncio es [data-lshare] (390 y 1280, con y sin Reduce motion; ya pasaba antes de esta PR). Así que el PASS de mk-share en la PR no probaba nada. Arreglo aparte: cambiar el hl de mk-share a «#mBody [data-lshare]» (C-54). Las PR posteriores de la paloma (#603–#611) no tocaron hl(): en lo publicado (guide.js v49) la línea sigue igual.",
+  "criterio_nuevo": "💡 C-54: el script de prueba de una PR de la guía comprueba que cada Go con hl deja un .ghl visible; un hl que no encuentra su elemento pasa en silencio y da un PASS falso (p. ej. mk-share).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Go «mk-events» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (Reduce motion): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (Reduce motion): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (Reduce motion): behavior=auto (esperado auto), resaltado=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (normal): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (normal): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (normal): behavior=smooth (esperado smooth), resaltado=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (Reduce motion): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (Reduce motion): scrollIntoView behavior=auto (esperado auto), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (Reduce motion): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (Reduce motion): behavior=auto (esperado auto), resaltado=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-events.png"
+   },
+   {
+    "que": "Go «mk-pixel» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-pixel.png"
+   },
+   {
+    "que": "Go «mk-share» (normal): no resalta nada ni se desplaza: «#mBody [data-share]» no existe en la hoja del anuncio (el botón Compartir es [data-lshare]); la hoja se abre y el Go termina sin resaltado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_mk-share.png"
+   },
+   {
+    "que": "Go «prof-seller» (sin Reduce motion): scrollIntoView behavior=smooth (esperado smooth), resaltado visible=True, posiciones de scroll distintas=1 ['0'], matchMedia reduce=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_prof-seller.png"
+   },
+   {
+    "que": "Go «sell-draft» (normal): sin sesión abre «Sign in to Dentro» y no rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_go_sell-draft.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (normal): behavior=smooth (esperado smooth), resaltado=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_enlace_t_mk-events.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (341px): behavior=auto; posiciones de scroll muestreadas por fotograma: 2 (['341', '0']…); scrollY final=0; Reduce motion: salto directo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (341px): behavior=smooth; posiciones de scroll muestreadas por fotograma: 17 (['341', '339', '329', '305', '250']…); scrollY final=0; sin Reduce motion: scroll suave (control)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (534px): behavior=auto; posiciones de scroll muestreadas por fotograma: 2 (['534', '0']…); scrollY final=0; Reduce motion: salto directo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "Go «mk-events» con el mercado desplazado (534px): behavior=smooth; posiciones de scroll muestreadas por fotograma: 17 (['534', '532', '504', '466', '392']…); scrollY final=0; sin Reduce motion: scroll suave (control)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_mk-events_salto_tras_scroll_largo.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=auto (esperado auto); resaltado visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_rm_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=smooth (esperado smooth); resaltado visible=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/390_visitante_normal_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=auto (esperado auto); resaltado visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_rm_enlace_t_mk-events_v2.png"
+   },
+   {
+    "que": "enlace ?t=mk-events (el de la PR): behavior=smooth (esperado smooth); resaltado visible=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-545/jefe/1280_visitante_normal_enlace_t_mk-events_v2.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo probar con sesión ni realLogin(); la pasada base también quedó solo en visitante. Los puntos «signed» de la guía (sell-*, report-listing, offer-make-lock, order-*) no se pudieron ejecutar; el cambio de la PR (hl() con matchMedia) es el mismo código para todos, pero no está visto con sesión (C-01).",
+   "Tarjetas y hojas por tipo (entrada y QR, con y sin colateral, propia/de otro, vendida): el Go de la guía solo abre el anuncio fijo de pruebas (QR de side event, de otro, a la venta, sin colateral); no hay Go que abra los demás tipos, así que el cambio no se pudo ejercitar en ellos. La PR no toca tarjetas ni hojas, solo hl().",
+   "Con el mercado actual (pocos anuncios), el único Go que obliga a un scroll largo es mk-events tras desplazar la página (341 px en 390, 534 px en 1280): Reduce motion = 2 posiciones por fotograma (salto), sin Reduce motion = 17 (suave). En el resto el objetivo ya estaba a la vista, así que ahí solo se pudo comprobar el `behavior` pedido y el resaltado.",
+   "El valor `behavior` se midió envolviendo Element.prototype.scrollIntoView en la página; la emulación de Reduce motion es reduced_motion de Playwright, no el ajuste real de iPhone.",
+   "Sección #feedback y feedback enlazado: la PR no cita ninguno, no aplica.",
+   "No se probó ningún flujo de dinero (ni hacía falta): ningún Go pulsado compra, ofrece ni envía.",
+   "El CEO vio las capturas 390 rm mk-events y mk-share y la 1280 rm prof-seller, y confirmó en el código publicado el selector [data-share] frente a [data-lshare]."
+  ]
+ },
+ "fecha": "2026-12-14T03:22:03Z",
+ "salida": "✅"
+}
