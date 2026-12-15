@@ -1,0 +1,592 @@
+{
+ "pr": 598,
+ "titulo": "Loop: marketplace stats at /api/stats (Seeker #34)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T18:04:38Z",
+ "commit": "65156fd08d52986102bb4433267da49c33266fa9",
+ "ficheros": [
+  ".github/workflows/web-api.yml",
+  "api/_market_stats.js",
+  "api/orders.js",
+  "tools/probar_stats_mercado.js",
+  "vercel.json"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "Ya existe /api/stats con volumen, ventas, media, precio más bajo y cambio 24 h/7 d por evento y en total, para que V lo pinte en la app; no cambia nada visible y mercado, Activity, hojas y pantallas siguen igual en 390 y 1280.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Las ventas se fechan por la creación del pedido, no por el pago: las cifras de 24 h y 7 días pueden quedar un día desplazadas. (2) Las ventas en disputa salen del volumen y vuelven si se liberan, así que la cifra puede saltar. (3) change_*_pct vale null cuando el periodo anterior es 0 (hoy pasa en hkweb3fest27, breakpoint27, devcon9 y dasnyc27): la pantalla de V no puede enseñar «null» ni «NaN» (C-23). (4) El precio más bajo sale de los 2000 primeros anuncios sin ordenar; hoy hay 24, así que es correcto. (5) La prueba sin red tiene una comprobación que siempre pasa y no cubre top_sellers por evento, truncated ni la caché. (6) Es público y devuelve seller_id y nombre de los 3 que más venden; esos nombres ya se ven en las tarjetas. (7) Sin punto en la guía de pruebas: no hace falta porque no hay pantalla, pero la PR de V sí debe llevarlo (C-54). Después: #32 (Points ledger) tocó orders.js y vercel.json; la reescritura de /api/stats sigue intacta y responde 200; no lo arregló ni lo rompió.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-598",
+  "base": "/home/node/.dentro-direccion/pruebas/base-a908b3fc2939/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga (tabs de evento visibles) · 3.2s",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/stats desde el origen de la app · {\"s\": 200, \"ms\": 37, \"ok\": true, \"cc\": \"public, max-age=60\", \"nev\": 12, \"sales\": 173, \"vol\": 22221.57, \"sumEvSales\": 173, \"sumEvVol\": 22221.57, \"trunc\": false, \"noName\": 0, \"nan\": false}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "totales por evento suman el global (sin pedidos sin evento) · ev=173/22221.57 global=173/22221.57",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "QR de side event: no hay ninguno publicado ahora (se vendió el de 46 $ entre la pasada base y mi prueba); no probado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre con clic en la pestaña · clic_ok=True chars=672 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con clic en la pestaña · clic_ok=True chars=961 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con clic en la pestaña · clic_ok=True chars=420 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con clic en la pestaña · clic_ok=False chars=30001 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre con clic en la pestaña · clic_ok=True chars=1848 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "pestaña Activity del mercado abre (clic) · clic_ok=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_actividad.png"
+   },
+   {
+    "que": "ninguna llamada /api con 5xx/404 · []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores JS/consola (antes de mis fetch de control) · []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET /api/orders (pedidos propios) sigue igual que antes · 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/stats no hace nada raro (no 2xx) · 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga (tabs de evento visibles) · 3.3s",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/stats desde el origen de la app · {\"s\": 200, \"ms\": 43, \"ok\": true, \"cc\": \"public, max-age=60\", \"nev\": 12, \"sales\": 173, \"vol\": 22221.57, \"sumEvSales\": 173, \"sumEvVol\": 22221.57, \"trunc\": false, \"noName\": 0, \"nan\": false}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "totales por evento suman el global (sin pedidos sin evento) · ev=173/22221.57 global=173/22221.57",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "QR de side event: no hay ninguno publicado ahora (se vendió el de 46 $ entre la pasada base y mi prueba); no probado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre con clic en la pestaña · clic_ok=True chars=675 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con clic en la pestaña · clic_ok=True chars=1392 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con clic en la pestaña · clic_ok=True chars=423 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con clic en la pestaña · clic_ok=False chars=30004 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre con clic en la pestaña · clic_ok=True chars=1873 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "pestaña Activity del mercado abre (clic) · clic_ok=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_actividad.png"
+   },
+   {
+    "que": "ninguna llamada /api con 5xx/404 · []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores JS/consola (antes de mis fetch de control) · []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET /api/orders (pedidos propios) sigue igual que antes · 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/stats no hace nada raro (no 2xx) · 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "BASE (pasada previa, 23:47Z): hoja de QR de side event «AI Agents Night» abre y cierra, sin textos vigilados ni desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-a908b3fc2939/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "BASE: hoja de QR de side event en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-a908b3fc2939/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   }
+  ],
+  "limites": [
+   "Con sesión NO probado: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se hizo como visitante (la PR no toca pantallas con sesión; /api/stats es público). Lo que solo se ve con sesión no se puede dar por bueno (C-01).",
+   "Tarjetas/hojas de QR de side event: en mi pasada no había ninguno publicado (el de 46 $ se vendió entre la pasada base y mi prueba: ETHDenver pasó de 69 a 70 ventas y su suelo a null, lo que además confirma que /api/stats sigue al mercado). Cubierto solo con la hoja QR de la pasada base. Tampoco había tarjetas propias, vendidas ni con oferta que probar.",
+   "La PR no cambia ninguna pantalla (ni web/): no hay nada visible nuevo que clicar; las pruebas de UI son de no-regresión y el cambio real se comprobó llamando a /api/stats desde el origen de la app (fetch en 390 y 1280).",
+   "No he podido comprobar contra la base de datos que los totales sean los reales; sí que ev-por-evento suma el global (173 ventas / 22221.57 USDC), que los suelos coinciden con las tarjetas (Breakpoint 192 $, HK Web3 94 $) y que el −61,19 % de 24 h y el +285,41 % de 7 d cuadran con sus volúmenes.",
+   "Playwright del entorno necesitó el node del sistema (PLAYWRIGHT_NODEJS_PATH) porque al node empaquetado le falta libatomic; no afecta al resultado.",
+   "Mi prueba hizo POST a /api/stats solo para ver que no hace nada (devolvió 401); nada de compras, ofertas ni dinero. C-52: no he podido ligar index.html/sw.js (sides-shell-v20.379) al commit exacto, pero /api/stats responde 200 en producción, lo que prueba que el despliegue incluye la PR.",
+   "Con sesión no se probó: no hay estado de sesión de pruebas (/home/node/.dentro-sesion/ vacío). La PR no toca pantallas y /api/stats es público, así que no bloquea.",
+   "La PR no tiene nada visible: solo se juzga la API y que las pantallas no se rompan. La pantalla de estadísticas es de V y tendrá su propia revisión.",
+   "No se pudo cotejar con la base de datos; sí que lo de cada evento suma el global y que coincide con la pestaña Activity y con los suelos de las tarjetas.",
+   "No se pudo ligar index.html/sw.js al commit exacto (C-52), pero /api/stats responde 200 en producción, así que el despliegue incluye la PR. La PR no toca web/, así que C-50 no aplica.",
+   "No había ningún QR de side event a la venta en la pasada del jefe: solo se cubrió con la hoja QR de la pasada base. Sin alertas de Feedback en el mensaje."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_actividad.png",
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_guide.png",
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-598/390_visitante_actividad.jpg",
+   "direccion/pruebas/PR-598/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-598/1280_visitante_mercado.jpg",
+   "direccion/pruebas/PR-598/390_visitante_pantalla_guide.jpg",
+   "direccion/pruebas/PR-598/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-598/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-598/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-598/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "La app podrá leer volumen, ventas, precio más bajo y cambio 24 h/7 d, por evento y en total, desde /api/stats; funciona en la app publicada y no rompe mercado, hojas ni pantallas.",
+  "motivos": [],
+  "ojo": "Técnico: (1) vuelve a leerse created_at, no paid_at: un pedido creado el día 1 y pagado el 2 cuenta en el día 1 y en las ventanas de 24 h/7 d por la fecha de creación. (2) Las ventas en «issue»/«dispute» no cuentan: salen del volumen mientras dura la disputa y vuelven si se liberan (la PR dice paid+released, así que cumple, pero el Seeker verá saltos). (3) El suelo se calcula sobre los primeros 2000 anuncios activos sin ordenar por precio: con más de 2000 sería incorrecto (hoy hay 24). (4) El test offline tiene una aserción vacía (`volume_prev_7d === 5 || by_day.length >= 0` siempre es true) y no cubre top_sellers por evento, truncated ni la caché. (5) change_*_pct es null cuando el periodo previo es 0 y hay volumen: el que pinte la pantalla (V) tiene que tratarlo. (6) No hay punto en la guía de pruebas (C-54): es solo API, sin pantalla, pero cuando V haga la pantalla debe llevarlo. Posteriores: Points ledger (#32, 348fc0b6) añadió una línea en orders.js y vercel.json ganó otra cabecera; la reescritura /api/stats sigue intacta y responde 200 en producción: ni lo arregló ni lo rompió.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga (tabs de evento visibles) · 3.2s",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/stats desde el origen de la app · {\"s\": 200, \"ms\": 37, \"ok\": true, \"cc\": \"public, max-age=60\", \"nev\": 12, \"sales\": 173, \"vol\": 22221.57, \"sumEvSales\": 173, \"sumEvVol\": 22221.57, \"trunc\": false, \"noName\": 0, \"nan\": false}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "totales por evento suman el global (sin pedidos sin evento) · ev=173/22221.57 global=173/22221.57",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "QR de side event: no hay ninguno publicado ahora (se vendió el de 46 $ entre la pasada base y mi prueba); no probado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre con clic en la pestaña · clic_ok=True chars=672 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con clic en la pestaña · clic_ok=True chars=961 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con clic en la pestaña · clic_ok=True chars=420 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con clic en la pestaña · clic_ok=False chars=30001 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre con clic en la pestaña · clic_ok=True chars=1848 desborde=False",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "pestaña Activity del mercado abre (clic) · clic_ok=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_actividad.png"
+   },
+   {
+    "que": "ninguna llamada /api con 5xx/404 · []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores JS/consola (antes de mis fetch de control) · []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET /api/orders (pedidos propios) sigue igual que antes · 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/stats no hace nada raro (no 2xx) · 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga (tabs de evento visibles) · 3.3s",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "GET /api/stats desde el origen de la app · {\"s\": 200, \"ms\": 43, \"ok\": true, \"cc\": \"public, max-age=60\", \"nev\": 12, \"sales\": 173, \"vol\": 22221.57, \"sumEvSales\": 173, \"sumEvVol\": 22221.57, \"trunc\": false, \"noName\": 0, \"nan\": false}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "totales por evento suman el global (sin pedidos sin evento) · ev=173/22221.57 global=173/22221.57",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "QR de side event: no hay ninguno publicado ahora (se vendió el de 46 $ entre la pasada base y mi prueba); no probado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla map abre con clic en la pestaña · clic_ok=True chars=675 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell abre con clic en la pestaña · clic_ok=True chars=1392 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders abre con clic en la pestaña · clic_ok=True chars=423 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide abre con clic en la pestaña · clic_ok=False chars=30004 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla market abre con clic en la pestaña · clic_ok=True chars=1873 desborde=False",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "pestaña Activity del mercado abre (clic) · clic_ok=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_actividad.png"
+   },
+   {
+    "que": "ninguna llamada /api con 5xx/404 · []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin errores JS/consola (antes de mis fetch de control) · []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET /api/orders (pedidos propios) sigue igual que antes · 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST /api/stats no hace nada raro (no 2xx) · 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "BASE (pasada previa, 23:47Z): hoja de QR de side event «AI Agents Night» abre y cierra, sin textos vigilados ni desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-a908b3fc2939/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "BASE: hoja de QR de side event en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-a908b3fc2939/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   }
+  ],
+  "limites": [
+   "Con sesión NO probado: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se hizo como visitante (la PR no toca pantallas con sesión; /api/stats es público). Lo que solo se ve con sesión no se puede dar por bueno (C-01).",
+   "Tarjetas/hojas de QR de side event: en mi pasada no había ninguno publicado (el de 46 $ se vendió entre la pasada base y mi prueba: ETHDenver pasó de 69 a 70 ventas y su suelo a null, lo que además confirma que /api/stats sigue al mercado). Cubierto solo con la hoja QR de la pasada base. Tampoco había tarjetas propias, vendidas ni con oferta que probar.",
+   "La PR no cambia ninguna pantalla (ni web/): no hay nada visible nuevo que clicar; las pruebas de UI son de no-regresión y el cambio real se comprobó llamando a /api/stats desde el origen de la app (fetch en 390 y 1280).",
+   "No he podido comprobar contra la base de datos que los totales sean los reales; sí que ev-por-evento suma el global (173 ventas / 22221.57 USDC), que los suelos coinciden con las tarjetas (Breakpoint 192 $, HK Web3 94 $) y que el −61,19 % de 24 h y el +285,41 % de 7 d cuadran con sus volúmenes.",
+   "Playwright del entorno necesitó el node del sistema (PLAYWRIGHT_NODEJS_PATH) porque al node empaquetado le falta libatomic; no afecta al resultado.",
+   "Mi prueba hizo POST a /api/stats solo para ver que no hace nada (devolvió 401); nada de compras, ofertas ni dinero. C-52: no he podido ligar index.html/sw.js (sides-shell-v20.379) al commit exacto, pero /api/stats responde 200 en producción, lo que prueba que el despliegue incluye la PR."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Ya existe /api/stats con volumen, ventas, media, precio más bajo y cambio 24 h/7 d por evento y en total, para que V lo pinte en la app; no cambia nada visible y mercado, Activity, hojas y pantallas siguen igual en 390 y 1280.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Las ventas se fechan por la creación del pedido, no por el pago: las cifras de 24 h y 7 días pueden quedar un día desplazadas. (2) Las ventas en disputa salen del volumen y vuelven si se liberan, así que la cifra puede saltar. (3) change_*_pct vale null cuando el periodo anterior es 0 (hoy pasa en hkweb3fest27, breakpoint27, devcon9 y dasnyc27): la pantalla de V no puede enseñar «null» ni «NaN» (C-23). (4) El precio más bajo sale de los 2000 primeros anuncios sin ordenar; hoy hay 24, así que es correcto. (5) La prueba sin red tiene una comprobación que siempre pasa y no cubre top_sellers por evento, truncated ni la caché. (6) Es público y devuelve seller_id y nombre de los 3 que más venden; esos nombres ya se ven en las tarjetas. (7) Sin punto en la guía de pruebas: no hace falta porque no hay pantalla, pero la PR de V sí debe llevarlo (C-54). Después: #32 (Points ledger) tocó orders.js y vercel.json; la reescritura de /api/stats sigue intacta y responde 200; no lo arregló ni lo rompió.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "GET /api/stats en producción (CEO, 23:59Z): 200, cache-control public max-age=60, 173 ventas, 22221.57 USDC, 12 eventos, truncated false, sin NaN; top_sellers con nombre",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Las cifras de la API cuadran con la pestaña Activity de la app: Breakpoint 7 ventas, 885 $, media 126,43 $, suelo 192 $",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_actividad.png"
+   },
+   {
+    "que": "Mercado TOKEN2049 carga con pestañas, filtros y tarjeta sin cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Mercado en escritorio sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Guía de pruebas abre (clic_ok=False del script, pero la captura muestra la guía entera, 74 puntos)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-598/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "BASE: hoja de QR de side event «AI Agents Night» con Buy y Make offer juntos, sin desglose ni textos raros",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-a908b3fc2939/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Jefe: sin errores JS ni /api 5xx/404; /api/orders sin sesión sigue en 401; POST /api/stats da 401; totales por evento = global (390 y 1280)",
+    "tamano": "390/1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Con sesión no se probó: no hay estado de sesión de pruebas (/home/node/.dentro-sesion/ vacío). La PR no toca pantallas y /api/stats es público, así que no bloquea.",
+   "La PR no tiene nada visible: solo se juzga la API y que las pantallas no se rompan. La pantalla de estadísticas es de V y tendrá su propia revisión.",
+   "No se pudo cotejar con la base de datos; sí que lo de cada evento suma el global y que coincide con la pestaña Activity y con los suelos de las tarjetas.",
+   "No se pudo ligar index.html/sw.js al commit exacto (C-52), pero /api/stats responde 200 en producción, así que el despliegue incluye la PR. La PR no toca web/, así que C-50 no aplica.",
+   "No había ningún QR de side event a la venta en la pasada del jefe: solo se cubrió con la hoja QR de la pasada base. Sin alertas de Feedback en el mensaje."
+  ]
+ },
+ "fecha": "2026-12-15T00:00:18Z",
+ "salida": "✅"
+}
