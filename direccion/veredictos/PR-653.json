@@ -1,0 +1,266 @@
+{
+ "pr": 653,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T19:50:47Z",
+ "commit": "a67d5d9c990c18bcdfe26fc1390c0e299e03ae8b",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-02"
+ ],
+ "linea": "La página Loop no cambia las marcas sola: el texto de una tarea pasa a «Lista. Falta juntarla.» y el girador de «En marcha» se queda igual.",
+ "motivos": [
+  "web/loop.html (#653, fila data-task=\"pr-57\"): el commit solo reescribió a mano el texto a «UI copy diet. Lista. Falta juntarla.» y dejó <span class=\"mark\"><i class=\"spin\">; la marca sigue diciendo «En marcha» (aria-label y girador) en 390 y 1280. El mismo fallo se repite en #694, #696 y #700 (Pay with / Pay: «Lista. Falta juntarla.» con girador). Cambiar: cuando el estado es «Lista. Falta juntarla.» la marca tiene que ser otra distinta de «En marcha» (p. ej. → «En cola» o una marca propia «Lista» añadida a la leyenda) y estar en la leyenda; el script que reescribe el bloque <!-- ahora-auto --> debe cambiar marca, aria-label y texto juntos.",
+  "La descripción dice «La página lee las propuestas abiertas». No es cierto en la app publicada: loop.html no tiene ningún <script> (0 scripts); con la página abierta, 4 s después la lista es idéntica. Solo cambia cuando un commit reescribe el HTML, y la fecha «Actualizado …» también es texto fijo. Cambiar: decir en la PR lo que hace de verdad (un proceso reescribe el bloque y la PR lo despliega), o hacer que lea de verdad.",
+  "Solo se cambió texto en la lista «Ahora y después»: lo que pasa a hecho no sube nunca a «Hecho por nosotros» (la sección tiene 12 ✓ fijas desde antes) y la tarjeta «Última versión de prueba» sigue en 0.5.9 mientras la lista habla de Release v0.7.1-rc.1. Cambiar: o se actualiza la tarjeta y la lista «Hecho», o se avisa de que no se tocan."
+ ],
+ "ojo": "Los títulos de las tareas son títulos de PR en inglés crudos («Release v0.7.1-rc.1 (vc25)», «UI copy diet», «Pay with») dentro de una página en español: mejor un texto en lenguaje de usuario. Lo posterior (#694…#701) no arregló nada de lo anterior: hoy las 4 marcas coinciden con su texto (pr-92 En marcha, pr-27 !, pr-21 →, paloma ✕), pero porque el estado actual es «En marcha», no porque se haya corregido el caso «Lista». La página no se sirve desde el pie en la app con service worker propio y no hay errores JS nuevos.",
+ "criterio_nuevo": "💡 Una página de estado automática (Loop) se juzga con un script que cambia cada estado posible (En marcha / Lista / Problema / En cola / Cancelada) y comprueba que marca, aria-label y texto coinciden; «actualizado solo» tiene que decir qué proceso lo hace.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-653",
+  "base": "/home/node/.dentro-direccion/pruebas/base-e75ef6ec0696/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir Loop desde el pie de la app",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas coinciden con el texto de cada tarea (4 tareas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "titulos de la lista en el idioma de la pagina (es)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "pagina abierta no cambia sola (sin script, scripts=0)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace de descarga apunta a 0.5.9 mientras la lista habla de v0.7.1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "volver de Loop al mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_mercado_tras_volver.png"
+   },
+   {
+    "que": "abrir Loop desde el pie de la app",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas coinciden con el texto de cada tarea (4 tareas)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "titulos de la lista en el idioma de la pagina (es)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "pagina abierta no cambia sola (sin script, scripts=0)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace de descarga apunta a 0.5.9 mientras la lista habla de v0.7.1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "volver de Loop al mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_mercado_tras_volver.png"
+   },
+   {
+    "que": "commit a67d5d9c (#653): fila pr-57 dice «Lista. Falta juntarla.» pero su marca sigue siendo el girador «En marcha» (git show; igual en #694, #696, #700)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no se pudo probar con sesión. Loop es una página estática sin sesión, así que no cambia con ella, pero no se verificó (C-01).",
+   "La PR solo toca web/loop.html: no afecta a tarjetas ni hojas (entrada/QR, con/sin colateral, propia/de otro, vendida) ni a nada que mueva dinero; solo comprobé que el mercado se abre y se vuelve a él desde el pie (enlace Loop). No se pulsó nada de dinero.",
+   "El estado «Lista. Falta juntarla.» ya no está en la página publicada hoy; lo juzgo con el diff del commit a67d5d9c y los commits #694/#696/#700 (git show), no con un clic en vivo. Los demás estados sí se probaron en vivo.",
+   "El servicio que reescribe el bloque ahora-auto no está en este repo (grep sin resultados): no se pudo leer cómo elige la marca.",
+   "Playwright necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el driver); no cambia el resultado. Sección #feedback no revisada (la PR no enlaza feedback)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png",
+   "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-653/390_visitante_loop_desde_pie.jpg",
+   "direccion/pruebas/PR-653/1280_visitante_loop_desde_pie.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-02"
+  ],
+  "linea": "La página Loop no cambia las marcas sola: el texto de una tarea pasa a «Lista. Falta juntarla.» y el girador de «En marcha» se queda igual.",
+  "motivos": [
+   "web/loop.html (#653, fila data-task=\"pr-57\"): el commit solo reescribió a mano el texto a «UI copy diet. Lista. Falta juntarla.» y dejó <span class=\"mark\"><i class=\"spin\">; la marca sigue diciendo «En marcha» (aria-label y girador) en 390 y 1280. El mismo fallo se repite en #694, #696 y #700 (Pay with / Pay: «Lista. Falta juntarla.» con girador). Cambiar: cuando el estado es «Lista. Falta juntarla.» la marca tiene que ser otra distinta de «En marcha» (p. ej. → «En cola» o una marca propia «Lista» añadida a la leyenda) y estar en la leyenda; el script que reescribe el bloque <!-- ahora-auto --> debe cambiar marca, aria-label y texto juntos.",
+   "La descripción dice «La página lee las propuestas abiertas». No es cierto en la app publicada: loop.html no tiene ningún <script> (0 scripts); con la página abierta, 4 s después la lista es idéntica. Solo cambia cuando un commit reescribe el HTML, y la fecha «Actualizado …» también es texto fijo. Cambiar: decir en la PR lo que hace de verdad (un proceso reescribe el bloque y la PR lo despliega), o hacer que lea de verdad.",
+   "Solo se cambió texto en la lista «Ahora y después»: lo que pasa a hecho no sube nunca a «Hecho por nosotros» (la sección tiene 12 ✓ fijas desde antes) y la tarjeta «Última versión de prueba» sigue en 0.5.9 mientras la lista habla de Release v0.7.1-rc.1. Cambiar: o se actualiza la tarjeta y la lista «Hecho», o se avisa de que no se tocan."
+  ],
+  "ojo": "Los títulos de las tareas son títulos de PR en inglés crudos («Release v0.7.1-rc.1 (vc25)», «UI copy diet», «Pay with») dentro de una página en español: mejor un texto en lenguaje de usuario. Lo posterior (#694…#701) no arregló nada de lo anterior: hoy las 4 marcas coinciden con su texto (pr-92 En marcha, pr-27 !, pr-21 →, paloma ✕), pero porque el estado actual es «En marcha», no porque se haya corregido el caso «Lista». La página no se sirve desde el pie en la app con service worker propio y no hay errores JS nuevos.",
+  "criterio_nuevo": "💡 Una página de estado automática (Loop) se juzga con un script que cambia cada estado posible (En marcha / Lista / Problema / En cola / Cancelada) y comprueba que marca, aria-label y texto coinciden; «actualizado solo» tiene que decir qué proceso lo hace.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir Loop desde el pie de la app",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas coinciden con el texto de cada tarea (4 tareas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "titulos de la lista en el idioma de la pagina (es)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "pagina abierta no cambia sola (sin script, scripts=0)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace de descarga apunta a 0.5.9 mientras la lista habla de v0.7.1",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "volver de Loop al mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_mercado_tras_volver.png"
+   },
+   {
+    "que": "abrir Loop desde el pie de la app",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas coinciden con el texto de cada tarea (4 tareas)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "titulos de la lista en el idioma de la pagina (es)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "pagina abierta no cambia sola (sin script, scripts=0)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace de descarga apunta a 0.5.9 mientras la lista habla de v0.7.1",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "volver de Loop al mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/1280_visitante_mercado_tras_volver.png"
+   },
+   {
+    "que": "commit a67d5d9c (#653): fila pr-57 dice «Lista. Falta juntarla.» pero su marca sigue siendo el girador «En marcha» (git show; igual en #694, #696, #700)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-653/jefe/390_visitante_loop_desde_pie.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no se pudo probar con sesión. Loop es una página estática sin sesión, así que no cambia con ella, pero no se verificó (C-01).",
+   "La PR solo toca web/loop.html: no afecta a tarjetas ni hojas (entrada/QR, con/sin colateral, propia/de otro, vendida) ni a nada que mueva dinero; solo comprobé que el mercado se abre y se vuelve a él desde el pie (enlace Loop). No se pulsó nada de dinero.",
+   "El estado «Lista. Falta juntarla.» ya no está en la página publicada hoy; lo juzgo con el diff del commit a67d5d9c y los commits #694/#696/#700 (git show), no con un clic en vivo. Los demás estados sí se probaron en vivo.",
+   "El servicio que reescribe el bloque ahora-auto no está en este repo (grep sin resultados): no se pudo leer cómo elige la marca.",
+   "Playwright necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el driver); no cambia el resultado. Sección #feedback no revisada (la PR no enlaza feedback)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T16:48:38Z",
+ "salida": "🔁"
+}
