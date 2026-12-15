@@ -1,0 +1,162 @@
+{
+ "pr": 685,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-15T08:41:00Z",
+ "commit": "35c1ba1fdebf729cec762dbc3c4cf8e5f3f3cb75",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-53"
+ ],
+ "linea": "La página Loop se ve bien y no rompe nada en 390/1280, pero no hace lo que la PR dice: no lee propuestas ni cambia marcas sola, la actualiza a mano una PR distinta cada 10-20 minutos.",
+ "motivos": [
+  "C-02: la descripción dice «La página lee las propuestas abiertas y cambia las marcas sola. Sin modelo», pero no hay ningún script en el repo (busqué 'ahora-auto' y 'loop.html' en .py/.js/.sh y no aparece ningún generador) que lea nada y escriba ese HTML. Lo que hace el commit 35c1ba1f es cambiar a mano la hora del párrafo (08:20→08:40 UTC) y añadir a mano una línea <li data-task=\"pr-80\">…</li>. Es edición manual, no lectura automática de propuestas.",
+  "C-02 (evidencia adicional): después de esta PR se fusionaron OTRAS 20+ PR con el mismo título exacto («Loop: la lista de ahora se actualiza sola.») tocando el mismo fichero cada pocos minutos (#686 a las 09:51, #706 a las 20:10…), cada una con el mismo patrón de diff: solo cambia la hora del texto y añade/quita una línea <li> a mano. Si la lista «se actualizara sola» no haría falta fusionar una PR nueva cada vez que cambia una tarea; el propio histórico de PR desmiente la frase de la descripción.",
+  "C-53: 'Una PR, un propósito' y 'lo que otro agente fusiona en paralelo no se pisa' no se cumple: hay más de 30 PR idénticas en un día tocando el mismo fichero (#675…#706), lo que indica que el proceso real es manual y repetitivo, no una automatización; esto es justo lo que la PR afirmaba resolver."
+ ],
+ "ojo": "La página en sí funciona bien (sin errores de consola, sin desbordes en 390 ni 1280, los clics en las tareas no abren ni cierran nada indebido, Escape no rompe nada) — el problema no es el resultado visual, es que la PR vendió automatización que no existe en el código; si el proceso real es que un agente edita el HTML a mano cada vez, decirlo así en la descripción en vez de 'se actualiza sola / sin modelo'.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/hechos.json",
+  "jefe": [
+   {
+    "que": "cargar web/loop.html sin sesión, localStorage sides_onb=1 y sides_inst=yes, clic en cada tarea de 'Ahora y después' y Escape",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/390_visitante_loop_pantalla.png"
+   },
+   {
+    "que": "cargar web/loop.html con storage_state de comprador + realLogin(), clic en cada tarea y Escape",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/390_comprador_loop_pantalla.png"
+   },
+   {
+    "que": "cargar web/loop.html sin sesión, localStorage sides_onb=1 y sides_inst=yes, clic en cada tarea y Escape",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/1280_visitante_loop_pantalla.png"
+   },
+   {
+    "que": "cargar web/loop.html con storage_state de comprador + realLogin(), clic en cada tarea y Escape",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/1280_comprador_loop_pantalla.png"
+   },
+   {
+    "que": "comprobar con git que no existe script generador de web/loop.html (grep 'ahora-auto'/'loop.html' en .py/.js/.sh) y que cada PR posterior (#686…#706) es un diff manual idéntico en patrón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "n/a (evidencia en git log/show, no en captura)"
+   }
+  ],
+  "limites": [
+   "realLogin() con el storage_state de comprador no dejó S.user.real como 'real' (login_ok:false en las 2 pruebas con sesión); web/loop.html no parece exigir sesión para verse, así que no bloquea el veredicto, pero no pude confirmar con sesión real ninguna diferencia de contenido respecto a visitante.",
+   "El fichero que toca esta PR (web/loop.html) es una página de estado interno para Redox/Vacas, no un flujo de mercado con tarjetas/hojas de entrada, QR, colateral o venta; por eso no apliqué el checklist de tipos de tarjeta (C-03) literal, que no tiene superficie en este fichero.",
+   "No pude evaluar si las decenas de PR idénticas posteriores (#686 a #706) fueron escritas por un humano, un agente con modelo o un script, solo que no hay generador en el repo; eso lo tiene que confirmar quien gestiona ese flujo.",
+   "Las alertas de la sección Feedback (69 parados >24h, estado_feedback.py sin correr >20 min, 'aplicado' sin PR fusionada) siguen abiertas; no las verifiqué una a una porque no están ligadas a esta PR, solo las señalo como contexto C-70."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/390_visitante_loop_pantalla.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/390_comprador_loop_pantalla.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/1280_visitante_loop_pantalla.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/1280_comprador_loop_pantalla.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-685/390_visitante_loop_pantalla.jpg",
+   "direccion/pruebas/PR-685/390_comprador_loop_pantalla.jpg",
+   "direccion/pruebas/PR-685/1280_visitante_loop_pantalla.jpg",
+   "direccion/pruebas/PR-685/1280_comprador_loop_pantalla.jpg",
+   "direccion/pruebas/PR-685/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-685/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-685/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-685/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-53"
+  ],
+  "linea": "La página Loop se ve bien y no rompe nada en 390/1280, pero no hace lo que la PR dice: no lee propuestas ni cambia marcas sola, la actualiza a mano una PR distinta cada 10-20 minutos.",
+  "motivos": [
+   "C-02: la descripción dice «La página lee las propuestas abiertas y cambia las marcas sola. Sin modelo», pero no hay ningún script en el repo (busqué 'ahora-auto' y 'loop.html' en .py/.js/.sh y no aparece ningún generador) que lea nada y escriba ese HTML. Lo que hace el commit 35c1ba1f es cambiar a mano la hora del párrafo (08:20→08:40 UTC) y añadir a mano una línea <li data-task=\"pr-80\">…</li>. Es edición manual, no lectura automática de propuestas.",
+   "C-02 (evidencia adicional): después de esta PR se fusionaron OTRAS 20+ PR con el mismo título exacto («Loop: la lista de ahora se actualiza sola.») tocando el mismo fichero cada pocos minutos (#686 a las 09:51, #706 a las 20:10…), cada una con el mismo patrón de diff: solo cambia la hora del texto y añade/quita una línea <li> a mano. Si la lista «se actualizara sola» no haría falta fusionar una PR nueva cada vez que cambia una tarea; el propio histórico de PR desmiente la frase de la descripción.",
+   "C-53: 'Una PR, un propósito' y 'lo que otro agente fusiona en paralelo no se pisa' no se cumple: hay más de 30 PR idénticas en un día tocando el mismo fichero (#675…#706), lo que indica que el proceso real es manual y repetitivo, no una automatización; esto es justo lo que la PR afirmaba resolver."
+  ],
+  "ojo": "La página en sí funciona bien (sin errores de consola, sin desbordes en 390 ni 1280, los clics en las tareas no abren ni cierran nada indebido, Escape no rompe nada) — el problema no es el resultado visual, es que la PR vendió automatización que no existe en el código; si el proceso real es que un agente edita el HTML a mano cada vez, decirlo así en la descripción en vez de 'se actualiza sola / sin modelo'.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "cargar web/loop.html sin sesión, localStorage sides_onb=1 y sides_inst=yes, clic en cada tarea de 'Ahora y después' y Escape",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/390_visitante_loop_pantalla.png"
+   },
+   {
+    "que": "cargar web/loop.html con storage_state de comprador + realLogin(), clic en cada tarea y Escape",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/390_comprador_loop_pantalla.png"
+   },
+   {
+    "que": "cargar web/loop.html sin sesión, localStorage sides_onb=1 y sides_inst=yes, clic en cada tarea y Escape",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/1280_visitante_loop_pantalla.png"
+   },
+   {
+    "que": "cargar web/loop.html con storage_state de comprador + realLogin(), clic en cada tarea y Escape",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-685/jefe/1280_comprador_loop_pantalla.png"
+   },
+   {
+    "que": "comprobar con git que no existe script generador de web/loop.html (grep 'ahora-auto'/'loop.html' en .py/.js/.sh) y que cada PR posterior (#686…#706) es un diff manual idéntico en patrón",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "n/a (evidencia en git log/show, no en captura)"
+   }
+  ],
+  "limites": [
+   "realLogin() con el storage_state de comprador no dejó S.user.real como 'real' (login_ok:false en las 2 pruebas con sesión); web/loop.html no parece exigir sesión para verse, así que no bloquea el veredicto, pero no pude confirmar con sesión real ninguna diferencia de contenido respecto a visitante.",
+   "El fichero que toca esta PR (web/loop.html) es una página de estado interno para Redox/Vacas, no un flujo de mercado con tarjetas/hojas de entrada, QR, colateral o venta; por eso no apliqué el checklist de tipos de tarjeta (C-03) literal, que no tiene superficie en este fichero.",
+   "No pude evaluar si las decenas de PR idénticas posteriores (#686 a #706) fueron escritas por un humano, un agente con modelo o un script, solo que no hay generador en el repo; eso lo tiene que confirmar quien gestiona ese flujo.",
+   "Las alertas de la sección Feedback (69 parados >24h, estado_feedback.py sin correr >20 min, 'aplicado' sin PR fusionada) siguen abiertas; no las verifiqué una a una porque no están ligadas a esta PR, solo las señalo como contexto C-70."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T23:31:33Z",
+ "salida": "🔁"
+}
