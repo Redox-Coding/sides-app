@@ -1,0 +1,474 @@
+{
+ "pr": 634,
+ "titulo": "Oferta: soltar la reserva si el pago no llegó",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T07:12:49Z",
+ "commit": "f29ee374279aa65bdd42b0768d1c506008ba1045",
+ "ficheros": [
+  "api/_offers.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 💸 Pagos, escrow y contrato",
+ "criterios": [
+  "C-01",
+  "C-32",
+  "C-30",
+  "C-54"
+ ],
+ "linea": "Ofertar sobre un anuncio con la reserva caducada debería liberarlo, pero no se ha podido ver funcionar en la app ni hay pruebas con dinero de prueba en la PR.",
+ "motivos": [
+  "api/_offers.js make(): si el pago a medias SÍ llegó a la red (`on.buyer == so.buyer_wallet` y `order_id == order_seq`), solo lanza listing_unavailable. La compra (api/orders.js ~l.307) además hace finalize(so,\"create\") y deja la venta registrada. Aquí el pedido queda en `pending` y el anuncio en `reserved` sin dueño que lo cierre: settleInFlight solo reconcilia pedidos con una firma `sent` guardada. Cambiar: llamar al mismo finalize/paidOnChain que la compra (exportarlo desde orders.js) en vez de copiar la comprobación a mano. Así «misma comprobación que la compra» sería cierto también en este caso.",
+  "La PR no trae prueba con dinero de prueba (logs o cifras en la PR) de ninguna salida nueva: (a) reserva caducada y escrow inexistente → anuncio vuelve a `active` y la oferta se crea; (b) escrow existente del mismo comprador → 409 listing_unavailable; (c) RPC caída → 503 escrow_unavailable y el anuncio sigue `reserved`; (d) reserva aún vigente → sigue rechazando. El checklist de Pagos pide cubrir cada salida del flujo. Añadir en la PR los resultados de (a)-(d) en devnet, con el id del anuncio y el estado antes y después.",
+  "Con reserva aún vigente (reserved_until futuro) la oferta sigue devolviendo listing_unavailable, que la app traduce como «This listing isn't for sale anymore» (web/inbox.js l.160). Existe el texto exacto «Someone is paying for it right now · try again in a few minutes» (listing_reserved) y el aceptar de la misma API ya lanza listing_reserved en ese caso. Cambiar make() para lanzar listing_reserved cuando la reserva sigue viva; hoy el usuario cree que el anuncio se ha retirado (C-20/C-34).",
+  "Sin sesión de comprador no se pudo ver nada de lo que cambia: el fichero /home/node/.dentro-sesion/estado_comprador.json no existe. Sin esa prueba no hay ✅ (C-01); la PR debe dejar el paso a paso o la captura de la oferta sobre un anuncio con reserva caducada (anuncio bloqueado antes, oferta enviada y anuncio activo después)."
+ ],
+ "ojo": "Carrera menor: la oferta aceptada reserva el anuncio 120 s (reserved_until) y su pedido está en state `offer`, no en `pending`; la nueva rama libera el anuncio pasados esos 120 s sin mirar ese pedido, por si la transacción de aceptar aún está confirmando. Comprobarlo. C-54: no hay punto nuevo en la 🧪 Test guide (solo se tocó api/_offers.js); un punto «oferta sobre anuncio con reserva caducada» ayudaría a probarlo.",
+ "criterio_nuevo": "💡 Una PR de pagos que copia una comprobación de otra ruta (compra→oferta) debe reutilizar la misma función, no una copia: así no se pierden casos como finalize al encontrar el pago ya en cadena.",
+ "feedback": [
+  {
+   "id": "ef28b5bb",
+   "aplicado": false,
+   "nota": "Citado solo en el comentario del código; no hay FEEDBACK enlazado a la PR ni prueba en la app. No se puede dar por aplicado sin ver una oferta sobre un anuncio con reserva caducada."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-634",
+  "base": "/home/node/.dentro-direccion/pruebas/base-dbb42fd98d7e/hechos.json",
+  "jefe": [
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin undefined/NaN/Sides",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin desborde horizontal ni cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "durante todo el recorrido no sale ninguna petición POST/PUT/PATCH a /api (nada mueve dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin undefined/NaN/Sides",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin desborde horizontal ni cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "durante todo el recorrido no sale ninguna petición POST/PUT/PATCH a /api (nada mueve dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía). Lo único que se vio fue sin sesión: tarjeta → hoja → «Make offer» → pantalla «Sign in to make an offer». No se pudo ver la hoja del importe de la oferta ni la hoja de oferta propia, ni anuncios propios o vendidos con sesión.",
+   "El cambio de la PR es de servidor (api/_offers.js, POST de crear oferta). La app publicada no tiene ninguna pantalla que lo muestre sin enviar la oferta, y enviar ofertas está prohibido en esta revisión. El comportamiento (reserva caducada → anuncio activo, pago ya en cadena → rechazo, RPC caída → 503) lo juzgué solo leyendo el código contra api/orders.js; no está probado en la app.",
+   "No pude saber qué anuncios están ahora mismo `reserved` con reserva caducada en sides-preview: el mercado público no distingue ese estado, y no inspeccioné la base de datos.",
+   "Pantalla del mercado en 390 y 1280: probé las tarjetas de entrada sin colateral, QR sin colateral y entrada con colateral, de otro y a la venta. No aparecieron en el mercado público tarjetas propias, vendidas ni con oferta, así que esos tipos no se probaron.",
+   "La consola del navegador no registró errores en el recorrido sin sesión.",
+   "Script: /home/node/.dentro-direccion/scripts-jefe/pr634.py (copia de Playwright pw456; el de pw-lib no arranca por falta de libatomic)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_qr_sin-colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja_entrada_colateral.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-634/390_visitante_hoja_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-634/390_visitante_hoja-oferta_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-634/1280_visitante_hoja-oferta_entrada_colateral.jpg",
+   "direccion/pruebas/PR-634/1280_visitante_hoja-oferta_entrada_sin-colateral.jpg",
+   "direccion/pruebas/PR-634/1280_visitante_hoja-oferta_qr_sin-colateral.jpg",
+   "direccion/pruebas/PR-634/1280_visitante_hoja_entrada_colateral.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-32",
+   "C-30",
+   "C-54"
+  ],
+  "linea": "Ofertar sobre un anuncio con la reserva caducada debería liberarlo, pero no se ha podido ver funcionar en la app ni hay pruebas con dinero de prueba en la PR.",
+  "motivos": [
+   "api/_offers.js make(): si el pago a medias SÍ llegó a la red (`on.buyer == so.buyer_wallet` y `order_id == order_seq`), solo lanza listing_unavailable. La compra (api/orders.js ~l.307) además hace finalize(so,\"create\") y deja la venta registrada. Aquí el pedido queda en `pending` y el anuncio en `reserved` sin dueño que lo cierre: settleInFlight solo reconcilia pedidos con una firma `sent` guardada. Cambiar: llamar al mismo finalize/paidOnChain que la compra (exportarlo desde orders.js) en vez de copiar la comprobación a mano. Así «misma comprobación que la compra» sería cierto también en este caso.",
+   "La PR no trae prueba con dinero de prueba (logs o cifras en la PR) de ninguna salida nueva: (a) reserva caducada y escrow inexistente → anuncio vuelve a `active` y la oferta se crea; (b) escrow existente del mismo comprador → 409 listing_unavailable; (c) RPC caída → 503 escrow_unavailable y el anuncio sigue `reserved`; (d) reserva aún vigente → sigue rechazando. El checklist de Pagos pide cubrir cada salida del flujo. Añadir en la PR los resultados de (a)-(d) en devnet, con el id del anuncio y el estado antes y después.",
+   "Con reserva aún vigente (reserved_until futuro) la oferta sigue devolviendo listing_unavailable, que la app traduce como «This listing isn't for sale anymore» (web/inbox.js l.160). Existe el texto exacto «Someone is paying for it right now · try again in a few minutes» (listing_reserved) y el aceptar de la misma API ya lanza listing_reserved en ese caso. Cambiar make() para lanzar listing_reserved cuando la reserva sigue viva; hoy el usuario cree que el anuncio se ha retirado (C-20/C-34).",
+   "Sin sesión de comprador no se pudo ver nada de lo que cambia: el fichero /home/node/.dentro-sesion/estado_comprador.json no existe. Sin esa prueba no hay ✅ (C-01); la PR debe dejar el paso a paso o la captura de la oferta sobre un anuncio con reserva caducada (anuncio bloqueado antes, oferta enviada y anuncio activo después)."
+  ],
+  "ojo": "Carrera menor: la oferta aceptada reserva el anuncio 120 s (reserved_until) y su pedido está en state `offer`, no en `pending`; la nueva rama libera el anuncio pasados esos 120 s sin mirar ese pedido, por si la transacción de aceptar aún está confirmando. Comprobarlo. C-54: no hay punto nuevo en la 🧪 Test guide (solo se tocó api/_offers.js); un punto «oferta sobre anuncio con reserva caducada» ayudaría a probarlo.",
+  "criterio_nuevo": "💡 Una PR de pagos que copia una comprobación de otra ruta (compra→oferta) debe reutilizar la misma función, no una copia: así no se pierden casos como finalize al encontrar el pago ya en cadena.",
+  "feedback": [
+   {
+    "id": "ef28b5bb",
+    "aplicado": false,
+    "nota": "Citado solo en el comentario del código; no hay FEEDBACK enlazado a la PR ni prueba en la app. No se puede dar por aplicado sin ver una oferta sobre un anuncio con reserva caducada."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin undefined/NaN/Sides",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin desborde horizontal ni cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/390_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "durante todo el recorrido no sale ninguna petición POST/PUT/PATCH a /api (nada mueve dinero)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin undefined/NaN/Sides",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» qr_sin-colateral: sin desborde horizontal ni cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: «Make offer» visible junto a Buy; al pulsarlo sin sesión pide entrar (no abre importe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: se abre y no muestra cargo de red (el importe de la oferta no se alcanza sin sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin undefined/NaN/Sides",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "pantalla «Sign in to make an offer» entrada_colateral: sin desborde horizontal ni cortes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-634/jefe/1280_visitante_hoja-oferta_entrada_colateral.png"
+   },
+   {
+    "que": "durante todo el recorrido no sale ninguna petición POST/PUT/PATCH a /api (nada mueve dinero)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía). Lo único que se vio fue sin sesión: tarjeta → hoja → «Make offer» → pantalla «Sign in to make an offer». No se pudo ver la hoja del importe de la oferta ni la hoja de oferta propia, ni anuncios propios o vendidos con sesión.",
+   "El cambio de la PR es de servidor (api/_offers.js, POST de crear oferta). La app publicada no tiene ninguna pantalla que lo muestre sin enviar la oferta, y enviar ofertas está prohibido en esta revisión. El comportamiento (reserva caducada → anuncio activo, pago ya en cadena → rechazo, RPC caída → 503) lo juzgué solo leyendo el código contra api/orders.js; no está probado en la app.",
+   "No pude saber qué anuncios están ahora mismo `reserved` con reserva caducada en sides-preview: el mercado público no distingue ese estado, y no inspeccioné la base de datos.",
+   "Pantalla del mercado en 390 y 1280: probé las tarjetas de entrada sin colateral, QR sin colateral y entrada con colateral, de otro y a la venta. No aparecieron en el mercado público tarjetas propias, vendidas ni con oferta, así que esos tipos no se probaron.",
+   "La consola del navegador no registró errores en el recorrido sin sesión.",
+   "Script: /home/node/.dentro-direccion/scripts-jefe/pr634.py (copia de Playwright pw456; el de pw-lib no arranca por falta de libatomic)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T11:06:53Z",
+ "salida": "🔁"
+}
