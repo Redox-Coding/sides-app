@@ -1,0 +1,220 @@
+{
+ "pr": 630,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T04:00:47Z",
+ "commit": "a53d603d70c9b37154d7e5d26cd8ec8fe33425d1",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-53",
+  "C-40"
+ ],
+ "linea": "La página Loop de hoy se ve bien y no tiene errores, pero esta PR solo cambió un texto y una hora: la marca de «CI screenshots» se quedó girando («En marcha») mientras el texto ya decía «Lista. Falta juntarla».",
+ "motivos": [
+  "C-02/C-01: la PR dice «cambia las marcas sola», pero el diff de web/loop.html son 2 líneas: la hora (03:50→04:00 UTC) y el texto de pr-48. La marca de pr-48 siguió siendo el spinner «En marcha» con el texto «Lista. Falta juntarla» (visto en 390 y 1280 con el HTML fusionado: 390_loop_version_PR630.png). Qué cambiar: la marca tiene que salir del mismo dato que el texto (p. ej. «Lista. Falta juntarla» → «→ En cola» o una marca propia) y la PR debe traer prueba de que la marca cambió.",
+  "C-02: la descripción dice que «la página lee las propuestas abiertas». La página no tiene ningún script (0 <script>): no lee nada al abrirla; solo cambia cuando un bot hace un commit (hoy ya van #672–#686, una PR cada ~10–20 min, todas con el mismo título). Qué cambiar: decir lo que hace de verdad («la regenera un script y la sube como commit») o leer los datos al abrir.",
+  "C-53: una PR por cada actualización de hora/texto llena el historial (15+ PR con el mismo título «Loop: la lista de ahora se actualiza sola.») y cada una necesita revisión; mejor un único commit de datos sin PR o un JSON que la página lea.",
+  "C-40 (ya estaba, no lo introduce esta PR): el único enlace de la página, «Descargar la app 0.5.9», mide 17 px de alto en 390 táctil (< 44 px). Ver 390_visitante_loop_pagina.png."
+ ],
+ "ojo": "Hoy (63aa90d0, publicado y coincide con origin/main) las 3 marcas de «Ahora y después» coinciden con su texto y pr-48 ya no está: lo posterior arregló la incoherencia, no la rompió. Ojo menor: la página está en español y cuelga del pie de una app en inglés (C-23, anterior a esta PR); «Actualizado 08:50 UTC» con el último commit a las 09:51 +01 (08:51 UTC) está al día, sin sello de hora en cliente.",
+ "criterio_nuevo": "💡 Una página de estado generada por un bot: cada marca (✓ / girando / → / ! / ✕) debe salir del mismo campo que su texto y la PR debe dejar una captura antes/después de que una marca cambió; sin eso no hay «cambia las marcas sola».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-630",
+  "base": "/home/node/.dentro-direccion/pruebas/base-63aa90d0deab/hechos.json",
+  "jefe": [
+   {
+    "que": "pulsar «Loop» en el pie de la app (tap) abre /loop",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_pie_enlace_loop.png"
+   },
+   {
+    "que": "página Loop completa: sin desborde, marcas ✓ / spinner / → / ! / ✕ y leyenda visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "cada marca de «Ahora y después» coincide con su texto (versión publicada hoy, 3 filas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "sin errores JS ni de consola en Loop",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9» mide ≥44 px de alto (mide 17 px; el APK responde 200 por HEAD, no se descargó)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "versión fusionada por la PR #630: marca de «CI screenshots» coincide con «Lista. Falta juntarla» (sigue girando «En marcha»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_loop_version_PR630.png"
+   },
+   {
+    "que": "pulsar «Loop» en el pie de la app (clic ratón) abre /loop",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/1280_visitante_pie_enlace_loop.png"
+   },
+   {
+    "que": "página Loop completa: sin desborde, marcas y leyenda visibles; marcas coinciden con su texto; sin errores de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/1280_visitante_loop_pagina.png"
+   },
+   {
+    "que": "versión fusionada por la PR #630: marca de «CI screenshots» coincide con su texto (sigue girando)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/1280_loop_version_PR630.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe (la pasada base también lo dice), así que no se probó con sesión (C-01). Loop es una página estática sin login, por eso es poco relevante, pero no está probado.",
+   "La PR no toca tarjetas, hojas ni QR del mercado (solo web/loop.html, enlazada desde el pie): los tipos de tarjeta (entrada/QR, colateral, propia/de otro, vendida, con oferta) no aplican y no se probaron. La pasada base no mostró errores JS.",
+   "La versión de la PR (a53d603d) ya no está publicada: se vio abriendo en local el HTML de ese commit (git show), no en sides-preview. Lo publicado hoy es 63aa90d0 (#686), igual que origin/main.",
+   "No se descargó el APK (solo HEAD, 200) ni se pulsó nada de dinero. No hay feedback enlazado ni punto de la guía de pruebas (C-54 no aplica a una página de estado). No se revisó la sección #feedback (requiere sesión).",
+   "El script usó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque el node empaquetado de playwright no arranca (falta libatomic)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_pie_enlace_loop.png",
+   "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png",
+   "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_loop_version_PR630.png",
+   "/home/node/.dentro-direccion/pruebas/PR-630/jefe/1280_loop_version_PR630.png",
+   "/home/node/.dentro-direccion/pruebas/base-63aa90d0deab/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-630/390_visitante_pie_enlace_loop.jpg",
+   "direccion/pruebas/PR-630/390_visitante_loop_pagina.jpg",
+   "direccion/pruebas/PR-630/390_loop_version_PR630.jpg",
+   "direccion/pruebas/PR-630/1280_loop_version_PR630.jpg",
+   "direccion/pruebas/PR-630/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-53",
+   "C-40"
+  ],
+  "linea": "La página Loop de hoy se ve bien y no tiene errores, pero esta PR solo cambió un texto y una hora: la marca de «CI screenshots» se quedó girando («En marcha») mientras el texto ya decía «Lista. Falta juntarla».",
+  "motivos": [
+   "C-02/C-01: la PR dice «cambia las marcas sola», pero el diff de web/loop.html son 2 líneas: la hora (03:50→04:00 UTC) y el texto de pr-48. La marca de pr-48 siguió siendo el spinner «En marcha» con el texto «Lista. Falta juntarla» (visto en 390 y 1280 con el HTML fusionado: 390_loop_version_PR630.png). Qué cambiar: la marca tiene que salir del mismo dato que el texto (p. ej. «Lista. Falta juntarla» → «→ En cola» o una marca propia) y la PR debe traer prueba de que la marca cambió.",
+   "C-02: la descripción dice que «la página lee las propuestas abiertas». La página no tiene ningún script (0 <script>): no lee nada al abrirla; solo cambia cuando un bot hace un commit (hoy ya van #672–#686, una PR cada ~10–20 min, todas con el mismo título). Qué cambiar: decir lo que hace de verdad («la regenera un script y la sube como commit») o leer los datos al abrir.",
+   "C-53: una PR por cada actualización de hora/texto llena el historial (15+ PR con el mismo título «Loop: la lista de ahora se actualiza sola.») y cada una necesita revisión; mejor un único commit de datos sin PR o un JSON que la página lea.",
+   "C-40 (ya estaba, no lo introduce esta PR): el único enlace de la página, «Descargar la app 0.5.9», mide 17 px de alto en 390 táctil (< 44 px). Ver 390_visitante_loop_pagina.png."
+  ],
+  "ojo": "Hoy (63aa90d0, publicado y coincide con origin/main) las 3 marcas de «Ahora y después» coinciden con su texto y pr-48 ya no está: lo posterior arregló la incoherencia, no la rompió. Ojo menor: la página está en español y cuelga del pie de una app en inglés (C-23, anterior a esta PR); «Actualizado 08:50 UTC» con el último commit a las 09:51 +01 (08:51 UTC) está al día, sin sello de hora en cliente.",
+  "criterio_nuevo": "💡 Una página de estado generada por un bot: cada marca (✓ / girando / → / ! / ✕) debe salir del mismo campo que su texto y la PR debe dejar una captura antes/después de que una marca cambió; sin eso no hay «cambia las marcas sola».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "pulsar «Loop» en el pie de la app (tap) abre /loop",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_pie_enlace_loop.png"
+   },
+   {
+    "que": "página Loop completa: sin desborde, marcas ✓ / spinner / → / ! / ✕ y leyenda visibles",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "cada marca de «Ahora y después» coincide con su texto (versión publicada hoy, 3 filas)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "sin errores JS ni de consola en Loop",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9» mide ≥44 px de alto (mide 17 px; el APK responde 200 por HEAD, no se descargó)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "versión fusionada por la PR #630: marca de «CI screenshots» coincide con «Lista. Falta juntarla» (sigue girando «En marcha»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/390_loop_version_PR630.png"
+   },
+   {
+    "que": "pulsar «Loop» en el pie de la app (clic ratón) abre /loop",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/1280_visitante_pie_enlace_loop.png"
+   },
+   {
+    "que": "página Loop completa: sin desborde, marcas y leyenda visibles; marcas coinciden con su texto; sin errores de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/1280_visitante_loop_pagina.png"
+   },
+   {
+    "que": "versión fusionada por la PR #630: marca de «CI screenshots» coincide con su texto (sigue girando)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-630/jefe/1280_loop_version_PR630.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe (la pasada base también lo dice), así que no se probó con sesión (C-01). Loop es una página estática sin login, por eso es poco relevante, pero no está probado.",
+   "La PR no toca tarjetas, hojas ni QR del mercado (solo web/loop.html, enlazada desde el pie): los tipos de tarjeta (entrada/QR, colateral, propia/de otro, vendida, con oferta) no aplican y no se probaron. La pasada base no mostró errores JS.",
+   "La versión de la PR (a53d603d) ya no está publicada: se vio abriendo en local el HTML de ese commit (git show), no en sides-preview. Lo publicado hoy es 63aa90d0 (#686), igual que origin/main.",
+   "No se descargó el APK (solo HEAD, 200) ni se pulsó nada de dinero. No hay feedback enlazado ni punto de la guía de pruebas (C-54 no aplica a una página de estado). No se revisó la sección #feedback (requiere sesión).",
+   "El script usó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque el node empaquetado de playwright no arranca (falta libatomic)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T10:17:16Z",
+ "salida": "🔁"
+}
