@@ -1,0 +1,794 @@
+{
+ "pr": 615,
+ "titulo": "Points for attending events (dentro-seeker#33)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T23:17:33Z",
+ "commit": "a8518919928e54d5bdfa2c2a4d51afdb80f3b726",
+ "ficheros": [
+  "api/_points.js",
+  "supabase/schema_v28_points_attend.sql",
+  "tools/probar_puntos.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-31",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "Quien compra una entrada y el pedido se libera sin queja gana 10 puntos una vez por evento; es solo del servidor y en la app no cambia nada visible (tarjetas, hojas y Buy iguales en móvil y escritorio).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Nadie puede ver si schema_v28 está aplicado en sides-preview; hasta entonces no se dan los 10 puntos y no se nota (la liberación del pedido sí sigue bien, lo he mirado en el código). Que el trabajador confirme en la PR que está aplicado, o que lo pruebe con una compra de prueba que se libere. (2) Solo hay prueba unitaria de attendFor(); falta probar grant() con un pedido de prueba liberado (que no repita y que choque con el índice único). (3) Los puntos por asistir no entran en el tope semanal por pareja: un perfil B puede comprar a A una entrada barata en cada evento y sumar 10 por evento (RIESGO de farmeo, los puntos no valen dinero). (4) Si el comprador retira su queja («it works now»), el pedido sale liberado sin campo complaint y gana los 10 puntos: tiene sentido (la entrada funcionó), pero que lo sepa Redox. (5) Ahora el sweep de las 24 h cuenta como asistencia: los puntos premian «liberado sin queja», no haber ido de verdad (producto, dentro-seeker#33). (6) La app todavía no enseña los puntos: cuando se muestren, añadir su punto en la Test guide (C-54). Sin alertas de Feedback en el mensaje.",
+ "criterio_nuevo": "💡 Una PR que necesita una migración SQL dice en la descripción si ya está aplicada en sides-preview (con la fecha), y el jefe no da ✅ a esa función hasta que esté aplicada.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-615",
+  "base": "/home/node/.dentro-direccion/pruebas/base-dcb34c7f3e55/hechos.json",
+  "jefe": [
+   {
+    "que": "web publicada responde; sw sides-shell-v20.379; API viva (la PR no cambia web/)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de qr_sin-colateral_de-otro_a-la-venta_ejemplo «Solana Builders Breakfast» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en qr_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_sin-colateral_de-otro_a-la-venta_ejemplo «VIP» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_colateral_de-otro_a-la-venta_ejemplo «Three Day Pass» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "pantalla #orders sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "consola y red sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "web publicada responde; sw sides-shell-v20.379; API viva (la PR no cambia web/)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de qr_sin-colateral_de-otro_a-la-venta_ejemplo «Solana Builders Breakfast» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en qr_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_sin-colateral_de-otro_a-la-venta_ejemplo «VIP» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_colateral_de-otro_a-la-venta_ejemplo «Three Day Pass» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "pantalla #orders sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "consola y red sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (hojas, pedidos, perfil, campana): no probado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (hojas, pedidos, perfil, campana): no probado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Con sesión: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía) y la pasada base también fue solo visitante; no pude probar nada con sesión. Como la PR no cambia ningún fichero de web/ ni muestra puntos en pantalla, el riesgo visible es bajo, pero C-01 con sesión queda sin prueba mía.",
+   "No puedo ver la base de datos de sides-preview: no sé si schema_v28_points_attend.sql está aplicado ni qué filas hay en points_ledger.",
+   "Liberar un pedido (confirmar, sweep) mueve dinero de prueba y no lo pulso; el efecto real (10 puntos al comprador) solo se juzga con el código, las pruebas unitarias de tools/probar_puntos.js (las ejecuté en dcb34c7f: «probar_puntos ok») y lo que dice la PR.",
+   "GET /api/me?points=1 solo comprobado sin sesión (401); el historial con reason=attend no se vio con sesión.",
+   "Con sesión: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía) y la pasada base también fue solo visitante; no pude probar nada con sesión. Como la PR no cambia ningún fichero de web/ ni muestra puntos en pantalla, el riesgo visible es bajo, pero C-01 con sesión queda sin prueba mía.",
+   "No puedo ver la base de datos de sides-preview: no sé si schema_v28_points_attend.sql está aplicado ni qué filas hay en points_ledger.",
+   "Liberar un pedido (confirmar, sweep) mueve dinero de prueba y no lo pulso; el efecto real (10 puntos al comprador) solo se juzga con el código, las pruebas unitarias de tools/probar_puntos.js (las ejecuté en dcb34c7f: «probar_puntos ok») y lo que dice la PR.",
+   "GET /api/me?points=1 solo comprobado sin sesión (401); el historial con reason=attend no se vio con sesión.",
+   "CEO: sin sesión de pruebas (ni en la pasada base ni del jefe); como la PR no cambia web/ ni muestra puntos, lo único que se ve con sesión es GET /api/me?points=1 con reason=attend, y eso no está comprobado.",
+   "CEO: no puedo ver la base de datos de sides-preview ni liberar un pedido (eso mueve dinero de prueba), así que el efecto real de los 10 puntos solo lo he comprobado leyendo el código y la prueba unitaria."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-615/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-615/390_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-615/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-615/390_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-615/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-615/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-615/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-615/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-31",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Quien compra y recibe la entrada sin queja suma 10 puntos una vez por evento; es solo servidor y la app no cambia: tarjetas, hojas y Buy siguen igual en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) no se puede ver que schema_v28 esté aplicado en sides-preview; hasta entonces el attend falla en silencio (catch) y nadie lo nota. Apuntarlo en la guía o comprobar con una compra de prueba liberada. (2) Solo hay prueba unitaria de attendFor(); grant() (consulta «ya fue», índice único, conflicto) no tiene prueba con pedido liberado de prueba, y la ficha pide cubrir cada salida del flujo. (3) El attend queda fuera del tope semanal por pareja: un perfil B que compre una entrada de 1 USDC a A en cada evento suma 10 puntos por evento (RIESGO de farmeo, puntos sin valor en dinero). (4) El sweep concede «attend» a las 24 h aunque el comprador no haya ido; el nombre promete asistencia, la regla es «liberado sin queja» (decisión de producto, POR VERIFICAR con Redox). (5) HIPÓTESIS: un pedido con issue/dispute que el comprador marca como resuelto sale released a seller sin campo complaint y daría 10 puntos; comprobar que resolution lo marca. (6) La web no muestra los puntos (ningún fichero de web/ los usa), así que no hay punto en la Test guide (C-54 no aplica por ahora); cuando se pinten, añadirlo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "web publicada responde; sw sides-shell-v20.379; API viva (la PR no cambia web/)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de qr_sin-colateral_de-otro_a-la-venta_ejemplo «Solana Builders Breakfast» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en qr_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_sin-colateral_de-otro_a-la-venta_ejemplo «VIP» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_colateral_de-otro_a-la-venta_ejemplo «Three Day Pass» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "pantalla #orders sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "consola y red sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "web publicada responde; sw sides-shell-v20.379; API viva (la PR no cambia web/)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de qr_sin-colateral_de-otro_a-la-venta_ejemplo «Solana Builders Breakfast» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en qr_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_sin-colateral_de-otro_a-la-venta_ejemplo «VIP» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_colateral_de-otro_a-la-venta_ejemplo «Three Day Pass» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "pantalla #orders sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "consola y red sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (hojas, pedidos, perfil, campana): no probado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (hojas, pedidos, perfil, campana): no probado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Con sesión: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía) y la pasada base también fue solo visitante; no pude probar nada con sesión. Como la PR no cambia ningún fichero de web/ ni muestra puntos en pantalla, el riesgo visible es bajo, pero C-01 con sesión queda sin prueba mía.",
+   "No puedo ver la base de datos de sides-preview: no sé si schema_v28_points_attend.sql está aplicado ni qué filas hay en points_ledger.",
+   "Liberar un pedido (confirmar, sweep) mueve dinero de prueba y no lo pulso; el efecto real (10 puntos al comprador) solo se juzga con el código, las pruebas unitarias de tools/probar_puntos.js (las ejecuté en dcb34c7f: «probar_puntos ok») y lo que dice la PR.",
+   "GET /api/me?points=1 solo comprobado sin sesión (401); el historial con reason=attend no se vio con sesión."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-31",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Quien compra una entrada y el pedido se libera sin queja gana 10 puntos una vez por evento; es solo del servidor y en la app no cambia nada visible (tarjetas, hojas y Buy iguales en móvil y escritorio).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Nadie puede ver si schema_v28 está aplicado en sides-preview; hasta entonces no se dan los 10 puntos y no se nota (la liberación del pedido sí sigue bien, lo he mirado en el código). Que el trabajador confirme en la PR que está aplicado, o que lo pruebe con una compra de prueba que se libere. (2) Solo hay prueba unitaria de attendFor(); falta probar grant() con un pedido de prueba liberado (que no repita y que choque con el índice único). (3) Los puntos por asistir no entran en el tope semanal por pareja: un perfil B puede comprar a A una entrada barata en cada evento y sumar 10 por evento (RIESGO de farmeo, los puntos no valen dinero). (4) Si el comprador retira su queja («it works now»), el pedido sale liberado sin campo complaint y gana los 10 puntos: tiene sentido (la entrada funcionó), pero que lo sepa Redox. (5) Ahora el sweep de las 24 h cuenta como asistencia: los puntos premian «liberado sin queja», no haber ido de verdad (producto, dentro-seeker#33). (6) La app todavía no enseña los puntos: cuando se muestren, añadir su punto en la Test guide (C-54). Sin alertas de Feedback en el mensaje.",
+  "criterio_nuevo": "💡 Una PR que necesita una migración SQL dice en la descripción si ya está aplicada en sides-preview (con la fecha), y el jefe no da ✅ a esa función hasta que esté aplicada.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "web publicada responde; sw sides-shell-v20.379; API viva (la PR no cambia web/)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de qr_sin-colateral_de-otro_a-la-venta_ejemplo «Solana Builders Breakfast» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en qr_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_sin-colateral_de-otro_a-la-venta_ejemplo «VIP» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_colateral_de-otro_a-la-venta_ejemplo «Three Day Pass» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "pantalla #orders sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market sin puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "consola y red sin errores",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "web publicada responde; sw sides-shell-v20.379; API viva (la PR no cambia web/)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de qr_sin-colateral_de-otro_a-la-venta_ejemplo «Solana Builders Breakfast» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en qr_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_sin-colateral_de-otro_a-la-venta_ejemplo «VIP» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_sin-colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral_de-otro_a-la-venta_ejemplo: sin texto de puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "hoja de entrada_colateral_de-otro_a-la-venta_ejemplo «Three Day Pass» con clic real: igual que antes, sin puntos/undefined, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "tocar Buy en entrada_colateral_de-otro_a-la-venta_ejemplo (paro en el último paso, no se paga)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_buy_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "pantalla #orders sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market sin puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "consola y red sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (hojas, pedidos, perfil, campana): no probado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "con sesión (hojas, pedidos, perfil, campana): no probado",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "CEO: hoja QR «Solana Builders Breakfast» vista: precio, Buy y Make offer igual que antes, sin texto de puntos ni undefined",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "CEO: tocar Buy en entrada con colateral → «Sign in to buy», no paga nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/390_visitante_buy_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "CEO: pasada base, hoja entrada con colateral «Three Day Pass»: colateral en test USDC, sin cambios",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-dcb34c7f3e55/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "CEO: hoja VIP en escritorio sin desborde ni texto nuevo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-615/jefe/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "CEO: el commit a8518919 está dentro de dcb34c7f (lo publicado en la pasada base); sides-preview 200 y /api/me?points=1 sin sesión 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "CEO: código: si schema_v28 no está aplicado, el insert de attend da db_error, grant() lanza, pero orders.js y _escrow_sweep.js lo llaman con .catch(()=>null) después de grabar compra/venta: la liberación del pedido no se rompe",
+    "tamano": "",
+    "sesion": "",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Con sesión: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía) y la pasada base también fue solo visitante; no pude probar nada con sesión. Como la PR no cambia ningún fichero de web/ ni muestra puntos en pantalla, el riesgo visible es bajo, pero C-01 con sesión queda sin prueba mía.",
+   "No puedo ver la base de datos de sides-preview: no sé si schema_v28_points_attend.sql está aplicado ni qué filas hay en points_ledger.",
+   "Liberar un pedido (confirmar, sweep) mueve dinero de prueba y no lo pulso; el efecto real (10 puntos al comprador) solo se juzga con el código, las pruebas unitarias de tools/probar_puntos.js (las ejecuté en dcb34c7f: «probar_puntos ok») y lo que dice la PR.",
+   "GET /api/me?points=1 solo comprobado sin sesión (401); el historial con reason=attend no se vio con sesión.",
+   "CEO: sin sesión de pruebas (ni en la pasada base ni del jefe); como la PR no cambia web/ ni muestra puntos, lo único que se ve con sesión es GET /api/me?points=1 con reason=attend, y eso no está comprobado.",
+   "CEO: no puedo ver la base de datos de sides-preview ni liberar un pedido (eso mueve dinero de prueba), así que el efecto real de los 10 puntos solo lo he comprobado leyendo el código y la prueba unitaria."
+  ]
+ },
+ "fecha": "2026-12-15T06:51:37Z",
+ "salida": "✅"
+}
