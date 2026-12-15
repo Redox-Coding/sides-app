@@ -1,0 +1,222 @@
+{
+ "pr": 677,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-15T04:20:48Z",
+ "commit": "606c5bcb558fafd11cb1059f2eb7198e974ff802",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-20",
+  "C-40"
+ ],
+ "linea": "La página Loop dice la hora de la última vuelta y la lista «Ahora y después» con sus marcas; se lee bien en móvil y escritorio, y de verdad se actualiza sola (un programa sin modelo la revisa cada 10 minutos).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el jefe dijo que era edición a mano, pero no: hay una tarea cada 10 min (trackers/actualizar_lista_loop.py, «sin modelo») que lee las propuestas abiertas y abre esta PR sola; la descripción es cierta. Dos dudas menores: 1) las propuestas sin nombre puesto salen con su título crudo en inglés y con jerga («Copy diet», «Pending custody, sold and refund states (sides-app#665)», «dApp Store kit» en la versión de #677); hoy no se ve porque esas ya se cerraron, pero volverá a pasar con la próxima. 2) Cada cambio abre una PR casi igual (#664–#706, mismo título): mucho ruido para la Dirección. Lo publicado hoy (19:10 UTC, 3 elementos) sigue bien; nada posterior lo rompió. Alertas C-70 abiertas y ajenas a esta PR: 69 feedback parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+ "criterio_nuevo": "💡 Lo que publica la página Loop sale en frases cortas en español: una propuesta sin nombre traducido no se publica con su título técnico en inglés.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir /loop.html tras cargar sides_onb=1 y sides_inst=yes, ver cabecera, hora actualizada y lista 'Ahora y después'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "comprobar que el enlace 'Descargar la app 0.5.9' está visible y es pulsable (no se pulsa, no se descarga nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "comprobar que no hay desborde horizontal (scrollWidth > clientWidth) en /loop.html",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "abrir /loop.html en escritorio, ver cabecera, hora actualizada y lista 'Ahora y después' sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "iniciar sesión con el storage_state de comprador (realLogin) antes de abrir /loop.html",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "con la sesión cargada (aunque realLogin no confirmó S.user.real a tiempo), abrir /loop.html y comprobar que el contenido es el mismo que sin sesión (página pública, no depende de cuenta)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_comprador_loop.png"
+   }
+  ],
+  "limites": [
+   "realLogin() no llegó a confirmar window.S.user.real en 8 segundos con el storage_state de comprador guardado (probable sesión caducada); no pude verificar al 100% la vista 'con cuenta iniciada', aunque /loop.html es una página estática que no cambia por sesión, así que el impacto es bajo.",
+   "Esta PR solo toca web/loop.html, una página de estado interno (changelog para el equipo), no el mercado de entradas: no apliqué el checklist genérico de tipos de tarjeta (entrada/QR, colateral, propia/de otro, vendida) porque no es lo que cambia aquí.",
+   "No hice una pasada sistemática de errores de consola JS en /loop.html (la página no tiene script propio más allá de CSS/HTML estático, así que el riesgo es mínimo, pero no lo comprobé con un listener dedicado que guardara resultado).",
+   "La app publicada hoy está en el merge #706, no en el estado exacto que dejó #677 (04:20 UTC, 6 ítems en 'Ahora y después'); lo que vi en mis capturas (19:10 UTC, 3 ítems) es el resultado de ~29 commits posteriores casi idénticos que siguieron editando a mano el mismo bloque. Juzgo si el cambio de #677 fue correcto en su momento y si algo se rompió después, no el texto literal de esa versión concreta.",
+   "No vi la página tal como quedó a las 04:20 (#677); hoy se sirve la de #706. Juzgo el cambio por el diff y lo publicado hoy.",
+   "La sesión de comprador no se confirmó en las pruebas del jefe; la página no depende de la sesión, impacto bajo.",
+   "La página dice «Actualizado 19:10 UTC» a las 22:30: el log dice «sin cambio», así que solo actualiza la hora cuando cambia algo; no es un fallo, pero un usuario puede pensar que está parada."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/1280_visitante_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_comprador_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-677/390_visitante_loop.jpg",
+   "direccion/pruebas/PR-677/1280_visitante_loop.jpg",
+   "direccion/pruebas/PR-677/390_comprador_loop.jpg",
+   "direccion/pruebas/PR-677/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-677/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-677/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-20"
+  ],
+  "linea": "La página /loop.html carga bien en móvil (390) y escritorio (1280), sin desborde, legible y con el enlace de descarga visible, con y sin sesión; el cambio concreto de esta PR (actualizar la hora y añadir una línea a 'Ahora y después') es correcto, pero no es un sistema que 'se actualiza sola': son ediciones manuales de HTML repetidas en ~30 commits casi idénticos (#664 a #706) con el mismo título.",
+  "motivos": [],
+  "ojo": "La descripción dice 'La página lee las propuestas abiertas y cambia las marcas sola. Sin modelo', pero el diff de #677 (y el de todos los commits hermanos #664-#706) es solo texto HTML tecleado a mano: ni hay script, cron ni marcador que lea un listado de propuestas (busqué 'ahora-auto' y cualquier generador en el repo: no existe). No hay nada automático; es trabajo manual repetitivo disfrazado de automatización. No rompe nada para el usuario, pero la descripción de la PR no es honesta sobre lo que se hizo.",
+  "criterio_nuevo": "💡 Una PR que afirma que algo 'se actualiza sola' o 'sin modelo' debe señalar el script/cron que lo hace; si el cambio sigue siendo una edición manual, la descripción debe decirlo así, no vender automatización que no existe.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir /loop.html tras cargar sides_onb=1 y sides_inst=yes, ver cabecera, hora actualizada y lista 'Ahora y después'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "comprobar que el enlace 'Descargar la app 0.5.9' está visible y es pulsable (no se pulsa, no se descarga nada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "comprobar que no hay desborde horizontal (scrollWidth > clientWidth) en /loop.html",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "abrir /loop.html en escritorio, ver cabecera, hora actualizada y lista 'Ahora y después' sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "iniciar sesión con el storage_state de comprador (realLogin) antes de abrir /loop.html",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "con la sesión cargada (aunque realLogin no confirmó S.user.real a tiempo), abrir /loop.html y comprobar que el contenido es el mismo que sin sesión (página pública, no depende de cuenta)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_comprador_loop.png"
+   }
+  ],
+  "limites": [
+   "realLogin() no llegó a confirmar window.S.user.real en 8 segundos con el storage_state de comprador guardado (probable sesión caducada); no pude verificar al 100% la vista 'con cuenta iniciada', aunque /loop.html es una página estática que no cambia por sesión, así que el impacto es bajo.",
+   "Esta PR solo toca web/loop.html, una página de estado interno (changelog para el equipo), no el mercado de entradas: no apliqué el checklist genérico de tipos de tarjeta (entrada/QR, colateral, propia/de otro, vendida) porque no es lo que cambia aquí.",
+   "No hice una pasada sistemática de errores de consola JS en /loop.html (la página no tiene script propio más allá de CSS/HTML estático, así que el riesgo es mínimo, pero no lo comprobé con un listener dedicado que guardara resultado).",
+   "La app publicada hoy está en el merge #706, no en el estado exacto que dejó #677 (04:20 UTC, 6 ítems en 'Ahora y después'); lo que vi en mis capturas (19:10 UTC, 3 ítems) es el resultado de ~29 commits posteriores casi idénticos que siguieron editando a mano el mismo bloque. Juzgo si el cambio de #677 fue correcto en su momento y si algo se rompió después, no el texto literal de esa versión concreta."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-20",
+   "C-40"
+  ],
+  "linea": "La página Loop dice la hora de la última vuelta y la lista «Ahora y después» con sus marcas; se lee bien en móvil y escritorio, y de verdad se actualiza sola (un programa sin modelo la revisa cada 10 minutos).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el jefe dijo que era edición a mano, pero no: hay una tarea cada 10 min (trackers/actualizar_lista_loop.py, «sin modelo») que lee las propuestas abiertas y abre esta PR sola; la descripción es cierta. Dos dudas menores: 1) las propuestas sin nombre puesto salen con su título crudo en inglés y con jerga («Copy diet», «Pending custody, sold and refund states (sides-app#665)», «dApp Store kit» en la versión de #677); hoy no se ve porque esas ya se cerraron, pero volverá a pasar con la próxima. 2) Cada cambio abre una PR casi igual (#664–#706, mismo título): mucho ruido para la Dirección. Lo publicado hoy (19:10 UTC, 3 elementos) sigue bien; nada posterior lo rompió. Alertas C-70 abiertas y ajenas a esta PR: 69 feedback parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+  "criterio_nuevo": "💡 Lo que publica la página Loop sale en frases cortas en español: una propuesta sin nombre traducido no se publica con su título técnico en inglés.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "ver captura del jefe: /loop.html con hora, leyenda, «Ahora y después» con 3 marcas, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "ver captura del jefe en escritorio: misma página, sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "ver captura con sesión de comprador: mismo contenido (página pública)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-677/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "comprobar que existe la tarea automática: cron cada 10 min de actualizar_lista_loop.py, sin modelo, log «sin cambio»; la página publicada lleva el marcador ahora-auto",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "leer el cambio de #677: hora 03:10→04:20 y una línea nueva «dApp Store kit. En marcha.»",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No vi la página tal como quedó a las 04:20 (#677); hoy se sirve la de #706. Juzgo el cambio por el diff y lo publicado hoy.",
+   "La sesión de comprador no se confirmó en las pruebas del jefe; la página no depende de la sesión, impacto bajo.",
+   "La página dice «Actualizado 19:10 UTC» a las 22:30: el log dice «sin cambio», así que solo actualiza la hora cuando cambia algo; no es un fallo, pero un usuario puede pensar que está parada."
+  ]
+ },
+ "fecha": "2026-12-15T22:32:29Z",
+ "salida": "✅"
+}
