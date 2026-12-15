@@ -1,0 +1,288 @@
+{
+ "pr": 625,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T01:10:44Z",
+ "commit": "ea3e6a08f82238f1a29d9e9fe115dcf9138a134b",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-05"
+ ],
+ "linea": "La página Loop actualiza la hora y el texto de cada tarea, pero cuando una tarea pasa a «Lista. Falta juntarla.» sigue mostrando el spinner de «En marcha»: la marca no cambia sola.",
+ "motivos": [
+  "web/loop.html, bloque «Ahora y después» (390 y 1280, visitante): en el commit #625 la fila pr-46 pasó de «En marcha.» a «Listing. Lista. Falta juntarla.» pero conservó <span class=\"mark\" aria-label=\"En marcha\"><i class=\"spin\">. Un lector ve girar el spinner junto a «Lista», y un lector de pantalla oye «En marcha». Captura: 390_visitante_loop_commit625_marca_vs_texto.png. Cambiar: la marca tiene que salir del mismo estado que el texto; «Lista. Falta juntarla.» necesita su propia marca (p. ej. → «En cola» o un check parcial) y sin spinner.",
+  "No se arregló después: en las versiones de loop.html desde #625 hasta #686 la fila «Lista. Falta juntarla.» aparece 30 veces, siempre con spinner (pr-46, 48, 49, 51, 52, 55, 57…). La versión publicada hoy no tiene ninguna fila «Lista», así que el fallo no se ve ahora, pero reaparece en cuanto una tarea pase a ese estado.",
+  "La descripción dice «la página lee las propuestas abiertas y cambia las marcas sola», y la PR no lo hace. loop.html no tiene <script>, no lee nada al abrirse; un proceso externo reescribe el HTML y lo sube por commit (la hora de #625 es 01:10 UTC, la del merge). El diff solo cambia la hora y una línea de texto, no la marca. Eso es una declaración de la PR sin prueba (C-01); no hay captura ni log del cambio de marca."
+ ],
+ "ojo": "Sin cuenta de comprador no se pudo probar con sesión, aunque Loop no depende de la sesión. Menores, no bloquean: el enlace «Descargar la app» mide 152×17 px en 390 (C-40 pide 44 px); los títulos de PR se copian crudos en inglés y a veces cortados («Papito batch (R #12 07.», «Listing»), en una página en español; la fila «La prueba con la sesión iniciada. La prueba falló. No se junta.» lleva 53 versiones seguidas sin cambiar, así que puede estar obsoleta.",
+ "criterio_nuevo": "💡 Una página de estado que se dice «automática» muestra para cada estado una marca y un texto que salen de la misma fuente; se comprueba con una fila de cada estado antes de aprobar.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-625",
+  "base": "/home/node/.dentro-direccion/pruebas/base-63aa90d0deab/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir /loop publicado: sin desborde horizontal ni texto cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "clic/tap en una fila de «Ahora y después»: no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_ahora.png"
+   },
+   {
+    "que": "filas de «Ahora y después» publicadas hoy: marca coincide con texto (hoy no hay ninguna fila «Lista»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "página renderizada del commit ea3e6a08 (#625): fila «Listing. Lista. Falta juntarla.» con spinner «En marcha»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_commit625_marca_vs_texto.png"
+   },
+   {
+    "que": "la página no tiene <script>: no lee nada en el navegador; se reescribe por commit",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9»: zona tocable de 152×17 px (C-40 pide 44 px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "smoke: el mercado sigue cargando, sin errores de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_mercado_smoke.png"
+   },
+   {
+    "que": "abrir /loop publicado: sin desborde horizontal ni texto cortado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "clic/tap en una fila de «Ahora y después»: no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_ahora.png"
+   },
+   {
+    "que": "filas de «Ahora y después» publicadas hoy: marca coincide con texto (hoy no hay ninguna fila «Lista»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "página renderizada del commit ea3e6a08 (#625): fila «Listing. Lista. Falta juntarla.» con spinner «En marcha»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_commit625_marca_vs_texto.png"
+   },
+   {
+    "que": "la página no tiene <script>: no lee nada en el navegador; se reescribe por commit",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9»: zona tocable de 152×17 px (C-40 pide 44 px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "smoke: el mercado sigue cargando, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_mercado_smoke.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo se probó como visitante; Loop no usa sesión, pero no se comprobó con cuenta.",
+   "La PR solo toca web/loop.html (página de estado interna): no cambia tarjetas, hojas, QR, colateral ni ofertas, así que no hay tipos de tarjeta que recorrer. El mercado se miró con un smoke (carga y sin errores de consola), no con un recorrido completo.",
+   "El estado «Lista. Falta juntarla.» ya no está en la página publicada hoy, así que lo probé abriendo en Playwright el HTML exacto del commit ea3e6a08 (git show, en local) a 390 y 1280, no la URL publicada.",
+   "No pude ver qué proceso reescribe loop.html (el script está fuera de los ficheros indicados); que la actualización es por commit se deduce del historial y de que la página no tiene <script>.",
+   "No se pulsó el enlace de descarga del APK (descarga de fichero externo); solo se comprobó su href y su tamaño.",
+   "No se abrió #feedback: la PR no enlaza ningún feedback y la sesión de pruebas no está disponible."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png",
+   "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_ahora.png",
+   "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_commit625_marca_vs_texto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_commit625_marca_vs_texto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png",
+   "/home/node/.dentro-direccion/pruebas/base-63aa90d0deab/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-625/390_visitante_loop_completa.jpg",
+   "direccion/pruebas/PR-625/390_visitante_loop_ahora.jpg",
+   "direccion/pruebas/PR-625/390_visitante_loop_commit625_marca_vs_texto.jpg",
+   "direccion/pruebas/PR-625/1280_visitante_loop_commit625_marca_vs_texto.jpg",
+   "direccion/pruebas/PR-625/1280_visitante_loop_completa.jpg",
+   "direccion/pruebas/PR-625/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-05"
+  ],
+  "linea": "La página Loop actualiza la hora y el texto de cada tarea, pero cuando una tarea pasa a «Lista. Falta juntarla.» sigue mostrando el spinner de «En marcha»: la marca no cambia sola.",
+  "motivos": [
+   "web/loop.html, bloque «Ahora y después» (390 y 1280, visitante): en el commit #625 la fila pr-46 pasó de «En marcha.» a «Listing. Lista. Falta juntarla.» pero conservó <span class=\"mark\" aria-label=\"En marcha\"><i class=\"spin\">. Un lector ve girar el spinner junto a «Lista», y un lector de pantalla oye «En marcha». Captura: 390_visitante_loop_commit625_marca_vs_texto.png. Cambiar: la marca tiene que salir del mismo estado que el texto; «Lista. Falta juntarla.» necesita su propia marca (p. ej. → «En cola» o un check parcial) y sin spinner.",
+   "No se arregló después: en las versiones de loop.html desde #625 hasta #686 la fila «Lista. Falta juntarla.» aparece 30 veces, siempre con spinner (pr-46, 48, 49, 51, 52, 55, 57…). La versión publicada hoy no tiene ninguna fila «Lista», así que el fallo no se ve ahora, pero reaparece en cuanto una tarea pase a ese estado.",
+   "La descripción dice «la página lee las propuestas abiertas y cambia las marcas sola», y la PR no lo hace. loop.html no tiene <script>, no lee nada al abrirse; un proceso externo reescribe el HTML y lo sube por commit (la hora de #625 es 01:10 UTC, la del merge). El diff solo cambia la hora y una línea de texto, no la marca. Eso es una declaración de la PR sin prueba (C-01); no hay captura ni log del cambio de marca."
+  ],
+  "ojo": "Sin cuenta de comprador no se pudo probar con sesión, aunque Loop no depende de la sesión. Menores, no bloquean: el enlace «Descargar la app» mide 152×17 px en 390 (C-40 pide 44 px); los títulos de PR se copian crudos en inglés y a veces cortados («Papito batch (R #12 07.», «Listing»), en una página en español; la fila «La prueba con la sesión iniciada. La prueba falló. No se junta.» lleva 53 versiones seguidas sin cambiar, así que puede estar obsoleta.",
+  "criterio_nuevo": "💡 Una página de estado que se dice «automática» muestra para cada estado una marca y un texto que salen de la misma fuente; se comprueba con una fila de cada estado antes de aprobar.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir /loop publicado: sin desborde horizontal ni texto cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "clic/tap en una fila de «Ahora y después»: no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_ahora.png"
+   },
+   {
+    "que": "filas de «Ahora y después» publicadas hoy: marca coincide con texto (hoy no hay ninguna fila «Lista»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "página renderizada del commit ea3e6a08 (#625): fila «Listing. Lista. Falta juntarla.» con spinner «En marcha»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_commit625_marca_vs_texto.png"
+   },
+   {
+    "que": "la página no tiene <script>: no lee nada en el navegador; se reescribe por commit",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9»: zona tocable de 152×17 px (C-40 pide 44 px)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "smoke: el mercado sigue cargando, sin errores de consola",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/390_visitante_mercado_smoke.png"
+   },
+   {
+    "que": "abrir /loop publicado: sin desborde horizontal ni texto cortado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "clic/tap en una fila de «Ahora y después»: no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_ahora.png"
+   },
+   {
+    "que": "filas de «Ahora y después» publicadas hoy: marca coincide con texto (hoy no hay ninguna fila «Lista»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "página renderizada del commit ea3e6a08 (#625): fila «Listing. Lista. Falta juntarla.» con spinner «En marcha»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_commit625_marca_vs_texto.png"
+   },
+   {
+    "que": "la página no tiene <script>: no lee nada en el navegador; se reescribe por commit",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9»: zona tocable de 152×17 px (C-40 pide 44 px)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "smoke: el mercado sigue cargando, sin errores de consola",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-625/jefe/1280_visitante_mercado_smoke.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo se probó como visitante; Loop no usa sesión, pero no se comprobó con cuenta.",
+   "La PR solo toca web/loop.html (página de estado interna): no cambia tarjetas, hojas, QR, colateral ni ofertas, así que no hay tipos de tarjeta que recorrer. El mercado se miró con un smoke (carga y sin errores de consola), no con un recorrido completo.",
+   "El estado «Lista. Falta juntarla.» ya no está en la página publicada hoy, así que lo probé abriendo en Playwright el HTML exacto del commit ea3e6a08 (git show, en local) a 390 y 1280, no la URL publicada.",
+   "No pude ver qué proceso reescribe loop.html (el script está fuera de los ficheros indicados); que la actualización es por commit se deduce del historial y de que la página no tiene <script>.",
+   "No se pulsó el enlace de descarga del APK (descarga de fichero externo); solo se comprobó su href y su tamaño.",
+   "No se abrió #feedback: la PR no enlaza ningún feedback y la sesión de pruebas no está disponible."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T09:16:32Z",
+ "salida": "🔁"
+}
