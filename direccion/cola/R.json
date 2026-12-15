@@ -1,3 +1,24 @@
 {
- "items": []
+ "items": [
+  {
+   "pr": 625,
+   "titulo": "Loop: la lista de ahora, al día",
+   "salida": "🔁",
+   "veredicto": "devuelto",
+   "fecha": "2026-12-15T09:16:32Z",
+   "criterios": [
+    "C-01",
+    "C-05"
+   ],
+   "linea": "La página Loop actualiza la hora y el texto de cada tarea, pero cuando una tarea pasa a «Lista. Falta juntarla.» sigue mostrando el spinner de «En marcha»: la marca no cambia sola.",
+   "motivos": [
+    "web/loop.html, bloque «Ahora y después» (390 y 1280, visitante): en el commit #625 la fila pr-46 pasó de «En marcha.» a «Listing. Lista. Falta juntarla.» pero conservó <span class=\"mark\" aria-label=\"En marcha\"><i class=\"spin\">. Un lector ve girar el spinner junto a «Lista», y un lector de pantalla oye «En marcha». Captura: 390_visitante_loop_commit625_marca_vs_texto.png. Cambiar: la marca tiene que salir del mismo estado que el texto; «Lista. Falta juntarla.» necesita su propia marca (p. ej. → «En cola» o un check parcial) y sin spinner.",
+    "No se arregló después: en las versiones de loop.html desde #625 hasta #686 la fila «Lista. Falta juntarla.» aparece 30 veces, siempre con spinner (pr-46, 48, 49, 51, 52, 55, 57…). La versión publicada hoy no tiene ninguna fila «Lista», así que el fallo no se ve ahora, pero reaparece en cuanto una tarea pase a ese estado.",
+    "La descripción dice «la página lee las propuestas abiertas y cambia las marcas sola», y la PR no lo hace. loop.html no tiene <script>, no lee nada al abrirse; un proceso externo reescribe el HTML y lo sube por commit (la hora de #625 es 01:10 UTC, la del merge). El diff solo cambia la hora y una línea de texto, no la marca. Eso es una declaración de la PR sin prueba (C-01); no hay captura ni log del cambio de marca."
+   ],
+   "feedback": [],
+   "veredicto_json": "direccion-estado:direccion/veredictos/PR-625.json",
+   "revisado_por": "V"
+  }
+ ]
 }
