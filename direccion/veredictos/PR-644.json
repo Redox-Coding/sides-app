@@ -1,0 +1,392 @@
+{
+ "pr": 644,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T10:31:02Z",
+ "commit": "c65efc55e4772938b86e1bb6aa1df7d721d9f129",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-53",
+  "C-40"
+ ],
+ "linea": "La página Loop se abre bien y sin errores, pero cuando una tarea pasa a «Lista» la marca sigue girando como «En marcha», así que las marcas no se cambian solas como prometía.",
+ "motivos": [
+  "PR #644 (web/loop.html, 390 y 1280, visitante): la fila pr-52 cambia el texto a «Sell. Lista. Falta juntarla.» pero conserva la marca de giro (aria-label «En marcha»); pr-51 igual. La descripción dice «cambia las marcas sola» y el diff solo toca texto y fecha. Qué cambiar: que el script que reescribe la lista ponga también la marca según el estado (hecha ✓, en marcha ⟳, lista/falta juntarla con su propia marca o texto coherente, en cola →, problema !, cancelada ✕).",
+  "La descripción afirma «La página lee las propuestas abiertas». La página publicada no tiene ningún <script>: es HTML fijo reescrito por commits de un script de servidor. Qué cambiar: decirlo así en la PR («un script reescribe el HTML cada ~10-20 min») o añadir la lectura real en la página; no declarar lo que la página no hace (C-02).",
+  "Rebote de estado en la cadena #691-#698 (misma PR repetida 9 veces): pr-87 pasa de «En marcha» a «Lista. Falta juntarla.» y vuelve atrás varias veces (#693, #695, #696, #697), y ninguna de esas PR arregla que la marca no siga al texto. Qué cambiar: que el script solo publique cuando cambie el estado de verdad y que incluya una prueba que compare marca y texto (C-53).",
+  "Enlace «Descargar la app 0.5.9» (acción principal de la página): 17 px de alto en 390 y 1280, por debajo de los 44 px de C-40. Qué cambiar: darle altura táctil de 44 px (botón o padding)."
+ ],
+ "ojo": "Hoy la página publicada es coherente (3 filas de «Ahora y después» con marca y texto iguales, sin desborde, sin errores JS, el giro se apaga con «reducir movimiento»); lo que falla es el mecanismo prometido, no el estado actual. La página Loop está en español y la regla C-23 pide interfaz en inglés: es una página interna para Redox, solo lo apunto. loop.html no está en el service worker, así que C-50 no aplica.",
+ "criterio_nuevo": "💡 C-n: Cuando la PR dice que algo se actualiza «solo», se comprueba en el commit y en la página publicada que cada cambio de estado cambia también la marca visible (no solo el texto) y que la página no repite el mismo cambio en PR seguidas.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-644",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f30f93f391e9/hechos.json",
+  "jefe": [
+   {
+    "que": "tocar «Loop» del pie del mercado abre la página Loop",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas y texto de «Ahora y después» coinciden · 3 filas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y de ≥44 px de alto (no se pulsa: descarga APK) · alto 17px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "tocar cada fila de las listas no navega ni rompe · 20 filas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "recargar mantiene la lista y el sello de actualización · Cada vuelta de la app de Seeker. Actualizado el 15 dic 2026, 12:50 UTC. Esta lista se actualiza sola.",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "atrás vuelve al mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop.html directo carga la misma página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_directo.png"
+   },
+   {
+    "que": "sin errores JS/consola en pie→Loop→atrás",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar «Loop» del pie del mercado abre la página Loop",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas y texto de «Ahora y después» coinciden · 3 filas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y de ≥44 px de alto (no se pulsa: descarga APK) · alto 17px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "tocar cada fila de las listas no navega ni rompe · 20 filas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "recargar mantiene la lista y el sello de actualización · Cada vuelta de la app de Seeker. Actualizado el 15 dic 2026, 12:50 UTC. Esta lista se actualiza sola.",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "atrás vuelve al mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop.html directo carga la misma página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_directo.png"
+   },
+   {
+    "que": "sin errores JS/consola en pie→Loop→atrás",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "reducir movimiento apaga el giro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la página publicada no lleva ningún <script>: no «lee propuestas» ni cambia marcas por sí sola; los cambios llegan como commits (curl a /loop.html: 0 etiquetas script)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_directo.png"
+   },
+   {
+    "que": "en el commit de la PR (c65efc55) la fila pr-52 pasa a «Sell. Lista. Falta juntarla.» pero su marca sigue siendo el giro «En marcha» (diff de web/loop.html); lo mismo en pr-51",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía), así que no se probó como comprador ni se llamó a realLogin(). Loop es una página estática sin login, y la pasada base también fue solo de visitante.",
+   "La PR no toca tarjetas, hojas ni compras (solo web/loop.html): no hay tipos de tarjeta, hoja QR/entrada, colateral, propia/de otro ni vendida que probar; no se pulsó nada que mueva dinero.",
+   "No se pulsó «Descargar la app» (baja un APK de GitHub); solo se midió su tamaño y se comprobó el href.",
+   "No se puede ver cuándo corre el script que reescribe la lista ni qué lee (está en el servidor de R); solo se juzga por los commits y la página publicada.",
+   "Solo inspeccioné a ojo la captura de 390 (loop_directo); las de 1280 se comprobaron con datos del DOM (sin desborde, marcas y texto coherentes), no a ojo.",
+   "Sección #feedback no revisada: la PR no tiene feedback enlazado.",
+   "Playwright: el node del paquete no arrancaba (falta libatomic); lo ejecuté con el node del sistema (PLAYWRIGHT_NODEJS_PATH), con los mismos args pedidos."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png",
+   "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png",
+   "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_directo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f30f93f391e9/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-f30f93f391e9/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-644/390_visitante_loop_desde_pie.jpg",
+   "direccion/pruebas/PR-644/1280_visitante_loop_desde_pie.jpg",
+   "direccion/pruebas/PR-644/390_visitante_loop_directo.jpg",
+   "direccion/pruebas/PR-644/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-644/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-53",
+   "C-40"
+  ],
+  "linea": "La página Loop se abre bien y sin errores, pero cuando una tarea pasa a «Lista» la marca sigue girando como «En marcha», así que las marcas no se cambian solas como prometía.",
+  "motivos": [
+   "PR #644 (web/loop.html, 390 y 1280, visitante): la fila pr-52 cambia el texto a «Sell. Lista. Falta juntarla.» pero conserva la marca de giro (aria-label «En marcha»); pr-51 igual. La descripción dice «cambia las marcas sola» y el diff solo toca texto y fecha. Qué cambiar: que el script que reescribe la lista ponga también la marca según el estado (hecha ✓, en marcha ⟳, lista/falta juntarla con su propia marca o texto coherente, en cola →, problema !, cancelada ✕).",
+   "La descripción afirma «La página lee las propuestas abiertas». La página publicada no tiene ningún <script>: es HTML fijo reescrito por commits de un script de servidor. Qué cambiar: decirlo así en la PR («un script reescribe el HTML cada ~10-20 min») o añadir la lectura real en la página; no declarar lo que la página no hace (C-02).",
+   "Rebote de estado en la cadena #691-#698 (misma PR repetida 9 veces): pr-87 pasa de «En marcha» a «Lista. Falta juntarla.» y vuelve atrás varias veces (#693, #695, #696, #697), y ninguna de esas PR arregla que la marca no siga al texto. Qué cambiar: que el script solo publique cuando cambie el estado de verdad y que incluya una prueba que compare marca y texto (C-53).",
+   "Enlace «Descargar la app 0.5.9» (acción principal de la página): 17 px de alto en 390 y 1280, por debajo de los 44 px de C-40. Qué cambiar: darle altura táctil de 44 px (botón o padding)."
+  ],
+  "ojo": "Hoy la página publicada es coherente (3 filas de «Ahora y después» con marca y texto iguales, sin desborde, sin errores JS, el giro se apaga con «reducir movimiento»); lo que falla es el mecanismo prometido, no el estado actual. La página Loop está en español y la regla C-23 pide interfaz en inglés: es una página interna para Redox, solo lo apunto. loop.html no está en el service worker, así que C-50 no aplica.",
+  "criterio_nuevo": "💡 C-n: Cuando la PR dice que algo se actualiza «solo», se comprueba en el commit y en la página publicada que cada cambio de estado cambia también la marca visible (no solo el texto) y que la página no repite el mismo cambio en PR seguidas.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tocar «Loop» del pie del mercado abre la página Loop",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas y texto de «Ahora y después» coinciden · 3 filas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y de ≥44 px de alto (no se pulsa: descarga APK) · alto 17px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "tocar cada fila de las listas no navega ni rompe · 20 filas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "recargar mantiene la lista y el sello de actualización · Cada vuelta de la app de Seeker. Actualizado el 15 dic 2026, 12:50 UTC. Esta lista se actualiza sola.",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "atrás vuelve al mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop.html directo carga la misma página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_directo.png"
+   },
+   {
+    "que": "sin errores JS/consola en pie→Loop→atrás",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar «Loop» del pie del mercado abre la página Loop",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "marcas y texto de «Ahora y después» coinciden · 3 filas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y de ≥44 px de alto (no se pulsa: descarga APK) · alto 17px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "tocar cada fila de las listas no navega ni rompe · 20 filas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "recargar mantiene la lista y el sello de actualización · Cada vuelta de la app de Seeker. Actualizado el 15 dic 2026, 12:50 UTC. Esta lista se actualiza sola.",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_desde_pie.png"
+   },
+   {
+    "que": "atrás vuelve al mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop.html directo carga la misma página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/1280_visitante_loop_directo.png"
+   },
+   {
+    "que": "sin errores JS/consola en pie→Loop→atrás",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "reducir movimiento apaga el giro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la página publicada no lleva ningún <script>: no «lee propuestas» ni cambia marcas por sí sola; los cambios llegan como commits (curl a /loop.html: 0 etiquetas script)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-644/jefe/390_visitante_loop_directo.png"
+   },
+   {
+    "que": "en el commit de la PR (c65efc55) la fila pr-52 pasa a «Sell. Lista. Falta juntarla.» pero su marca sigue siendo el giro «En marcha» (diff de web/loop.html); lo mismo en pr-51",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía), así que no se probó como comprador ni se llamó a realLogin(). Loop es una página estática sin login, y la pasada base también fue solo de visitante.",
+   "La PR no toca tarjetas, hojas ni compras (solo web/loop.html): no hay tipos de tarjeta, hoja QR/entrada, colateral, propia/de otro ni vendida que probar; no se pulsó nada que mueva dinero.",
+   "No se pulsó «Descargar la app» (baja un APK de GitHub); solo se midió su tamaño y se comprobó el href.",
+   "No se puede ver cuándo corre el script que reescribe la lista ni qué lee (está en el servidor de R); solo se juzga por los commits y la página publicada.",
+   "Solo inspeccioné a ojo la captura de 390 (loop_directo); las de 1280 se comprobaron con datos del DOM (sin desborde, marcas y texto coherentes), no a ojo.",
+   "Sección #feedback no revisada: la PR no tiene feedback enlazado.",
+   "Playwright: el node del paquete no arrancaba (falta libatomic); lo ejecuté con el node del sistema (PLAYWRIGHT_NODEJS_PATH), con los mismos args pedidos."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T14:17:53Z",
+ "salida": "🔁"
+}
