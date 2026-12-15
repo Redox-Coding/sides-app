@@ -1,0 +1,800 @@
+{
+ "pr": 604,
+ "titulo": "Paloma: las dos escenas, en tomas de pixel",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T19:36:49Z",
+ "commit": "598c5cc03d3da25d117fb5b424ae7d2e55f7ea4b",
+ "ficheros": [
+  "web/index.html",
+  "web/paloma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-01",
+  "C-23",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "La paloma de esta PR ya no existe para el usuario: #611 la retiró y la app publicada (sw v20.379) no carga paloma.js, así que Publicar y Comprar no muestran nada.",
+ "motivos": [
+  "C-01: la PR solo probó `node --check web/paloma.js` y dijo «se ve al publicar o comprar» sin captura ni clics; aislada en 390 y 1280 la escena funciona (se ve ventana, arco de la carta, posado y buzón; cierra sola y con tap/clic; reduced-motion salta al último fotograma), pero esa prueba debió venir en la PR.",
+  "C-23: la escena de llegada pinta «TU ENTRADA HA LLEGADO» en español dentro de una interfaz en inglés (web/paloma.js, función frameArrive, 390 y 1280). Debe decir «Your ticket arrived» o no llevar texto.",
+  "C-40: el lienzo es 192x112 px y en 390 queda a ~2x: la paloma mide ~30 px y la carta ~30x14 px; se lee, pero cuesta ver la anticipación y el ala. Ampliar la escala entera en móvil.",
+  "C-53/C-50: #605, #608, #610 reescribieron el mismo fichero en 24 h y #611 lo sacó de la web; cada PR sí subió ?v= y sw (v20.375→v20.379), pero esta no tuvo propósito estable. No volver a meterla sin OK de Redox."
+ ],
+ "ojo": "Chain Detective marca la paloma «Cancelada» en loop.html y #611 quitó el script, así que hoy no hay nada que probar en la app publicada. Mercado, hojas (entrada con/sin colateral, QR), Buy→login, mapa, vender, entradas y guía abren sin errores en 390 y 1280; solo salen los 404 de mi sonda a /paloma.js. La app publicada solo trae 3 tipos de tarjeta (sin vendida, propia ni con oferta).",
+ "criterio_nuevo": "💡 Una PR que añade una animación o escena visible dice cómo dispararla (URL ?t= o botón) y trae capturas de cada fotograma clave; si no se puede ver sin pagar, que se pueda lanzar desde la guía de pruebas.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-604",
+  "base": "/home/node/.dentro-direccion/pruebas/base-5c09954eb888/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (sw v20.379, sin paloma.js)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_qr_sin-colat.png"
+   },
+   {
+    "que": "Buy en qr_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_buy_qr_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Buy en entrada_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_buy_entrada_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Buy en entrada_colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_buy_entrada_colat.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "sesión de comprador (simulada en cliente, no hay storage_state): S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (sw v20.379, sin paloma.js)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_hoja_qr_sin-colat.png"
+   },
+   {
+    "que": "Buy en qr_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_buy_qr_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Buy en entrada_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_buy_entrada_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Buy en entrada_colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_buy_entrada_colat.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "sesión de comprador (simulada en cliente, no hay storage_state): S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "paloma.js de la PR (598c5cc0) aislado: escena de envío, fotogramas 0-5,6 s; se ve ventana, carta con arco y paloma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_390_envio_3000ms.png"
+   },
+   {
+    "que": "paloma.js de la PR aislado: escena de llegada; paloma posada, carta en buzón y texto «TU ENTRADA HA LLEGADO» (español en una UI en inglés, C-23; lienzo 192x112 pequeño en móvil)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_390_llega_4300ms.png"
+   },
+   {
+    "que": "paloma.js de la PR aislado: envío y llegada a 1280; se cierra sola y con clic",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_1280_llega_4300ms.png"
+   },
+   {
+    "que": "paloma.js de la PR aislado: cierra con tap (390) y clic (1280) y sola; reduced-motion salta al último fotograma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_390_reduce_llega.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude entrar con sesión real. Usé un login simulado en cliente (RealUI.enter) que no dejó S.user.real, así que lo de «comprador» equivale a visitante.",
+   "La escena de la PR solo se puede ver al publicar o comprar, que mueve dinero y no pulsé; además #611 la quitó de la app publicada. La vi cargando el paloma.js de la PR (598c5cc0) en una página local aislada, no en sides-preview.",
+   "La app publicada solo trae 3 anuncios de ejemplo: entrada con colateral, entrada sin colateral y QR, todos de otro y a la venta. No hay tarjeta vendida, propia ni con oferta que probar.",
+   "En Buy paré en el paso de «Sign in to buy»; no llegué a ningún botón de pagar."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_qr_sin-colat.png",
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_buy_qr_sin-colat.png",
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_entrada_sin-colat.png",
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_390_llega_4300ms.png",
+   "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_hoja_entrada_colat.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-604/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-604/390_visitante_hoja_qr_sin-colat.jpg",
+   "direccion/pruebas/PR-604/390_visitante_buy_qr_sin-colat.jpg",
+   "direccion/pruebas/PR-604/390_visitante_hoja_entrada_sin-colat.jpg",
+   "direccion/pruebas/PR-604/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-604/1280_comprador_mercado.jpg",
+   "direccion/pruebas/PR-604/local_390_llega_4300ms.jpg",
+   "direccion/pruebas/PR-604/1280_visitante_hoja_entrada_colat.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-23",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "La paloma de esta PR ya no existe para el usuario: #611 la retiró y la app publicada (sw v20.379) no carga paloma.js, así que Publicar y Comprar no muestran nada.",
+  "motivos": [
+   "C-01: la PR solo probó `node --check web/paloma.js` y dijo «se ve al publicar o comprar» sin captura ni clics; aislada en 390 y 1280 la escena funciona (se ve ventana, arco de la carta, posado y buzón; cierra sola y con tap/clic; reduced-motion salta al último fotograma), pero esa prueba debió venir en la PR.",
+   "C-23: la escena de llegada pinta «TU ENTRADA HA LLEGADO» en español dentro de una interfaz en inglés (web/paloma.js, función frameArrive, 390 y 1280). Debe decir «Your ticket arrived» o no llevar texto.",
+   "C-40: el lienzo es 192x112 px y en 390 queda a ~2x: la paloma mide ~30 px y la carta ~30x14 px; se lee, pero cuesta ver la anticipación y el ala. Ampliar la escala entera en móvil.",
+   "C-53/C-50: #605, #608, #610 reescribieron el mismo fichero en 24 h y #611 lo sacó de la web; cada PR sí subió ?v= y sw (v20.375→v20.379), pero esta no tuvo propósito estable. No volver a meterla sin OK de Redox."
+  ],
+  "ojo": "Chain Detective marca la paloma «Cancelada» en loop.html y #611 quitó el script, así que hoy no hay nada que probar en la app publicada. Mercado, hojas (entrada con/sin colateral, QR), Buy→login, mapa, vender, entradas y guía abren sin errores en 390 y 1280; solo salen los 404 de mi sonda a /paloma.js. La app publicada solo trae 3 tipos de tarjeta (sin vendida, propia ni con oferta).",
+  "criterio_nuevo": "💡 Una PR que añade una animación o escena visible dice cómo dispararla (URL ?t= o botón) y trae capturas de cada fotograma clave; si no se puede ver sin pagar, que se pueda lanzar desde la guía de pruebas.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (sw v20.379, sin paloma.js)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_qr_sin-colat.png"
+   },
+   {
+    "que": "Buy en qr_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_buy_qr_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Buy en entrada_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_buy_entrada_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Buy en entrada_colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_buy_entrada_colat.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "sesión de comprador (simulada en cliente, no hay storage_state): S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_mercado.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/390_comprador_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (sw v20.379, sin paloma.js)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "hoja qr_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_hoja_qr_sin-colat.png"
+   },
+   {
+    "que": "Buy en qr_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_buy_qr_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_sin-colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_hoja_entrada_sin-colat.png"
+   },
+   {
+    "que": "Buy en entrada_sin-colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_buy_entrada_sin-colat.png"
+   },
+   {
+    "que": "hoja entrada_colat: abre su anuncio, sin escena de paloma encima",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_hoja_entrada_colat.png"
+   },
+   {
+    "que": "Buy en entrada_colat: abre checkout/login, sin paloma; no se pulsa pagar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_buy_entrada_colat.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga; paloma.js ya no se pide ni existe window.Paloma (retirada por #611) (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "sesión de comprador (simulada en cliente, no hay storage_state): S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_mercado.png"
+   },
+   {
+    "que": "evento dentro:published (lo que dispara publicar): no sale escena (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_evento_published.png"
+   },
+   {
+    "que": "pantalla #map abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/1280_comprador_pantalla_market.png"
+   },
+   {
+    "que": "cachés del service worker (login simulado en cliente: no entró S.user.real, equivale a visitante)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "paloma.js de la PR (598c5cc0) aislado: escena de envío, fotogramas 0-5,6 s; se ve ventana, carta con arco y paloma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_390_envio_3000ms.png"
+   },
+   {
+    "que": "paloma.js de la PR aislado: escena de llegada; paloma posada, carta en buzón y texto «TU ENTRADA HA LLEGADO» (español en una UI en inglés, C-23; lienzo 192x112 pequeño en móvil)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_390_llega_4300ms.png"
+   },
+   {
+    "que": "paloma.js de la PR aislado: envío y llegada a 1280; se cierra sola y con clic",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_1280_llega_4300ms.png"
+   },
+   {
+    "que": "paloma.js de la PR aislado: cierra con tap (390) y clic (1280) y sola; reduced-motion salta al último fotograma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-604/jefe/local_390_reduce_llega.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no pude entrar con sesión real. Usé un login simulado en cliente (RealUI.enter) que no dejó S.user.real, así que lo de «comprador» equivale a visitante.",
+   "La escena de la PR solo se puede ver al publicar o comprar, que mueve dinero y no pulsé; además #611 la quitó de la app publicada. La vi cargando el paloma.js de la PR (598c5cc0) en una página local aislada, no en sides-preview.",
+   "La app publicada solo trae 3 anuncios de ejemplo: entrada con colateral, entrada sin colateral y QR, todos de otro y a la venta. No hay tarjeta vendida, propia ni con oferta que probar.",
+   "En Buy paré en el paso de «Sign in to buy»; no llegué a ningún botón de pagar."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T01:51:43Z",
+ "salida": "🔁"
+}
