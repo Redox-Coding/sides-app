@@ -221,8 +221,55 @@ function sellSearch() {
   const w = i.parentElement; if (w) w.style.marginBottom = "8px";
 }
 
+// ---------- first-to-pay (#665): «Get my money back» on a refund_due ticket, custody chip on My listings ----------
+let REFB = false;
+async function refund(id) {
+  if (REFB) return; REFB = true;
+  const b = document.querySelector('[data-prefund="' + CSS.escape(id) + '"]'); if (b) { b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Signing…"; }
+  try {
+    const j = await call("/api/orders?action=prepare", { method: "POST", body: { id, op: "refund" }, auth: "need" });
+    if (j.tx) { const signed = await R().signTx(j.tx, j.sign_with); await R().submit(id, signed); }
+    say("<i class=i-ok></i> Refund on its way · Dentro sends it back to your balance");
+  } catch (e) { const m = String(e && e.message || e); say(/reject|cancel|denied|closed|exited/i.test(m) ? "Cancelled · nothing changed" : emsg(e)); }
+  REFB = false; if (R().sync) R().sync();
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-prefund]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); if (!t.disabled) refund(t.dataset.prefund);
+}, true);
+const CST = { pending_custody: "Pending custody", review: "In review", ready: "Ready · set price", sold: "Sold" };
+function hookOrders() {
+  const prev = window.renderOrders;
+  if (typeof prev !== "function" || prev.__par) return;
+  const f = function () {
+    const r = prev.apply(this, arguments);
+    try { document.querySelectorAll("[data-lc]").forEach(c => { const l = (S.listings || []).find(x => x.id === c.dataset.lc); if (!l || !l.cst || l.draft || !CST[l.cst] || l.cst === "review") return; const st = c.querySelector(".st"); if (st && l.cst === "pending_custody") { st.textContent = CST[l.cst]; st.title = "Not on the market until Dentro holds the ticket"; } }); } catch (_) {}
+    return r;
+  };
+  f.__par = 1; window.renderOrders = f;
+}
+
+// ---------- the public name changes only once (#689, 409 name_locked) ----------
+function hookAccount() {
+  const prev = window.openAccount;
+  if (typeof prev !== "function" || prev.__par) return;
+  const f = function () {
+    const r = prev.apply(this, arguments);
+    try {
+      if (signed() && document.getElementById("rName")) call("/api/me", { auth: "need" }).then(j => {
+        const i = document.getElementById("rName"), h = document.getElementById("rNameHelp"); if (!i || !h || typeof j.name_changes_left !== "number") return;
+        let n = document.getElementById("rNameOnce"); if (!n) { n = document.createElement("div"); n.id = "rNameOnce"; n.className = "small"; n.style.cssText = "margin-top:2px;white-space:normal"; h.after(n); }
+        if (j.name_changes_left <= 0) { i.readOnly = true; i.setAttribute("aria-readonly", "true"); const b = document.querySelector("[data-rname]"); if (b) { b.disabled = true; b.setAttribute("aria-disabled", "true"); } n.style.color = "var(--mut)"; n.innerHTML = "<i class=i-lock></i> Name is final · it can only be changed once"; }
+        else { n.style.color = "#fbbf24"; n.textContent = "You can change your name only once · choose carefully"; }
+      }).catch(() => {});
+    } catch (_) {}
+    return r;
+  };
+  f.__par = 1; window.openAccount = f;
+}
+
 function init() {
-  hookMarket(); hookProfile();
+  hookMarket(); hookProfile(); hookOrders(); hookAccount();
   dropFor(document.getElementById("mQ"), pickMarket, { cur: () => (typeof S !== "undefined" ? S.ev : null) });
   sellSearch();
   try { const h = location.hash || "#market"; if (h.startsWith("#market")) { loadVotes(); loadStats(); paintEv(); } if (h === "#u/you") { hookProfile(); if (signed()) { paintPts(); loadPts(); } } } catch (_) {}
@@ -237,5 +284,5 @@ function init() {
   }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-window.addEventListener("hashchange", () => { try { hookMarket(); hookProfile(); sellSearch(); if ((location.hash || "#market").startsWith("#market")) paintEv(); } catch (_) {} });
+window.addEventListener("hashchange", () => { try { hookMarket(); hookProfile(); hookOrders(); sellSearch(); if ((location.hash || "#market").startsWith("#market")) paintEv(); } catch (_) {} });
 })();

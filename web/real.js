@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const IMGRE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const ST = { pending: "pending", paid: "unlocked", issue: "issue", dispute: "dispute", released: "released", refunded: "refunded" };
-LABEL.pending = "Waiting for payment"; LABEL.refund_due = "Refund due"; ST.refund_due = "refund due";
+LABEL.pending = "Waiting for payment"; LABEL.refund_due = "Refund due";
 const EXP = "https://explorer.solana.com/";
 const ERR = {
   qr_sample_not_allowed: "Sample QRs only work on the test app", no_sample_for_side: "No sample QR for this side event",
@@ -108,6 +108,7 @@ function mapL(r, k) {
   if (r.status === "removed") { l.sold = true; l.gone = true; } // 4-dic: cancelled while Dentro held the ticket -> "Returned to you" (custody.js)
   if (r.custody_out) l.cout = r.custody_out; if (r.ticket) l.tk = r.ticket;
   if (r.status === "review") l.review = true; // QR waiting for Dentro: only the seller sees it
+  if (r.custody_state) l.cst = r.custody_state; // 15-dic #665: pending_custody · review · ready · live · sold · removed (mine only)
   if (r.draft) l.draft = true; // 10-dic ticket first (sellfirst.js): no price yet, never on the market
   if (r.qr_verdict) l.qrv = r.qr_verdict;
   if (r.collateral) l.coll = r.collateral; // 5-dic: seller collateral (collateral.js)
@@ -123,7 +124,7 @@ function mapO(o, k, prev) {
     dispAt: o.dispute_at ? Date.parse(o.dispute_at) : 0, reason: esc(o.dispute_reason || ""), det: esc(o.dispute_detail || ""),
     res: o.resolution ? { to: o.resolution.to, pct: o.resolution.pct, at: Date.parse(o.resolution.at) || Date.now() } : null,
     rel: Date.parse(o.release_at || "") || 0, revDue: Date.parse(o.review_due || "") || 0, evDue: Date.parse(o.evidence_due || "") || 0, // v13 My tickets
-    rated: o.rated || null, sigs: (o.sigs || []).filter(x => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(x.sig)), escrow: o.escrow_order, confirming: !!o.confirming, unread: 0, coll: o.collateral || null };
+    race: o.race || null, rated: o.rated || null, sigs: (o.sigs || []).filter(x => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(x.sig)), escrow: o.escrow_order, confirming: !!o.confirming, unread: 0, coll: o.collateral || null };
 }
 const userOf = s => ({ n: esc(s.name || "Dentro user"), u: s.u || 0, d: s.d || 0, sales: s.sales || 0, since: mon(s.since) });
 R.sync = () => {
