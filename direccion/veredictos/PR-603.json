@@ -1,0 +1,456 @@
+{
+ "pr": 603,
+ "titulo": "Paloma: la escena pasa a pixel",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T19:15:25Z",
+ "commit": "963d93f1ba5a90fd834a1a64783dbc16c9640340",
+ "ficheros": [
+  "web/index.html",
+  "web/paloma.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-01",
+  "C-23",
+  "C-54",
+  "C-50",
+  "C-52",
+  "C-51"
+ ],
+ "linea": "La paloma en pixel ya no está en la app publicada (la retiró #611), así que hoy nadie ve la escena de esta PR y la app va limpia; lo que se fusionó el 13-dic no traía prueba de que la escena funcionara.",
+ "motivos": [
+  "C-01: la PR dice «La escena se ve en la app de pruebas» pero su única prueba es `node --check web/paloma.js` (sintaxis). Sin captura, fotogramas ni clics de publicar/comprar en 390 y 1280, sin sesión y con sesión, no hay evidencia de que la escena se viera ni de que cerrara. Hoy tampoco se puede comprobar en la app publicada: #611 quitó paloma.js (404) y los disparadores en app.js/real.js, y web/loop.html la marca «Cancelada».",
+  "C-23: la escena pintaba en el lienzo textos en español («TU PETICIÓN HA SIDO ENVIADA», «TU ENTRADA HA LLEGADO», frameSend/frameArrive de paloma.js) en una interfaz que debe estar en inglés. Habría que usar «REQUEST SENT» / «YOUR TICKET HAS ARRIVED» (y ampliar FONT con las letras que falten).",
+  "C-10/C-12 (riesgo en el código fusionado): `#paloma` era un div fixed inset:0 z-index:80 de 5,4–6,4 s que tapaba toda la app y solo se cerraba con un toque; tras comprar hacía además `location.hash='#orders/<id>'` por debajo. Con «reducir movimiento» saltaba directo al último fotograma y se cerraba a los 900 ms. Si vuelve, que no bloquee la pantalla ni el flujo de pago/publicar y que tenga un botón de cerrar visible.",
+  "C-54: ninguna entrada en web/guide.js ni enlace ?t=… para probar la escena (guide.js no menciona paloma en 963d93f1).",
+  "C-53: #603 tuvo que rehacerse en #604, #605, #608 y #610 (deslizamiento → tomas, gato de Nomi, pasos, de pie con el sobre) y acabó fuera de la web en #611 «hasta que Redox la apruebe»: la PR se fusionó sin que Redox hubiera dado el visto bueno al aspecto. Antes de fusionar un cambio visual de este tamaño, enseñar capturas a Redox."
+ ],
+ "ojo": "Lo técnico de #603 estaba bien: index.html pasó a paloma.js?v=3 y el SW a sides-shell-v20.374 en la misma PR (C-50). La app publicada sirve hoy sides-shell-v20.379 (#611) con paloma fuera del SHELL, sin errores JS y con mercado, hojas, mapa, vender, entradas y guía abriendo. Sin sesión de pruebas no se miró el estado de comprador.",
+ "criterio_nuevo": "💡 Un efecto visual a pantalla completa (animación, escena, overlay) no se fusiona sin capturas o vídeo del resultado en la PR y sin OK de Redox, con su texto en inglés y botón de cerrar.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-603",
+  "base": "/home/node/.dentro-direccion/pruebas/base-94e21d91a1cb/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga; window.Paloma no existe y no hay <script paloma.js>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "SW sirve sides-shell-v20.379 y no lista paloma.js",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada colateral 'Three Day Pass' (hkweb3fest27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_entrada_colateral_hkweb3fest27.png"
+   },
+   {
+    "que": "hoja entrada sin-colateral 'General Admission' (breakpoint27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:SEP 8 Main General Admission On Luma · Solana Breakpoint 2027 San Francisco · Pier 48 Veri",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_entrada_sin-colateral_breakpoint27.png"
+   },
+   {
+    "que": "hoja qr sin-colateral 'AI Agents Night' (ethdenver27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:MAR 23 19:00 AI Agents NightSample Base · Larimer Square Guest-list QR just now Emma C. · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_qr_sin-colateral_ethdenver27.png"
+   },
+   {
+    "que": "tarjetas recorridas en los eventos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "evento dentro:published (publicar) no lanza escena de paloma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_evento_published.png"
+   },
+   {
+    "que": "mercado carga; window.Paloma no existe y no hay <script paloma.js>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "SW sirve sides-shell-v20.379 y no lista paloma.js",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada colateral 'Three Day Pass' (hkweb3fest27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_entrada_colateral_hkweb3fest27.png"
+   },
+   {
+    "que": "hoja entrada sin-colateral 'General Admission' (breakpoint27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:SEP 8 Main General Admission On Luma · Solana Breakpoint 2027 San Francisco · Pier 48 Veri",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_entrada_sin-colateral_breakpoint27.png"
+   },
+   {
+    "que": "hoja qr sin-colateral 'AI Agents Night' (ethdenver27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:MAR 23 19:00 AI Agents NightSample Base · Larimer Square Guest-list QR just now Emma C. · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_qr_sin-colateral_ethdenver27.png"
+   },
+   {
+    "que": "tarjetas recorridas en los eventos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "evento dentro:published (publicar) no lanza escena de paloma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_evento_published.png"
+   },
+   {
+    "que": "paloma.js publicado (GET https://sides-preview.vercel.app/paloma.js) devuelve 404; index.html no lo carga; sin errores JS ni peticiones ≥400 en 390 y 1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/script_resultados.json"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío): no pude probar con sesión («comprador»). Todas las pruebas son de visitante; lo que solo se ve con sesión (propias, vendida, con oferta, pantallas de comprador, Paloma.llegar tras pagar) queda sin verificar (C-01).",
+   "La escena de la PR no se puede ver en la app publicada: #611 quitó paloma.js (404) y los disparadores. Lo que digo del código de #603 sale de leer `git show 963d93f1:web/paloma.js`, no de verlo moverse; no ejecuté el commit de #603 en local.",
+   "No pude mirar las capturas: view_image rechazó las rutas («not under an allowed directory»). Mis comprobaciones son por DOM (window.Paloma, #paloma, scripts, versión del SW, textos y botones de cada hoja), no visuales.",
+   "Solo había tarjetas de ejemplo para entrada con colateral, entrada sin colateral y QR sin colateral, todas «de otro» y a la venta; no hay tarjeta propia, vendida ni con oferta en visitante.",
+   "Publicar y comprar no se pulsaron (mueven dinero de prueba); solo disparé el evento `dentro:published` por JS para comprobar que ya no lanza escena."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_entrada_colateral_hkweb3fest27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_entrada_sin-colateral_breakpoint27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_qr_sin-colateral_ethdenver27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_entrada_colateral_hkweb3fest27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_entrada_sin-colateral_breakpoint27.png",
+   "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_qr_sin-colateral_ethdenver27.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-603/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-603/390_visitante_hoja_entrada_colateral_hkweb3fest27.jpg",
+   "direccion/pruebas/PR-603/390_visitante_hoja_entrada_sin-colateral_breakpoint27.jpg",
+   "direccion/pruebas/PR-603/390_visitante_hoja_qr_sin-colateral_ethdenver27.jpg",
+   "direccion/pruebas/PR-603/1280_visitante_hoja_entrada_colateral_hkweb3fest27.jpg",
+   "direccion/pruebas/PR-603/1280_visitante_hoja_entrada_sin-colateral_breakpoint27.jpg",
+   "direccion/pruebas/PR-603/1280_visitante_hoja_qr_sin-colateral_ethdenver27.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-23",
+   "C-54",
+   "C-50",
+   "C-52",
+   "C-51"
+  ],
+  "linea": "La paloma en pixel ya no está en la app publicada (la retiró #611), así que hoy nadie ve la escena de esta PR y la app va limpia; lo que se fusionó el 13-dic no traía prueba de que la escena funcionara.",
+  "motivos": [
+   "C-01: la PR dice «La escena se ve en la app de pruebas» pero su única prueba es `node --check web/paloma.js` (sintaxis). Sin captura, fotogramas ni clics de publicar/comprar en 390 y 1280, sin sesión y con sesión, no hay evidencia de que la escena se viera ni de que cerrara. Hoy tampoco se puede comprobar en la app publicada: #611 quitó paloma.js (404) y los disparadores en app.js/real.js, y web/loop.html la marca «Cancelada».",
+   "C-23: la escena pintaba en el lienzo textos en español («TU PETICIÓN HA SIDO ENVIADA», «TU ENTRADA HA LLEGADO», frameSend/frameArrive de paloma.js) en una interfaz que debe estar en inglés. Habría que usar «REQUEST SENT» / «YOUR TICKET HAS ARRIVED» (y ampliar FONT con las letras que falten).",
+   "C-10/C-12 (riesgo en el código fusionado): `#paloma` era un div fixed inset:0 z-index:80 de 5,4–6,4 s que tapaba toda la app y solo se cerraba con un toque; tras comprar hacía además `location.hash='#orders/<id>'` por debajo. Con «reducir movimiento» saltaba directo al último fotograma y se cerraba a los 900 ms. Si vuelve, que no bloquee la pantalla ni el flujo de pago/publicar y que tenga un botón de cerrar visible.",
+   "C-54: ninguna entrada en web/guide.js ni enlace ?t=… para probar la escena (guide.js no menciona paloma en 963d93f1).",
+   "C-53: #603 tuvo que rehacerse en #604, #605, #608 y #610 (deslizamiento → tomas, gato de Nomi, pasos, de pie con el sobre) y acabó fuera de la web en #611 «hasta que Redox la apruebe»: la PR se fusionó sin que Redox hubiera dado el visto bueno al aspecto. Antes de fusionar un cambio visual de este tamaño, enseñar capturas a Redox."
+  ],
+  "ojo": "Lo técnico de #603 estaba bien: index.html pasó a paloma.js?v=3 y el SW a sides-shell-v20.374 en la misma PR (C-50). La app publicada sirve hoy sides-shell-v20.379 (#611) con paloma fuera del SHELL, sin errores JS y con mercado, hojas, mapa, vender, entradas y guía abriendo. Sin sesión de pruebas no se miró el estado de comprador.",
+  "criterio_nuevo": "💡 Un efecto visual a pantalla completa (animación, escena, overlay) no se fusiona sin capturas o vídeo del resultado en la PR y sin OK de Redox, con su texto en inglés y botón de cerrar.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga; window.Paloma no existe y no hay <script paloma.js>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "SW sirve sides-shell-v20.379 y no lista paloma.js",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada colateral 'Three Day Pass' (hkweb3fest27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_entrada_colateral_hkweb3fest27.png"
+   },
+   {
+    "que": "hoja entrada sin-colateral 'General Admission' (breakpoint27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:SEP 8 Main General Admission On Luma · Solana Breakpoint 2027 San Francisco · Pier 48 Veri",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_entrada_sin-colateral_breakpoint27.png"
+   },
+   {
+    "que": "hoja qr sin-colateral 'AI Agents Night' (ethdenver27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:MAR 23 19:00 AI Agents NightSample Base · Larimer Square Guest-list QR just now Emma C. · ",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_hoja_qr_sin-colateral_ethdenver27.png"
+   },
+   {
+    "que": "tarjetas recorridas en los eventos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_pantalla_market.png"
+   },
+   {
+    "que": "evento dentro:published (publicar) no lanza escena de paloma",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/390_visitante_evento_published.png"
+   },
+   {
+    "que": "mercado carga; window.Paloma no existe y no hay <script paloma.js>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "SW sirve sides-shell-v20.379 y no lista paloma.js",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "hoja entrada colateral 'Three Day Pass' (hkweb3fest27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:APR 19 Main Three Day Pass On Luma · 2027香港Web3嘉年華/Hong Kong Web3 Festival 2027 Hong Kong ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_entrada_colateral_hkweb3fest27.png"
+   },
+   {
+    "que": "hoja entrada sin-colateral 'General Admission' (breakpoint27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:SEP 8 Main General Admission On Luma · Solana Breakpoint 2027 San Francisco · Pier 48 Veri",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_entrada_sin-colateral_breakpoint27.png"
+   },
+   {
+    "que": "hoja qr sin-colateral 'AI Agents Night' (ethdenver27) abre, sin overlay de paloma · botones:Buy|Make offer | tarjeta:MAR 23 19:00 AI Agents NightSample Base · Larimer Square Guest-list QR just now Emma C. · ",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_hoja_qr_sin-colateral_ethdenver27.png"
+   },
+   {
+    "que": "tarjetas recorridas en los eventos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla #map abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla #sell abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla #orders abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla #guide abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "pantalla #market abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_pantalla_market.png"
+   },
+   {
+    "que": "evento dentro:published (publicar) no lanza escena de paloma",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/1280_visitante_evento_published.png"
+   },
+   {
+    "que": "paloma.js publicado (GET https://sides-preview.vercel.app/paloma.js) devuelve 404; index.html no lo carga; sin errores JS ni peticiones ≥400 en 390 y 1280",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-603/jefe/script_resultados.json"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (el directorio está vacío): no pude probar con sesión («comprador»). Todas las pruebas son de visitante; lo que solo se ve con sesión (propias, vendida, con oferta, pantallas de comprador, Paloma.llegar tras pagar) queda sin verificar (C-01).",
+   "La escena de la PR no se puede ver en la app publicada: #611 quitó paloma.js (404) y los disparadores. Lo que digo del código de #603 sale de leer `git show 963d93f1:web/paloma.js`, no de verlo moverse; no ejecuté el commit de #603 en local.",
+   "No pude mirar las capturas: view_image rechazó las rutas («not under an allowed directory»). Mis comprobaciones son por DOM (window.Paloma, #paloma, scripts, versión del SW, textos y botones de cada hoja), no visuales.",
+   "Solo había tarjetas de ejemplo para entrada con colateral, entrada sin colateral y QR sin colateral, todas «de otro» y a la venta; no hay tarjeta propia, vendida ni con oferta en visitante.",
+   "Publicar y comprar no se pulsaron (mueven dinero de prueba); solo disparé el evento `dentro:published` por JS para comprobar que ya no lanza escena."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T01:30:01Z",
+ "salida": "🔁"
+}
