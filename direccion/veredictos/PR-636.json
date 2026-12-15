@@ -1,0 +1,286 @@
+{
+ "pr": 636,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T07:50:52Z",
+ "commit": "3404eb8f58a4f1c86dd4b342e868392bbc87cca0",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-05",
+  "C-20"
+ ],
+ "linea": "La lista de Loop sí se reescribe sola cada pocos minutos y sin modelo, pero cuando una tarea está «Lista. Falta juntarla.» la marca sigue siendo el spinner de «En marcha».",
+ "motivos": [
+  "Loop (web/loop.html, «Ahora y después», 390 y 1280, visitante): el script que reescribe la lista cambia solo el texto a «Lista. Falta juntarla.» y deja la marca de «En marcha» (spinner + aria-label=\"En marcha\"). En #636 fue la fila pr-49 «Papito batch (R #12 07. Lista. Falta juntarla.»; hoy, en la versión publicada, siguen así pr-88 Profile, pr-89 Signed daily points claim… y pr-87 Pay with (captura 390_visitante_loop.png). En el historial hay 12 filas más con el mismo fallo (pr-51, 52, 55, 57, 60, 62, 65, 68, 71, 74, 77…). La PR prometía «cambia las marcas sola» y en ese estado no las cambia. Cambiar: dar a «Lista, falta juntarla» su propia marca (p. ej. → o ✓ en tono distinto) con su aria-label y su entrada en la leyenda, y que el script ponga marca y texto del mismo estado a la vez.",
+  "Mismo fichero: el título de la tarea llega cortado o en bruto desde la PR («Papito batch (R #12 07.» con el paréntesis sin cerrar; «Signed daily points claim, server-paged chat with refusal messages, no Sign test message.», «Mobile.», «Profile.», «Pay with.»). Cambiar: el script debe cortar en una palabra completa o usar un nombre corto en una frase (C-20); un título inglés largo no encaja en una lista en español.",
+  "Menor: el enlace «Descargar la app 0.5.9» mide 17 px de alto en 390 táctil (C-40 pide ≥ 44 px). Hacerlo botón o darle padding."
+ ],
+ "ojo": "La pasada base no trae pruebas con sesión (no había estado_comprador.json) y Loop es una página estática sin login, así que no cambia entre visitante y comprador. Loop está en español a propósito (es para el equipo), no lo trato como fallo de C-23. Nada del mercado cambió: la PR solo toca web/loop.html y no afecta a tarjetas ni hojas.",
+ "criterio_nuevo": "💡 Todo estado que el script de Loop escriba en texto («Lista. Falta juntarla.», «Sigue en borrador», «En espera») tiene su marca y su fila en la leyenda; no se reutiliza el spinner de «En marcha».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-636",
+  "base": "/home/node/.dentro-direccion/pruebas/base-dfe73b8b3fa2/hechos.json",
+  "jefe": [
+   {
+    "que": "Loop abre y no desborda",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Marca coincide con el texto de cada fila de «Ahora y después» · 8 filas auto; incoherentes ahora: [{'id': 'pr-88', 'lab': 'En marcha', 'spin': True, 'txt': 'Profile. Lista. Falta juntarla.'}, {'id': 'pr-89', 'lab': 'En marcha', 'spin': True, 'txt': 'Signed daily points claim, server-paged chat with refusal messages, no Sign test message. Lista. Falta juntarla.'}, {'id': 'pr-87', 'lab': 'En m",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Página sin JS: «se actualiza sola» exige recarga",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Enlace de descarga visible y con href GitHub release",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Clic/tap en fila y leyenda no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Spinner se para con reducir movimiento (C-43)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop_reducir_movimiento.png"
+   },
+   {
+    "que": "Humo: el mercado carga tras la PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_mercado_humo.png"
+   },
+   {
+    "que": "Loop abre y no desborda",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Marca coincide con el texto de cada fila de «Ahora y después» · 8 filas auto; incoherentes ahora: [{'id': 'pr-88', 'lab': 'En marcha', 'spin': True, 'txt': 'Profile. Lista. Falta juntarla.'}, {'id': 'pr-89', 'lab': 'En marcha', 'spin': True, 'txt': 'Signed daily points claim, server-paged chat with refusal messages, no Sign test message. Lista. Falta juntarla.'}, {'id': 'pr-87', 'lab': 'En m",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Página sin JS: «se actualiza sola» exige recarga",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Enlace de descarga visible y con href GitHub release",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Clic/tap en fila y leyenda no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Spinner se para con reducir movimiento (C-43)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop_reducir_movimiento.png"
+   },
+   {
+    "que": "Humo: el mercado carga tras la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_mercado_humo.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo probar con sesión ni llamar a realLogin(). Loop es una página sin login y sin JS, por eso es poco relevante, pero queda sin probar con sesión (C-01).",
+   "Tipos de tarjeta/hoja (entrada y QR, con/sin colateral, propia/de otro, vendida): no aplican, #636 solo toca web/loop.html. Hice solo una prueba de humo: el mercado carga y la pasada base no tiene errores JS. No toqué nada que mueva dinero.",
+   "La PR no enlaza feedback, así que no hay sección #feedback que comprobar (C-70).",
+   "Loop se actualiza por commits de un script externo (no hay JS en la página), por eso no puedo verificar desde la app cómo decide cada marca; lo deduzco del historial de git de web/loop.html y de la versión publicada hoy.",
+   "Playwright: el driver no arrancaba (falta libatomic); usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con la librería de /home/node/.dentro-direccion/pw-lib. Script: /home/node/.dentro-direccion/scripts-jefe/pr636.py."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png",
+   "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png",
+   "/home/node/.dentro-direccion/pruebas/base-dfe73b8b3fa2/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-dfe73b8b3fa2/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-dfe73b8b3fa2/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-636/390_visitante_loop.jpg",
+   "direccion/pruebas/PR-636/1280_visitante_loop.jpg",
+   "direccion/pruebas/PR-636/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-636/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-636/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-05",
+   "C-20"
+  ],
+  "linea": "La lista de Loop sí se reescribe sola cada pocos minutos y sin modelo, pero cuando una tarea está «Lista. Falta juntarla.» la marca sigue siendo el spinner de «En marcha».",
+  "motivos": [
+   "Loop (web/loop.html, «Ahora y después», 390 y 1280, visitante): el script que reescribe la lista cambia solo el texto a «Lista. Falta juntarla.» y deja la marca de «En marcha» (spinner + aria-label=\"En marcha\"). En #636 fue la fila pr-49 «Papito batch (R #12 07. Lista. Falta juntarla.»; hoy, en la versión publicada, siguen así pr-88 Profile, pr-89 Signed daily points claim… y pr-87 Pay with (captura 390_visitante_loop.png). En el historial hay 12 filas más con el mismo fallo (pr-51, 52, 55, 57, 60, 62, 65, 68, 71, 74, 77…). La PR prometía «cambia las marcas sola» y en ese estado no las cambia. Cambiar: dar a «Lista, falta juntarla» su propia marca (p. ej. → o ✓ en tono distinto) con su aria-label y su entrada en la leyenda, y que el script ponga marca y texto del mismo estado a la vez.",
+   "Mismo fichero: el título de la tarea llega cortado o en bruto desde la PR («Papito batch (R #12 07.» con el paréntesis sin cerrar; «Signed daily points claim, server-paged chat with refusal messages, no Sign test message.», «Mobile.», «Profile.», «Pay with.»). Cambiar: el script debe cortar en una palabra completa o usar un nombre corto en una frase (C-20); un título inglés largo no encaja en una lista en español.",
+   "Menor: el enlace «Descargar la app 0.5.9» mide 17 px de alto en 390 táctil (C-40 pide ≥ 44 px). Hacerlo botón o darle padding."
+  ],
+  "ojo": "La pasada base no trae pruebas con sesión (no había estado_comprador.json) y Loop es una página estática sin login, así que no cambia entre visitante y comprador. Loop está en español a propósito (es para el equipo), no lo trato como fallo de C-23. Nada del mercado cambió: la PR solo toca web/loop.html y no afecta a tarjetas ni hojas.",
+  "criterio_nuevo": "💡 Todo estado que el script de Loop escriba en texto («Lista. Falta juntarla.», «Sigue en borrador», «En espera») tiene su marca y su fila en la leyenda; no se reutiliza el spinner de «En marcha».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Loop abre y no desborda",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Marca coincide con el texto de cada fila de «Ahora y después» · 8 filas auto; incoherentes ahora: [{'id': 'pr-88', 'lab': 'En marcha', 'spin': True, 'txt': 'Profile. Lista. Falta juntarla.'}, {'id': 'pr-89', 'lab': 'En marcha', 'spin': True, 'txt': 'Signed daily points claim, server-paged chat with refusal messages, no Sign test message. Lista. Falta juntarla.'}, {'id': 'pr-87', 'lab': 'En m",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Página sin JS: «se actualiza sola» exige recarga",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Enlace de descarga visible y con href GitHub release",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Clic/tap en fila y leyenda no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Spinner se para con reducir movimiento (C-43)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_loop_reducir_movimiento.png"
+   },
+   {
+    "que": "Humo: el mercado carga tras la PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/390_visitante_mercado_humo.png"
+   },
+   {
+    "que": "Loop abre y no desborda",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Marca coincide con el texto de cada fila de «Ahora y después» · 8 filas auto; incoherentes ahora: [{'id': 'pr-88', 'lab': 'En marcha', 'spin': True, 'txt': 'Profile. Lista. Falta juntarla.'}, {'id': 'pr-89', 'lab': 'En marcha', 'spin': True, 'txt': 'Signed daily points claim, server-paged chat with refusal messages, no Sign test message. Lista. Falta juntarla.'}, {'id': 'pr-87', 'lab': 'En m",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Página sin JS: «se actualiza sola» exige recarga",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Enlace de descarga visible y con href GitHub release",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Clic/tap en fila y leyenda no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Spinner se para con reducir movimiento (C-43)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_loop_reducir_movimiento.png"
+   },
+   {
+    "que": "Humo: el mercado carga tras la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-636/jefe/1280_visitante_mercado_humo.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que no se pudo probar con sesión ni llamar a realLogin(). Loop es una página sin login y sin JS, por eso es poco relevante, pero queda sin probar con sesión (C-01).",
+   "Tipos de tarjeta/hoja (entrada y QR, con/sin colateral, propia/de otro, vendida): no aplican, #636 solo toca web/loop.html. Hice solo una prueba de humo: el mercado carga y la pasada base no tiene errores JS. No toqué nada que mueva dinero.",
+   "La PR no enlaza feedback, así que no hay sección #feedback que comprobar (C-70).",
+   "Loop se actualiza por commits de un script externo (no hay JS en la página), por eso no puedo verificar desde la app cómo decide cada marca; lo deduzco del historial de git de web/loop.html y de la versión publicada hoy.",
+   "Playwright: el driver no arrancaba (falta libatomic); usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node con la librería de /home/node/.dentro-direccion/pw-lib. Script: /home/node/.dentro-direccion/scripts-jefe/pr636.py."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T11:39:54Z",
+ "salida": "🔁"
+}
