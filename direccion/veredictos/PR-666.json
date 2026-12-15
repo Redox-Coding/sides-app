@@ -1,0 +1,259 @@
+{
+ "pr": 666,
+ "titulo": "No custody, no listing · first confirmed payment wins (#665)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-15T06:51:11Z",
+ "commit": "27836a0ccca8acdbf813eacd0740538aadbad9e3",
+ "ficheros": [
+  ".github/workflows/web-api.yml",
+  "api/_escrow_sweep.js",
+  "api/_race.js",
+  "api/listings.js",
+  "api/orders.js",
+  "docs/primero-paga.md",
+  "supabase/schema_v30_first_to_pay.sql",
+  "tools/probar_api_v10.js",
+  "tools/probar_colateral.js",
+  "tools/probar_dos_compradores_devnet.mjs",
+  "tools/probar_entrega_custodia.js",
+  "tools/probar_luma.js",
+  "tools/probar_primero_paga.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-01",
+  "C-31",
+  "C-22",
+  "C-34",
+  "C-70"
+ ],
+ "linea": "El mercado público ya solo enseña entradas que Dentro custodia o QR comprobados, y si dos pagan a la vez solo se cobra al primero. Pero nadie puede probarlo desde la app porque falta su punto en la guía de pruebas.",
+ "motivos": [
+  "C-54: la PR cambia cosas que se prueban en la app y no añade ni actualiza ningún punto en la 🧪 Test guide (web/guide.js no cambia; en main tampoco hay un punto de #665). Hay que añadir al menos dos puntos con su botón Go y poner sus enlaces https://sides-preview.vercel.app/?t=<punto> en la PR. Primero, «Sin custodia no hay anuncio»: un anuncio tuyo sin entrada en custodia no sale en Market ni en Activity y en My listings aparece como pendiente de custodia. Segundo, «Dos compradores a la vez»: el segundo ve «Someone is paying for this one right now» o «Sold to someone else · you were not charged», y si su pago llegó segundo ve «Refund due» con «Get my money back». En cada punto, indicar con qué cuenta se prueba y qué debe pasar."
+ ],
+ "ojo": "🎬 Ojo: 1) La regla B y la protección del que paga segundo están apagadas hasta que Redox aplique supabase/schema_v30_first_to_pay.sql en la BD de pruebas, y nadie ha confirmado que se haya aplicado. 2) El hueco que declara el propio trabajador es dinero real de un usuario. Si el que pagó segundo no toca «Get my money back» antes del fin del evento + 24 h, cualquiera puede ejecutar auto_release y el vendedor cobra una entrada que nunca entrega. Redox debe decidir si se prioriza operator_refund en el programa; tocar el programa necesita su OK (C-31). 3) Ninguna sesión con cuenta entra en sides-preview: ni la pasada base ni el jefe pudieron iniciar sesión. Por eso nadie ha visto con el dedo My listings ni Pedidos con estos estados (C-01). 4) Alertas de Feedback abiertas (C-70): 58 parados más de 24 h; el cálculo de estados lleva más de 20 min sin correr; varios «aplicado» sin PR fusionada. Además, la PR cita en el código y en los docs el feedback de Redox 92cf4ade y 92b95f9f, pero no los enlaza en el cuerpo, así que la sección Feedback no los ata a esta PR.",
+ "criterio_nuevo": "💡 Una PR que nace de un feedback del buzón cita su id8 en el título o el cuerpo, no solo en comentarios del código o en docs. Así la sección Feedback lo enlaza (caso #666: 92cf4ade y 92b95f9f solo en docs/primero-paga.md).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado público: solo se ven tarjetas con custodia (held) o QR ya comprobado (Regla A)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_mercado_regla_a.png"
+   },
+   {
+    "que": "hoja de anuncio QR (Guest-list QR) hasta el botón Buy, sin pulsarlo: precio y datos coherentes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_hoja_anuncio_hasta_buy.png"
+   },
+   {
+    "que": "mercado público: solo se ven tarjetas con custodia (held) o QR ya comprobado (Regla A)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/1280_visitante_mercado_regla_a.png"
+   },
+   {
+    "que": "hoja de anuncio QR hasta los botones Buy y Make offer, sin pulsarlos: precio y datos coherentes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/1280_visitante_hoja_anuncio_hasta_buy.png"
+   },
+   {
+    "que": "sesión comprador (realLogin + S.user.real) para abrir 'Mis anuncios' (custody_state) y 'Pedidos' (race/refund_due)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "sesión comprador (realLogin + S.user.real) para abrir 'Mis anuncios' y 'Pedidos'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude verificar con sesión real (comprador) ni en 390 ni en 1280: mi script se quedó colgado más de 90 s llamando a realLogin()/esperando S.user.real contra https://sides-preview.vercel.app/ (confirmado aparte: window.realLogin existe pero la llamada no resuelve en 6 s y window.S sigue undefined). Por eso no vi con el dedo la pantalla 'My listings' con custody_state (pending_custody/review/ready/live/sold/removed) ni la pantalla de pedidos con el aviso race/refund_due que describe la PR; lo juzgo solo por el código y por las pruebas que dejó el trabajador.",
+   "No tengo forma de comprobar desde aquí si Redox ya aplicó supabase/schema_v30_first_to_pay.sql en la BD de pruebas (acceso a Supabase); sin esa migración la Regla B del primero que paga queda apagada según la propia PR.",
+   "Nunca pulsé Buy, Make offer, aceptar, rechazar ni 'Get my money back': llegué hasta el último botón y paré, tal y como exige mi checklist. La Regla B (carrera entre dos compradores, cobro solo al primero, reembolso al segundo) no la ejecuté en vivo; me apoyo en las 9/9 pruebas sin red de tools/probar_primero_paga.js y en la lectura de api/_race.js.",
+   "No hay prueba con sesión: el inicio de sesión de pruebas falla en sides-preview, en 390 y en 1280, tanto en la pasada base como en el script del jefe. Por eso el estado de custodia en My listings y los avisos de carrera y reembolso en Pedidos solo se juzgan por el código. Esa interfaz además llegó después, en #707 (web/parity.js, tickets.js, real.js), no en esta PR.",
+   "La regla B no se ha ejecutado en vivo. No se pulsó Buy, Make offer ni Get my money back, y no puedo confirmar que schema_v30 esté aplicado. Me apoyo en las pruebas sin red del trabajador (probar_primero_paga 9/9, añadidas al CI) y en la lectura de api/_race.js y api/listings.js.",
+   "Los anuncios visibles son datos de ejemplo (Sample). No pude ver que un anuncio real sin custodia desaparezca del mercado, porque hace falta una cuenta con un anuncio pendiente."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_mercado_regla_a.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_hoja_anuncio_hasta_buy.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/1280_visitante_hoja_anuncio_hasta_buy.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-666/390_visitante_mercado_regla_a.jpg",
+   "direccion/pruebas/PR-666/390_visitante_hoja_anuncio_hasta_buy.jpg",
+   "direccion/pruebas/PR-666/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-666/1280_visitante_hoja_anuncio_hasta_buy.jpg",
+   "direccion/pruebas/PR-666/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-666/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-31",
+   "C-22",
+   "C-34",
+   "C-01",
+   "C-03"
+  ],
+  "linea": "Ahora el mercado público solo enseña entradas que Dentro ya custodia o QR comprobados, y si dos personas pagan a la vez solo se cobra a la primera; a la segunda nunca se le manda la transacción.",
+  "motivos": [],
+  "ojo": "Dos puntos que no son fallo de código pero sí riesgo real: 1) sin aplicar supabase/schema_v30_first_to_pay.sql en la BD de pruebas, la Regla B (cerrojo del primero que paga) queda apagada y todo sigue como antes (lo dice la propia PR); no tengo acceso a Supabase para confirmar si ya está aplicada. 2) el propio trabajador señala que el programa Anchor actual no tiene 'operator_refund': si el comprador que pagó segundo no toca 'Get my money back' antes de fin del evento + 24 h, cualquiera podría ejecutar auto_release y el vendedor cobraría igualmente esa venta duplicada. Es un límite conocido y declarado, no oculto, pero Redox debería decidir si se prioriza el operator_refund propuesto.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado público: solo se ven tarjetas con custodia (held) o QR ya comprobado (Regla A)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_mercado_regla_a.png"
+   },
+   {
+    "que": "hoja de anuncio QR (Guest-list QR) hasta el botón Buy, sin pulsarlo: precio y datos coherentes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_hoja_anuncio_hasta_buy.png"
+   },
+   {
+    "que": "mercado público: solo se ven tarjetas con custodia (held) o QR ya comprobado (Regla A)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/1280_visitante_mercado_regla_a.png"
+   },
+   {
+    "que": "hoja de anuncio QR hasta los botones Buy y Make offer, sin pulsarlos: precio y datos coherentes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/1280_visitante_hoja_anuncio_hasta_buy.png"
+   },
+   {
+    "que": "sesión comprador (realLogin + S.user.real) para abrir 'Mis anuncios' (custody_state) y 'Pedidos' (race/refund_due)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "sesión comprador (realLogin + S.user.real) para abrir 'Mis anuncios' y 'Pedidos'",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude verificar con sesión real (comprador) ni en 390 ni en 1280: mi script se quedó colgado más de 90 s llamando a realLogin()/esperando S.user.real contra https://sides-preview.vercel.app/ (confirmado aparte: window.realLogin existe pero la llamada no resuelve en 6 s y window.S sigue undefined). Por eso no vi con el dedo la pantalla 'My listings' con custody_state (pending_custody/review/ready/live/sold/removed) ni la pantalla de pedidos con el aviso race/refund_due que describe la PR; lo juzgo solo por el código y por las pruebas que dejó el trabajador.",
+   "No tengo forma de comprobar desde aquí si Redox ya aplicó supabase/schema_v30_first_to_pay.sql en la BD de pruebas (acceso a Supabase); sin esa migración la Regla B del primero que paga queda apagada según la propia PR.",
+   "Nunca pulsé Buy, Make offer, aceptar, rechazar ni 'Get my money back': llegué hasta el último botón y paré, tal y como exige mi checklist. La Regla B (carrera entre dos compradores, cobro solo al primero, reembolso al segundo) no la ejecuté en vivo; me apoyo en las 9/9 pruebas sin red de tools/probar_primero_paga.js y en la lectura de api/_race.js."
+  ]
+ },
+ "ceo": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-01",
+   "C-31",
+   "C-22",
+   "C-34",
+   "C-70"
+  ],
+  "linea": "El mercado público ya solo enseña entradas que Dentro custodia o QR comprobados, y si dos pagan a la vez solo se cobra al primero. Pero nadie puede probarlo desde la app porque falta su punto en la guía de pruebas.",
+  "motivos": [
+   "C-54: la PR cambia cosas que se prueban en la app y no añade ni actualiza ningún punto en la 🧪 Test guide (web/guide.js no cambia; en main tampoco hay un punto de #665). Hay que añadir al menos dos puntos con su botón Go y poner sus enlaces https://sides-preview.vercel.app/?t=<punto> en la PR. Primero, «Sin custodia no hay anuncio»: un anuncio tuyo sin entrada en custodia no sale en Market ni en Activity y en My listings aparece como pendiente de custodia. Segundo, «Dos compradores a la vez»: el segundo ve «Someone is paying for this one right now» o «Sold to someone else · you were not charged», y si su pago llegó segundo ve «Refund due» con «Get my money back». En cada punto, indicar con qué cuenta se prueba y qué debe pasar."
+  ],
+  "ojo": "🎬 Ojo: 1) La regla B y la protección del que paga segundo están apagadas hasta que Redox aplique supabase/schema_v30_first_to_pay.sql en la BD de pruebas, y nadie ha confirmado que se haya aplicado. 2) El hueco que declara el propio trabajador es dinero real de un usuario. Si el que pagó segundo no toca «Get my money back» antes del fin del evento + 24 h, cualquiera puede ejecutar auto_release y el vendedor cobra una entrada que nunca entrega. Redox debe decidir si se prioriza operator_refund en el programa; tocar el programa necesita su OK (C-31). 3) Ninguna sesión con cuenta entra en sides-preview: ni la pasada base ni el jefe pudieron iniciar sesión. Por eso nadie ha visto con el dedo My listings ni Pedidos con estos estados (C-01). 4) Alertas de Feedback abiertas (C-70): 58 parados más de 24 h; el cálculo de estados lleva más de 20 min sin correr; varios «aplicado» sin PR fusionada. Además, la PR cita en el código y en los docs el feedback de Redox 92cf4ade y 92b95f9f, pero no los enlaza en el cuerpo, así que la sección Feedback no los ata a esta PR.",
+  "criterio_nuevo": "💡 Una PR que nace de un feedback del buzón cita su id8 en el título o el cuerpo, no solo en comentarios del código o en docs. Así la sección Feedback lo enlaza (caso #666: 92cf4ade y 92b95f9f solo en docs/primero-paga.md).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado sin sesión: solo QR comprobados y entradas Verified en custodia; Buy y Make offer juntos; sin desglose de total en tarjeta ni hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_mercado_regla_a.png"
+   },
+   {
+    "que": "hoja QR (Solana Builders Breakfast) hasta Buy sin pulsar: $40, Guest-list QR, «Seller is paid only when it works at the door», nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/390_visitante_hoja_anuncio_hasta_buy.png"
+   },
+   {
+    "que": "hoja de entrada sin colateral (GA Plus, €60 ≈ $64.67, Verified) en la pasada base: precio coherente, Buy y Make offer juntos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "mercado y hoja QR en escritorio, hasta Buy y Make offer sin pulsar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-666/jefe/1280_visitante_hoja_anuncio_hasta_buy.png"
+   },
+   {
+    "que": "tarjeta de entrada con colateral (Pro Pass, Verified, Collateral 25 USDC) en la pasada base",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Test guide: hay un punto para la regla A o la regla B (web/guide.js en el commit y en main)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "entrar con sesión para ver My listings y Pedidos (pasada base y jefe)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay prueba con sesión: el inicio de sesión de pruebas falla en sides-preview, en 390 y en 1280, tanto en la pasada base como en el script del jefe. Por eso el estado de custodia en My listings y los avisos de carrera y reembolso en Pedidos solo se juzgan por el código. Esa interfaz además llegó después, en #707 (web/parity.js, tickets.js, real.js), no en esta PR.",
+   "La regla B no se ha ejecutado en vivo. No se pulsó Buy, Make offer ni Get my money back, y no puedo confirmar que schema_v30 esté aplicado. Me apoyo en las pruebas sin red del trabajador (probar_primero_paga 9/9, añadidas al CI) y en la lectura de api/_race.js y api/listings.js.",
+   "Los anuncios visibles son datos de ejemplo (Sample). No pude ver que un anuncio real sin custodia desaparezca del mercado, porque hace falta una cuenta con un anuncio pendiente."
+  ]
+ },
+ "fecha": "2026-12-15T21:04:49Z",
+ "salida": "🔁"
+}
