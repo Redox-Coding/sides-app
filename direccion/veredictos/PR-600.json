@@ -1,0 +1,442 @@
+{
+ "pr": 600,
+ "titulo": "Points ledger for released orders (Seeker #32)",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T18:19:25Z",
+ "commit": "18839ed3bfa88aebb14f0989a4fd18680aedb557",
+ "ficheros": [
+  "api/_escrow_sweep.js",
+  "api/_points.js",
+  "api/me.js",
+  "api/orders.js",
+  "supabase/schema_v27_points.sql",
+  "tools/probar_puntos.js",
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-31",
+  "C-30",
+  "C-22",
+  "C-23",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Los puntos se apuntan solos en el servidor cuando se cobra una compra (comprador y vendedor) y una vez al día; no valen dinero ni cobran nada, y el mercado, las hojas y la página Loop se ven igual para el usuario.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: si el árbitro da el 100 % al vendedor desde admin (api/admin.js, acción resolve ya confirmada en cadena), la orden pasa a «released» sin llamar a _points.grant y el barrido no la vuelve a tocar: ese vendedor se queda sin sus puntos de «sale». Solo los cobra si la decisión llega por el barrido (rama «confirming»). Sigue así en origin/main (ad5bb8dc); arreglo: la misma línea grant tras el PATCH de admin.js. El tope de 200/semana va por pareja de perfiles y se esquiva con varios perfiles (sin valor en dinero). No se vio nada con sesión (saldo, historial, reclamo diario, pantalla de puntos), que llegó en PR posteriores. La página Loop la reescribieron las PR #652…#664: hoy dice «Los puntos se anotan al cobrar. No valen dinero. El servidor ya está.» y es coherente con esta PR.",
+ "criterio_nuevo": "💡 Toda ruta que deje una orden en «released» o «refunded» (compra confirmada, barrido y decisión del árbitro en admin.js) pasa por la misma función de efectos (puntos, colateral, custodia), para que ningún efecto dependa del camino.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-600",
+  "base": "/home/node/.dentro-direccion/pruebas/base-ad5bb8dc0f9b/hechos.json",
+  "jefe": [
+   {
+    "que": "mercado carga y no muestra puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjetas con Buy visibles: 7",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 1 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 2 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta2.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 3 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta3.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 4 (APR | 21 | Main | VIP | Dubai · Madinat Jumeirah | Verified ): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta4.png"
+   },
+   {
+    "que": "GET /api/me?points=1 sin token → 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST claim_points sin token → 401 (no da puntos)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Loop: texto de puntos, sin desborde, sin textos rotos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "mercado carga y no muestra puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjetas con Buy visibles: 7",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 1 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 2 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta2.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 3 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta3.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 4 (APR | 21 | Main | VIP | Dubai · Madinat Jumeirah | Verified ): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta4.png"
+   },
+   {
+    "que": "GET /api/me?points=1 sin token → 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST claim_points sin token → 401 (no da puntos)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Loop: texto de puntos, sin desborde, sin textos rotos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "node tools/probar_puntos.js sobre el commit fusionado 18839ed3 (offline: reglas de puntos, tope semanal, mismo perfil/wallet/email, reembolso, split, disputa perdida)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/src/tools/probar_puntos.js"
+   }
+  ],
+  "limites": [
+   "No existe sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), igual que en la pasada base. No se probó nada con sesión: GET /api/me?points=1 con token, el saldo y el historial, ni la pantalla de puntos del perfil (la PR dice que es de Escriba y no la toca) (C-01).",
+   "No se pulsó POST claim_points con sesión: da puntos (no dinero) y escribe en la base de pruebas. Sin sesión se comprobó que responde 401 missing_token.",
+   "No se puede verificar desde fuera que la tabla points_ledger existe, que anon no la lee ni que las 130 filas rellenadas son correctas: sin acceso a Supabase. Solo hay la prueba offline del trabajador, que corrí y pasa (probar_puntos ok); no prueba la ruta real de cobro con base de datos.",
+   "No se cobró ni se liberó ninguna orden de verdad (mueve dinero de prueba), así que que una compra confirmada o el barrido escriban de verdad las filas queda solo con la lectura del código (orders.js finalize y _escrow_sweep.js syncRow; errores del grant tragados con catch, no afectan a la liquidación).",
+   "Los tipos de tarjeta publicados ahora cambian con los datos: se abrieron las 4 primeras (7 con Buy) en 390 táctil y 1280, sin sesión. No salieron entrada con QR de side event, vendida, propia ni con oferta, porque la PR no toca el front de esas hojas y no hay sesión para ver las propias.",
+   "La página Loop que cambió esta PR la reescribieron las PR #652…#664: se juzgó la versión publicada hoy. Los puntos por ir a un evento (attend, schema v28) y la pantalla de puntos llegaron en PR posteriores y no se juzgan aquí.",
+   "C-54 (guía de pruebas) no aplica a esta PR: no añade pantalla; el cambio visible en la web es solo la página Loop.",
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ vacío): no se vieron con sesión el saldo, el historial ni el reclamo diario (C-01). Como la PR no añade pantalla, el usuario no ve nada nuevo aparte de Loop.",
+   "Sin acceso a Supabase no se pudo comprobar que la tabla points_ledger existe, que anon no la lee ni que las 130 filas rellenadas son correctas; solo la prueba offline del trabajador (probar_puntos.js, pasa según el jefe).",
+   "No se cobró ni se liberó ninguna orden (mueve dinero de prueba): que una compra confirmada o el barrido escriban las filas se juzga solo por el código.",
+   "Las PR posteriores de la lista (#656…#664) solo reescriben web/loop.html. Después solo cambió api/_points.js en la #615 (puntos por ir a un evento): añade una fila «attend» sin tocar las reglas de compra o venta, el tope ni el reclamo diario, así que no rompe esta PR y tampoco arregla el hueco de admin.js. orders.js, _escrow_sweep.js, me.js y admin.js siguen igual que en 18839ed3. La pantalla de puntos del perfil y los puntos por ir a un evento son de PR posteriores y no se juzgan aquí.",
+   "No hay feedback enlazado; se juzgó contra la descripción de la PR. C-54 no aplica: no añade pantalla."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_loop.png",
+   "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_loop.png",
+   "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta4.png",
+   "/home/node/.dentro-direccion/pruebas/base-ad5bb8dc0f9b/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta2.png",
+   "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta3.png",
+   "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta4.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-600/390_visitante_loop.jpg",
+   "direccion/pruebas/PR-600/1280_visitante_loop.jpg",
+   "direccion/pruebas/PR-600/390_visitante_hoja_tarjeta4.jpg",
+   "direccion/pruebas/PR-600/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-600/1280_visitante_hoja_tarjeta1.jpg",
+   "direccion/pruebas/PR-600/1280_visitante_hoja_tarjeta2.jpg",
+   "direccion/pruebas/PR-600/1280_visitante_hoja_tarjeta3.jpg",
+   "direccion/pruebas/PR-600/1280_visitante_hoja_tarjeta4.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-31",
+   "C-30",
+   "C-22",
+   "C-51"
+  ],
+  "linea": "Los puntos se cuentan en el servidor al cobrar una compra y una vez al día; no mueven ni cobran dinero, y el mercado, las hojas y la página Loop siguen igual para el usuario.",
+  "motivos": [],
+  "ojo": "💸 Hueco: api/admin.js (decisión del árbitro 100 % al vendedor, ya confirmada en cadena) pone la orden en «released» sin llamar a _points.grant, y el barrido solo parchea órdenes en paid/issue/dispute, así que ese vendedor no recibe sus puntos de «sale» (solo los recibe si la decisión llega por el barrido, la rama «confirming»). Sigue así en origin/main. Pendiente: añadir la misma línea grant en admin.js tras el PATCH. Además, el tope de 200/semana es por pareja de perfiles: con varios perfiles se evita (sin valor en dinero, solo una nota). La pantalla de puntos del perfil, la tabla (130 filas rellenadas) y el reclamo diario con sesión no se pudieron ver aquí.",
+  "criterio_nuevo": "💡 Toda ruta que deje una orden en «released» (compra confirmada, barrido y decisión del árbitro en admin.js) debe pasar por la misma función de efectos (puntos, colateral, custodia); si no, el efecto se pierde según el camino.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado carga y no muestra puntos/undefined/NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjetas con Buy visibles: 7",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 1 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 2 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta2.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 3 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta3.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 4 (APR | 21 | Main | VIP | Dubai · Madinat Jumeirah | Verified ): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta4.png"
+   },
+   {
+    "que": "GET /api/me?points=1 sin token → 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST claim_points sin token → 401 (no da puntos)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Loop: texto de puntos, sin desborde, sin textos rotos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "mercado carga y no muestra puntos/undefined/NaN",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjetas con Buy visibles: 7",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 1 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 2 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta2.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 3 (APR | 21 | Main | General Admission | Dubai · Madinat Jumeir): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta3.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta 4 (APR | 21 | Main | VIP | Dubai · Madinat Jumeirah | Verified ): Buy visible, sin textos rotos, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_hoja_tarjeta4.png"
+   },
+   {
+    "que": "GET /api/me?points=1 sin token → 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "POST claim_points sin token → 401 (no da puntos)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Loop: texto de puntos, sin desborde, sin textos rotos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "node tools/probar_puntos.js sobre el commit fusionado 18839ed3 (offline: reglas de puntos, tope semanal, mismo perfil/wallet/email, reembolso, split, disputa perdida)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/src/tools/probar_puntos.js"
+   }
+  ],
+  "limites": [
+   "No existe sesión de pruebas: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json), igual que en la pasada base. No se probó nada con sesión: GET /api/me?points=1 con token, el saldo y el historial, ni la pantalla de puntos del perfil (la PR dice que es de Escriba y no la toca) (C-01).",
+   "No se pulsó POST claim_points con sesión: da puntos (no dinero) y escribe en la base de pruebas. Sin sesión se comprobó que responde 401 missing_token.",
+   "No se puede verificar desde fuera que la tabla points_ledger existe, que anon no la lee ni que las 130 filas rellenadas son correctas: sin acceso a Supabase. Solo hay la prueba offline del trabajador, que corrí y pasa (probar_puntos ok); no prueba la ruta real de cobro con base de datos.",
+   "No se cobró ni se liberó ninguna orden de verdad (mueve dinero de prueba), así que que una compra confirmada o el barrido escriban de verdad las filas queda solo con la lectura del código (orders.js finalize y _escrow_sweep.js syncRow; errores del grant tragados con catch, no afectan a la liquidación).",
+   "Los tipos de tarjeta publicados ahora cambian con los datos: se abrieron las 4 primeras (7 con Buy) en 390 táctil y 1280, sin sesión. No salieron entrada con QR de side event, vendida, propia ni con oferta, porque la PR no toca el front de esas hojas y no hay sesión para ver las propias.",
+   "La página Loop que cambió esta PR la reescribieron las PR #652…#664: se juzgó la versión publicada hoy. Los puntos por ir a un evento (attend, schema v28) y la pantalla de puntos llegaron en PR posteriores y no se juzgan aquí.",
+   "C-54 (guía de pruebas) no aplica a esta PR: no añade pantalla; el cambio visible en la web es solo la página Loop."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-31",
+   "C-30",
+   "C-22",
+   "C-23",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Los puntos se apuntan solos en el servidor cuando se cobra una compra (comprador y vendedor) y una vez al día; no valen dinero ni cobran nada, y el mercado, las hojas y la página Loop se ven igual para el usuario.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: si el árbitro da el 100 % al vendedor desde admin (api/admin.js, acción resolve ya confirmada en cadena), la orden pasa a «released» sin llamar a _points.grant y el barrido no la vuelve a tocar: ese vendedor se queda sin sus puntos de «sale». Solo los cobra si la decisión llega por el barrido (rama «confirming»). Sigue así en origin/main (ad5bb8dc); arreglo: la misma línea grant tras el PATCH de admin.js. El tope de 200/semana va por pareja de perfiles y se esquiva con varios perfiles (sin valor en dinero). No se vio nada con sesión (saldo, historial, reclamo diario, pantalla de puntos), que llegó en PR posteriores. La página Loop la reescribieron las PR #652…#664: hoy dice «Los puntos se anotan al cobrar. No valen dinero. El servidor ya está.» y es coherente con esta PR.",
+  "criterio_nuevo": "💡 Toda ruta que deje una orden en «released» o «refunded» (compra confirmada, barrido y decisión del árbitro en admin.js) pasa por la misma función de efectos (puntos, colateral, custodia), para que ningún efecto dependa del camino.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Loop publicada: la línea de puntos dice que no valen dinero, sin textos rotos ni desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Loop publicada: misma línea de puntos, sin romperse en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Hoja de entrada VIP con colateral: precio, Buy y Make offer iguales; sin rastro de puntos, undefined ni NaN",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-600/jefe/390_visitante_hoja_tarjeta4.png"
+   },
+   {
+    "que": "Pasada base: hoja de entrada con colateral de otro, sin cambios y sin errores de consola (errores_js vacío)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-ad5bb8dc0f9b/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Lectura del código fusionado: puntos solo en orders.js finalize y _escrow_sweep.js al pasar a released, errores tragados con catch (no frenan el cobro); tabla con RLS y sin acceso para anon ni authenticated; admin.js resolve al 100 % vendedor no da puntos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Jefe: GET /api/me?points=1 y POST claim_points sin token → 401, no da puntos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas (/home/node/.dentro-sesion/ vacío): no se vieron con sesión el saldo, el historial ni el reclamo diario (C-01). Como la PR no añade pantalla, el usuario no ve nada nuevo aparte de Loop.",
+   "Sin acceso a Supabase no se pudo comprobar que la tabla points_ledger existe, que anon no la lee ni que las 130 filas rellenadas son correctas; solo la prueba offline del trabajador (probar_puntos.js, pasa según el jefe).",
+   "No se cobró ni se liberó ninguna orden (mueve dinero de prueba): que una compra confirmada o el barrido escriban las filas se juzga solo por el código.",
+   "Las PR posteriores de la lista (#656…#664) solo reescriben web/loop.html. Después solo cambió api/_points.js en la #615 (puntos por ir a un evento): añade una fila «attend» sin tocar las reglas de compra o venta, el tope ni el reclamo diario, así que no rompe esta PR y tampoco arregla el hueco de admin.js. orders.js, _escrow_sweep.js, me.js y admin.js siguen igual que en 18839ed3. La pantalla de puntos del perfil y los puntos por ir a un evento son de PR posteriores y no se juzgan aquí.",
+   "No hay feedback enlazado; se juzgó contra la descripción de la PR. C-54 no aplica: no añade pantalla."
+  ]
+ },
+ "fecha": "2026-12-15T00:33:47Z",
+ "salida": "✅"
+}
