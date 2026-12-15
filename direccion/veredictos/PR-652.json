@@ -1,0 +1,457 @@
+{
+ "pr": 652,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T19:31:01Z",
+ "commit": "170982c7224d7914163326c278425276f6137b0c",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-20",
+  "C-40",
+  "C-53"
+ ],
+ "linea": "En la página Loop (enlace «Loop» al pie de la app), la lista «Ahora y después» se puso al día: entró «UI copy diet · En marcha», que entonces era cierto. Hoy esa lista sigue cuadrando con las propuestas abiertas (Pay, la prueba con sesión, Ofertas y La paloma).",
+ "motivos": [],
+ "ojo": "🎬 Ojo: 1) Arriba la página dice «Esta lista se actualiza sola», pero solo se pone al día «Ahora y después». «Última versión de prueba 0.5.9», su enlace de descarga y «Hecho por nosotros» no se han tocado desde #638. dentro-seeker ya va por v0.7.0 (15-dic 14:50 UTC), así que quien pulsa «Descargar la app» desde el pie de la app se baja una versión vieja. No es culpa de esta PR, pero es lo primero que verá Redox o Vacas. 2) La PR dice que «la página lee las propuestas abiertas», cuando en realidad lo hace un script externo con commits: la página no tiene ningún <script>. 3) «Descargar la app 0.5.9» mide 17 px de alto en 390 (C-40 pide ≥ 44 px); esto ya venía de antes. 4) Desde el 13-dic hay unos 83 commits casi iguales en web/loop.html, uno cada 10-20 min, y #693-#700 llevan el mismo título. Ensucian el historial y la cola de revisión (C-53): el script solo debería hacer commit si cambia la lista y no solo la hora. 5) No se pudo comprobar que «La paloma · Cancelada» siga siendo cierto.",
+ "criterio_nuevo": "💡 Una página que dice «se actualiza sola» actualiza todo lo que enseña (versión y enlace de descarga, lo hecho) o dice qué parte se actualiza; su hora «Actualizado» es la de la última comprobación real, y el script solo hace commit cuando cambia el contenido, no solo la hora.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-652",
+  "base": "/home/node/.dentro-direccion/pruebas/base-bf3cf7f0c0eb/hechos.json",
+  "jefe": [
+   {
+    "que": "/loop.html carga sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "/loop.html sin errores JS/consola — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la página no tiene <script>: no se actualiza sola en el navegador (solo por commits) — scripts=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "cada tarea 'ahora' tiene marca con aria-label — 4 tareas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_ahora.png"
+   },
+   {
+    "que": "las marcas usadas están en la leyenda (En marcha/En cola/Problema/Cancelada) — {'En cola', 'En marcha', 'Cancelada', 'Problema'}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "enlace de descarga visible; alto del área pulsable (C-40: ≥44 px) — alto=17px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_arriba.png"
+   },
+   {
+    "que": "el enlace de descarga responde — dentro-seeker-0.5.9-d08f7f9.apk -> 200",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tareas/leyenda/título no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop (reescritura) abre la misma página — Loop · Dentro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "reducir movimiento: el spinner se para — none",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "regresión: tocar una tarjeta del mercado abre su hoja (la PR no la toca) — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_mercado_hoja.png"
+   },
+   {
+    "que": "/loop.html carga sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "/loop.html sin errores JS/consola — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la página no tiene <script>: no se actualiza sola en el navegador (solo por commits) — scripts=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "cada tarea 'ahora' tiene marca con aria-label — 4 tareas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_ahora.png"
+   },
+   {
+    "que": "las marcas usadas están en la leyenda (En marcha/En cola/Problema/Cancelada) — {'En cola', 'En marcha', 'Cancelada', 'Problema'}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "enlace de descarga visible; alto del área pulsable (C-40: ≥44 px) — alto=17px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_arriba.png"
+   },
+   {
+    "que": "el enlace de descarga responde — dentro-seeker-0.5.9-d08f7f9.apk -> 200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tareas/leyenda/título no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop (reescritura) abre la misma página — Loop · Dentro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "reducir movimiento: el spinner se para — none",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "regresión: tocar una tarjeta del mercado abre su hoja (la PR no la toca) — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_mercado_hoja.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y no he usado otra credencial. Todas las pruebas son de visitante; /loop.html es pública y estática, así que la sesión no cambia lo que muestra, pero no pude comprobar realLogin()/S.user.real.",
+   "La PR solo toca web/loop.html; no cambia tarjetas, hojas, QR, colateral ni ofertas. No hay nada que probar por tipo de tarjeta; solo hice un humo de regresión (mercado carga y tocar una tarjeta abre su hoja, sin errores JS, en 390 y 1280).",
+   "No puedo ver el script del servidor que reescribe la lista: contrasté las marcas con las PR de Vacas-Coded/dentro-seeker con gh (pr-91 abierta, pr-27 abierta con e2e fallando, pr-21 abierta, pr-57 abierta en el momento de #652 y fusionada a las 20:22 UTC, 51 min después). El estado «paloma · Cancelada» no lo pude verificar.",
+   "No pulsé la descarga del APK; solo comprobé que el enlace responde 200.",
+   "Feedback #feedback: la PR no cita ningún feedback, no se revisó esa sección.",
+   "Playwright de la pasada base no pudo arrancar en mi entorno (falta libatomic): usé el mismo paquete con el node del sistema; chromium y argumentos iguales.",
+   "Solo con visitante: no hay sesión de comprador. /loop.html es pública y estática, así que con sesión se ve igual.",
+   "No pude ver el script del servidor que reescribe la lista; contrasté las marcas con gh contra Vacas-Coded/dentro-seeker.",
+   "No descargué el APK; el jefe comprobó que el enlace responde 200.",
+   "La PR no tiene feedback enlazado, y en el mensaje no llegó ninguna alerta de #feedback."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_ahora.png",
+   "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_completa.png",
+   "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_arriba.png",
+   "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_completa.png",
+   "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_arriba.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-652/390_visitante_loop_ahora.jpg",
+   "direccion/pruebas/PR-652/1280_visitante_loop_completa.jpg",
+   "direccion/pruebas/PR-652/390_visitante_loop_arriba.jpg",
+   "direccion/pruebas/PR-652/390_visitante_loop_completa.jpg",
+   "direccion/pruebas/PR-652/1280_visitante_loop_arriba.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-20",
+   "C-40",
+   "C-53"
+  ],
+  "linea": "La lista «Ahora y después» de la página Loop se puso al día (entró «UI copy diet · En marcha», que era cierto entonces) y hoy la lista de ahora sigue coincidiendo con las PR abiertas; el resto de la página no se actualiza.",
+  "motivos": [],
+  "ojo": "1) La página dice «Esta lista se actualiza sola» y «Actualizado el 15 dic, 16:10 UTC», pero solo se reescribe «Ahora y después» (la página no tiene ningún <script>: la actualiza un script del servidor con commits). «Última versión de prueba 0.5.9» y «Hecho por nosotros» llevan sin tocarse desde #638, mientras dentro-seeker ya publicó v0.7.0 (15-dic 14:50 UTC): quien baja el APK del enlace recibe una versión vieja. 2) La PR dice «la página lee las propuestas abiertas»: en realidad las lee un script externo, no la página; no se pudo comprobar ese script desde la app publicada. 3) El enlace «Descargar la app» mide 17 px de alto en 390 (C-40 pide ≥ 44 px). 4) #652 forma parte de unos 70 commits automáticos casi idénticos en web/loop.html (cada 10-20 min), lo que ensucia el historial (C-53).",
+  "criterio_nuevo": "💡 Una página que diga «se actualiza sola» debe actualizar todo lo que enseña (versión de descarga, hechos) o decir qué parte se actualiza; y la hora «Actualizado» es la de la última comprobación real.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "/loop.html carga sin desborde horizontal",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "/loop.html sin errores JS/consola — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la página no tiene <script>: no se actualiza sola en el navegador (solo por commits) — scripts=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_completa.png"
+   },
+   {
+    "que": "cada tarea 'ahora' tiene marca con aria-label — 4 tareas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_ahora.png"
+   },
+   {
+    "que": "las marcas usadas están en la leyenda (En marcha/En cola/Problema/Cancelada) — {'En cola', 'En marcha', 'Cancelada', 'Problema'}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "enlace de descarga visible; alto del área pulsable (C-40: ≥44 px) — alto=17px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_arriba.png"
+   },
+   {
+    "que": "el enlace de descarga responde — dentro-seeker-0.5.9-d08f7f9.apk -> 200",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tareas/leyenda/título no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop (reescritura) abre la misma página — Loop · Dentro",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "reducir movimiento: el spinner se para — none",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "regresión: tocar una tarjeta del mercado abre su hoja (la PR no la toca) — []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_mercado_hoja.png"
+   },
+   {
+    "que": "/loop.html carga sin desborde horizontal",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "/loop.html sin errores JS/consola — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la página no tiene <script>: no se actualiza sola en el navegador (solo por commits) — scripts=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "cada tarea 'ahora' tiene marca con aria-label — 4 tareas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_ahora.png"
+   },
+   {
+    "que": "las marcas usadas están en la leyenda (En marcha/En cola/Problema/Cancelada) — {'En cola', 'En marcha', 'Cancelada', 'Problema'}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "enlace de descarga visible; alto del área pulsable (C-40: ≥44 px) — alto=17px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_arriba.png"
+   },
+   {
+    "que": "el enlace de descarga responde — dentro-seeker-0.5.9-d08f7f9.apk -> 200",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tareas/leyenda/título no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "/loop (reescritura) abre la misma página — Loop · Dentro",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "reducir movimiento: el spinner se para — none",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "regresión: tocar una tarjeta del mercado abre su hoja (la PR no la toca) — []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_mercado_hoja.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json) y no he usado otra credencial. Todas las pruebas son de visitante; /loop.html es pública y estática, así que la sesión no cambia lo que muestra, pero no pude comprobar realLogin()/S.user.real.",
+   "La PR solo toca web/loop.html; no cambia tarjetas, hojas, QR, colateral ni ofertas. No hay nada que probar por tipo de tarjeta; solo hice un humo de regresión (mercado carga y tocar una tarjeta abre su hoja, sin errores JS, en 390 y 1280).",
+   "No puedo ver el script del servidor que reescribe la lista: contrasté las marcas con las PR de Vacas-Coded/dentro-seeker con gh (pr-91 abierta, pr-27 abierta con e2e fallando, pr-21 abierta, pr-57 abierta en el momento de #652 y fusionada a las 20:22 UTC, 51 min después). El estado «paloma · Cancelada» no lo pude verificar.",
+   "No pulsé la descarga del APK; solo comprobé que el enlace responde 200.",
+   "Feedback #feedback: la PR no cita ningún feedback, no se revisó esa sección.",
+   "Playwright de la pasada base no pudo arrancar en mi entorno (falta libatomic): usé el mismo paquete con el node del sistema; chromium y argumentos iguales."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-20",
+   "C-40",
+   "C-53"
+  ],
+  "linea": "En la página Loop (enlace «Loop» al pie de la app), la lista «Ahora y después» se puso al día: entró «UI copy diet · En marcha», que entonces era cierto. Hoy esa lista sigue cuadrando con las propuestas abiertas (Pay, la prueba con sesión, Ofertas y La paloma).",
+  "motivos": [],
+  "ojo": "🎬 Ojo: 1) Arriba la página dice «Esta lista se actualiza sola», pero solo se pone al día «Ahora y después». «Última versión de prueba 0.5.9», su enlace de descarga y «Hecho por nosotros» no se han tocado desde #638. dentro-seeker ya va por v0.7.0 (15-dic 14:50 UTC), así que quien pulsa «Descargar la app» desde el pie de la app se baja una versión vieja. No es culpa de esta PR, pero es lo primero que verá Redox o Vacas. 2) La PR dice que «la página lee las propuestas abiertas», cuando en realidad lo hace un script externo con commits: la página no tiene ningún <script>. 3) «Descargar la app 0.5.9» mide 17 px de alto en 390 (C-40 pide ≥ 44 px); esto ya venía de antes. 4) Desde el 13-dic hay unos 83 commits casi iguales en web/loop.html, uno cada 10-20 min, y #693-#700 llevan el mismo título. Ensucian el historial y la cola de revisión (C-53): el script solo debería hacer commit si cambia la lista y no solo la hora. 5) No se pudo comprobar que «La paloma · Cancelada» siga siendo cierto.",
+  "criterio_nuevo": "💡 Una página que dice «se actualiza sola» actualiza todo lo que enseña (versión y enlace de descarga, lo hecho) o dice qué parte se actualiza; su hora «Actualizado» es la de la última comprobación real, y el script solo hace commit cuando cambia el contenido, no solo la hora.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Loop en 390: lista «Ahora y después» con 4 tareas y marca con aria-label, legible, sin desborde",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_ahora.png"
+   },
+   {
+    "que": "Loop completa en 1280: se ve bien; la lista de ahora coincide con las PR abiertas de dentro-seeker (#91, #27, #21; gh pr list 15-dic)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/1280_visitante_loop_completa.png"
+   },
+   {
+    "que": "Bloque de descarga: dice 0.5.9 y la última release es v0.7.0 (gh release list); el enlace mide 17 px de alto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-652/jefe/390_visitante_loop_arriba.png"
+   },
+   {
+    "que": "Diff de #652: solo cambia la hora y añade «UI copy diet · En marcha» (pr-57, abierta entonces y fusionada 51 min después)",
+    "tamano": "",
+    "sesion": "",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "El enlace «Loop» del pie de index.html lleva a /loop y la reescritura abre la página (prueba del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Solo con visitante: no hay sesión de comprador. /loop.html es pública y estática, así que con sesión se ve igual.",
+   "No pude ver el script del servidor que reescribe la lista; contrasté las marcas con gh contra Vacas-Coded/dentro-seeker.",
+   "No descargué el APK; el jefe comprobó que el enlace responde 200.",
+   "La PR no tiene feedback enlazado, y en el mensaje no llegó ninguna alerta de #feedback."
+  ]
+ },
+ "fecha": "2026-12-15T16:34:12Z",
+ "salida": "✅"
+}
