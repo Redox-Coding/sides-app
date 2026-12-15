@@ -12,6 +12,10 @@
 // POST ?action=evidence {id,body,photo?} -> seller (or buyer) adds evidence to an open dispute (seller: within 72 h of the report)
 // POST ?action=qr_open {opens:[{id,source,client_at?}]} -> buyer: log that the QR was shown (proof for disputes; offline opens sent later)
 // POST ?action=cancel {id}     -> buyer abandons an unpaid order (listing goes back on sale)
+// POST ?action=prepare {id,op:"refund"} -> 15-dic: the buyer paid AFTER someone else (state refund_due): tx (open_dispute) that
+//                                 lets the arbiter give 100 % back; Dentro signs that refund at once (api/_race.js, issue #665)
+// 15-dic "the first who pays takes it" (api/_race.js, schema_v30): several buyers may open the payment of one listing; submit
+//   takes a lock on the listing; the second gets 409 someone_paying (retry) or listing_sold (nothing was charged).
 // GET  ?action=sweep[&dry=1]   -> escrow executor (Vercel Cron, Authorization: Bearer CRON_SECRET): runs the on-chain exits
 //                                 whose deadline passed (auto release / refunds) and syncs Supabase. See api/_escrow_sweep.js
 const { send } = require("./_helius");
@@ -38,7 +42,7 @@ const r2 = n => Math.floor(n * 100 + 1e-9) / 100;
 // 3-dic: defaults per network in api/_net.js (main app 50 / 500 if unset; test app 10000 / no cap).
 const LIMITS = () => { const n = X.net(); return { order: n.maxOrder, open: n.maxOpen }; };
 async function openEscrowUsdc() {
-  const rows = (await A.sb("orders?state=in.(pending,paid,issue,dispute,offer)&select=state,price_usdc,fee_buyer_usdc,pending_until&limit=5000")) || [];
+  const rows = (await A.sb("orders?state=in.(pending,paid,issue,dispute,offer,refund_due)&select=state,price_usdc,fee_buyer_usdc,pending_until&limit=5000")) || [];
   return rows.filter(o => !["pending", "offer"].includes(o.state) || (o.pending_until && Date.parse(o.pending_until) > Date.now())).reduce((s, o) => s + (+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0), 0);
 }
 
@@ -62,7 +66,11 @@ async function finalize(o, kind, sig) {
   if (kind === "create") {
     const on = await X.readOrder(o.escrow_order).catch(() => null); // exact payout time as the program computed it
     const rel = on && on.release_at ? { release_at: new Date(on.release_at * 1000).toISOString() } : {};
-    const u = await patchOrder(o.id, "pending", Object.assign(base, { state: "paid", paid_at: nowIso(), tx_sig: sig }, rel));
+    const R = require("./_race"), paid = Object.assign(base, { state: "paid", paid_at: nowIso(), tx_sig: sig }, rel);
+    let u;
+    // 15-dic: one PAID order per listing (schema_v30). Paid second -> refund_due: no ticket, the buyer gets it all back
+    try { u = await patchOrder(o.id, "pending", paid); if (!u && await R.on() && (await getOrder(o.id) || {}).state === "expired") u = await patchOrder(o.id, "expired", paid); }
+    catch (e) { if (e.message === "conflict" && await R.on()) return R.paidSecond(o, sig, base); throw e; }
     await A.sb("listings?id=eq." + o.listing_id, { method: "PATCH", body: { status: "sold", reserved_until: null, updated_at: nowIso() } });
     // 4-dic (Redox): a General Admission ticket that Dentro holds goes to this buyer now (once; api/_custody.js)
     if (u) await require("./_custody").deliverToBuyer(o.listing_id, o.id).catch(() => null);
@@ -80,6 +88,7 @@ async function finalize(o, kind, sig) {
     return u;
   }
   if (kind === "offer") return require("./_offers").confirmed(o, sig, base); // 8-dic: the offer's money is locked on-chain
+  if (kind === "refund") return require("./_race").refund(o, base); // 15-dic: paid second, open_dispute confirmed -> arbiter refunds
   if (kind === "dispute") return escalate(o, base);
   if (kind === "issue") {
     // The open_dispute instruction is confirmed: the escrow is frozen on-chain. Nobody can release it to the seller after
@@ -136,6 +145,7 @@ async function settleInFlight(o) {
   if (st === "failed" || (o.pending_until && Date.parse(o.pending_until) < Date.now() - 120e3)) {
     if (o.pending_kind === "create" || o.pending_kind === "offer") { let landed; try { landed = await paidOnChain(o); } catch (_) { return o; } if (landed) return (await finalize(o, o.pending_kind, s.sig)) || await getOrder(o.id); }
     const sigs = o.sigs.map(x => x.sig === s.sig ? Object.assign({}, x, { st: st === "failed" ? "failed" : "dropped" }) : x);
+    if (o.pending_kind === "create" && await require("./_race").on()) await require("./_race").release(o); // the next buyer may pay
     return (await patchOrder(o.id, null, { sigs, pending_kind: null, pending_msg_hash: null, pending_until: null, state: o.pending_kind === "create" || o.pending_kind === "offer" ? "expired" : o.state })) || o;
   }
   return o;
@@ -186,7 +196,9 @@ module.exports = async (req, res) => {
       const id = A.q(req, "id");
       if (id) {
         const { u, o: o0 } = await mineOrder(req, id, { allowBlocked: true });
-        const o = await settleInFlight(o0);
+        let o = await settleInFlight(o0);
+        const R = require("./_race");
+        if (await R.on()) { o.race = (((await A.sb("orders?id=eq." + o.id + "&select=race").catch(() => null)) || [])[0] || {}).race || null; o = await R.recheck(o); }
         const l = (await A.sb("listings?id=eq." + o.listing_id + "&select=" + LCOLS))[0];
         const otherId = o.buyer_id === u.profile.id ? o.seller_id : o.buyer_id;
         const other = (await A.sb("profiles?id=eq." + otherId + "&select=id,display_name,created_at"))[0];
@@ -222,13 +234,14 @@ module.exports = async (req, res) => {
         extra.claims = ((await A.sb("order_claims?order_id=eq." + o.id + "&select=role,kind,reason,body,photo_path,created_at&order=created_at.asc&limit=30")) || [])
           .filter(c => c.kind === "evidence" || o.dispute_at).map(c => ({ role: c.role, kind: c.kind, reason: c.reason, body: c.body, photo: !!c.photo_path, at: c.created_at }));
         if (isBuyer) extra.lost = await lostComplaints(u.profile.id);
+        if (o.race) extra.race = { lost: !!o.race.lost, charged: !!o.race.charged, refund: o.race.refund || null }; // 15-dic paid / came second
         return send(res, 200, { ok: true, order: view(o, u.profile, l, other, st, extra) });
       }
       const { profile } = await A.requireUser(req, { allowBlocked: true });
-      const rows = await A.sb("orders?or=(buyer_id.eq." + profile.id + ",seller_id.eq." + profile.id + ")&state=in.(paid,issue,dispute,released,refunded,pending)&select=" + OCOLS + "&order=created_at.desc&limit=200");
+      const rows = await A.sb("orders?or=(buyer_id.eq." + profile.id + ",seller_id.eq." + profile.id + ")&state=in.(paid,issue,dispute,released,refunded,pending,refund_due)&select=" + OCOLS + "&order=created_at.desc&limit=200");
       const os = [];
       for (let o of rows || []) {
-        if (o.state === "pending" && o.buyer_id !== profile.id) continue;
+        if ((o.state === "pending" || o.state === "refund_due") && o.buyer_id !== profile.id) continue; // refund_due: paid second, not the seller's sale
         if (o.pending_kind && (o.sigs || []).some(x => x.st === "sent")) o = await settleInFlight(o);
         if (o.state === "pending" && o.pending_until && Date.parse(o.pending_until) < Date.now()) continue;
         if (o.state === "pending" && !o.pending_kind) continue; // abandoned by the buyer, held until its payment can no longer land
@@ -308,6 +321,9 @@ module.exports = async (req, res) => {
         if (landed) { await finalize(so, "create", null); return send(res, 409, { ok: false, error: "listing_unavailable" }); }
       }
       await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
+      // 15-dic (schema_v30): others may be paying for it too; this buyer's own earlier, unsent payment of it is replaced
+      if (await require("./_race").on()) for (const mo of (await A.sb("orders?listing_id=eq." + lid + "&buyer_id=eq." + profile.id + "&state=eq.pending&select=id,sigs")) || [])
+        if (!(mo.sigs || []).some(x => x.st === "sent")) await patchOrder(mo.id, "pending", { state: "expired", pending_kind: null, pending_msg_hash: null, pending_until: null });
       const until = new Date(Date.now() + 150e3).toISOString();
       // 3-dic: event_end = end of the side event's own day in its local time (main-event tickets: end of the conference);
       // the program pays out release_delay (24 h) later. release_at is stored now and re-read from chain once paid.
@@ -319,7 +335,7 @@ module.exports = async (req, res) => {
           fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: feeS, state: "pending", event_id: l.event_id, network: X.net().network,
           buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until, release_at: releaseIso }, ticketEmail ? { ticket_email: ticketEmail } : {}) }))[0];
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
-      await A.sb("listings?id=eq." + lid, { method: "PATCH", body: { status: "reserved", reserved_until: until } });
+      await A.sb("listings?id=eq." + lid + "&status=in.(active,reserved)", { method: "PATCH", body: { status: "reserved", reserved_until: until } });
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
       // 5-dic (Redox) seller collateral: lock_bond in the SAME transaction (atomic). If the bond the buyer saw is gone, refuse.
       // 6-dic review: fail CLOSED. Before, an RPC error while reading the bond sold the ticket WITHOUT lock_bond although the
@@ -343,17 +359,20 @@ module.exports = async (req, res) => {
       if (!o.pending_kind || !o.pending_msg_hash) return send(res, 409, { ok: false, error: "nothing_to_submit" });
       if ((o.sigs || []).some(x => x.st === "sent")) return send(res, 409, { ok: false, error: "already_submitted" });
       if (!o.pending_until || Date.parse(o.pending_until) < Date.now()) return send(res, 409, { ok: false, error: "tx_expired" });
+      // 15-dic (api/_race.js): one payment per listing on its way to Solana; the second waits or is told "sold" (not charged)
+      const race = o.pending_kind === "create" && await require("./_race").on();
+      if (race) { const lk = await require("./_race").lock(o); if (!lk.ok) return send(res, lk.status, lk.body); }
       let sig;
       // purchase: besides being exactly the transaction we built, it must carry exactly this order's network charge to the treasury
       // 9-dic offers: the network charge goes into the order's own vault (charged only if accepted), exactly this order's amount
       const chk = o.pending_kind === "offer" ? async tx => X.hasExactNetworkFee(tx, await X.config(), o.buyer_wallet, X.units(+o.fee_network_usdc || 0), o.escrow_order ? X.vaultPda(X.pk(o.escrow_order)) : "11111111111111111111111111111111") : o.pending_kind === "create" ? async tx => X.hasExactNetworkFee(tx, await X.config(), o.buyer_wallet, X.units(+o.fee_network_usdc || 0)) : null;
       try { sig = await X.submitUserTx(b.tx, o.pending_msg_hash, o.buyer_wallet, chk); }
-      catch (er) { if (er.code === 400 && o.pending_kind !== "create" && o.pending_kind !== "offer" && ["tx_expired", "tx_failed", "insufficient_funds"].includes(er.message)) await patchOrder(o.id, null, { pending_kind: null, pending_msg_hash: null, pending_until: null }); throw er; }
+      catch (er) { if (race) await require("./_race").release(o); if (er.code === 400 && o.pending_kind !== "create" && o.pending_kind !== "offer" && ["tx_expired", "tx_failed", "insufficient_funds"].includes(er.message)) await patchOrder(o.id, null, { pending_kind: null, pending_msg_hash: null, pending_until: null }); throw er; }
       const kind = o.pending_kind;
       const o2 = await patchOrder(o.id, null, { sigs: (o.sigs || []).concat([{ k: kind, sig, st: "sent", at: nowIso() }]) });
       const st = await X.waitSig(sig, 18000);
       if (st === "confirmed") { const f = await finalize(o2, kind, sig); return send(res, 200, { ok: true, state: f ? f.state : o2.state, sig, url: X.explorer(sig) }); }
-      if (st === "failed") { await settleInFlight(o2); return send(res, 400, { ok: false, error: "tx_failed", sig, url: X.explorer(sig) }); }
+      if (st === "failed") { await settleInFlight(o2); if (race) await require("./_race").release(o); return send(res, 400, { ok: false, error: "tx_failed", sig, url: X.explorer(sig) }); }
       return send(res, 202, { ok: true, state: "confirming", sig, url: X.explorer(sig) });
     }
 
@@ -383,6 +402,11 @@ module.exports = async (req, res) => {
         }
         if (Date.now() / 1000 >= on.release_at - 60) return send(res, 409, { ok: false, error: "dispute_window_closed" });
         ixs = [X.ixOpenDispute(o.buyer_wallet, o.escrow_order)]; patch = { dispute_reason: reason, dispute_detail: detail || null };
+      } else if (op === "refund") { // 15-dic: paid after someone else -> the buyer opens the dispute, Dentro's arbiter refunds 100 %
+        if (o.state !== "refund_due") return send(res, 409, { ok: false, error: "bad_state" });
+        if (on.status === "disputed") { const u2 = await require("./_race").refund(o); return send(res, 200, { ok: true, tx: null, state: u2 ? u2.state : o.state, op }); }
+        if (Date.now() / 1000 >= on.release_at - 60) return send(res, 409, { ok: false, error: "dispute_window_closed" });
+        ixs = [X.ixOpenDispute(o.buyer_wallet, o.escrow_order)];
       } else return send(res, 400, { ok: false, error: "bad_op" });
       const t = await X.userTx(ixs, o.buyer_wallet);
       await patchOrder(o.id, null, Object.assign(patch, { pending_kind: op, pending_msg_hash: t.hash, pending_until: new Date(Date.now() + 150e3).toISOString() }));

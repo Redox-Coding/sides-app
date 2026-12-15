@@ -12,6 +12,7 @@ function getPath(r, k) { const parts = k.split(/->>?/); let x = r[parts[0]]; for
 function filt(rows, qs) {
   for (const [k, v] of qs) {
     if (["select", "order", "limit"].includes(k)) continue;
+    if (k === "and") { rows = rows.filter(r => r.status === "active" && (r.kind === "qr" || r.custody === "held")); continue; } // 15-dic public list: live + held (#665)
     if (k === "or") { rows = rows.filter(r => r.status === "active"); continue; }
     const [op, ...rest] = v.split("."), val = rest.join(".");
     rows = rows.filter(r => { const x = getPath(r, k);

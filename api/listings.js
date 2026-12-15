@@ -1,6 +1,9 @@
 // /api/listings
 // GET                    -> active listings, public fields + seller {id,name,since,u,d,sales}  [?event=<id>]
-// GET ?mine=1            -> your listings (auth)
+// GET ?mine=1            -> your listings (auth) · 15-dic + custody_state: pending_custody | review | ready (draft, ticket held:
+//                           set the price) | live | sold | removed
+// 15-dic (Redox, feedback 92cf4ade, issue #665) "no custody, no listing": the public market and Activity only show a ticket
+//   Dentro holds (custody held) or a side-event QR already checked and stored. The rest is only in the seller's My listings.
 // GET ?activity=1 [&event=<id>] -> 9-dic public Activity: sales, sales from accepted offers and new listings (public names only)
 // POST {client_id,event_id,kind,side_id|tier,price,currency?,note?,qr?}  -> create (auth); idempotent per client_id.
 //      v12: currency = USD|EUR|AED|GBP -> price is in that currency (stored as price_fiat); price_usdc is the CoinGecko
@@ -154,8 +157,19 @@ async function hasDraft() {
   try { await A.sb("listings?select=draft&limit=1"); HAS_DRAFT = true; } catch (e) { if (e.message !== "db_error") return false; HAS_DRAFT = false; }
   return HAS_DRAFT;
 }
+// 15-dic "no custody, no listing" (issue #665): main tickets only once Dentro holds them; QRs were checked when published
+const HELD = "or(kind.eq.qr,custody.eq.held)";
+function custodyState(r) {
+  if (r.status === "sold") return "sold";
+  if (r.status === "removed") return "removed";
+  if (r.status === "review" || r.custody === "review") return "review";
+  if (r.kind !== "qr" && r.custody !== "held") return "pending_custody";
+  return r.draft ? "ready" : "live";
+}
 async function publicList(evq) {
-  const live = "or=(status.eq.active,and(status.eq.reserved,reserved_until.lt." + nowIso() + "))";
+  // 15-dic: with schema_v30 a listing someone is paying for stays on sale (the first payment confirmed wins, api/_race.js)
+  const open = (await require("./_race").on()) ? "status.in.(active,reserved)" : "or(status.eq.active,and(status.eq.reserved,reserved_until.lt." + nowIso() + "))";
+  const live = "and=(" + open + "," + HELD + ")";
   const ND = (await hasDraft()) ? "&draft=is.false" : "";
   const pq = c => "listings?" + live + ND + (evq ? "&event_id=eq." + evq : "") + "&select=" + COLS + c + ",seller_id,seller:profiles!listings_seller_id_fkey(id,display_name,created_at,blocked_at)&order=created_at.desc&limit=300";
   // 5-dic: custody_flow / custody_platform (schema_v17) tell the buyer how the ticket reaches them (flow A asks for an email)
@@ -177,7 +191,7 @@ async function activity(evq) {
   const who = p => p ? { id: p.id, name: p.blocked_at ? "Dentro user" : (p.display_name || "Dentro user") } : null;
   const [ords, lsts, offs] = await Promise.all([
     A.sb("orders?state=in.(paid,issue,dispute,released)" + (evq ? "&event_id=eq." + evq : "") + "&select=id,price_usdc,currency,price_fiat,paid_at,created_at,event_id,listing:listings!orders_listing_id_fkey(id,kind,side_id,tier,event_id),buyer:profiles!orders_buyer_id_fkey" + P + ",seller:profiles!orders_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
-    A.sb("listings?status=in.(active,reserved,sold)" + ((await hasDraft()) ? "&draft=is.false" : "") + (evq ? "&event_id=eq." + evq : "") + "&select=id,kind,side_id,tier,event_id,price_usdc,currency,price_fiat,created_at,seller:profiles!listings_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
+    A.sb("listings?status=in.(active,reserved,sold)&" + HELD.replace(/^or/, "or=") + ((await hasDraft()) ? "&draft=is.false" : "") + (evq ? "&event_id=eq." + evq : "") + "&select=id,kind,side_id,tier,event_id,price_usdc,currency,price_fiat,created_at,seller:profiles!listings_seller_id_fkey" + P + "&order=created_at.desc&limit=150").catch(() => []),
     A.sb("offers?status=eq.accepted&order_id=not.is.null&select=order_id&order=decided_at.desc&limit=1000").catch(() => [])]);
   const viaOffer = new Set((offs || []).map(x => x.order_id));
   const item = (t, at, r, l, from, to) => ({ t, at, price: +r.price_usdc, cur: r.currency && +r.price_fiat > 0 ? r.currency : null, fiat: r.currency && +r.price_fiat > 0 ? +r.price_fiat : null,
@@ -310,6 +324,7 @@ module.exports = async (req, res) => {
             if (out && out.to === "seller") r.ticket = await K.ticketView(r, { role: "seller" }).catch(() => null);
           }
           delete r.custody_check; // private: file paths, sender, DKIM detail
+          r.custody_state = custodyState(r);
         }
         return send(res, 200, { ok: true, listings: rows });
       }
@@ -545,5 +560,6 @@ module.exports = async (req, res) => {
     send(res, 405, { ok: false, error: "method_not_allowed" });
   } catch (e) { A.fail(res, e); }
 };
+module.exports.custodyState = custodyState;
 module.exports.parseImage = parseImage;
 module.exports.reviewQr = reviewQr;

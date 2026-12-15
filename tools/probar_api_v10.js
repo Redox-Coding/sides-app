@@ -82,13 +82,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     r = await api("GET", "/api/listings?event=ethdenver27"); const mine = (r.j.listings || []).find(x => x.id === L1);
     ok("listings public: new listing visible with seller name + rep", r.s === 200 && mine && mine.seller && mine.seller.name === "test seller" && "u" in mine.seller, mine);
     const leak = JSON.stringify(r.j); ok("listings public: no email/did/wallet/qr path leaked", !/@test\.invalid|did:privy|payout_wallet|qr_path|data:image/.test(leak) && !leak.includes(SELLER.publicKey.toBase58()));
-    ok("listings public: ticket without custody hidden from buyers? (custody send is listed but not buyable)", true);
+    r = await api("GET", "/api/listings?event=token27"); ok("listings public: ticket without custody is NOT listed (no custody, no listing #665)", r.s === 200 && !(r.j.listings || []).some(x => x.id === LT), (r.j.listings || []).length);
+    r = await api("GET", "/api/listings?mine=1", undefined, T.seller); ok("my listings: ticket waiting for custody = pending_custody", r.s === 200 && ((r.j.listings || []).find(x => x.id === LT) || {}).custody_state === "pending_custody", (r.j.listings || []).map(x => x.custody_state));
     r = await api("GET", "/api/listings?event=../../etc"); ok("listings: bad event filter -> 400", r.s === 400, r.j);
     r = await api("DELETE", "/api/listings?id=" + L1, undefined, T.out); ok("listing: someone else cannot remove it -> 404", r.s === 404, r.j);
     r = await api("PATCH", "/api/listings?id=" + LT, { custody: "held" }, T.seller); ok("listing: seller cannot self-certify custody held -> 400", r.s === 400, r.j);
     r = await api("PATCH", "/api/listings?id=" + LT, { custody: "check" }, T.seller); ok("listing: seller marks ticket sent -> check", r.s === 200 && r.j.listing.custody === "check", r.j);
     r = await api("POST", "/api/orders", { listing_id: LT }, T.buyer); ok("order: ticket not yet held by Sides -> 409", r.s === 409 && r.j.error === "ticket_not_in_custody", r.j);
     r = await api("POST", "/api/admin", { action: "custody_held", listing_id: LT }, T.admin); ok("admin: custody held", r.s === 200, r.j);
+    r = await api("GET", "/api/listings?event=token27"); ok("listings public: listed once Dentro holds the ticket", (r.j.listings || []).some(x => x.id === LT));
+    r = await api("GET", "/api/listings?mine=1", undefined, T.seller); ok("my listings: held ticket = live", ((r.j.listings || []).find(x => x.id === LT) || {}).custody_state === "live");
 
     // ---- orders: payments on devnet ----
     r = await api("POST", "/api/orders", { listing_id: L1 }, T.seller); ok("order: cannot buy own listing", r.s === 400 && r.j.error === "own_listing", r.j);
@@ -163,6 +166,47 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     r = await api("POST", "/api/orders", { listing_id: L3 }, T.buyer); const O3 = r.j.order && r.j.order.id; ok("order 3 created (reserve)", r.s === 201, r.j);
     r = await api("POST", "/api/orders?action=cancel", { id: O3 }, T.buyer); ok("order 3 cancelled before paying", r.s === 200, r.j);
     r = await api("GET", "/api/listings?event=ethdenver27"); ok("listing back on sale after cancel", (r.j.listings || []).some(x => x.id === L3));
+
+    // ---- 15-dic «the first who pays takes it» (api/_race.js, issue #665): two test buyers open and pay at the same time ----
+    r = await api("POST", "/api/listings", L({ client_id: TAG + "r", price: 3, side_id: "s3", qr: png(100, 100, 7) }), T.seller); const LR = r.j.listing && r.j.listing.id; ok("race: listing for two buyers", r.s === 201 && LR, r.j);
+    r = await api("POST", "/api/wallet", { action: "faucet" }, T.out); ok("race: faucet for the second test buyer", r.s === 200 && r.j.sig, r.j);
+    const bal = async t => (await api("GET", "/api/wallet", undefined, t)).j.usdc;
+    const open2 = await Promise.all([api("POST", "/api/orders", { listing_id: LR }, T.buyer), api("POST", "/api/orders", { listing_id: LR }, T.out)]);
+    if (!(open2[0].s === 201 && open2[1].s === 201)) { // test database without schema_v30: as before, the first who opens the payment holds it
+      R.race = "schema_v30 not applied: concurrent opening off";
+      ok("race (no schema_v30): one opens the payment, the other gets 409 listing_unavailable", open2.filter(x => x.s === 201).length === 1 && open2.some(x => x.s === 409 && x.j.error === "listing_unavailable"), open2.map(x => [x.s, x.j.error]));
+      const w = open2.find(x => x.s === 201), wt = w === open2[0] ? T.buyer : T.out, wk = w === open2[0] ? BUYER : OUTK;
+      if (w) { r = await api("POST", "/api/orders?action=submit", { id: w.j.order.id, tx: sign(w.j.tx, wk) }, wt); ok("race (no schema_v30): the one who opened pays", r.s === 200 && r.j.state === "paid", r.j); }
+    } else {
+      R.race = "schema_v30 on";
+      ok("race: both buyers could open the payment at once", true);
+      const before = [await bal(T.buyer), await bal(T.out)], who = [[T.buyer, BUYER], [T.out, OUTK]];
+      const sub = (i, tx) => api("POST", "/api/orders?action=submit", { id: open2[i].j.order.id, tx }, who[i][0]);
+      const txs = [sign(open2[0].j.tx, BUYER), sign(open2[1].j.tx, OUTK)];
+      let out = await Promise.all([sub(0, txs[0]), sub(1, txs[1])]);
+      const win = out.findIndex(x => x.s === 200 && x.j.state === "paid"), lose = 1 - win;
+      ok("race: exactly one payment confirmed (paid)", win >= 0 && out.filter(x => x.s === 200 && x.j.state === "paid").length === 1, out.map(x => [x.s, x.j.state || x.j.error]));
+      for (let i = 0; i < 15 && win >= 0 && out[lose].j.error === "someone_paying"; i++) { await sleep(2000); out[lose] = await sub(lose, txs[lose]); }
+      ok("race: the second is told sold and its payment was never sent", win >= 0 && out[lose].s === 409 && out[lose].j.error === "listing_sold" && out[lose].j.charged === false, out[lose] && out[lose].j);
+      if (win >= 0) {
+        const after = await bal(who[lose][0]); ok("race: second buyer's USDC untouched", Math.abs(after - before[lose]) < 1e-6, { before: before[lose], after });
+        r = await api("GET", "/api/orders?id=" + open2[lose].j.order.id, undefined, who[lose][0]); ok("race: second buyer's order closed, nothing charged", r.s === 200 && r.j.order.state === "expired" && r.j.order.race && r.j.order.race.lost && !r.j.order.race.charged, r.j.order && [r.j.order.state, r.j.order.race]);
+        r = await api("GET", "/api/listings?event=ethdenver27"); ok("race: sold listing leaves the market", !(r.j.listings || []).some(x => x.id === LR));
+        // the second buyer sends their signed payment OUTSIDE Dentro: it lands -> refund_due -> one signature -> arbiter refunds 100 %
+        const X = require(path.join(ROOT, "api/_chain"));
+        let landed = null; try { landed = await X.conn().sendRawTransaction(Buffer.from(txs[lose], "base64"), { skipPreflight: false }); } catch (e) { landed = "rejected: " + String(e.message || e).slice(0, 120); }
+        R.devnet.push({ step: "race: second payment sent outside Dentro", sig: landed });
+        if (landed && !/^rejected/.test(landed)) {
+          for (let i = 0; i < 20 && (await X.sigStatus(landed)) !== "confirmed"; i++) await sleep(1500);
+          r = await api("GET", "/api/orders?id=" + open2[lose].j.order.id, undefined, who[lose][0]); ok("race: payment that landed second -> refund_due (no ticket)", r.j.order && r.j.order.state === "refund_due" && !r.j.order.qr, r.j.order && r.j.order.state);
+          r = await api("GET", "/api/orders", undefined, T.seller); ok("race: the seller does not see the second payment as a sale", !(r.j.orders || []).some(o => o.id === open2[lose].j.order.id));
+          r = await api("POST", "/api/orders?action=prepare", { id: open2[lose].j.order.id, op: "refund" }, who[lose][0]); ok("race: refund tx to sign (open_dispute)", r.s === 200 && r.j.tx, r.j);
+          if (r.j.tx) { r = await api("POST", "/api/orders?action=submit", { id: open2[lose].j.order.id, tx: sign(r.j.tx, who[lose][1]) }, who[lose][0]); ok("race: refunded 100 % by the arbiter on devnet", r.s === 200 && r.j.state === "refunded", r.j); R.devnet.push({ step: "race: refund", url: r.j.url }); }
+          // price + buyer fee come back from the escrow; the fixed network charge went to the treasury in the payment itself
+          const back = await bal(who[lose][0]), net = +open2[lose].j.order.fee_network || 0; ok("race: second buyer got price + fee back (all but the network charge)", Math.abs(back - (before[lose] - net)) < 1e-6, { before: before[lose], back, net });
+        } else ok("race: outside send rejected by Solana (blockhash gone) — nothing to refund", true, landed);
+      }
+    }
 
     // ---- waitlist ----
     r = await api("POST", "/api/social", { action: "want", event_id: "ethdenver27", side_id: "s3", telegram: "@redox_test" }, T.out); ok("waitlist: join", r.s === 201, r.j);
