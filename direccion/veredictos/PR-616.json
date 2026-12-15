@@ -1,0 +1,457 @@
+{
+ "pr": 616,
+ "titulo": "1:1 chat between two profiles (dentro-seeker#31)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-13T23:17:38Z",
+ "commit": "d1e6459cb7be8a419f2022563d74ec703f995c5c",
+ "ficheros": [
+  "api/_catalog.js",
+  "api/_inbox.js",
+  "api/chat.js",
+  "supabase/schema_v29_chat_dm.sql"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "Todavía no cambia nada en la app: el chat 1:1 entre dos personas existe solo en el servidor y aún no hay botón ni pantalla para abrirlo; Chats, mercado y hojas siguen igual.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Falta probar con dos cuentas reales antes de que salga la pantalla: que un tercero recibe 404, escribir, ?rooms=1 y la campana. Hay que confirmar también que schema_v29_chat_dm.sql está aplicado en sides-preview, porque sin él el primer mensaje falla. (2) La campana de un dm lleva a #chats, pero hoy la pestaña Chats monta su lista con los pedidos (web/real.js) y no con ?rooms=1. Quien pulse el aviso no encontrará esa conversación. La pantalla de chat de amigos tiene que listar las dm y abrirlas directamente (C-11). (3) Cualquiera que tenga un id de perfil puede escribir a cualquiera: no se pide amistad ni hay forma de bloquear a una persona. Para «chat de amigos» conviene que Redox lo decida antes de la pantalla. (4) Menores: si un admin escribe, el aviso le llega siempre a R.a; con 200 mensajes leídos, una sala muy activa puede tapar a las demás; falta el punto en la 🧪 Test guide (C-54), aceptable mientras no haya pantalla.",
+ "criterio_nuevo": "💡 Una notificación solo se envía si su enlace abre ya en la app publicada la pantalla de lo que avisa (el chat, el pedido). Si la pantalla aún no existe, se espera.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-616",
+  "base": "/home/node/.dentro-direccion/pruebas/base-27836a0ccca8/hechos.json",
+  "jefe": [
+   {
+    "que": "API: sala dm ordenada exige sesión (401, no 400 → el despliegue incluye la PR) · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm en orden inverso rechazada (400 bad_room) · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm con el mismo id dos veces rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm basura rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?rooms=1 sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?dm=<uuid> sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: POST a dm sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta → hoja abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_hoja_tarjeta.png"
+   },
+   {
+    "que": "Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "API: sala dm ordenada exige sesión (401, no 400 → el despliegue incluye la PR) · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm en orden inverso rechazada (400 bad_room) · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm con el mismo id dos veces rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm basura rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?rooms=1 sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?dm=<uuid> sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: POST a dm sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta → hoja abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_hoja_tarjeta.png"
+   },
+   {
+    "que": "Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_pantalla_chats.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. Todo lo autenticado de /api/chat (GET ?dm=, GET ?room=dm:… como miembro, tercero y admin, POST, ?rooms=1 con peer, campana con enlace #chats) se juzgó solo por el diff, no con clics.",
+   "No pude comprobar que supabase/schema_v29_chat_dm.sql esté aplicado en la base de sides-preview.",
+   "La PR no toca web/: no hay pantalla ni botón de chat 1:1 que pulsar. Probé por clics que Chats sin sesión sigue pidiendo «Sign in», que la tarjeta abre su hoja y que Escape la cierra, en 390 táctil y 1280, y por fetch desde la página publicada las respuestas de la API sin sesión (401/400).",
+   "Tipos de tarjeta (entrada, QR, con/sin colateral, vendida): el cambio no los afecta; solo comprobé las tarjetas del mercado en visitante (3 por tamaño). Con sesión, nada.",
+   "Sin feedback enlazado ni sección #feedback revisable (requiere sesión).",
+   "No toqué nada que mueva dinero.",
+   "Sin sesión de pruebas (ni la del jefe ni la de la pasada base): no se probó con clics nada de lo autenticado de /api/chat (?dm=, leer o escribir como miembro, tercero o admin, ?rooms=1 con peer, aviso de la campana). Se juzgó por el diff.",
+   "No se pudo comprobar que schema_v29_chat_dm.sql está aplicado en la base de sides-preview.",
+   "La PR no toca web/: no hay control nuevo que pulsar. C-50 y C-54 no aplican todavía.",
+   "No llegaron alertas de la sección Feedback en el mensaje y #feedback exige sesión, así que no se revisó (C-70).",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_pantalla_chats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_pantalla_chats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_hoja_tarjeta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_hoja_tarjeta.png",
+   "/home/node/.dentro-direccion/pruebas/base-27836a0ccca8/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-27836a0ccca8/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-616/390_visitante_pantalla_chats.jpg",
+   "direccion/pruebas/PR-616/1280_visitante_pantalla_chats.jpg",
+   "direccion/pruebas/PR-616/390_visitante_hoja_tarjeta.jpg",
+   "direccion/pruebas/PR-616/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-616/1280_visitante_hoja_tarjeta.jpg",
+   "direccion/pruebas/PR-616/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-616/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-51"
+  ],
+  "linea": "Aún no se ve nada nuevo en la app: el chat 1:1 es solo servidor y por ahora nadie puede abrirlo desde la pantalla.",
+  "motivos": [],
+  "ojo": "Sin sesión de pruebas (/home/node/.dentro-sesion vacía) no pude escribir ni leer un dm con dos cuentas, ni comprobar que schema_v29_chat_dm.sql está aplicado en sides-preview: sin él, POST a una dm da error de base de datos. Antes de que salga la pantalla de chat de amigos hay que probar con dos cuentas: 404 a un tercero, escribir, ?rooms=1 y campana. Menores: (1) si un admin escribe en una dm, la campana avisa siempre a R.a aunque el admin sea ninguno de los dos; (2) ?rooms=1 lee 200 mensajes y una sala muy activa puede tapar a otras; (3) no hay punto en la 🧪 Test guide (C-54), aceptable mientras no haya pantalla.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "API: sala dm ordenada exige sesión (401, no 400 → el despliegue incluye la PR) · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm en orden inverso rechazada (400 bad_room) · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm con el mismo id dos veces rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm basura rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?rooms=1 sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?dm=<uuid> sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "API: POST a dm sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta → hoja abre",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_hoja_tarjeta.png"
+   },
+   {
+    "que": "Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "API: sala dm ordenada exige sesión (401, no 400 → el despliegue incluye la PR) · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm en orden inverso rechazada (400 bad_room) · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm con el mismo id dos veces rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: sala dm basura rechazada · {'s': 400, 'j': {'ok': False, 'error': 'bad_room'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?rooms=1 sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: ?dm=<uuid> sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "API: POST a dm sin sesión pide login · {'s': 401, 'j': {'ok': False, 'error': 'missing_token'}}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta → hoja abre",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_hoja_tarjeta.png"
+   },
+   {
+    "que": "Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_pantalla_chats.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe. Todo lo autenticado de /api/chat (GET ?dm=, GET ?room=dm:… como miembro, tercero y admin, POST, ?rooms=1 con peer, campana con enlace #chats) se juzgó solo por el diff, no con clics.",
+   "No pude comprobar que supabase/schema_v29_chat_dm.sql esté aplicado en la base de sides-preview.",
+   "La PR no toca web/: no hay pantalla ni botón de chat 1:1 que pulsar. Probé por clics que Chats sin sesión sigue pidiendo «Sign in», que la tarjeta abre su hoja y que Escape la cierra, en 390 táctil y 1280, y por fetch desde la página publicada las respuestas de la API sin sesión (401/400).",
+   "Tipos de tarjeta (entrada, QR, con/sin colateral, vendida): el cambio no los afecta; solo comprobé las tarjetas del mercado en visitante (3 por tamaño). Con sesión, nada.",
+   "Sin feedback enlazado ni sección #feedback revisable (requiere sesión).",
+   "No toqué nada que mueva dinero."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Todavía no cambia nada en la app: el chat 1:1 entre dos personas existe solo en el servidor y aún no hay botón ni pantalla para abrirlo; Chats, mercado y hojas siguen igual.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Falta probar con dos cuentas reales antes de que salga la pantalla: que un tercero recibe 404, escribir, ?rooms=1 y la campana. Hay que confirmar también que schema_v29_chat_dm.sql está aplicado en sides-preview, porque sin él el primer mensaje falla. (2) La campana de un dm lleva a #chats, pero hoy la pestaña Chats monta su lista con los pedidos (web/real.js) y no con ?rooms=1. Quien pulse el aviso no encontrará esa conversación. La pantalla de chat de amigos tiene que listar las dm y abrirlas directamente (C-11). (3) Cualquiera que tenga un id de perfil puede escribir a cualquiera: no se pide amistad ni hay forma de bloquear a una persona. Para «chat de amigos» conviene que Redox lo decida antes de la pantalla. (4) Menores: si un admin escribe, el aviso le llega siempre a R.a; con 200 mensajes leídos, una sala muy activa puede tapar a las demás; falta el punto en la 🧪 Test guide (C-54), aceptable mientras no haya pantalla.",
+  "criterio_nuevo": "💡 Una notificación solo se envía si su enlace abre ya en la app publicada la pantalla de lo que avisa (el chat, el pedido). Si la pantalla aún no existe, se espera.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "API publicada: GET ?room=dm:<a>:<b> ordenada sin sesión → 401 missing_token (el despliegue incluye la PR; antes daba 400)",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "API publicada: GET ?room=dm:<b>:<a> en orden inverso → 400 bad_room",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "API publicada: GET ?dm=<uuid> y ?rooms=1 sin sesión → 401 missing_token",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Chats sin sesión sigue pidiendo «Sign in to see your chats», sin nada roto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "Chats sin sesión sigue pidiendo «Sign in to see your chats», sin nada roto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/1280_visitante_pantalla_chats.png"
+   },
+   {
+    "que": "Hoja del QR (AI Agents Night) igual: precio, Buy y Make offer juntos, nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_hoja_tarjeta.png"
+   },
+   {
+    "que": "Mercado igual que en la pasada base; la pasada base no tiene errores JS ni fallos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-616/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "Diff: la pestaña Chats no usa ?rooms=1 (web/real.js monta la lista con S.orders), así que meter las dm en esa respuesta no cambia lo que ve nadie hoy",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (ni la del jefe ni la de la pasada base): no se probó con clics nada de lo autenticado de /api/chat (?dm=, leer o escribir como miembro, tercero o admin, ?rooms=1 con peer, aviso de la campana). Se juzgó por el diff.",
+   "No se pudo comprobar que schema_v29_chat_dm.sql está aplicado en la base de sides-preview.",
+   "La PR no toca web/: no hay control nuevo que pulsar. C-50 y C-54 no aplican todavía.",
+   "No llegaron alertas de la sección Feedback en el mensaje y #feedback exige sesión, así que no se revisó (C-70).",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-15T07:15:58Z",
+ "salida": "✅"
+}
