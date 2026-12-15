@@ -62,7 +62,7 @@ async function call(path, opt) {
   if (opt.auth !== false && S.real && S.user) { try { h.authorization = "Bearer " + await tok(); } catch (e) { if (opt.auth === "need") throw e; } }
   let r; try { r = await fetch(path, { method: opt.method || "GET", headers: h, signal: opt.signal, body: opt.body === undefined ? undefined : JSON.stringify(opt.body) }); } catch (_) { throw new Error("You're offline"); }
   let j = {}; try { j = await r.json(); } catch (_) {}
-  if (!r.ok || j.ok === false) { const e = new Error(j.error || ("http_" + r.status)); e.status = r.status; e.j = j; throw e; }
+  if (!r.ok || j.ok === false) { const je = j.error && typeof j.error === "object" ? (j.error.code || j.error.message) : j.error; const e = new Error(je || (r.status === 429 ? "rate_limited" : "http_" + r.status)); /* 15-dic: platform errors can be {error:{code,message}} -> never "[object Object]" */ e.status = r.status; e.j = j; throw e; }
   return j;
 }
 R.call = call; R.tok = () => tok(); R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA; R.ERR = ERR;
