@@ -14,6 +14,7 @@ function getPath(r, k) { // col | col->a | col->a->>b | col->>a
 function filt(rows, qs) {
   for (const [k, v] of qs) {
     if (["select", "order", "limit"].includes(k)) continue;
+    if (k === "and") { rows = rows.filter(r => r.status === "active" && (r.kind === "qr" || r.custody === "held")); continue; } // 15-dic public list: live + held (#665)
     if (k === "or") { if (!/^\(status\.eq\.active,/.test(v)) throw new Error("or not supported in this mock"); rows = rows.filter(r => r.status === "active"); continue; } // public list: live = active
     const [op, ...rest] = v.split("."), val = rest.join(".");
     rows = rows.filter(r => { const x = getPath(r, k); if (op === "eq") return x === val; if (op === "neq") return x !== val;
