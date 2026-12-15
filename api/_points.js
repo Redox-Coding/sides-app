@@ -11,6 +11,7 @@ const DAILY = 5;
 const WEEK_CAP = 200; // test figure: both sides of one buyer↔seller pair, Monday–Sunday UTC
 const ATTEND = 10; // once per profile per event, outside the weekly pair cap
 const NOTE = "Points have no cash value.";
+const PAGE = 20, PAGE_MAX = 50; // history page (15-dic, Redox feedback)
 const EVENT_ID = /^[A-Za-z0-9_-]{1,40}$/;
 
 function num(x) { const n = +x; return Number.isFinite(n) ? n : 0; }
@@ -93,15 +94,27 @@ async function total(profileId) {
   return rows.reduce((s, r) => s + num(r.points), 0);
 }
 
-async function summary(profileId) {
+/** Pure. History page from GET ?limit=&before=: limit 20 by default, 1..50; before = the id of the last row already shown. */
+function pageOpts(o) {
+  o = o || {};
+  const n = parseInt(o.limit, 10);
+  const limit = Number.isFinite(n) ? Math.min(PAGE_MAX, Math.max(1, n)) : PAGE;
+  const b = String(o.before == null ? "" : o.before);
+  return { limit, before: /^[1-9][0-9]{0,17}$/.test(b) ? b : null };
+}
+
+async function summary(profileId, opts) {
   const day = new Date().toISOString().slice(0, 10);
-  const rows = (await A.sb("points_ledger?profile_id=eq." + profileId + "&select=points,reason,order_id,day,created_at&order=created_at.desc&limit=20")) || [];
+  const pg = pageOpts(opts);
+  const got = (await A.sb("points_ledger?profile_id=eq." + profileId + (pg.before ? "&id=lt." + pg.before : "") + "&select=id,points,reason,order_id,day,created_at&order=id.desc&limit=" + (pg.limit + 1))) || [];
+  const rows = got.slice(0, pg.limit), more = got.length > pg.limit;
   const all = await total(profileId);
   const claimed = (await A.sb("points_ledger?profile_id=eq." + profileId + "&reason=eq.daily&day=eq." + day + "&select=id&limit=1")) || [];
   return {
     ok: true, points: all, cash_value: false, note: NOTE, daily_points: DAILY,
     claimed_today: claimed.length > 0, today: day,
-    history: rows.map(r => ({ points: r.points, reason: r.reason, order_id: r.order_id || null, day: r.day || null, created_at: r.created_at })),
+    history: rows.map(r => ({ id: r.id, points: r.points, reason: r.reason, order_id: r.order_id || null, day: r.day || null, created_at: r.created_at })),
+    has_more: more, next_cursor: more && rows.length ? String(rows[rows.length - 1].id) : null,
   };
 }
 
@@ -177,4 +190,4 @@ async function grant(orderOrId) {
   return { ok: true, inserted };
 }
 
-module.exports = { claimedToday, PER_USDC, DAILY, WEEK_CAP, ATTEND, NOTE, awardsFor, attendFor, weekStart, pairKey, sameParty, floorPoints, summary, claim, grant, total };
+module.exports = { claimedToday, PER_USDC, DAILY, WEEK_CAP, ATTEND, NOTE, PAGE, PAGE_MAX, pageOpts, awardsFor, attendFor, weekStart, pairKey, sameParty, floorPoints, summary, claim, grant, total };

@@ -3,8 +3,10 @@
 //   POST {action:"wallet_challenge", address?, domain?} -> {message, fields, expires_at}  (SIWS text, valid 5 min)
 //   POST {action:"wallet_login", message|signedMessage, signature, address|publicKey?} -> {token, expires_at, profile, ...}
 // GET|POST -> verify token, sync profile from Privy (email + Solana wallet) into Supabase, return it.
-// PATCH {display_name} -> rename (2-32 chars, no < >).
-// GET ?points=1 -> your points (no cash value) · POST {action:"claim_points", message, signature} -> once per UTC day (dentro-seeker#32)
+// PATCH {display_name} -> rename (2-32 chars, no < >). Once: the first real name is free, then one change, then 409 name_locked
+//   (api/_names.js). GET returns name_changes_left (0|1).
+// GET ?points=1[&limit=20&before=<id>] -> your points (no cash value), history in pages (next_cursor, has_more)
+// POST {action:"claim_points", message, signature} -> once per UTC day (dentro-seeker#32)
 //   POST {action:"claim_challenge"} -> {message, day, nonce, expires_at, claimed_today}: text the wallet signs for claim_points (5 min)
 // GET ?inbox=1 -> your notifications (bell) · POST {action:"inbox_read", upto} -> mark them read (api/_inbox.js, SIDES_INBOX=1)
 const { send } = require("./_helius");
@@ -30,12 +32,16 @@ module.exports = async (req, res) => {
       if (dn === null || /[<>"'\x60&]/.test(dn)) return send(res, 400, { ok: false, error: "bad_display_name" });
       const { profile } = await A.requireUser(req);
       await A.limit("u:" + profile.id + ":rename", 10, 3600);
+      const N = require("./_names"), done = await N.changed(profile.id), r = N.rule(profile.display_name, dn, done);
+      if (!r.ok) return send(res, r.status, { ok: false, error: r.error, name_changes_left: done ? 0 : 1 });
+      if (r.same) return send(res, 200, { ok: true, profile, admin: A.isAdmin(claims.sub), name_changes_left: done ? 0 : 1 });
       const out = await A.sb("profiles?privy_did=eq." + encodeURIComponent(claims.sub) + "&select=" + A.PUB_PROFILE, { method: "PATCH", body: { display_name: dn, updated_at: new Date().toISOString() }, headers: { prefer: "return=representation" } });
-      return send(res, 200, { ok: true, profile: out && out[0], admin: A.isAdmin(claims.sub) });
+      if (r.record) await N.record(profile.id, dn);
+      return send(res, 200, { ok: true, profile: out && out[0], admin: A.isAdmin(claims.sub), name_changes_left: r.record ? 0 : 1 });
     }
     if (req.method === "GET" && A.q(req, "points") === "1") {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
-      return send(res, 200, await require("./_points").summary(profile.id));
+      return send(res, 200, await require("./_points").summary(profile.id, { limit: A.q(req, "limit"), before: A.q(req, "before") }));
     }
     if (req.method === "POST" && (act === "claim_challenge" || act === "claim_points")) {
       // 15-dic (Redox feedback): the daily claim needs a signature of the wallet (claim_challenge text, 5 min, today UTC).
@@ -57,10 +63,10 @@ module.exports = async (req, res) => {
     }
     if (claims.wallet) {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
-      return send(res, 200, { ok: true, profile, wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at) });
+      return send(res, 200, { ok: true, profile, wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
     }
     const info = A.summarize(await A.privyUser(claims.sub));
     const profile = await A.upsertProfile(claims.sub, info);
-    send(res, 200, { ok: true, profile, wallet_kind: info.wallet_kind, admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at) });
+    send(res, 200, { ok: true, profile, wallet_kind: info.wallet_kind, admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
   } catch (e) { A.fail(res, e); }
 };
