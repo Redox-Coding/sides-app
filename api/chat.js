@@ -1,10 +1,14 @@
 // /api/chat · event rooms (ev:<event>), side event rooms (side:<event>:<side>), order rooms (order:<uuid>)
 //             and 1:1 rooms between two profiles (dm:<uuid>:<uuid>, ids sorted; dentro-seeker#31).
-// GET ?room=&after=<id>   -> up to 100 messages after <id> (or the last 60). Event/side rooms are public to read;
+// GET ?room=&after=<id>   -> up to 100 messages after <id> (or the last `limit`, 1-100, default 60, with `more` when older exist).
+// GET ?room=&before=<id>&limit= -> the `limit` messages before <id> (ascending) + `more` (15-dic: the app pages back 50 at a time).
+//                            Event/side rooms are public to read;
 //                            order rooms only for the buyer, the seller and Sides admins. Clients poll every few seconds.
 // GET ?rooms=1            -> your order rooms and 1:1 rooms with the last message (for the Chats tab)
 // GET ?dm=<profile uuid>   -> the 1:1 room name with that profile (auth). Only the two people and Sides admins read or write it.
-// POST {room, body}       -> send (auth; not blocked; 1-1000 chars)
+// POST {room, body}       -> send (auth; not blocked; 1-500 chars). 15-dic (Redox feedback), api/_chatguard.js: 400 chat_link (URLs,
+//                            «dot com»), chat_too_long (>500), chat_offensive (insults, seed/DM bait), chat_repeat (same text in
+//                            this room within 10 min), 429 chat_rate (>8 per minute). Sides system messages (admins) skip them.
 // DELETE ?id=<id>         -> admins only (moderation of a reported message). 10-dic (feedback d77a125f, Redox): users can't delete
 //                            their messages; the chat is the record of the deal (403 messages_cant_be_deleted)
 const { send } = require("./_helius");
@@ -59,26 +63,42 @@ module.exports = async (req, res) => {
       }
       const room = A.q(req, "room"), R = C.parseRoom(room);
       if (!R) return send(res, 400, { ok: false, error: "bad_room" });
-      const after = A.q(req, "after");
+      const after = A.q(req, "after"), before = A.q(req, "before"), lim = A.q(req, "limit");
       if (after && !/^\d{1,15}$/.test(after)) return send(res, 400, { ok: false, error: "bad_after" });
+      if (before && !/^\d{1,15}$/.test(before)) return send(res, 400, { ok: false, error: "bad_before" });
+      if (lim && !(/^\d{1,3}$/.test(lim) && +lim >= 1 && +lim <= 100)) return send(res, 400, { ok: false, error: "bad_limit" });
+      const n = lim ? +lim : 60;
       let u = null;
       if (R.type === "order") { u = await A.requireUser(req, { allowBlocked: true }); if (!(await canOrderRoom(u, R.order))) return send(res, 404, { ok: false, error: "not_found" }); }
       else if (R.type === "dm") { u = await A.requireUser(req, { allowBlocked: true }); if (!canDm(u, R)) return send(res, 404, { ok: false, error: "not_found" }); }
       else u = await A.optionalUser(req).catch(() => null);
-      let rows;
+      let rows, more;
       if (after) rows = await A.sb("chat_messages?room=eq." + encodeURIComponent(room) + "&id=gt." + after + "&select=" + MC + "&order=id.asc&limit=100");
-      else rows = ((await A.sb("chat_messages?room=eq." + encodeURIComponent(room) + "&select=" + MC + "&order=id.desc&limit=60")) || []).reverse();
+      else {
+        // one extra row tells whether older messages exist
+        rows = (await A.sb("chat_messages?room=eq." + encodeURIComponent(room) + (before ? "&id=lt." + before : "") + "&select=" + MC + "&order=id.desc&limit=" + (n + 1))) || [];
+        more = rows.length > n;
+        rows = rows.slice(0, n).reverse();
+      }
       const me = u && u.profile && u.profile.id;
-      return send(res, 200, { ok: true, room, messages: (rows || []).filter(m => !(m.deleted_at && !after)).map(m => out(m, me)) });
+      const body = { ok: true, room, messages: (rows || []).filter(m => !(m.deleted_at && !after)).map(m => out(m, me)) };
+      if (!after) body.more = more;
+      return send(res, 200, body);
     }
     if (req.method === "POST") {
       await A.guard(req, "chat_post", 200, 60);
       const u = await A.requireUser(req);
-      await A.limit("u:" + u.profile.id + ":chat", 20, 60);
-      await A.limit("u:" + u.profile.id + ":chatday", 500, 86400);
       const b = A.body(req), room = String(b.room || ""), R = C.parseRoom(room);
       if (!R) return send(res, 400, { ok: false, error: "bad_room" });
       const text = A.text(b.body, 1, 1000); if (text === null) return send(res, 400, { ok: false, error: "bad_body" });
+      const system = u.admin && b.as === "sides";
+      const G = require("./_chatguard");
+      if (!system) {
+        const bad = G.check(text); if (bad) return send(res, 400, { ok: false, error: bad });
+      }
+      try { await A.limit("u:" + u.profile.id + ":chat", system ? 20 : G.PER_MIN, 60); }
+      catch (e) { if (e.message === "rate_limited") e.message = "chat_rate"; throw e; }
+      await A.limit("u:" + u.profile.id + ":chatday", 500, 86400);
       if (R.type === "order" && !(await canOrderRoom(u, R.order))) return send(res, 404, { ok: false, error: "not_found" });
       if (R.type === "dm") {
         if (!canDm(u, R)) return send(res, 404, { ok: false, error: "not_found" });
@@ -86,7 +106,12 @@ module.exports = async (req, res) => {
         const p = (await A.sb("profiles?id=eq." + peer + "&select=id,blocked_at")) || [];
         if (!p[0] || p[0].blocked_at) return send(res, 404, { ok: false, error: "not_found" });
       }
-      const kind = u.admin && b.as === "sides" ? "sides" : "user";
+      if (!system) {
+        const since = new Date(Date.now() - G.REPEAT_MS).toISOString();
+        const recent = (await A.sb("chat_messages?room=eq." + encodeURIComponent(room) + "&author_id=eq." + u.profile.id + "&created_at=gte." + since + "&select=body,created_at&order=id.desc&limit=10")) || [];
+        if (G.isRepeat(text, recent, Date.now())) return send(res, 400, { ok: false, error: "chat_repeat" });
+      }
+      const kind = system ? "sides" : "user";
       const m = await A.sb("chat_messages?select=" + MC, { method: "POST", body: { room, body: text, kind, author_id: u.profile.id }, headers: { prefer: "return=representation" } });
       if (R.type === "order") { // 6-dic: the other side's bell (test app, SIDES_INBOX=1; one unread per room)
         const I = require("./_inbox");

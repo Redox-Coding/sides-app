@@ -122,4 +122,50 @@ function verifyWalletToken(token, now) {
   if (typeof p.iat !== "number" || p.iat > t + 60) throw err("invalid_token", 401);
   return { sub: p.sub, wallet: p.sub.slice(7), iat: p.iat, exp: p.exp, iss: "dentro" };
 }
-module.exports = { challenge, login, verifyWalletToken, isWalletToken, format, parse, b58enc, b58dec, DOMAIN, TTL_MS, SESSION_S };
+// 15-dic (Redox feedback): the daily points claim needs a signature from the wallet. Plain text (wallets show it as is),
+// one line per field; the nonce is an HMAC of (network, wallet, day, issuedAt, expiration): stateless, nothing stored.
+// Replays are harmless: the ledger takes one "daily" row per profile and UTC day.
+const CLAIM_HEAD = "Dentro daily points";
+const claimNonce = (addr, day, iat, exp) => hmac(secret(), "claim-nonce|" + network() + "|" + addr + "|" + day + "|" + iat + "|" + exp).toString("hex").slice(0, 32);
+function claimChallenge(address, now) {
+  const k = candidates(String(address || ""), 32)[0];
+  if (!k) throw err("no_wallet", 400);
+  const addr = b58enc(k), t = Math.floor((now || Date.now()) / 1000) * 1000;
+  const day = new Date(t).toISOString().slice(0, 10), issuedAt = new Date(t).toISOString(), expirationTime = new Date(t + TTL_MS).toISOString();
+  const nonce = claimNonce(addr, day, issuedAt, expirationTime);
+  const message = CLAIM_HEAD + "\nWallet: " + addr + "\nDay: " + day + "\nNonce: " + nonce + "\nIssued At: " + issuedAt + "\nExpiration Time: " + expirationTime;
+  return { message, day, nonce, expires_at: expirationTime };
+}
+// b: {message (text) | signedMessage (base64), signature (base58|base64; 64 bytes, or the signed payload message+signature)}.
+function verifyClaim(address, b, now) {
+  now = now || Date.now();
+  b = b || {};
+  if (b.signature == null || (b.message == null && b.signedMessage == null)) throw err("signature_required", 400);
+  let msg = null;
+  if (typeof b.message === "string") msg = Buffer.from(b.message, "utf8");
+  else if (typeof b.signedMessage === "string" && /^[A-Za-z0-9+/_-]+={0,2}$/.test(b.signedMessage)) msg = Buffer.from(b.signedMessage.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+  if (!msg || !msg.length || msg.length > 1024) throw err("bad_message", 400);
+  const text = msg.toString("utf8");
+  if (!Buffer.from(text, "utf8").equals(msg)) throw err("bad_message", 400);
+  const m = /^Dentro daily points\nWallet: ([1-9A-HJ-NP-Za-km-z]{32,44})\nDay: (\d{4}-\d{2}-\d{2})\nNonce: ([0-9a-f]{32})\nIssued At: (\S+)\nExpiration Time: (\S+)$/.exec(text);
+  if (!m) throw err("bad_message", 400);
+  const [, addr, day, nonce, issuedAt, expirationTime] = m;
+  const pk = candidates(String(address || ""), 32)[0];
+  if (!pk) throw err("no_wallet", 400);
+  if (b58enc(pk) !== addr) throw err("wallet_mismatch", 403);
+  const iat = Date.parse(issuedAt), exp = Date.parse(expirationTime);
+  if (!isFinite(iat) || !isFinite(exp) || exp < iat || exp - iat > TTL_MS || iat > now + 60e3 || day !== new Date(iat).toISOString().slice(0, 10)) throw err("bad_message", 400);
+  if (now > exp) throw err("challenge_expired", 401);
+  if (day !== new Date(now).toISOString().slice(0, 10)) throw err("wrong_day", 400);
+  if (!sameStr(nonce, claimNonce(addr, day, issuedAt, expirationTime))) throw err("bad_nonce", 401);
+  const key = crypto.createPublicKey({ key: Buffer.concat([SPKI, pk]), format: "der", type: "spki" });
+  const sigs = candidates(b.signature, 64);
+  // Some MWA wallets answer signMessages with the signed payload (message bytes + 64-byte signature).
+  if (!sigs.length && typeof b.signature === "string" && /^[A-Za-z0-9+/_-]+={0,2}$/.test(b.signature) && b.signature.length < 2000) {
+    const raw = Buffer.from(b.signature.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+    if (raw.length === msg.length + 64 && raw.subarray(0, msg.length).equals(msg)) sigs.push(raw.subarray(msg.length));
+  }
+  if (!sigs.some(s => crypto.verify(null, msg, key, s))) throw err("bad_signature", 401);
+  return { address: addr, day };
+}
+module.exports = { challenge, login, verifyWalletToken, isWalletToken, format, parse, b58enc, b58dec, claimChallenge, verifyClaim, DOMAIN, TTL_MS, SESSION_S };

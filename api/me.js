@@ -4,7 +4,8 @@
 //   POST {action:"wallet_login", message|signedMessage, signature, address|publicKey?} -> {token, expires_at, profile, ...}
 // GET|POST -> verify token, sync profile from Privy (email + Solana wallet) into Supabase, return it.
 // PATCH {display_name} -> rename (2-32 chars, no < >).
-// GET ?points=1 -> your points (no cash value) · POST {action:"claim_points"} -> once per UTC day (dentro-seeker#32)
+// GET ?points=1 -> your points (no cash value) · POST {action:"claim_points", message, signature} -> once per UTC day (dentro-seeker#32)
+//   POST {action:"claim_challenge"} -> {message, day, nonce, expires_at, claimed_today}: text the wallet signs for claim_points (5 min)
 // GET ?inbox=1 -> your notifications (bell) · POST {action:"inbox_read", upto} -> mark them read (api/_inbox.js, SIDES_INBOX=1)
 const { send } = require("./_helius");
 const A = require("./_auth");
@@ -36,10 +37,15 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
       return send(res, 200, await require("./_points").summary(profile.id));
     }
-    if (req.method === "POST" && A.body(req).action === "claim_points") {
-      const { profile } = await A.requireUser(req);
+    if (req.method === "POST" && (act === "claim_challenge" || act === "claim_points")) {
+      // 15-dic (Redox feedback): the daily claim needs a signature of the wallet (claim_challenge text, 5 min, today UTC).
+      const { profile, claims: c } = await A.requireUser(req);
       await A.limit("u:" + profile.id + ":points", 20, 3600);
-      return send(res, 200, await require("./_points").claim(profile.id));
+      const W = require("./_walletauth"), P = require("./_points"), wallet = c.wallet || (profile && profile.solana_address);
+      if (act === "claim_challenge") return send(res, 200, Object.assign({ ok: true, claimed_today: await P.claimedToday(profile.id) }, W.claimChallenge(wallet)));
+      if (await P.claimedToday(profile.id)) return send(res, 200, await P.claim(profile.id));
+      W.verifyClaim(wallet, A.body(req));
+      return send(res, 200, await P.claim(profile.id));
     }
     if (req.method === "GET" && A.q(req, "inbox")) { // 6-dic: the bell (test app)
       const { profile } = await A.requireUser(req, { allowBlocked: true });

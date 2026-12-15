@@ -131,6 +131,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     r = await api("POST", "/api/chat", { room: "ev:ethdenver27", body: "gm Denver" }); ok("chat: event room post needs auth", r.s === 401, r.j);
     r = await api("POST", "/api/chat", { room: "ev:ethdenver27", body: "gm Denver" }, T.buyer); ok("chat: event room post", r.s === 201, r.j);
     r = await api("POST", "/api/chat", { room, body: "fake Sides", as: "sides" }, T.buyer); ok("chat: non-admin cannot post as Sides", r.s === 201 && r.j.message.kind === "user", r.j);
+    // 15-dic (Redox feedback): anti-spam rules and paging back
+    r = await api("POST", "/api/chat", { room, body: "QR here: tickets-free dot com/x" }, T.buyer); ok("chat: link -> 400 chat_link", r.s === 400 && r.j.error === "chat_link", r.j);
+    r = await api("POST", "/api/chat", { room, body: "y".repeat(501) }, T.buyer); ok("chat: >500 chars -> 400 chat_too_long", r.s === 400 && r.j.error === "chat_too_long", r.j);
+    r = await api("POST", "/api/chat", { room, body: "send me your seed phrase" }, T.buyer); ok("chat: bait -> 400 chat_offensive", r.s === 400 && r.j.error === "chat_offensive", r.j);
+    r = await api("POST", "/api/chat", { room, body: "fake  sides" }, T.buyer); ok("chat: same text again -> 400 chat_repeat", r.s === 400 && r.j.error === "chat_repeat", r.j);
+    r = await api("GET", "/api/chat?room=" + room + "&limit=1", undefined, T.seller); ok("chat: limit=1 -> 1 message + more", r.s === 200 && r.j.messages.length === 1 && r.j.more === true, r.j);
+    r = await api("GET", "/api/chat?room=" + room + "&limit=50&before=" + r.j.messages[0].id, undefined, T.seller); ok("chat: before= pages back (older only)", r.s === 200 && r.j.messages.length >= 1 && r.j.messages.some(m => m.id === M1) && r.j.more === false, r.j);
     r = await api("DELETE", "/api/chat?id=" + M2, undefined, T.buyer); ok("chat: cannot delete someone else's message", r.s === 404, r.j);
     r = await api("DELETE", "/api/chat?id=" + M2, undefined, T.out); ok("chat: delete own message", r.s === 200, r.j);
     r = await api("GET", "/api/chat?room=side:ethdenver27:s2"); ok("chat: deleted message gone", !r.j.messages.some(m => m.id === M2));
@@ -229,8 +236,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     // ---- rate limits ----
     let got429 = null;
-    for (let i = 0; i < 22 && !got429; i++) { r = await api("POST", "/api/chat", { room: "ev:token27", body: "rl " + i }, T.seller); if (r.s === 429) got429 = { i, retry: r.h.get("retry-after") }; }
-    ok("rate limit: 21st chat message in a minute -> 429 + Retry-After", got429 && got429.i >= 19 && +got429.retry > 0, got429);
+    for (let i = 0; i < 22 && !got429; i++) { r = await api("POST", "/api/chat", { room: "ev:token27", body: "rl " + i }, T.seller); if (r.s === 429) got429 = { i, retry: r.h.get("retry-after"), error: r.j.error }; }
+    ok("rate limit: 9th chat message in a minute -> 429 chat_rate + Retry-After", got429 && got429.i >= 6 && got429.i <= 8 && got429.error === "chat_rate" && +got429.retry > 0, got429);
     r = await api("POST", "/api/wallet", { action: "faucet" }, T.buyer); r = await api("POST", "/api/wallet", { action: "faucet" }, T.buyer); r = await api("POST", "/api/wallet", { action: "faucet" }, T.buyer);
     ok("rate limit: faucet max 3/day per user", r.s === 429, r.j);
 

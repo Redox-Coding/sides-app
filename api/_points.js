@@ -105,6 +105,12 @@ async function summary(profileId) {
   };
 }
 
+async function claimedToday(profileId) {
+  const day = new Date().toISOString().slice(0, 10);
+  const have = (await A.sb("points_ledger?profile_id=eq." + profileId + "&reason=eq.daily&day=eq." + day + "&select=id&limit=1")) || [];
+  return have.length > 0;
+}
+
 async function claim(profileId) {
   const day = new Date().toISOString().slice(0, 10);
   const have = (await A.sb("points_ledger?profile_id=eq." + profileId + "&reason=eq.daily&day=eq." + day + "&select=id&limit=1")) || [];
@@ -171,4 +177,4 @@ async function grant(orderOrId) {
   return { ok: true, inserted };
 }
 
-module.exports = { PER_USDC, DAILY, WEEK_CAP, ATTEND, NOTE, awardsFor, attendFor, weekStart, pairKey, sameParty, floorPoints, summary, claim, grant, total };
+module.exports = { claimedToday, PER_USDC, DAILY, WEEK_CAP, ATTEND, NOTE, awardsFor, attendFor, weekStart, pairKey, sameParty, floorPoints, summary, claim, grant, total };
