@@ -1,0 +1,444 @@
+{
+ "pr": 654,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-14T20:10:45Z",
+ "commit": "22510ea7fdc04ed91d86f3245191b66b49682133",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-20",
+  "C-40"
+ ],
+ "linea": "La página de Loop se ve bien y la lista cambia con cada actualización, pero la marca no sigue al estado «Lista. Falta juntarla.»: sigue girando como «En marcha».",
+ "motivos": [
+  "La descripción dice «cambia las marcas sola», pero loop.html es HTML estático: la PR solo cambia 2 líneas (la hora y el texto de pr-57) y no hay lógica que lea propuestas ni elija la marca. Las marcas las escribe un script externo en cada PR.",
+  "Marca incoherente con el texto: «UI copy diet. Lista. Falta juntarla.» (antes de #654), y después «Pay. Lista. Falta juntarla.» (#700), «Pay with», «Profile» y «Signed daily points…» (#693, #694, #696) se publicaron con el spinner y aria-label «En marcha». #654 solo igualó el texto («En marcha.») en vez de dar a «Lista» su propia marca (p. ej. ✓ o →). El script generador debe asignar una marca distinta a ese estado (visto en 390 y 1280).",
+  "Títulos de PR en bruto en la lista (C-20): «Signed daily points claim, server-paged chat with refusal messages, no Sign test message» (#692-#696) y «Release v0.7.1-rc.1 (vc25)» salen largos, en inglés y con jerga en una página en español; debería ser una frase corta.",
+  "Enlace «Descargar la app 0.5.9» mide 17 px de alto en 390 (C-40, mínimo 44 px). Además la tarjeta dice 0.5.9 mientras la lista dice «Release v0.7.1-rc.1 en marcha»: la versión de descarga está atrasada y la página no avisa.",
+  "Cada actualización llega como una PR distinta con el mismo título «Loop: la lista de ahora se actualiza sola.» (#654 y #691-#701), lo que dificulta localizar qué cambió (C-53)."
+ ],
+ "ojo": "Lo que sí cumple y se vio con clics reales: el pie del mercado abre /loop en 390 táctil y 1280, sin desborde, sin errores JS, el spinner se para con «reducir movimiento», tocar leyenda y filas no rompe nada y atrás vuelve al mercado. La lista publicada hoy (#701: pr-92 En marcha, pr-27 Problema, pr-21 En cola, paloma Cancelada) es coherente. La página no usa tarjetas ni hojas de la app, así que C-03 no aplica.",
+ "criterio_nuevo": "💡 Una página generada por script muestra para cada estado una marca propia y su aria-label coincide con el texto; el revisor lo comprueba comparando marca y texto de cada fila.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-654",
+  "base": "/home/node/.dentro-direccion/pruebas/base-e75ef6ec0696/hechos.json",
+  "jefe": [
+   {
+    "que": "pie del mercado → «Loop» abre la página — url https://sides-preview.vercel.app/loop; enlace 52x44px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "sin desborde horizontal — {\"sw\": 390, \"cw\": 390, \"fuera\": []}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-92 — marca «En marcha» spinner=True · texto «Release v0.7.1-rc.1 (vc25). En marcha. | Escriba»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-27 — marca «Problema» spinner=False · texto «! | La prueba con la sesión iniciada. La prueba falló. No se junta. | Escriba»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-21 — marca «En cola» spinner=False · texto «→ | Ofertas en vez de avisos de precio. En espera. | Escriba»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: paloma — marca «Cancelada» spinner=False · texto «✕ | La paloma. Cancelada. No entra en la app hasta que lo digáis. | Chain Detective»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "tocar leyenda y filas no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_ahora.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y su destino responde — HEAD 200; alto 17px (44 mín. para toque); href d/v0.5.9-rc.1/dentro-seeker-0.5.9-d08f7f9.apk",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_descarga.png"
+   },
+   {
+    "que": "la tarjeta de descarga coincide con el release que la lista dice en marcha — descarga 0.5.9 · lista «Release v0.7.1-rc.1»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_descarga.png"
+   },
+   {
+    "que": "con «reducir movimiento» el spinner se para (C-43) — animation-name=none",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "volver atrás desde Loop devuelve al mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pie del mercado → «Loop» abre la página — url https://sides-preview.vercel.app/loop; enlace 52x44px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "sin desborde horizontal — {\"sw\": 1280, \"cw\": 1280, \"fuera\": []}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-92 — marca «En marcha» spinner=True · texto «Release v0.7.1-rc.1 (vc25). En marcha. | Escriba»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-27 — marca «Problema» spinner=False · texto «! | La prueba con la sesión iniciada. La prueba falló. No se junta. | Escriba»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-21 — marca «En cola» spinner=False · texto «→ | Ofertas en vez de avisos de precio. En espera. | Escriba»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: paloma — marca «Cancelada» spinner=False · texto «✕ | La paloma. Cancelada. No entra en la app hasta que lo digáis. | Chain Detective»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "tocar leyenda y filas no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_ahora.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y su destino responde — HEAD 200; alto 17px (44 mín. para toque); href d/v0.5.9-rc.1/dentro-seeker-0.5.9-d08f7f9.apk",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_descarga.png"
+   },
+   {
+    "que": "la tarjeta de descarga coincide con el release que la lista dice en marcha — descarga 0.5.9 · lista «Release v0.7.1-rc.1»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_descarga.png"
+   },
+   {
+    "que": "con «reducir movimiento» el spinner se para (C-43) — animation-name=none",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "volver atrás desde Loop devuelve al mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Loop con sesión de comprador — no se pudo: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Loop con sesión de comprador — no se pudo: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "HTML de la PR (antes/PR/tras #700) renderizado en local: «Lista. Falta juntarla.» sigue con el spinner «En marcha» (pr-57 antes de #654 y pr-91 tras #700)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_local_loop_tras_700_ahora.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía), así que solo se probó como visitante. Loop no depende de la sesión (HTML estático), pero no se comprobó con sesión (C-01).",
+   "El estado «Lista» con spinner solo se vio en el HTML de los commits #654 y #700 renderizado en local: la página publicada hoy ya no tiene ninguna fila en ese estado.",
+   "No se probó la descarga del APK (solo HEAD 200) ni ninguna tarjeta, hoja o flujo de dinero: la PR solo toca web/loop.html.",
+   "La descripción no enlaza feedback ni punto de la Test guide (C-54); no se pudo verificar si la PR lo añadió."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_descarga.png",
+   "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_descarga.png",
+   "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_local_loop_tras_700_ahora.png",
+   "/home/node/.dentro-direccion/pruebas/base-e75ef6ec0696/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-654/390_visitante_loop_llegada.jpg",
+   "direccion/pruebas/PR-654/390_visitante_loop_descarga.jpg",
+   "direccion/pruebas/PR-654/1280_visitante_loop_descarga.jpg",
+   "direccion/pruebas/PR-654/390_local_loop_tras_700_ahora.jpg",
+   "direccion/pruebas/PR-654/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-20",
+   "C-40"
+  ],
+  "linea": "La página de Loop se ve bien y la lista cambia con cada actualización, pero la marca no sigue al estado «Lista. Falta juntarla.»: sigue girando como «En marcha».",
+  "motivos": [
+   "La descripción dice «cambia las marcas sola», pero loop.html es HTML estático: la PR solo cambia 2 líneas (la hora y el texto de pr-57) y no hay lógica que lea propuestas ni elija la marca. Las marcas las escribe un script externo en cada PR.",
+   "Marca incoherente con el texto: «UI copy diet. Lista. Falta juntarla.» (antes de #654), y después «Pay. Lista. Falta juntarla.» (#700), «Pay with», «Profile» y «Signed daily points…» (#693, #694, #696) se publicaron con el spinner y aria-label «En marcha». #654 solo igualó el texto («En marcha.») en vez de dar a «Lista» su propia marca (p. ej. ✓ o →). El script generador debe asignar una marca distinta a ese estado (visto en 390 y 1280).",
+   "Títulos de PR en bruto en la lista (C-20): «Signed daily points claim, server-paged chat with refusal messages, no Sign test message» (#692-#696) y «Release v0.7.1-rc.1 (vc25)» salen largos, en inglés y con jerga en una página en español; debería ser una frase corta.",
+   "Enlace «Descargar la app 0.5.9» mide 17 px de alto en 390 (C-40, mínimo 44 px). Además la tarjeta dice 0.5.9 mientras la lista dice «Release v0.7.1-rc.1 en marcha»: la versión de descarga está atrasada y la página no avisa.",
+   "Cada actualización llega como una PR distinta con el mismo título «Loop: la lista de ahora se actualiza sola.» (#654 y #691-#701), lo que dificulta localizar qué cambió (C-53)."
+  ],
+  "ojo": "Lo que sí cumple y se vio con clics reales: el pie del mercado abre /loop en 390 táctil y 1280, sin desborde, sin errores JS, el spinner se para con «reducir movimiento», tocar leyenda y filas no rompe nada y atrás vuelve al mercado. La lista publicada hoy (#701: pr-92 En marcha, pr-27 Problema, pr-21 En cola, paloma Cancelada) es coherente. La página no usa tarjetas ni hojas de la app, así que C-03 no aplica.",
+  "criterio_nuevo": "💡 Una página generada por script muestra para cada estado una marca propia y su aria-label coincide con el texto; el revisor lo comprueba comparando marca y texto de cada fila.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "pie del mercado → «Loop» abre la página — url https://sides-preview.vercel.app/loop; enlace 52x44px",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "sin desborde horizontal — {\"sw\": 390, \"cw\": 390, \"fuera\": []}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-92 — marca «En marcha» spinner=True · texto «Release v0.7.1-rc.1 (vc25). En marcha. | Escriba»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-27 — marca «Problema» spinner=False · texto «! | La prueba con la sesión iniciada. La prueba falló. No se junta. | Escriba»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-21 — marca «En cola» spinner=False · texto «→ | Ofertas en vez de avisos de precio. En espera. | Escriba»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: paloma — marca «Cancelada» spinner=False · texto «✕ | La paloma. Cancelada. No entra en la app hasta que lo digáis. | Chain Detective»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_llegada.png"
+   },
+   {
+    "que": "tocar leyenda y filas no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_ahora.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y su destino responde — HEAD 200; alto 17px (44 mín. para toque); href d/v0.5.9-rc.1/dentro-seeker-0.5.9-d08f7f9.apk",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_descarga.png"
+   },
+   {
+    "que": "la tarjeta de descarga coincide con el release que la lista dice en marcha — descarga 0.5.9 · lista «Release v0.7.1-rc.1»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_visitante_loop_descarga.png"
+   },
+   {
+    "que": "con «reducir movimiento» el spinner se para (C-43) — animation-name=none",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "volver atrás desde Loop devuelve al mercado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pie del mercado → «Loop» abre la página — url https://sides-preview.vercel.app/loop; enlace 52x44px",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "sin desborde horizontal — {\"sw\": 1280, \"cw\": 1280, \"fuera\": []}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-92 — marca «En marcha» spinner=True · texto «Release v0.7.1-rc.1 (vc25). En marcha. | Escriba»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-27 — marca «Problema» spinner=False · texto «! | La prueba con la sesión iniciada. La prueba falló. No se junta. | Escriba»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: pr-21 — marca «En cola» spinner=False · texto «→ | Ofertas en vez de avisos de precio. En espera. | Escriba»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "marca coherente con el texto: paloma — marca «Cancelada» spinner=False · texto «✕ | La paloma. Cancelada. No entra en la app hasta que lo digáis. | Chain Detective»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_llegada.png"
+   },
+   {
+    "que": "tocar leyenda y filas no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_ahora.png"
+   },
+   {
+    "que": "enlace «Descargar la app» visible y su destino responde — HEAD 200; alto 17px (44 mín. para toque); href d/v0.5.9-rc.1/dentro-seeker-0.5.9-d08f7f9.apk",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_descarga.png"
+   },
+   {
+    "que": "la tarjeta de descarga coincide con el release que la lista dice en marcha — descarga 0.5.9 · lista «Release v0.7.1-rc.1»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/1280_visitante_loop_descarga.png"
+   },
+   {
+    "que": "con «reducir movimiento» el spinner se para (C-43) — animation-name=none",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "volver atrás desde Loop devuelve al mercado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Loop con sesión de comprador — no se pudo: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Loop con sesión de comprador — no se pudo: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "HTML de la PR (antes/PR/tras #700) renderizado en local: «Lista. Falta juntarla.» sigue con el spinner «En marcha» (pr-57 antes de #654 y pr-91 tras #700)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-654/jefe/390_local_loop_tras_700_ahora.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía), así que solo se probó como visitante. Loop no depende de la sesión (HTML estático), pero no se comprobó con sesión (C-01).",
+   "El estado «Lista» con spinner solo se vio en el HTML de los commits #654 y #700 renderizado en local: la página publicada hoy ya no tiene ninguna fila en ese estado.",
+   "No se probó la descarga del APK (solo HEAD 200) ni ninguna tarjeta, hoja o flujo de dinero: la PR solo toca web/loop.html.",
+   "La descripción no enlaza feedback ni punto de la Test guide (C-54); no se pudo verificar si la PR lo añadió."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T17:02:00Z",
+ "salida": "🔁"
+}
