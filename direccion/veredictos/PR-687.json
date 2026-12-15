@@ -1,0 +1,174 @@
+{
+ "pr": 687,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-15T10:51:01Z",
+ "commit": "dbb42fd98d7e591e334734c830badac3877a582c",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-01"
+ ],
+ "linea": "La web dice que la lista de \"Ahora y después\" se actualiza sola sin modelo, pero es HTML fijo: hay que escribirla a mano y abrir una PR nueva cada vez para cambiar un solo punto o la hora.",
+ "motivos": [
+  "C-02: la PR #687 dice \"La página lee las propuestas abiertas y cambia las marcas sola. Sin modelo\", pero el diff de dbb42fd solo añade 4 líneas de <li> escritas a mano y cambia la hora del texto a mano (de 08:50 a 10:50 UTC). No hay ningún <script> en loop.html que lea nada ni cambie marcas.",
+  "C-01: no se puede dar por probado que \"se actualiza sola\" porque después de esta PR se fusionaron 18 PRs más (desde #688 hasta #706) con el MISMO título \"Loop: la lista de ahora se actualiza sola\", y cada una edita a mano la misma lista y la misma hora (visto en #706: se quita un <li> y se cambia la hora, todo a mano, mismo autor). Si de verdad se actualizara sola, no haría falta una PR por cambio.",
+  "Dónde lo ve el usuario: en https://sides-preview.vercel.app/loop.html, sección \"Ahora y después\", en 390 y 1280, visible para cualquiera sin sesión."
+ ],
+ "ojo": "Esta PR solo toca una página informativa interna (loop.html) para el propio equipo, no un flujo de comprar/vender/entradas; por eso la mayoría del checklist de tarjetas, QR, colateral y sesión de comprador no aplica a este cambio concreto.",
+ "criterio_nuevo": "💡 Una PR que afirma que algo \"se actualiza solo\" o \"sin modelo\" debe venir con el código que lo hace (script, cron, fetch) en el propio diff; si el diff solo edita texto o HTML a mano, la descripción no puede decir que es automático.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/hechos.json",
+  "jefe": [
+   {
+    "que": "Cargar /loop.html sin sesión y mirar el texto \"Ahora y después\" y la hora de actualización",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html sin sesión y mirar el texto \"Ahora y después\" y la hora de actualización",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html con sesión de comprador y entrar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html con sesión de comprador y entrar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/1280_comprador_loop.png"
+   },
+   {
+    "que": "Leer el diff del commit fusionado dbb42fd9 (web/loop.html): confirmar que solo añade <li> fijos y cambia una hora a mano, sin ningún <script> de lectura automática",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "n/a (lectura de git, no captura)"
+   },
+   {
+    "que": "Comparar dbb42fd9 con las 18 PRs fusionadas después (#688–#706) sobre el mismo fichero: todas repiten el mismo patrón manual",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "n/a (lectura de git, no captura)"
+   }
+  ],
+  "limites": [
+   "loop.html no tiene lógica de sesión propia (no existe window.S ni realLogin en esa página): al intentar realLogin() y esperar S.user.real, Playwright da error de CSP (unsafe-eval bloqueado) porque esa función simplemente no existe ahí. No es un fallo de la PR: es que esta página no forma parte del flujo autenticado de comprar/vender, así que \"con sesión\" no aporta nada distinto a \"sin sesión\" en esta pantalla.",
+   "No se probó ningún tipo de tarjeta (entrada, QR, con/sin colateral, propia/de otro, vendida) porque esta PR no toca esas pantallas; el único fichero cambiado es web/loop.html.",
+   "Las alertas de la sección Feedback (70 parados >24h, cálculo sin correr hace 20 min, 'aplicado' sin PR fusionada) no se investigaron a fondo: son de otras áreas del tablero y no están relacionadas con el cambio de esta PR en loop.html, pero quedan apuntadas porque el mensaje pedía señalarlas (C-70)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/390_visitante_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/1280_visitante_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/390_comprador_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/1280_comprador_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-687/390_visitante_loop.jpg",
+   "direccion/pruebas/PR-687/1280_visitante_loop.jpg",
+   "direccion/pruebas/PR-687/390_comprador_loop.jpg",
+   "direccion/pruebas/PR-687/1280_comprador_loop.jpg",
+   "direccion/pruebas/PR-687/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-687/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-687/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-687/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-01"
+  ],
+  "linea": "La web dice que la lista de \"Ahora y después\" se actualiza sola sin modelo, pero es HTML fijo: hay que escribirla a mano y abrir una PR nueva cada vez para cambiar un solo punto o la hora.",
+  "motivos": [
+   "C-02: la PR #687 dice \"La página lee las propuestas abiertas y cambia las marcas sola. Sin modelo\", pero el diff de dbb42fd solo añade 4 líneas de <li> escritas a mano y cambia la hora del texto a mano (de 08:50 a 10:50 UTC). No hay ningún <script> en loop.html que lea nada ni cambie marcas.",
+   "C-01: no se puede dar por probado que \"se actualiza sola\" porque después de esta PR se fusionaron 18 PRs más (desde #688 hasta #706) con el MISMO título \"Loop: la lista de ahora se actualiza sola\", y cada una edita a mano la misma lista y la misma hora (visto en #706: se quita un <li> y se cambia la hora, todo a mano, mismo autor). Si de verdad se actualizara sola, no haría falta una PR por cambio.",
+   "Dónde lo ve el usuario: en https://sides-preview.vercel.app/loop.html, sección \"Ahora y después\", en 390 y 1280, visible para cualquiera sin sesión."
+  ],
+  "ojo": "Esta PR solo toca una página informativa interna (loop.html) para el propio equipo, no un flujo de comprar/vender/entradas; por eso la mayoría del checklist de tarjetas, QR, colateral y sesión de comprador no aplica a este cambio concreto.",
+  "criterio_nuevo": "💡 Una PR que afirma que algo \"se actualiza solo\" o \"sin modelo\" debe venir con el código que lo hace (script, cron, fetch) en el propio diff; si el diff solo edita texto o HTML a mano, la descripción no puede decir que es automático.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Cargar /loop.html sin sesión y mirar el texto \"Ahora y después\" y la hora de actualización",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html sin sesión y mirar el texto \"Ahora y después\" y la hora de actualización",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html con sesión de comprador y entrar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html con sesión de comprador y entrar",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-687/jefe/1280_comprador_loop.png"
+   },
+   {
+    "que": "Leer el diff del commit fusionado dbb42fd9 (web/loop.html): confirmar que solo añade <li> fijos y cambia una hora a mano, sin ningún <script> de lectura automática",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "n/a (lectura de git, no captura)"
+   },
+   {
+    "que": "Comparar dbb42fd9 con las 18 PRs fusionadas después (#688–#706) sobre el mismo fichero: todas repiten el mismo patrón manual",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "n/a (lectura de git, no captura)"
+   }
+  ],
+  "limites": [
+   "loop.html no tiene lógica de sesión propia (no existe window.S ni realLogin en esa página): al intentar realLogin() y esperar S.user.real, Playwright da error de CSP (unsafe-eval bloqueado) porque esa función simplemente no existe ahí. No es un fallo de la PR: es que esta página no forma parte del flujo autenticado de comprar/vender, así que \"con sesión\" no aporta nada distinto a \"sin sesión\" en esta pantalla.",
+   "No se probó ningún tipo de tarjeta (entrada, QR, con/sin colateral, propia/de otro, vendida) porque esta PR no toca esas pantallas; el único fichero cambiado es web/loop.html.",
+   "Las alertas de la sección Feedback (70 parados >24h, cálculo sin correr hace 20 min, 'aplicado' sin PR fusionada) no se investigaron a fondo: son de otras áreas del tablero y no están relacionadas con el cambio de esta PR en loop.html, pero quedan apuntadas porque el mensaje pedía señalarlas (C-70)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T23:42:12Z",
+ "salida": "🔁"
+}
