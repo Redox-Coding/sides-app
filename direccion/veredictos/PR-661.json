@@ -1,0 +1,158 @@
+{
+ "pr": 661,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-14T23:31:03Z",
+ "commit": "3a4180a1b1279d74d875b6f56eb3ac1d97fb5d9d",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-01"
+ ],
+ "linea": "La página /loop dice «Esta lista se actualiza sola» pero es HTML estático sin ningún script que lea nada: cada vez que algo cambia, una persona edita el texto a mano y se fusiona una PR nueva (van más de 45 con el mismo título, #661 hasta al menos #706).",
+ "motivos": [
+  "C-02/promesa de la PR: la descripción dice «La página lee las propuestas abiertas y cambia las marcas sola. Sin modelo», pero el HTML servido en https://sides-preview.vercel.app/loop.html no tiene ni un <script> con lógica, ni fetch, ni XMLHttpRequest. Confirmado con Playwright (1280, visitante): has_script_tag=false, has_fetch=false. El comentario <!-- ahora-auto --> es solo una marca para que alguien pegue las líneas a mano; no hay nada que las genere solo.",
+  "El propio historial de commits de web/loop.html (git log) muestra la prueba de que no se actualiza sola: desde este PR #661 hasta hoy se han fusionado más de 45 PRs con el título idéntico «Loop: la lista de ahora se actualiza sola», cada una cambiando a mano la hora del pie de página y añadiendo/quitando una línea de la sección «Ahora y después» (ver ejemplo PR #706, commit 48d4875: solo cambia el timestamp y borra un <li> fijo). Eso es lo opuesto de «se actualiza sola»: se actualiza a base de que alguien (agente o persona) repita el trabajo manual y abra una PR cada vez.",
+  "La propia página miente al usuario que la lee: dice «se actualiza sola» cuando en realidad el contenido que ve depende de que el equipo recuerde editar el fichero a mano en cada vuelta. Si un día nadie edita, la página queda desactualizada sin avisar de que dejó de actualizarse."
+ ],
+ "ojo": "Hay alertas abiertas en la sección Feedback de sides-preview (#feedback) sin relación directa con esta PR: 58 feedbacks parados >24h en ⏳/🔧/🔁 y varios «aplicado» sin PR fusionada nombrada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…). No los evalúo a fondo aquí porque esta PR no toca el feedback ni esos ids, pero quedan en pie.",
+ "criterio_nuevo": "💡 Una página o texto que afirma explícitamente un comportamiento automático («se actualiza sola», «sin modelo», etc.) debe demostrarse con código que lo haga (script, cron, fetch): si el contenido en realidad lo edita una persona a mano PR a PR, el texto es engañoso y se devuelve aunque la maquetación esté bien.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f50905cdd996/hechos.json",
+  "jefe": [
+   {
+    "que": "cargar /loop.html y leer el texto completo (título, versión, hecho por nosotros, ahora y después, qué falta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "cargar /loop.html en escritorio, revisar maquetación sin desbordes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/1280_visitante_loop_pagina.png"
+   },
+   {
+    "que": "buscar en el HTML servido un <script> con lógica, fetch o XMLHttpRequest que lea 'propuestas abiertas' y escriba las marcas solo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/1280_visitante_loop_pagina.png"
+   },
+   {
+    "que": "revisar consola JS durante la carga (pageerror y console.error) en ambos tamaños",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "contrastar el commit de la PR (3a4180a) y commits posteriores que tocan el mismo fichero (git log --oneline -- web/loop.html) para ver si la lista cambia sola entre fusiones o solo cuando hay una PR nueva",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Esta PR solo toca web/loop.html, una página estática informativa de estado interno; no toca flujos de comprar/ofertar/vender ni tarjetas de entrada/QR/colateral, así que no apliqué la matriz completa de clics en hojas de compra que pide la ficha del área (no hay nada de eso que probar en este diff).",
+   "/loop.html no pide sesión para nada de lo que muestra, así que no hubo diferencia que probar entre visitante y comprador; no cargué storage_state de comprador para esta PR porque no cambia nada dependiente de sesión.",
+   "No evalué a fondo las alertas de la sección Feedback (58 parados >24h, 'aplicado' sin PR) porque no están enlazadas a esta PR ni a loop.html; solo las anoto en 'ojo' para que no se pierdan.",
+   "No hice clic en «Descargar la app 0.5.9» (es una descarga de APK externa, no una acción de la app ni mueve dinero, pero no aporta nada a esta revisión): solo comprobé que el href apunta a la URL correcta de GitHub Releases."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/390_visitante_loop_pagina.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/1280_visitante_loop_pagina.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f50905cdd996/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f50905cdd996/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f50905cdd996/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f50905cdd996/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-661/390_visitante_loop_pagina.jpg",
+   "direccion/pruebas/PR-661/1280_visitante_loop_pagina.jpg",
+   "direccion/pruebas/PR-661/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-661/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-661/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-661/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-01"
+  ],
+  "linea": "La página /loop dice «Esta lista se actualiza sola» pero es HTML estático sin ningún script que lea nada: cada vez que algo cambia, una persona edita el texto a mano y se fusiona una PR nueva (van más de 45 con el mismo título, #661 hasta al menos #706).",
+  "motivos": [
+   "C-02/promesa de la PR: la descripción dice «La página lee las propuestas abiertas y cambia las marcas sola. Sin modelo», pero el HTML servido en https://sides-preview.vercel.app/loop.html no tiene ni un <script> con lógica, ni fetch, ni XMLHttpRequest. Confirmado con Playwright (1280, visitante): has_script_tag=false, has_fetch=false. El comentario <!-- ahora-auto --> es solo una marca para que alguien pegue las líneas a mano; no hay nada que las genere solo.",
+   "El propio historial de commits de web/loop.html (git log) muestra la prueba de que no se actualiza sola: desde este PR #661 hasta hoy se han fusionado más de 45 PRs con el título idéntico «Loop: la lista de ahora se actualiza sola», cada una cambiando a mano la hora del pie de página y añadiendo/quitando una línea de la sección «Ahora y después» (ver ejemplo PR #706, commit 48d4875: solo cambia el timestamp y borra un <li> fijo). Eso es lo opuesto de «se actualiza sola»: se actualiza a base de que alguien (agente o persona) repita el trabajo manual y abra una PR cada vez.",
+   "La propia página miente al usuario que la lee: dice «se actualiza sola» cuando en realidad el contenido que ve depende de que el equipo recuerde editar el fichero a mano en cada vuelta. Si un día nadie edita, la página queda desactualizada sin avisar de que dejó de actualizarse."
+  ],
+  "ojo": "Hay alertas abiertas en la sección Feedback de sides-preview (#feedback) sin relación directa con esta PR: 58 feedbacks parados >24h en ⏳/🔧/🔁 y varios «aplicado» sin PR fusionada nombrada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…). No los evalúo a fondo aquí porque esta PR no toca el feedback ni esos ids, pero quedan en pie.",
+  "criterio_nuevo": "💡 Una página o texto que afirma explícitamente un comportamiento automático («se actualiza sola», «sin modelo», etc.) debe demostrarse con código que lo haga (script, cron, fetch): si el contenido en realidad lo edita una persona a mano PR a PR, el texto es engañoso y se devuelve aunque la maquetación esté bien.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "cargar /loop.html y leer el texto completo (título, versión, hecho por nosotros, ahora y después, qué falta)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "cargar /loop.html en escritorio, revisar maquetación sin desbordes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/1280_visitante_loop_pagina.png"
+   },
+   {
+    "que": "buscar en el HTML servido un <script> con lógica, fetch o XMLHttpRequest que lea 'propuestas abiertas' y escriba las marcas solo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/1280_visitante_loop_pagina.png"
+   },
+   {
+    "que": "revisar consola JS durante la carga (pageerror y console.error) en ambos tamaños",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-661/jefe/390_visitante_loop_pagina.png"
+   },
+   {
+    "que": "contrastar el commit de la PR (3a4180a) y commits posteriores que tocan el mismo fichero (git log --oneline -- web/loop.html) para ver si la lista cambia sola entre fusiones o solo cuando hay una PR nueva",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Esta PR solo toca web/loop.html, una página estática informativa de estado interno; no toca flujos de comprar/ofertar/vender ni tarjetas de entrada/QR/colateral, así que no apliqué la matriz completa de clics en hojas de compra que pide la ficha del área (no hay nada de eso que probar en este diff).",
+   "/loop.html no pide sesión para nada de lo que muestra, así que no hubo diferencia que probar entre visitante y comprador; no cargué storage_state de comprador para esta PR porque no cambia nada dependiente de sesión.",
+   "No evalué a fondo las alertas de la sección Feedback (58 parados >24h, 'aplicado' sin PR) porque no están enlazadas a esta PR ni a loop.html; solo las anoto en 'ojo' para que no se pierdan.",
+   "No hice clic en «Descargar la app 0.5.9» (es una descarga de APK externa, no una acción de la app ni mueve dinero, pero no aporta nada a esta revisión): solo comprobé que el href apunta a la URL correcta de GitHub Releases."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T20:15:34Z",
+ "salida": "🔁"
+}
