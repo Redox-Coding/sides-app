@@ -1,0 +1,160 @@
+{
+ "pr": 663,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-14T23:50:46Z",
+ "commit": "a62273b21de75f937d5a4f7dde6db22a811ccece",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-01"
+ ],
+ "linea": "La página carga bien en móvil y escritorio, pero no es verdad que la lista se actualice sola: es un texto fijo que alguien edita a mano cada vez.",
+ "motivos": [
+  "C-02 — La PR dice «la página lee las propuestas abiertas y cambia las marcas sola, sin modelo», pero el diff de a62273b21de75f937d5a4f7dde6db22a811ccece solo cambia a mano la hora del texto y las <li> de la sección «Ahora y después»; web/loop.html no tiene ni un <script> (confirmado: 0 scripts en la página cargada) ni ningún fetch a GitHub/propuestas. No hay ningún mecanismo de lectura automática en todo el repo (sin rastro de 'ahora-auto' fuera del propio HTML, que es solo un comentario que marca dónde pegar la lista a mano). El propio historial de git lo delata: para mantener esa 'actualización sola' han tenido que fusionar más de 30 PR idénticas seguidas (#663, #675 a #706, todas tituladas igual) editando el mismo bloque a mano una y otra vez. Eso es justo lo contrario de lo prometido.",
+  "C-01 — No hay prueba de automatización porque no existe: no se puede dar por hecho algo que el propio código desmiente."
+ ],
+ "ojo": "Si lo que se quiso decir es que un agente/script externo (no visible en este repo) edita el HTML y lo comitea, entonces el texto de la PR debería decir eso (edición asistida) y no «lee las propuestas... sola, sin modelo», porque para el usuario que lee el historial de PRs parece un hand-edit manual y repetitivo.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-663",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/hechos.json",
+  "jefe": [
+   {
+    "que": "cargar /loop.html sin sesión y comprobar texto, hora y nº de scripts de la página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "cargar /loop.html sin sesión y comprobar texto, hora y nº de scripts de la página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "cargar /loop.html con sesión de comprador (realLogin) y comparar con la versión sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "cargar /loop.html con sesión de comprador (realLogin) y comparar con la versión sin sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/1280_comprador_loop_retest.png"
+   },
+   {
+    "que": "contar <script> en la página cargada para verificar si existe algún mecanismo de lectura automática de propuestas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/1280_visitante_loop.png"
+   }
+  ],
+  "limites": [
+   "loop.html es una página informativa de estado interno sin botones, hojas ni tarjetas de compra/venta: no aplica el checklist de entrada/QR con y sin colateral, propia/de otro, vendida — no hay nada de eso en este fichero.",
+   "No se pudo confirmar con login real de Privy/wallet (más allá de localStorage/estado guardado) porque realLogin() tardó más de 15 s en resolver S.user.real en la primera pasada; en la repetición con espera de selector en vez de red-idle, la página cargó en ~2 s sin errores, así que se trata de lentitud de red/CDN, no de un fallo del cambio.",
+   "Las alertas de la sección Feedback (58 parados >24 h, estado_feedback.py sin correr hace >20 min, 'aplicado' sin PR fusionada en 18e18e11/239e1520/8de88364/7c814ae0/c50ae7ff/a3ed34fd) son del sistema general, no de esta PR concreta; no las investigué a fondo porque esta PR no las toca.",
+   "No reviso el repositorio del script/agente que genera estos commits (si existe fuera de este repo); solo puedo juzgar lo que hay en web/loop.html y en el historial de git de este repositorio."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-c5a65a4d6087/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-663/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-663/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-663/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-663/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-663/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-663/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-663/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-663/390_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-01"
+  ],
+  "linea": "La página carga bien en móvil y escritorio, pero no es verdad que la lista se actualice sola: es un texto fijo que alguien edita a mano cada vez.",
+  "motivos": [
+   "C-02 — La PR dice «la página lee las propuestas abiertas y cambia las marcas sola, sin modelo», pero el diff de a62273b21de75f937d5a4f7dde6db22a811ccece solo cambia a mano la hora del texto y las <li> de la sección «Ahora y después»; web/loop.html no tiene ni un <script> (confirmado: 0 scripts en la página cargada) ni ningún fetch a GitHub/propuestas. No hay ningún mecanismo de lectura automática en todo el repo (sin rastro de 'ahora-auto' fuera del propio HTML, que es solo un comentario que marca dónde pegar la lista a mano). El propio historial de git lo delata: para mantener esa 'actualización sola' han tenido que fusionar más de 30 PR idénticas seguidas (#663, #675 a #706, todas tituladas igual) editando el mismo bloque a mano una y otra vez. Eso es justo lo contrario de lo prometido.",
+   "C-01 — No hay prueba de automatización porque no existe: no se puede dar por hecho algo que el propio código desmiente."
+  ],
+  "ojo": "Si lo que se quiso decir es que un agente/script externo (no visible en este repo) edita el HTML y lo comitea, entonces el texto de la PR debería decir eso (edición asistida) y no «lee las propuestas... sola, sin modelo», porque para el usuario que lee el historial de PRs parece un hand-edit manual y repetitivo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "cargar /loop.html sin sesión y comprobar texto, hora y nº de scripts de la página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "cargar /loop.html sin sesión y comprobar texto, hora y nº de scripts de la página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "cargar /loop.html con sesión de comprador (realLogin) y comparar con la versión sin sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "cargar /loop.html con sesión de comprador (realLogin) y comparar con la versión sin sesión",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/1280_comprador_loop_retest.png"
+   },
+   {
+    "que": "contar <script> en la página cargada para verificar si existe algún mecanismo de lectura automática de propuestas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "proyectos/sides/qa/direccion/PR-663/jefe/1280_visitante_loop.png"
+   }
+  ],
+  "limites": [
+   "loop.html es una página informativa de estado interno sin botones, hojas ni tarjetas de compra/venta: no aplica el checklist de entrada/QR con y sin colateral, propia/de otro, vendida — no hay nada de eso en este fichero.",
+   "No se pudo confirmar con login real de Privy/wallet (más allá de localStorage/estado guardado) porque realLogin() tardó más de 15 s en resolver S.user.real en la primera pasada; en la repetición con espera de selector en vez de red-idle, la página cargó en ~2 s sin errores, así que se trata de lentitud de red/CDN, no de un fallo del cambio.",
+   "Las alertas de la sección Feedback (58 parados >24 h, estado_feedback.py sin correr hace >20 min, 'aplicado' sin PR fusionada en 18e18e11/239e1520/8de88364/7c814ae0/c50ae7ff/a3ed34fd) son del sistema general, no de esta PR concreta; no las investigué a fondo porque esta PR no las toca.",
+   "No reviso el repositorio del script/agente que genera estos commits (si existe fuera de este repo); solo puedo juzgar lo que hay en web/loop.html y en el historial de git de este repositorio."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-15T20:32:48Z",
+ "salida": "🔁"
+}
