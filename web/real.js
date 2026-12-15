@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const IMGRE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const ST = { pending: "pending", paid: "unlocked", issue: "issue", dispute: "dispute", released: "released", refunded: "refunded" };
-LABEL.pending = "Waiting for payment";
+LABEL.pending = "Waiting for payment"; LABEL.refund_due = "Refund due"; ST.refund_due = "refund due";
 const EXP = "https://explorer.solana.com/";
 const ERR = {
   qr_sample_not_allowed: "Sample QRs only work on the test app", no_sample_for_side: "No sample QR for this side event",
@@ -25,7 +25,7 @@ const ERR = {
   qr_duplicate: "This QR is already listed or sold on Dentro · each ticket can only be sold once",
   qr_duplicate_mine: "You already listed this QR · find it in Orders → Listed",
   qr_mismatch: "The QR changed while uploading · pick the screenshot again", bad_side: "Pick a side event", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance", escrow_closed: "This order is already settled on-chain", dispute_window_closed: "Too late to freeze the payment · the window ends 24 h after the event", already_submitted: "Still confirming the last step · wait a few seconds",
-  no_session: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Dentro custody yet", ticket_duplicate: "This ticket is already listed on Dentro", ticket_file_type: "Use a QR image (PNG/JPG), a PDF or a Wallet pass", ticket_file_too_big: "That file is too big · max 1.5 MB", bad_ticket_file: "Couldn't read that file", ticket_unreadable: "We couldn't find a QR in that image · upload a clearer one or the PDF", bad_return_email: "Add your email on the ticket site", bad_platform: "Pick where the ticket is", ticket_email_needed: "Add the email where you want the ticket", bad_email: "That email doesn't look right", ticket_already_transferred: "The ticket was already sent to your email", transfer_in_progress: "Dentro is sending it right now · try again in a minute", task_changed: "Someone already handled this transfer", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
+  no_session: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Dentro custody yet", ticket_duplicate: "This ticket is already listed on Dentro", ticket_file_type: "Use a QR image (PNG/JPG), a PDF or a Wallet pass", ticket_file_too_big: "That file is too big · max 1.5 MB", bad_ticket_file: "Couldn't read that file", ticket_unreadable: "We couldn't find a QR in that image · upload a clearer one or the PDF", bad_return_email: "Add your email on the ticket site", bad_platform: "Pick where the ticket is", ticket_email_needed: "Add the email where you want the ticket", bad_email: "That email doesn't look right", ticket_already_transferred: "The ticket was already sent to your email", transfer_in_progress: "Dentro is sending it right now · try again in a minute", task_changed: "Someone already handled this transfer", chat_link: "Links aren't allowed in Dentro chats", chat_too_long: "Too long · 500 characters max", chat_offensive: "Not allowed · it looks like a scam or an insult", chat_repeat: "Already sent · say something new", chat_rate: "Too fast · wait a minute", someone_paying: "Someone is paying for this one right now · try again in a minute", listing_sold: "Sold to someone else · you were not charged", signature_required: "Your wallet must sign to claim", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
   tickets_not_sold_for_this_event: "ETHDenver admission is free · sell side event QRs", bad_note: "Note: 280 characters max", bad_body: "Message: 1 to 1000 characters", not_found: "Not found", forbidden: "Not allowed",
   payments_not_configured: "Payments aren't configured", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
 };
@@ -457,7 +457,12 @@ document.addEventListener("click", e => { if (RATEB && e.target.closest && e.tar
 
 // ---------- chats: event rooms, side event rooms, order rooms (polling every 4 s while open) ----------
 const roomOf = id => UUIDRE.test(id) ? "order:" + id : id;
-const roomName = room => { const p = room.split(":"); if (p[0] === "ev") return ev(p[1]) ? ev(p[1]).name + " · event chat" : "Event chat"; if (p[0] === "side") { const x = ev(p[1]) && side(p[1], p[2]); return x ? x.name + " · side event chat" : "Side event chat"; } return "Order chat"; };
+// 15-dic (web al día con la app Seeker, dentro-seeker#31/#89/#95): 1:1 rooms dm:<uuid>:<uuid>, older pages («See older messages», 50 at a time),
+// the server's refusal under the box (links, scams/insults, repeats, too fast), «Never share your private info» on every chat, long-press to report.
+const DMN = {}; let DMS = null, DMAT = 0, DMBUSY = false, MORE = false, OLDB = false;
+const DMRE = /^dm:[0-9a-f-]{36}:[0-9a-f-]{36}$/;
+const PRIVW = pub => '<div class="small mut pvw" role="note" style="display:flex;gap:6px;align-items:flex-start;margin:0 0 10px;white-space:normal"><i class=i-shield></i><span>' + (pub ? "Public" : "Private") + " · Never share your private info (personal data, seed phrase)</span></div>";
+const roomName = room => { const p = room.split(":"); if (p[0] === "dm") return DMN[room] ? "Chat with " + DMN[room] : "Private chat"; if (p[0] === "ev") return ev(p[1]) ? ev(p[1]).name + " · event chat" : "Event chat"; if (p[0] === "side") { const x = ev(p[1]) && side(p[1], p[2]); return x ? x.name + " · side event chat" : "Side event chat"; } return "Order chat"; };
 function stopPoll() { if (POLL) clearInterval(POLL); POLL = null; ROOM = null; }
 function msgH(m, isOrder, o) {
   if (m.deleted) return "";
@@ -471,16 +476,16 @@ function drawThread() {
   const t = $("rthread"); if (!t || !ROOM) return;
   const o = ROOM.startsWith("order:") ? S.orders.find(x => x.id === ROOM.slice(6)) : null;
   const near = t.scrollHeight - t.scrollTop - t.clientHeight < 80;
-  t.innerHTML = MSGS.length ? MSGS.map(m => msgH(m, !!o, o)).join("") : '<div class="msg sys">No messages yet · say hi</div>';
+  t.innerHTML = (MORE && MSGS.length ? '<div style="text-align:center;margin-bottom:6px"><button class="btn sec" data-rolder="1"' + (OLDB ? ' disabled aria-busy="true"' : "") + ">" + (OLDB ? "Loading…" : "See older messages") + "</button></div>" : "") + (MSGS.length ? MSGS.map(m => msgH(m, !!o, o)).join("") : '<div class="msg sys">No messages yet · say hi</div>');
   if (near || !t.dataset.init) { t.scrollTop = t.scrollHeight; t.dataset.init = "1"; }
 }
 async function pull(first) {
   const room = ROOM; if (!room) return;
   try {
-    const j = await call("/api/chat?room=" + encodeURIComponent(room) + (first || !LASTID ? "" : "&after=" + LASTID), { auth: room.startsWith("order:") ? "need" : undefined });
+    const j = await call("/api/chat?room=" + encodeURIComponent(room) + (first || !LASTID ? "&limit=50" : "&after=" + LASTID), { auth: room.startsWith("order:") || room.startsWith("dm:") ? "need" : undefined });
     if (room !== ROOM) return;
     const add = (j.messages || []).filter(m => !MSGS.some(x => x.id === m.id));
-    if (first) MSGS = j.messages || []; else if (add.length) MSGS = MSGS.concat(add);
+    if (first) { MSGS = j.messages || []; MORE = !!j.more; } else if (add.length) MSGS = MSGS.concat(add);
     else if (!THERR) return;
     THERR = false;
     LASTID = MSGS.reduce((a, m) => Math.max(a, m.id), LASTID);
@@ -491,11 +496,47 @@ async function pull(first) {
     if ((first || THERR) && room === ROOM) { THERR = true; const t = $("rthread"); if (t && room === ROOM) t.innerHTML = '<div class="msg sys">Couldn\'t load messages · ' + esc(emsg(e)) + '<br><button class="btn sec" style="margin-top:8px" data-rpull="1">Try again</button></div>'; }
   }
 }
+async function older() {
+  const room = ROOM; if (!room || OLDB || !MSGS.length) return;
+  OLDB = true; drawThread();
+  const t = $("rthread"), h0 = t ? t.scrollHeight : 0, top0 = t ? t.scrollTop : 0;
+  try {
+    const min = MSGS.reduce((a, m) => Math.min(a, m.id), Infinity);
+    const j = await call("/api/chat?room=" + encodeURIComponent(room) + "&before=" + min + "&limit=50", { auth: room.startsWith("order:") || room.startsWith("dm:") ? "need" : undefined });
+    if (room !== ROOM) return;
+    const add = (j.messages || []).filter(m => !MSGS.some(x => x.id === m.id));
+    MSGS = add.concat(MSGS); MORE = !!j.more && add.length > 0;
+  } catch (e) { toast(emsg(e)); }
+  OLDB = false; drawThread();
+  const t2 = $("rthread"); if (t2 && t) t2.scrollTop = top0 + (t2.scrollHeight - h0);
+}
 function startPoll(room) {
-  stopPoll(); ROOM = room; LASTID = 0; MSGS = []; THERR = false;
+  stopPoll(); ROOM = room; LASTID = 0; MSGS = []; THERR = false; MORE = false; OLDB = false;
   pull(true);
   POLL = setInterval(() => { if (document.visibilityState === "visible" && location.hash === "#chats/" + (room.startsWith("order:") ? room.slice(6) : room)) pull(false); else if (!location.hash.startsWith("#chats/")) stopPoll(); }, 4000);
 }
+function dmListH() {
+  const ds = (DMS || []).filter(r => r.peer && DMRE.test(r.room));
+  if (!ds.length) return DMS === null ? "" : "";
+  return '<h2 style="margin:8px 0">Private chats</h2><div class="lst" id="rDms">' + ds.map(r => { const n = r.peer.name || "Dentro user"; DMN[r.room] = n; const when = r.last && r.last.at ? new Date(r.last.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; return '<div class="card cl" role="button" tabindex="0" data-rroom="' + esc(r.room) + '"><span class="av" style="width:36px;height:36px;font-size:14px">' + esc(String(n)[0] || "?").toUpperCase() + '</span><div class="inf"><b>' + esc(n) + '</b><div class="small mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (r.last && r.last.mine ? "You: " : "") + esc(r.last ? r.last.body : "") + "</div></div>" + (when ? '<span class="small mut">' + esc(when) + "</span>" : "") + "</div>"; }).join("") + "</div>";
+}
+function loadDms(force) {
+  if (!S.real || !S.user || DMBUSY || (!force && DMS && Date.now() - DMAT < 15e3)) return;
+  DMBUSY = true; DMAT = Date.now();
+  call("/api/chat?rooms=1", { auth: "need" }).then(j => { const k0 = JSON.stringify(DMS); DMS = j.rooms || []; if (JSON.stringify(DMS) !== k0 && location.hash === "#chats") window.renderChats(); }).catch(() => {}).then(() => { DMBUSY = false; });
+}
+async function openDm(pid) {
+  if (!S.real || !S.user) { toast("Sign in first"); return; }
+  try { const j = await call("/api/chat?dm=" + encodeURIComponent(pid), { auth: "need" }); if (j.peer && j.peer.name) DMN[j.room] = j.peer.name; DMAT = 0; location.hash = "#chats/" + j.room; }
+  catch (e) { toast(emsg(e)); }
+}
+R.openDm = openDm;
+// long-press a message from someone else = Report (like the app); a short tap does nothing new
+let LPT = null, LPXY = null;
+document.addEventListener("pointerdown", e => { const m = e.target.closest && e.target.closest("#rthread .msg.them[data-mid]"); if (!m || !S.real || !S.user || e.target.closest("button")) return; LPXY = [e.clientX, e.clientY]; clearTimeout(LPT); LPT = setTimeout(() => { LPT = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} openReport("message:" + m.dataset.mid); }, 550); });
+["pointerup", "pointercancel", "pointerleave"].forEach(n => document.addEventListener(n, () => { clearTimeout(LPT); LPT = null; }, true));
+document.addEventListener("pointermove", e => { if (LPT && LPXY && Math.hypot(e.clientX - LPXY[0], e.clientY - LPXY[1]) > 10) { clearTimeout(LPT); LPT = null; } });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("#rthread .msg.them[data-mid]")) e.preventDefault(); });
 const _renderChats = renderChats;
 window.renderChats = function (id) {
   if (!S.real) return _renderChats(id);
@@ -503,7 +544,8 @@ window.renderChats = function (id) {
   if (!id) {
     stopPoll();
     const os = S.orders.filter(o => o.state !== "pending");
-    let h = "<h1>Chats</h1>" + BETA + '<h2 style="margin:8px 0">Events</h2><div class="lst">' + EVENTS.map(e => '<div class="card cl" role="button" tabindex="0" data-rroom="ev:' + e.id + '"><span class="av" style="width:36px;height:36px;font-size:14px"><i class=i-chat></i></span><div class="inf"><b>' + e.name + '</b><div class="small mut">Everyone going · ask, share, meet up</div></div></div>').join("") + "</div>";
+    loadDms();
+    let h = "<h1>Chats</h1>" + BETA + PRIVW(false) + dmListH() + '<h2 style="margin:8px 0">Events</h2><div class="lst">' + EVENTS.map(e => '<div class="card cl" role="button" tabindex="0" data-rroom="ev:' + e.id + '"><span class="av" style="width:36px;height:36px;font-size:14px"><i class=i-chat></i></span><div class="inf"><b>' + e.name + '</b><div class="small mut">Everyone going · ask, share, meet up</div></div></div>').join("") + "</div>";
     h += '<div class="small mut" style="margin-top:6px">Side event chats: open a side event on the Map.</div><h2 style="margin:14px 0 8px">Your orders</h2>';
     h += os.length ? '<div class="lst">' + os.map(o => { const l = S.listings.find(x => x.id === o.listing); const other = o.buyer === ME ? rep(o.seller).n : rep(o.buyer).n; return '<div class="card cl" data-chat="' + esc(o.id) + '"><span class="av" style="width:36px;height:36px;font-size:14px">' + esc(String(other)[0] || "?").toUpperCase() + '</span><div class="inf"><b>' + other + " · " + (l ? title(l) : "Order") + '</b><div class="small mut">' + (o.buyer === ME ? "You bought" : "You sold") + " · " + usd(o.price) + '</div></div><span class="st">' + LABEL[o.state] + "</span></div>"; }).join("") + "</div>"
       : waiting() ? holdH(2) : emptyH("chat", "No order chats yet", "When you buy or sell, a private chat with the other side lives here.");
@@ -513,11 +555,14 @@ window.renderChats = function (id) {
   const isOrder = room.startsWith("order:");
   const o = isOrder ? S.orders.find(x => x.id === room.slice(6)) : null;
   if (isOrder && !o) { location.hash = "#chats"; return; }
-  if (!isOrder && !/^(ev:[A-Za-z0-9_-]+|side:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+)$/.test(room)) { location.hash = "#chats"; return; }
+  if (!isOrder && !DMRE.test(room) && !/^(ev:[A-Za-z0-9_-]+|side:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+)$/.test(room)) { location.hash = "#chats"; return; }
+  const isDm = DMRE.test(room); if (isDm && !DMN[room]) { const r0 = (DMS || []).find(r => r.room === room); if (r0 && r0.peer) DMN[room] = r0.peer.name; else loadDms(true); }
   let h = '<h1 class="vh">' + (o ? "Chat with " + (o.buyer === ME ? "the seller" : "the buyer") : roomName(room)) + '</h1><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="#chats" class="back icon" aria-label="Back to chats"><i class=i-left></i></a><div style="flex:1;min-width:0">';
   if (o) { const l = S.listings.find(x => x.id === o.listing); const buyer = o.buyer === ME; h += "<b>" + linkU(buyer ? o.seller : o.buyer) + '</b><div class="small mut">' + (l ? title(l) : "") + " · " + usd(o.price) + ' · <a href="#orders/' + esc(o.id) + '">order</a></div></div><span class="st">' + LABEL[o.state] + "</span></div>";
     h += '<div class="lock ' + (["issue", "dispute"].includes(o.state) ? "dis" : "rel") + '" style="margin-bottom:10px">' + ({ issue: "<i class=i-pause></i> Payment frozen on-chain while you sort it out", dispute: "<i class=i-shield></i> Dentro is in the chat · escrow frozen", released: "<i class=i-ok></i> Seller paid", refunded: "<i class=i-undo></i> Refunded to buyer" }[o.state] || "<i class=i-lock></i> Money in the escrow") + "</div>" + dispH(o); }
+  else if (isDm) { const ids = room.split(":").slice(1), peer = ids[0] === S.user.pid ? ids[1] : ids[0]; h += '<b><a class="ul" href="#u/u:' + esc(peer) + '">' + esc(DMN[room] || "Dentro user") + '</a></b><div class="small mut">Private · only the two of you (and Dentro moderators if reported)</div></div></div>'; }
   else h += "<b>" + roomName(room) + '</b><div class="small mut">Public to everyone on Dentro · be kind, no spam</div></div></div>';
+  h += PRIVW(!o && !isDm);
   h += '<div class="thread" id="rthread" aria-live="polite" tabindex="0" aria-label="Messages"><div class="msg sys"><i class="i-spin"></i> Loading…</div></div>';
   h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" autocomplete="off" placeholder="Message" maxlength="1000" aria-label="Message" enterkeyhint="send"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
   if (o && ["issue", "dispute"].includes(o.state)) {
@@ -541,8 +586,14 @@ async function sendMsg(room) {
   if (v.length > 1000) return toast(ERR.bad_body);
   SENDING = true; i.readOnly = true; i.setAttribute("aria-busy", "true"); const sb = document.querySelector("[data-rsend]"); if (sb) { sb.setAttribute("aria-disabled", "true"); sb.setAttribute("aria-busy", "true"); sb.textContent = "Sending…"; }
   try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need" }); if (i.value.trim() === v) i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
-  catch (e) { toast(emsg(e)); } finally { SENDING = false; i.readOnly = false; i.removeAttribute("aria-busy"); if (sb) { sb.removeAttribute("aria-disabled"); sb.removeAttribute("aria-busy"); sb.textContent = "Send"; } i.focus(); }
+  catch (e) { const c = String(e && e.message || ""), short = { chat_link: "No links", chat_too_long: "Too long", chat_offensive: "Not allowed", bad_body: "Not allowed", chat_repeat: "Already sent", chat_rate: "Too fast · wait", rate_limited: "Too fast · wait" }[c] || (e && e.status === 429 ? "Too fast · wait" : null); if (short) refuse(short + " · " + emsg(e)); else toast(emsg(e)); } finally { SENDING = false; i.readOnly = false; i.removeAttribute("aria-busy"); if (sb) { sb.removeAttribute("aria-disabled"); sb.removeAttribute("aria-busy"); sb.textContent = "Send"; } i.focus(); }
 }
+function refuse(t) {
+  const bar = document.querySelector("#chatsBody .chatbar"); if (!bar) return toast(t);
+  let x = $("rchatRef"); if (!x) { x = document.createElement("div"); x.id = "rchatRef"; x.className = "small"; x.setAttribute("role", "alert"); x.style.cssText = "color:#f87171;margin-top:6px;white-space:normal"; bar.after(x); }
+  x.textContent = "Not sent · " + t;
+}
+document.addEventListener("input", e => { if (e.target && e.target.id === "rchatIn") { const x = $("rchatRef"); if (x) x.remove(); } });
 // 11-dic: tapping Send moved the focus off the box → the phone keyboard dropped after every message. Keep the focus in the box.
 document.addEventListener("mousedown", e => { if (e.target && e.target.closest && e.target.closest("[data-rsend]")) e.preventDefault(); });
 // 10-dic: !e.isComposing so the Enter that confirms a Japanese/Korean/Chinese word doesn't send half a message; Enter in Display name / admin message = tap Save / Send
@@ -808,7 +859,7 @@ window.renderProfile = function (k) {
   // #40: before the first sync an empty list means "not loaded yet", not "nothing for sale"
   h += "<h2>For sale · " + (ls.length || S.synced ? ls.length : "…") + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : S.synced ? '<div class="small mut">Nothing listed right now</div>' : '<div class="small mut"><i class="i-spin"></i> Loading…</div>');
   h += '<h2>Ratings</h2><div id="rRatings"><div class="small mut"><i class="i-spin"></i> Loading…</div></div>';
-  h += '<div class="acts" style="margin-top:16px"><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button>' + (k === ME ? "" : '<button class="btn bad" data-rrep="user:' + esc(pid) + '"><i class=i-flag></i>Report</button>') + "</div>";
+  h += '<div class="acts" style="margin-top:16px"><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button>' + (k === ME ? "" : '<button class="btn sec" data-rdm="' + esc(pid) + '"><i class=i-chat></i>Message</button><button class="btn bad" data-rrep="user:' + esc(pid) + '"><i class=i-flag></i>Report</button>') + "</div>";
   $("uBody").innerHTML = h;
   const myHash = location.hash;
   call("/api/social?profile=" + pid, { auth: false }).then(j => {
@@ -983,7 +1034,7 @@ function rmLock(id, on) {
   document.querySelectorAll('[data-lpopen="' + CSS.escape(id) + '"],[data-lpsave="' + CSS.escape(id) + '"],[data-lpcancel="' + CSS.escape(id) + '"]').forEach(x => { if (on) { if (!x.disabled) { x.disabled = true; x.dataset.rmlk = 1; } } else if (x.dataset.rmlk) { x.disabled = false; delete x.dataset.rmlk; } });
   const i = $("lpIn"); if (i && document.querySelector('[data-lpsave="' + CSS.escape(id) + '"]')) { if (on) { if (!i.readOnly) { i.readOnly = true; i.dataset.rmlk = 1; } } else if (i.dataset.rmlk) { i.readOnly = false; delete i.dataset.rmlk; } }
 }
-const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radcase],[data-radsay],[data-radmode],[data-radgo],[data-radqr],[data-rprof],[data-rpull],[data-rbal],[data-back]";
+const RCLK = "[data-rsync],[data-rbuy],[data-rpay],[data-faucet],[data-rcancel],[data-rroom],[data-rsend],[data-rdel],[data-rrep],[data-rrepgo],[data-rrml],[data-rcust],[data-rname],[data-runwant],[data-radtab],[data-radm],[data-radact],[data-radsearch],[data-radcase],[data-radsay],[data-radmode],[data-radgo],[data-radqr],[data-rprof],[data-rpull],[data-rbal],[data-rolder],[data-rdm],[data-back]";
 document.addEventListener("click", async e => {
   const t = e.target.closest(RCLK); if (!t) return; const d = t.dataset;
   if (d.back) { if (history.length > 1) { e.preventDefault(); history.back(); } return; }
@@ -992,6 +1043,8 @@ document.addEventListener("click", async e => {
   if (d.rprof) return window.renderProfile(d.rprof);
   if (d.rpull) { const t = $("rthread"); if (t) t.innerHTML = '<div class="msg sys"><i class="i-spin"></i> Loading…</div>'; return pull(true); }
   if (d.rbal) return refreshBal();
+  if (d.rolder) return older();
+  if (d.rdm) return openDm(d.rdm);
   if (d.radqr) { const box = $("radQr-" + d.radqr); if (!box) return; box.innerHTML = '<div class="small mut" style="margin-top:8px"><i class="i-spin"></i> Loading…</div>';
     try { const j = await call("/api/admin?view=listing_qr&id=" + encodeURIComponent(d.radqr), { auth: "need" }); const ok = u => typeof u === "string" && IMGRE.test(u);
       box.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">' + (ok(j.screenshot) ? '<figure style="margin:0;flex:1 1 180px"><img src="' + j.screenshot + '" alt="Seller screenshot" style="max-width:100%;border-radius:8px"><figcaption class="small mut">Seller screenshot</figcaption></figure>' : "") + (ok(j.clean) ? '<figure style="margin:0;flex:0 0 140px"><img src="' + j.clean + '" alt="Clean QR" style="width:140px;background:#fff;border-radius:8px"><figcaption class="small mut">What the buyer gets</figcaption></figure>' : "") + "</div>"; }
