@@ -14,7 +14,7 @@ const EXP = "https://explorer.solana.com/";
 const ERR = {
   qr_sample_not_allowed: "Sample QRs only work on the test app", no_sample_for_side: "No sample QR for this side event",
   insufficient_funds: "Not enough test USDC · get some free below", listing_unavailable: "Someone else is buying this one · try another", own_listing: "That's your own listing",
-  rate_limited: "Too many requests · wait a moment and try again", account_blocked: "Your account is paused by Dentro moderation", tx_expired: "Took too long to confirm · try again",
+  rate_limited: "Too many requests · wait a moment and try again", name_locked: "Name is final", account_blocked: "Your account is paused by Dentro moderation", tx_expired: "Took too long to confirm · try again",
   tx_failed: "The network rejected the payment · nothing was charged", wallet_not_connected: "Your Dentro wallet isn't ready on this device · sign in again", no_wallet: "Your account has no Solana wallet yet · sign out and in again",
   bad_qr_image: "Upload a PNG, JPEG or WebP screenshot (max 1.2 MB)",
   qr_unreadable: "We couldn't find a QR in this image · upload a screenshot where the whole QR is big and sharp",
