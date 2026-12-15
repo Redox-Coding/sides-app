@@ -13,6 +13,8 @@ import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-au
 import { toSolanaWalletConnectors, useWallets, useSignTransaction, useSignMessage, useCreateWallet } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { assertAllowed } from "./txguard.js";
+import { Buffer } from "buffer"; // 15-dic: Privy's Solana signMessage (daily points) calls Buffer at sign time; browsers have none
+if (typeof globalThis.Buffer === "undefined") globalThis.Buffer = Buffer;
 // v13.1: Privy needs an RPC per Solana chain to show/sign a transaction; without it the approval modal
 // opens and closes ("No RPC configuration found for chain solana:mainnet").
 // v15: HTTP reads go through our /api/rpc proxy (Helius, key on the server, read-only allowlist): the public
