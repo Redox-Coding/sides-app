@@ -42,6 +42,35 @@
    "feedback": [],
    "veredicto_json": "direccion-estado:direccion/veredictos/PR-630.json",
    "revisado_por": "V"
+  },
+  {
+   "pr": 634,
+   "titulo": "Oferta: soltar la reserva si el pago no llegó",
+   "salida": "🔁",
+   "veredicto": "devuelto",
+   "fecha": "2026-12-15T11:06:53Z",
+   "criterios": [
+    "C-01",
+    "C-32",
+    "C-30",
+    "C-54"
+   ],
+   "linea": "Ofertar sobre un anuncio con la reserva caducada debería liberarlo, pero no se ha podido ver funcionar en la app ni hay pruebas con dinero de prueba en la PR.",
+   "motivos": [
+    "api/_offers.js make(): si el pago a medias SÍ llegó a la red (`on.buyer == so.buyer_wallet` y `order_id == order_seq`), solo lanza listing_unavailable. La compra (api/orders.js ~l.307) además hace finalize(so,\"create\") y deja la venta registrada. Aquí el pedido queda en `pending` y el anuncio en `reserved` sin dueño que lo cierre: settleInFlight solo reconcilia pedidos con una firma `sent` guardada. Cambiar: llamar al mismo finalize/paidOnChain que la compra (exportarlo desde orders.js) en vez de copiar la comprobación a mano. Así «misma comprobación que la compra» sería cierto también en este caso.",
+    "La PR no trae prueba con dinero de prueba (logs o cifras en la PR) de ninguna salida nueva: (a) reserva caducada y escrow inexistente → anuncio vuelve a `active` y la oferta se crea; (b) escrow existente del mismo comprador → 409 listing_unavailable; (c) RPC caída → 503 escrow_unavailable y el anuncio sigue `reserved`; (d) reserva aún vigente → sigue rechazando. El checklist de Pagos pide cubrir cada salida del flujo. Añadir en la PR los resultados de (a)-(d) en devnet, con el id del anuncio y el estado antes y después.",
+    "Con reserva aún vigente (reserved_until futuro) la oferta sigue devolviendo listing_unavailable, que la app traduce como «This listing isn't for sale anymore» (web/inbox.js l.160). Existe el texto exacto «Someone is paying for it right now · try again in a few minutes» (listing_reserved) y el aceptar de la misma API ya lanza listing_reserved en ese caso. Cambiar make() para lanzar listing_reserved cuando la reserva sigue viva; hoy el usuario cree que el anuncio se ha retirado (C-20/C-34).",
+    "Sin sesión de comprador no se pudo ver nada de lo que cambia: el fichero /home/node/.dentro-sesion/estado_comprador.json no existe. Sin esa prueba no hay ✅ (C-01); la PR debe dejar el paso a paso o la captura de la oferta sobre un anuncio con reserva caducada (anuncio bloqueado antes, oferta enviada y anuncio activo después)."
+   ],
+   "feedback": [
+    {
+     "id": "ef28b5bb",
+     "aplicado": false,
+     "nota": "Citado solo en el comentario del código; no hay FEEDBACK enlazado a la PR ni prueba en la app. No se puede dar por aplicado sin ver una oferta sobre un anuncio con reserva caducada."
+    }
+   ],
+   "veredicto_json": "direccion-estado:direccion/veredictos/PR-634.json",
+   "revisado_por": "V"
   }
  ]
 }
