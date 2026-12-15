@@ -4,13 +4,17 @@
 //   signTx(base64Tx, address, chain?) -> base64 signed tx. chain = "solana:devnet" (default: escrow payments, the server
 //   built the tx and already signed it as fee payer) or "solana:mainnet" (v12 "Pay with any token": a Jupiter swap to
 //   USDC built by /api/pay for the user's own wallet). Only signs; nothing is sent from the browser.
+//   signMsg(text, address) -> base64 ed25519 signature. 15-dic (web al día con la app Seeker): ONLY the daily points text of
+//   /api/me claim_challenge («Dentro daily points» + wallet, day, nonce, 5 min), nothing else: no transactions, no other text.
 // The App ID is public; the app secret never reaches the browser.
 import React, { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { PrivyProvider, usePrivy, useLogin, useLogout } from "@privy-io/react-auth";
-import { toSolanaWalletConnectors, useWallets, useSignTransaction, useCreateWallet } from "@privy-io/react-auth/solana";
+import { toSolanaWalletConnectors, useWallets, useSignTransaction, useSignMessage, useCreateWallet } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { assertAllowed } from "./txguard.js";
+import { Buffer } from "buffer"; // 15-dic: Privy's Solana signMessage (daily points) calls Buffer at sign time; browsers have none
+if (typeof globalThis.Buffer === "undefined") globalThis.Buffer = Buffer;
 // v13.1: Privy needs an RPC per Solana chain to show/sign a transaction; without it the approval modal
 // opens and closes ("No RPC configuration found for chain solana:mainnet").
 // v15: HTTP reads go through our /api/rpc proxy (Helius, key on the server, read-only allowlist): the public
@@ -34,6 +38,7 @@ function Bridge() {
   const { logout } = useLogout({ onSuccess: () => emit("logout") });
   const sol = useWallets(); const solRef = useRef(sol); solRef.current = sol;
   const { signTransaction } = useSignTransaction(); const signRef = useRef(signTransaction); signRef.current = signTransaction;
+  const { signMessage } = useSignMessage(); const signMsgRef = useRef(signMessage); signMsgRef.current = signMessage;
   // Accounts that signed in without getting a Solana wallet (Privy's createOnLogin skipped or interrupted) would be stuck
   // with "no wallet": create the embedded wallet before handing the token to the app, which then re-reads the profile.
   const { createWallet } = useCreateWallet(); const createRef = useRef(createWallet); createRef.current = createWallet;
@@ -76,6 +81,17 @@ function Bridge() {
       getAccessToken: () => ref.current.getAccessToken(),
       state: () => ({ ready: ref.current.ready, authenticated: ref.current.authenticated, user: ref.current.user }),
       signTx: (b64, address, chain) => { const run = signQueue.then(() => signOne(b64, address, chain)); signQueue = run.catch(() => {}); return run; },
+      signMsg: (text, address) => { const run = signQueue.then(() => signMsgOne(text, address)); signQueue = run.catch(() => {}); return run; },
+    };
+    const signMsgOne = async (text, address) => {
+        // guard: only the daily points claim text, for this wallet (see api/_walletauth.js claimChallenge)
+        if (typeof text !== "string" || text.length > 600 || !text.startsWith("Dentro daily points\n") || !text.includes("\nWallet: " + address + "\n")) throw new Error("bad_message");
+        let w = null;
+        for (let i = 0; i < 20 && !w; i++) { w = (solRef.current.wallets || []).find(x => x.address === address) || null; if (!w) await new Promise(r => setTimeout(r, 250)); }
+        if (!w) throw new Error("wallet_not_connected");
+        const out = await signMsgRef.current({ message: new TextEncoder().encode(text), wallet: w, options: { uiOptions: { showWalletUIs: false } } });
+        let bin = ""; out.signature.forEach(b => { bin += String.fromCharCode(b); });
+        return btoa(bin);
     };
     const signOne = async (b64, address, chain) => {
         if (typeof b64 !== "string" || b64.length > 3000) throw new Error("bad_tx");
@@ -130,5 +146,5 @@ function mount() {
     </PrivyProvider>
   );
 }
-window.SidesPrivy = { ready, login: async () => (await ready).login(), logout: async () => (await ready).logout(), getAccessToken: async () => (await ready).getAccessToken(), state: () => (api ? api.state() : { ready: false }), signTx: async (t, a, c) => (await ready).signTx(t, a, c) };
+window.SidesPrivy = { ready, login: async () => (await ready).login(), logout: async () => (await ready).logout(), getAccessToken: async () => (await ready).getAccessToken(), state: () => (api ? api.state() : { ready: false }), signTx: async (t, a, c) => (await ready).signTx(t, a, c), signMsg: async (t, a) => (await ready).signMsg(t, a) };
 mount();

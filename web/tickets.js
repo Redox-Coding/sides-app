@@ -102,10 +102,12 @@ function money(o, l) {
   if (o.state === "unlocked") return ['', '<i class=i-lock></i><span class="tkm"><b>Your money is safe with Dentro</b>' + (rel ? "Seller gets paid on " + fdtz(rel, l) + " (" + afterWhat(l) + ")" : "Seller gets paid " + afterWhat(l)) + ' unless you report a problem.</span>'];
   if (o.state === "dispute" || o.state === "issue") return ['dis', '<i class=i-pause></i><span class="tkm"><b>Payment frozen · Dentro is checking</b>Nobody can move the money until Dentro decides' + (o.revDue ? ' (by ' + fdt(o.revDue) + ')' : ' (within 7 days)') + '.</span>'];
   if (o.state === "released") return ['rel', '<i class=i-ok></i><span class="tkm"><b>Completed</b>' + (o.res && o.res.to === "split" ? "Dentro split the payment: " + o.res.pct + "% to the seller, the rest back to you." : "The seller was paid.") + '</span>'];
+  // 15-dic (#665, as the app): paid AFTER someone else -> no ticket; one signature and Dentro's arbiter refunds price + buyer fee
+  if (o.state === "refund_due") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Someone else paid first · no ticket for you</b>' + (o.race && o.race.refund === "arbiter" ? "Frozen for you · Dentro refunds it." : "Your money is safe in the escrow. Tap Get my money back (one signature, free).") + '</span>'];
   if (o.state === "refunded") return ['dis', '<i class=i-undo></i><span class="tkm"><b>Refunded</b>' + (typeof usdxH === "function" ? usdxH(o.price + o.feeB) : usdx(o.price + o.feeB)) + ' went back to your Dentro balance.</span>'];
   return ['', '<i class=i-clock></i><span>Payment not finished</span>'];
 }
-const CHIP = { unlocked: "Ready to use", issue: "⚠️ Problem reported", dispute: "⚠️ Problem reported", released: "Completed", refunded: "Refunded", pending: "Payment not finished" };
+const CHIP = { refund_due: "↩︎ Refund due", unlocked: "Ready to use", issue: "⚠️ Problem reported", dispute: "⚠️ Problem reported", released: "Completed", refunded: "Refunded", pending: "Payment not finished" };
 const placeOf = l => { const sd = l.kind === "qr" ? side(l.ev, l.side) : null, e = ev(l.ev); return sd ? sd.time + " · " + sd.place : e.dates + " · " + evWhere(e); };
 
 // 9-dic (QA M11): four identical "Solana Builders Brea…" cards and no way to tell which one you just bought → each card says
@@ -126,12 +128,12 @@ window.renderOrders = function () {
   $("ordTitle").textContent = "My tickets";
   const box = $("ordList"); if (!S.synced && !S.orders.length) return; // real.js shows the skeleton / error
   const os = S.orders.filter(o => o.real && mine(o) && S.listings.some(l => l.id === o.listing));
-  const act = os.filter(o => ["pending", "unlocked", "issue", "dispute"].includes(o.state)), past = os.filter(o => ["released", "refunded"].includes(o.state));
+  const act = os.filter(o => ["pending", "unlocked", "issue", "dispute", "refund_due"].includes(o.state)), past = os.filter(o => ["released", "refunded"].includes(o.state));
   const card = o => { const l = S.listings.find(x => x.id === o.listing); const m = money(o, l);
     const so = stubOf(l); // 4-dic: date stub like the market cards (when is it?) instead of a generic icon
     return '<article class="card ord tkcard" data-o="' + esc(o.id) + '" tabindex="0" aria-label="' + title(l) + ", " + CHIP[o.state] + '"><span class="tstub ' + (l.kind === "qr" ? "q" : "t") + '" aria-hidden="true"><b>' + so.mo + "</b><span>" + so.dd + "</span><small>" + so.hh + '</small></span><div class="ttl"><b>' + title(l) + '</b><div class="small mut">' + ev(l.ev).name + " · " + placeOf(l) + '</div>' + buyLine(o) + '<span class="st s-' + o.state + '" style="margin-top:6px">' + CHIP[o.state] + '</span>'
       + (o.state === "unlocked" ? '<div class="tkline"><i class=i-lock></i> Protected · you can report a problem until ' + (relOf(o, l) ? fdtz(relOf(o, l), l) : afterWhat(l)) + "</div>" : o.state === "dispute" || o.state === "issue" ? '<div class="tkline">Payment frozen while Dentro checks</div>' : "") + "</div>"
-      + (o.state === "pending" || o.state === "refunded" ? "" : '<button class="btn sec useqr" data-qr="' + esc(o.id) + '" aria-label="Show QR"><i class=i-qr></i>QR</button>') + "</article>"; }; // <article>, not role=button: the card holds the QR button
+      + (o.state === "refund_due" && !(o.race && o.race.refund === "arbiter") ? '<button class="btn sec" data-prefund="' + esc(o.id) + '"><i class=i-undo></i>Get my money back</button>' : "") + (o.state === "pending" || o.state === "refunded" || o.state === "refund_due" ? "" : '<button class="btn sec useqr" data-qr="' + esc(o.id) + '" aria-label="Show QR"><i class=i-qr></i>QR</button>') + "</article>"; }; // <article>, not role=button: the card holds the QR button
   let h = R.BETA + '<div class="small mut">Tickets you bought. Your QR is saved on this phone, so it opens even without internet at the door.</div>';
   h += '<div class="tksec">Active</div>' + (act.length ? '<div class="lst">' + act.map(card).join("") + "</div>" : emptyH("ticket", "No active tickets", "Tickets you buy show up here with their QR.", '<a class="btn sec" href="#market">Browse the market</a>'));
   if (past.length) h += '<div class="tksec">Past</div><div class="lst">' + past.map(card).join("") + "</div>";
