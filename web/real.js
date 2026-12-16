@@ -835,6 +835,7 @@ function renderPublicProfile(k) {
   if (!P) {
     $("uBody").innerHTML = back + '<div class="prof" style="margin-top:14px" role="status" aria-label="Loading profile"><span class="av">…</span><div style="min-width:0;flex:1"><h1 style="margin:0">Seller profile</h1><span class="skel" style="width:50%;margin-top:6px"></span></div></div>' + skelH(2);
     Promise.all([call("/api/social?profile=" + pid, { auth: false }), call("/api/listings", { auth: false }).catch(() => null)]).then(([j, pub]) => {
+      if (pub && window.visitorListings && !(S.real && S.user)) visitorListings(pub.listings); // the market's rows too: the cards below come from S.listings
       PUB[k] = { u: userOf(j.profile || {}), ratings: j.ratings || [], n: pub ? (pub.listings || []).filter(r => r.seller && r.seller.id === pid && okL(r) && vis(mapL(r, k))).length : null };
     }).catch(e => { PUB[k] = e.status === 404 || e.status === 400 ? { gone: 1 } : { err: emsg(e) }; })
       .then(() => { if (location.hash === myHash && !(S.real && S.user)) renderPublicProfile(k); });
@@ -846,11 +847,11 @@ function renderPublicProfile(k) {
   h += '<div class="kpis k3" style="margin-top:14px"><div><b><i class=i-up></i> ' + u.u + "</b><span>" + (pct === null ? "No ratings" : pct + "% positive") + '</span></div><div><b><i class=i-down></i> ' + u.d + '</b><span>Negative</span></div><div><b>' + u.sales + '</b><span>Sales</span></div></div>';
   // since #166 the signed-out market shows the real listings (visitor.js): list this seller's here too, as the market does
   const ls = S.listings.filter(l => l.pub && l.seller === k && vis(l)).sort(byProf);
-  h += "<h2>For sale · " + (ls.length || (P.n === null ? "—" : P.n)) + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : '<div class="small mut">' + (P.n ? "Sign in to see this seller's tickets and buy with escrow protection." : P.n === 0 ? "Nothing listed right now" : "Couldn't load listings right now") + "</div>" + (P.n === null ? '<button class="btn sec" style="margin-top:8px" data-rprof="' + esc(k) + '">Try again</button>' : ""));
+  h += "<h2>For sale · " + (ls.length || (P.n === null ? "—" : P.n)) + "</h2>" + (ls.length ? '<div class="grid">' + ls.map(l => cardHtml(l, 1)).join("") + "</div>" : '<div class="small mut">' + (P.n ? "Couldn't show these listings right now" : P.n === 0 ? "Nothing listed right now" : "Couldn't load listings right now") + "</div>" + (P.n !== 0 ? '<button class="btn sec" style="margin-top:8px" data-rprof="' + esc(k) + '">Try again</button>' : ""));
   h += "<h2>Ratings</h2>" + (P.ratings.length ? P.ratings.map(r => '<div class="rt"><span style="font-size:20px">' + (r.thumbs === "up" ? "<i class=i-up></i>" : "<i class=i-down></i>") + '</span><div style="flex:1">Bought ' + esc(r.item) + (r.comment ? '<div class="small mut">“' + esc(r.comment) + '”</div>' : "") + '</div><span class="small mut">' + esc(mon(r.at)) + "</span></div>").join("") : '<div class="small mut">No ratings yet</div>');
   h += '<div class="acts" style="margin-top:16px"><button class="btn" data-acct="1"><i class=i-user></i> Sign in to buy</button><button class="btn sec" data-share="1"><i class=i-share></i>Share profile</button></div>';
   $("uBody").innerHTML = h;
-  if (P.n === null && !ls.length) delete PUB[k]; // the listings call failed: Try again (or the next render) asks again instead of a cached «Couldn't load»
+  if (P.n !== 0 && !ls.length) delete PUB[k]; // no cards (the listings call failed, or its rows didn't reach the market): Try again (or the next render) asks again instead of a cached message
 }
 window.renderProfile = function (k) {
   if (!(S.real && S.user) && UUIDRE.test(String(k).slice(2)) && k.startsWith("u:")) return renderPublicProfile(k);
