@@ -1,0 +1,159 @@
+{
+ "pr": 733,
+ "titulo": "Chat: long messages are counted before Send (500 max like the API), nothing is sent that will be refused, long pastes aren't cut silently",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T09:31:50Z",
+ "commit": "407be6b629348ecb645f81d19d319eebc6721116",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02"
+ ],
+ "linea": "El contador de caracteres del chat (desde 400, rojo al pasar de 500) funciona bien para texto normal, pero cuenta distinto de como cuenta la API: con caracteres invisibles (ancho cero, control, bidi) el contador dice 'te caben N' y la API lo rechaza igual, repitiendo el fallo que esta PR decía haber arreglado.",
+ "motivos": [
+  "C-02: la PR promete literalmente «nothing is sent that the API will refuse» y el código comenta que chatLen() cuenta «as the API does (no invisible characters, trimmed)». Comprobé el código fusionado (web/real.js, chatLen) contra el límite real del backend (api/_chatguard.js: `if (s.length > MAX_LEN) return \"chat_too_long\"`, MAX_LEN=500) y el backend NO quita caracteres invisibles ni espacios internos antes de contar: usa `String(body).length` en bruto. chatLen() sí los quita y además hace trim(). Con un mensaje de 450 caracteres visibles + 60 espacios de ancho cero (U+200B) intercalados en medio (no en los bordes, el trim no los toca), chatLen() da 450 → el contador dice «50 characters left» en gris, sin aviso, y Send no se bloquea en el cliente; pero la API ve 510 caracteres y SÍ devuelve chat_too_long. Es la misma clase de fallo que motivó esta PR (mandar algo que la API rechaza), solo que ahora hace falta un caso con caracteres invisibles en vez de solo exceso de longitud visible. Dónde cambiar: o chatLen() deja de quitar esos caracteres antes de contar (cuenta en bruto, igual que el backend), o el backend aplica la misma limpieza antes de comparar con MAX_LEN; las dos reglas tienen que coincidir carácter a carácter, no solo en el caso normal."
+ ],
+ "ojo": "💭 No pude pulsar el contador de verdad en la app publicada: a cualquier mensaje de evento/side event hay que entrar con sesión (antes de esta PR, sin cambios aquí) y el intento de login automatizado de la cuenta de prueba volvió a chocar con el bloqueo anti-bot de Vercel («This request was blocked · 403 FORBIDDEN») que ya le pasó al jefe de la PR #732 el mismo día. Verifiqué el comportamiento ejecutando el código exacto fusionado (chatLen, sendMsg, el check del backend) con los mismos casos que describe el trabajador más el caso de caracteres invisibles.",
+ "criterio_nuevo": "💡 Cuando una pantalla cuenta caracteres para avisar de un límite que también aplica un backend (chats, nombres, bios…), el conteo del cliente y el del backend tienen que coincidir carácter a carácter (mismos caracteres incluidos o excluidos), no solo 'parecerse'; si difieren, un mensaje puede pasar el aviso del cliente y aun así ser rechazado por el servidor.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-733",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/hechos.json",
+  "jefe": [
+   {
+    "que": "código fusionado: chatLen()/CHAT_MAX de web/real.js (407be6b6) ejecutado tal cual contra el check real de longitud de api/_chatguard.js (MAX_LEN=500) con 420/500/650 caracteres normales: coincide con lo que promete la PR (avisa desde 400, bloquea desde 501, igual que el backend)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mismo código con 450 caracteres visibles + 60 de ancho cero (U+200B) intercalados: el contador cuenta 450 ('50 characters left', sin aviso) pero el backend ve 510 y rechaza (chat_too_long) — ver evidencia_discrepancia_contador.json",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-733/jefe/evidencia_discrepancia_contador.json"
+   },
+   {
+    "que": "visitante (sin sesión) pulsa el enlace 'Event chat' de un evento publicado: la app redirige a #chats y pide 'Sign in to see your chats' (comportamiento previo a esta PR, sin cambios ni regresión aquí; ninguna caja de mensaje visible que probar sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-733/jefe/390_visitante_chat_sign_in_required.png"
+   },
+   {
+    "que": "cuenta de prueba (estado_comprador.json) intenta firmar con clics reales para abrir un chat de evento, de side event (QR) o de pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "versión publicada: index.html carga real.js?v=217 y sw.js dice sides-shell-v26121830 (las de esta PR); git confirma que ninguna PR fusionada después (#734 Sell QR, #735 Report a problem) toca web/real.js ni api/_chatguard.js — el cambio de esta PR sigue vivo tal cual hoy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales la caja de mensaje (#rchatIn) ni el contador (#rchatLen) en la app publicada con sesión: abrir cualquier chat (evento, side event, pedido) exige sesión (esto ya era así antes de esta PR), y el login automatizado de la cuenta de prueba fue bloqueado por la protección anti-bot de Vercel ('This request was blocked · 403 FORBIDDEN'), el mismo bloqueo que ya describió el jefe de la PR #732 unas horas antes hoy. No reintenté varias veces para no alargar el bloqueo.",
+   "Sustituí esa prueba por ejecutar el código exacto fusionado (chatLen, CHAT_MAX, sendMsg, el dedupe de 'Too long') y el check real del backend (api/_chatguard.js) con los mismos casos que describe el trabajador (420/500/650/paste 1200) más un caso con caracteres invisibles; los primeros coinciden con lo prometido, el último no (ver 'motivos').",
+   "No pude abrir una hoja de side event con QR (botón 'Side event chat') ni un chat de pedido propio/de otro/vendido/con colateral: todos exigen la sesión bloqueada arriba. No puedo decir si el contador se ve igual en esas hojas (el widget es el mismo #rchatIn/#rchatLen compartido por renderChats para todos los tipos de room, según el código, pero no lo vi renderizado con clics).",
+   "No reabrí la sección #feedback para C-70: uso las alertas ya dadas en el encargo (102 parados >24h, cálculo de estados sin correr hace 20 min, 'aplicado' sin PR fusionada en varios ids); ninguna nombra la #733.",
+   "La pasada base (hechos.json de base-fed54d0a212f) es anterior a esta PR y no cubre el chat; solo confirmé con ella que hay eventos y side events publicados."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-733/jefe/evidencia_discrepancia_contador.json",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-733/jefe/390_visitante_chat_sign_in_required.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-733/390_visitante_chat_sign_in_required.jpg",
+   "direccion/pruebas/PR-733/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-733/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-733/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-733/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-733/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-733/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02"
+  ],
+  "linea": "El contador de caracteres del chat (desde 400, rojo al pasar de 500) funciona bien para texto normal, pero cuenta distinto de como cuenta la API: con caracteres invisibles (ancho cero, control, bidi) el contador dice 'te caben N' y la API lo rechaza igual, repitiendo el fallo que esta PR decía haber arreglado.",
+  "motivos": [
+   "C-02: la PR promete literalmente «nothing is sent that the API will refuse» y el código comenta que chatLen() cuenta «as the API does (no invisible characters, trimmed)». Comprobé el código fusionado (web/real.js, chatLen) contra el límite real del backend (api/_chatguard.js: `if (s.length > MAX_LEN) return \"chat_too_long\"`, MAX_LEN=500) y el backend NO quita caracteres invisibles ni espacios internos antes de contar: usa `String(body).length` en bruto. chatLen() sí los quita y además hace trim(). Con un mensaje de 450 caracteres visibles + 60 espacios de ancho cero (U+200B) intercalados en medio (no en los bordes, el trim no los toca), chatLen() da 450 → el contador dice «50 characters left» en gris, sin aviso, y Send no se bloquea en el cliente; pero la API ve 510 caracteres y SÍ devuelve chat_too_long. Es la misma clase de fallo que motivó esta PR (mandar algo que la API rechaza), solo que ahora hace falta un caso con caracteres invisibles en vez de solo exceso de longitud visible. Dónde cambiar: o chatLen() deja de quitar esos caracteres antes de contar (cuenta en bruto, igual que el backend), o el backend aplica la misma limpieza antes de comparar con MAX_LEN; las dos reglas tienen que coincidir carácter a carácter, no solo en el caso normal."
+  ],
+  "ojo": "💭 No pude pulsar el contador de verdad en la app publicada: a cualquier mensaje de evento/side event hay que entrar con sesión (antes de esta PR, sin cambios aquí) y el intento de login automatizado de la cuenta de prueba volvió a chocar con el bloqueo anti-bot de Vercel («This request was blocked · 403 FORBIDDEN») que ya le pasó al jefe de la PR #732 el mismo día. Verifiqué el comportamiento ejecutando el código exacto fusionado (chatLen, sendMsg, el check del backend) con los mismos casos que describe el trabajador más el caso de caracteres invisibles.",
+  "criterio_nuevo": "💡 Cuando una pantalla cuenta caracteres para avisar de un límite que también aplica un backend (chats, nombres, bios…), el conteo del cliente y el del backend tienen que coincidir carácter a carácter (mismos caracteres incluidos o excluidos), no solo 'parecerse'; si difieren, un mensaje puede pasar el aviso del cliente y aun así ser rechazado por el servidor.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "código fusionado: chatLen()/CHAT_MAX de web/real.js (407be6b6) ejecutado tal cual contra el check real de longitud de api/_chatguard.js (MAX_LEN=500) con 420/500/650 caracteres normales: coincide con lo que promete la PR (avisa desde 400, bloquea desde 501, igual que el backend)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mismo código con 450 caracteres visibles + 60 de ancho cero (U+200B) intercalados: el contador cuenta 450 ('50 characters left', sin aviso) pero el backend ve 510 y rechaza (chat_too_long) — ver evidencia_discrepancia_contador.json",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-733/jefe/evidencia_discrepancia_contador.json"
+   },
+   {
+    "que": "visitante (sin sesión) pulsa el enlace 'Event chat' de un evento publicado: la app redirige a #chats y pide 'Sign in to see your chats' (comportamiento previo a esta PR, sin cambios ni regresión aquí; ninguna caja de mensaje visible que probar sin sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-733/jefe/390_visitante_chat_sign_in_required.png"
+   },
+   {
+    "que": "cuenta de prueba (estado_comprador.json) intenta firmar con clics reales para abrir un chat de evento, de side event (QR) o de pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "versión publicada: index.html carga real.js?v=217 y sw.js dice sides-shell-v26121830 (las de esta PR); git confirma que ninguna PR fusionada después (#734 Sell QR, #735 Report a problem) toca web/real.js ni api/_chatguard.js — el cambio de esta PR sigue vivo tal cual hoy",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales la caja de mensaje (#rchatIn) ni el contador (#rchatLen) en la app publicada con sesión: abrir cualquier chat (evento, side event, pedido) exige sesión (esto ya era así antes de esta PR), y el login automatizado de la cuenta de prueba fue bloqueado por la protección anti-bot de Vercel ('This request was blocked · 403 FORBIDDEN'), el mismo bloqueo que ya describió el jefe de la PR #732 unas horas antes hoy. No reintenté varias veces para no alargar el bloqueo.",
+   "Sustituí esa prueba por ejecutar el código exacto fusionado (chatLen, CHAT_MAX, sendMsg, el dedupe de 'Too long') y el check real del backend (api/_chatguard.js) con los mismos casos que describe el trabajador (420/500/650/paste 1200) más un caso con caracteres invisibles; los primeros coinciden con lo prometido, el último no (ver 'motivos').",
+   "No pude abrir una hoja de side event con QR (botón 'Side event chat') ni un chat de pedido propio/de otro/vendido/con colateral: todos exigen la sesión bloqueada arriba. No puedo decir si el contador se ve igual en esas hojas (el widget es el mismo #rchatIn/#rchatLen compartido por renderChats para todos los tipos de room, según el código, pero no lo vi renderizado con clics).",
+   "No reabrí la sección #feedback para C-70: uso las alertas ya dadas en el encargo (102 parados >24h, cálculo de estados sin correr hace 20 min, 'aplicado' sin PR fusionada en varios ids); ninguna nombra la #733.",
+   "La pasada base (hechos.json de base-fed54d0a212f) es anterior a esta PR y no cubre el chat; solo confirmé con ella que hay eventos y side events publicados."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-16T12:38:20Z",
+ "salida": "🔁"
+}
