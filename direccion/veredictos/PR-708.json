@@ -1,0 +1,205 @@
+{
+ "pr": 708,
+ "titulo": "Errors: show the code, never [object Object]",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-15T20:08:59Z",
+ "commit": "c5a65a4d608785beb23c3b2578a7302d58ce520b",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-52",
+  "C-50",
+  "C-01"
+ ],
+ "linea": "Si la plataforma responde con un error raro (p. ej. demasiadas peticiones), Dentro ya enseña un texto que se entiende («Too many requests · wait a moment and try again») con su botón «Try again», en vez de «[object Object]»; se ve bien en móvil y escritorio.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: en la pantalla de error del perfil el texto junta dos consejos y repite «try again» («Too many requests · wait a moment and try again · check your connection and try again»); con un 429 lo de «check your connection» confunde (C-20, no bloquea: es la plantilla de error que ya existía). El caso que lo originó (Perfil › Points con sesión) no se vio con clic real porque la sesión de comprador de QA está caducada; el arreglo está en la función común call() y en lo publicado hoy (tras #717, #718, #720) sigue intacto. Sin punto en la guía de pruebas: razonable, no se dispara con clics normales. Alertas C-70 abiertas y ajenas a esta PR: 76 feedback parados >24 h y 6 «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+ "criterio_nuevo": "💡 Mensajes de error con una sola causa: cada error dice qué pasó y qué hacer una vez (no «wait…» y «check your connection…» a la vez), y nunca enseña códigos internos ni «[object Object]».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-64c6505b137b/hechos.json",
+  "jefe": [
+   {
+    "que": "perfil de vendedor (listing QR) con un error 429 de la plataforma devuelto como objeto {code,message} — se comprobó que el texto es legible y no aparece [object Object]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_perfil_error.png"
+   },
+   {
+    "que": "mismo perfil de vendedor con el mismo error 429-objeto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_perfil_error.png"
+   },
+   {
+    "que": "abrir la hoja de compra de ese mismo listing QR (sin sesión) parando en el paso de iniciar sesión, sin pagar ni crear cuenta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "misma hoja de compra en escritorio, parando en el mismo paso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "comprobar que sides-preview sirve el commit de la PR: real.js trae la línea del fix (je = j.error.code||j.error.message) y la versión del service worker ha seguido subiendo en PRs posteriores sin perder el cambio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con sesión de comprador (sync del mercado, chats, QR de una entrada propia): el storage_state estado_comprador.json está caducado (401/403, «Unable to refresh tokens - token is missing or no longer valid»); realLogin() nunca llega a dejar S.user.real en true. Esos caminos de error los juzgo solo por revisión de código: usan la misma función call()/emsg() que ya se vio funcionar en el perfil, así que el arreglo aplica igual, pero no hay clic real que lo confirme con sesión.",
+   "Para forzar el error 429 con forma de objeto tuve que interceptar la respuesta de /api/social?profile= con Playwright (route.fulfill), porque la plataforma real no devuelve ese error bajo demanda; es la forma más fiable de probar el código del fix sin esperar a que ocurra solo.",
+   "Sin clic real con sesión (Perfil › Points, chats, QR propio): la sesión de comprador de QA está caducada; se juzga por el código común call()/emsg() y la prueba sin sesión.",
+   "El 429 en forma de objeto se forzó interceptando la respuesta; la plataforma no lo da bajo demanda."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_perfil_error.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_perfil_error.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_hoja_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_hoja_qr.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-64c6505b137b/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-64c6505b137b/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-708/390_visitante_perfil_error.jpg",
+   "direccion/pruebas/PR-708/1280_visitante_perfil_error.jpg",
+   "direccion/pruebas/PR-708/390_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-708/1280_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-708/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-708/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-52",
+   "C-50",
+   "C-01"
+  ],
+  "linea": "Si la plataforma devuelve un error como objeto (p. ej. un 429), la web ya muestra un texto legible («Too many requests · wait a moment and try again») en vez de «[object Object]»; lo comprobé forzando ese mismo error contra sides-preview.vercel.app y se ve bien en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "Es un arreglo de una sola línea en la función compartida call() (web/real.js), así que aplica igual a cualquier pantalla que muestre errores de la API (perfil, mercado, chats, QR…); solo pude reproducirlo con clics reales en la pantalla de perfil de vendedor porque forzar un 429 real de la plataforma necesita simular la respuesta del servidor. No hay punto nuevo en la guía de pruebas (C-54): tiene sentido, es un caso de error que no se puede disparar con clics normales sin herramientas, pero lo señalo por si Redox quiere un botón de prueba para simularlo.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "perfil de vendedor (listing QR) con un error 429 de la plataforma devuelto como objeto {code,message} — se comprobó que el texto es legible y no aparece [object Object]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_perfil_error.png"
+   },
+   {
+    "que": "mismo perfil de vendedor con el mismo error 429-objeto",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_perfil_error.png"
+   },
+   {
+    "que": "abrir la hoja de compra de ese mismo listing QR (sin sesión) parando en el paso de iniciar sesión, sin pagar ni crear cuenta",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "misma hoja de compra en escritorio, parando en el mismo paso",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "comprobar que sides-preview sirve el commit de la PR: real.js trae la línea del fix (je = j.error.code||j.error.message) y la versión del service worker ha seguido subiendo en PRs posteriores sin perder el cambio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con sesión de comprador (sync del mercado, chats, QR de una entrada propia): el storage_state estado_comprador.json está caducado (401/403, «Unable to refresh tokens - token is missing or no longer valid»); realLogin() nunca llega a dejar S.user.real en true. Esos caminos de error los juzgo solo por revisión de código: usan la misma función call()/emsg() que ya se vio funcionar en el perfil, así que el arreglo aplica igual, pero no hay clic real que lo confirme con sesión.",
+   "Para forzar el error 429 con forma de objeto tuve que interceptar la respuesta de /api/social?profile= con Playwright (route.fulfill), porque la plataforma real no devuelve ese error bajo demanda; es la forma más fiable de probar el código del fix sin esperar a que ocurra solo."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-52",
+   "C-50",
+   "C-01"
+  ],
+  "linea": "Si la plataforma responde con un error raro (p. ej. demasiadas peticiones), Dentro ya enseña un texto que se entiende («Too many requests · wait a moment and try again») con su botón «Try again», en vez de «[object Object]»; se ve bien en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: en la pantalla de error del perfil el texto junta dos consejos y repite «try again» («Too many requests · wait a moment and try again · check your connection and try again»); con un 429 lo de «check your connection» confunde (C-20, no bloquea: es la plantilla de error que ya existía). El caso que lo originó (Perfil › Points con sesión) no se vio con clic real porque la sesión de comprador de QA está caducada; el arreglo está en la función común call() y en lo publicado hoy (tras #717, #718, #720) sigue intacto. Sin punto en la guía de pruebas: razonable, no se dispara con clics normales. Alertas C-70 abiertas y ajenas a esta PR: 76 feedback parados >24 h y 6 «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+  "criterio_nuevo": "💡 Mensajes de error con una sola causa: cada error dice qué pasó y qué hacer una vez (no «wait…» y «check your connection…» a la vez), y nunca enseña códigos internos ni «[object Object]».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "perfil de vendedor con error 429 en forma de objeto: texto legible, sin [object Object], botón Try again visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_perfil_error.png"
+   },
+   {
+    "que": "mismo error 429-objeto en el perfil de vendedor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_perfil_error.png"
+   },
+   {
+    "que": "hoja «Sign in to buy» de un QR sin sesión, sin roturas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "misma hoja en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-708/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "sides-preview sirve real.js con el arreglo tras las PR posteriores (#717, #718, #720): nada posterior lo rompió",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin clic real con sesión (Perfil › Points, chats, QR propio): la sesión de comprador de QA está caducada; se juzga por el código común call()/emsg() y la prueba sin sesión.",
+   "El 429 en forma de objeto se forzó interceptando la respuesta; la plataforma no lo da bajo demanda."
+  ]
+ },
+ "fecha": "2026-12-16T05:36:12Z",
+ "salida": "✅"
+}
