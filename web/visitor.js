@@ -54,14 +54,20 @@ async function load() {
   try {
     const r = await fetch("/api/listings", { headers: { accept: "application/json" } }); const j = await r.json();
     if (!r.ok || !j.ok) return failed();
-    FAILS = 0; clearTimeout(RETRY);
-    PUB = (j.listings || []).filter(x => x.seller && ev(x.event_id) && (x.kind !== "qr" || side(x.event_id, x.side_id)));
-    if (!ON()) return;
-    apply(); save(); // kept on the phone for an offline start (see below); before, only a tap saved them
-    if (!$("m").classList.contains("on")) route();
-    dispatchEvent(new Event("sides:listings")); // app.js: a shared link (?l=) to a gone listing is told at once
+    take(j.listings, 1);
   } catch (_) { failed(); } finally { BUSY = false; }
 }
+function take(rows, rt) {
+  FAILS = 0; clearTimeout(RETRY);
+  PUB = (rows || []).filter(x => x.seller && ev(x.event_id) && (x.kind !== "qr" || side(x.event_id, x.side_id)));
+  if (!ON()) return;
+  apply(); save(); // kept on the phone for an offline start (see below); before, only a tap saved them
+  if (rt && !$("m").classList.contains("on")) route();
+  dispatchEvent(new Event("sides:listings")); // app.js: a shared link (?l=) to a gone listing is told at once
+}
+// 14-dic (Vacas, #539 review): the signed-out seller profile asks /api/listings itself; when the market's own load had failed,
+// its Try again got the rows but the profile still had no cards («Sign in to see…» for ~30 s) → it hands them over here
+window.visitorListings = rows => take(rows);
 
 // ---------- real listings: no sample numbers ----------
 // The demo's "Price history · 14 days" is a made-up line, "Typical price" and "Recent sales" mix in the sample sales, and offers
