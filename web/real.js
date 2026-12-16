@@ -44,7 +44,7 @@ const SOON = !NET.escrow; // main app before its escrow exists: nothing can be b
 const mon = t => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleString("en-US", { month: "short", year: "numeric" }); };
 const exTx = s => EXP + "tx/" + encodeURIComponent(s) + NET.q, exAddr = a => EXP + "address/" + encodeURIComponent(a) + NET.q;
 const R = window.RealUI = {};
-let SYNC = null, POLL = null, ROOM = null, LASTID = 0, MSGS = [], THERR = false, QRC = {}, WL = {}, AD = { tab: "disputes", data: {}, pct: 50, mode: null }, BUSY = false;
+let SYNC = null, POLL = null, ROOM = null, LASTID = 0, MSGS = [], DRAFT = {}, THERR = false, QRC = {}, WL = {}, AD = { tab: "disputes", data: {}, pct: 50, mode: null }, BUSY = false;
 
 // ---------- styles for the new bits (CSP allows inline styles, not inline scripts) ----------
 const css = document.createElement("style");
@@ -107,7 +107,7 @@ R.enter = (p, wk, adm) => {
 R.leave = (m, wipe) => {
   stopPoll();
   if (S.real) { if (wipe) localStorage.removeItem("sides_real"); lsSet("sides_mode", "demo"); S = loadS(false); }
-  QRC = {}; closeM(); banner(); renderTop(); route(); if (m) toast(m);
+  QRC = {}; DRAFT = {}; closeM(); banner(); renderTop(); route(); if (m) toast(m);
 };
 
 // ---------- server -> local state ----------
@@ -585,6 +585,7 @@ window.renderChats = function (id) {
     h += "</div>";
   }
   B.innerHTML = h; B.dataset.cur = o ? o.id : ""; // data-o would make the whole chat a click target that opens the order
+  { const i = $("rchatIn"); if (i && DRAFT[room]) { i.value = DRAFT[room]; chatCount(); } }
   requestAnimationFrame(() => { const i = $("rchatIn"); if (i) i.scrollIntoView({ block: "nearest" }); }); // phone sideways: keep the reply box in view
   startPoll(room);
 };
@@ -593,11 +594,13 @@ window.renderChats = function (id) {
 // it was on its way. Now the text stays (read-only, keyboard stays up), Send says «Sending…» (aria-busy) and the box empties when it's sent.
 // Send is aria-disabled, not disabled: a tap on a disabled button moves the focus to <main> and drops the keyboard; SENDING blocks the 2nd send.
 let SENDING = false;
+// 16-dic: a half-written message vanished when you went to Market to check a price (or to another chat) and came back → kept per chat
+// in memory (DRAFT, by room) until it's sent or you sign out.
 async function sendMsg(room) {
   const i = $("rchatIn"); const v = (i.value || "").trim(); if (!v || SENDING) return;
   if (chatLen(v) > CHAT_MAX) return refuse("Too long · " + CHAT_MAX + " characters max (" + chatLen(v) + " now)");
   SENDING = true; i.readOnly = true; i.setAttribute("aria-busy", "true"); const sb = document.querySelector("[data-rsend]"); if (sb) { sb.setAttribute("aria-disabled", "true"); sb.setAttribute("aria-busy", "true"); sb.textContent = "Sending…"; }
-  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need", timeout: 35e3 }); if (i.value.trim() === v) i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
+  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need", timeout: 35e3 }); if (i.value.trim() === v) { i.value = ""; delete DRAFT[room]; } if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
   catch (e) { const c = String(e && e.message || ""), short = { chat_link: "No links", chat_too_long: "Too long", chat_offensive: "Not allowed", bad_body: "Not allowed", chat_repeat: "Already sent", chat_rate: "Too fast · wait", rate_limited: "Too fast · wait" }[c] || (e && e.status === 429 ? "Too fast · wait" : null); if (short) { const m = emsg(e); refuse(m.startsWith(short) ? m : short + " · " + m); } else toast(emsg(e)); } finally { SENDING = false; i.readOnly = false; i.removeAttribute("aria-busy"); if (sb) { sb.removeAttribute("aria-disabled"); sb.removeAttribute("aria-busy"); sb.textContent = "Send"; } i.focus(); chatCount(); }
 }
 function refuse(t) {
@@ -617,7 +620,7 @@ function chatCount() {
   c.textContent = over ? (n - CHAT_MAX) + " over · " + CHAT_MAX + " characters max" : (CHAT_MAX - n) + " characters left";
   if (over) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid");
 }
-document.addEventListener("input", e => { if (e.target && e.target.id === "rchatIn") { const x = $("rchatRef"); if (x) x.remove(); chatCount(); } });
+document.addEventListener("input", e => { if (e.target && e.target.id === "rchatIn") { const x = $("rchatRef"); if (x) x.remove(); chatCount(); const b = document.querySelector("[data-rsend]"); if (b) { if (e.target.value.trim()) DRAFT[b.dataset.rsend] = e.target.value; else delete DRAFT[b.dataset.rsend]; } } });
 // 11-dic: tapping Send moved the focus off the box → the phone keyboard dropped after every message. Keep the focus in the box.
 document.addEventListener("mousedown", e => { if (e.target && e.target.closest && e.target.closest("[data-rsend]")) e.preventDefault(); });
 // 10-dic: !e.isComposing so the Enter that confirms a Japanese/Korean/Chinese word doesn't send half a message; Enter in Display name / admin message = tap Save / Send
