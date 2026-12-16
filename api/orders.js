@@ -77,6 +77,7 @@ async function finalize(o, kind, sig) {
     if (u && u.collateral) await COLL().onPaid(u).catch(() => null); // 5-dic: the seller's collateral now belongs to this order
     if (u) await inboxSold(o);
     if (u) await require("./_offers").closeForListing(o.listing_id, null, "sold", 3).catch(() => null); // 8-dic: other offers on it get their money back
+    if (u) await require("./_bids").onPaid(o).catch(() => null); // 13-dic: the accepted bid behind this purchase is filled
     if (u) await chatSys(room, "Paid · " + o.price_usdc + (X.net().test ? " test USDC locked in the escrow (devnet)." : " USDC locked in the escrow.") + " The ticket is in the buyer's My tickets. The seller gets paid 24 h after the event unless the buyer reports a problem.");
     return u;
   }
@@ -293,8 +294,11 @@ module.exports = async (req, res) => {
       if (!sellerW || !X.isAddr(sellerW) || sellerW === buyerW) return send(res, 409, { ok: false, error: "listing_unavailable" });
       const cfg = await X.config(); if (cfg.paused) return send(res, 503, { ok: false, error: "payments_paused" });
       // v12: listings priced in a local currency are converted at the live CoinGecko USDC rate when the order is created
-      let price = +l.price_usdc, rate = null;
-      if (l.currency && +l.price_fiat > 0) {
+      // 13-dic collection bids (api/_bids.js): a listing a seller accepted a bid with is held for that bidder only, at the bid price (USDC)
+      let bid = null; try { bid = await require("./_bids").holdOn(lid); } catch (_) { return send(res, 503, { ok: false, error: "listing_unavailable" }); }
+      if (bid && bid.buyer_id !== profile.id) return send(res, 409, { ok: false, error: "listing_reserved" });
+      let price = bid ? +bid.amount_usdc : +l.price_usdc, rate = null;
+      if (!bid && l.currency && +l.price_fiat > 0) {
         rate = (await G.usdcRates())[l.currency.toLowerCase()];
         price = Math.round(+l.price_fiat / rate * 100) / 100;
         if (!(price >= 1 && price <= 10000)) return send(res, 409, { ok: false, error: "listing_unavailable" });
@@ -331,11 +335,12 @@ module.exports = async (req, res) => {
       const releaseIso = new Date((end + cfg.releaseDelay) * 1000).toISOString();
       let o;
       try {
-        o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: Object.assign({ listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, usdc_rate: rate,
+        o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: Object.assign({ listing_id: lid, buyer_id: profile.id, seller_id: l.seller_id, price_usdc: price, currency: bid ? null : l.currency || null, price_fiat: !bid && l.currency ? +l.price_fiat : null, usdc_rate: rate,
           fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: feeS, state: "pending", event_id: l.event_id, network: X.net().network,
           buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "create", pending_until: until, release_at: releaseIso }, ticketEmail ? { ticket_email: ticketEmail } : {}) }))[0];
       } catch (er) { if (er.code === 409) return send(res, 409, { ok: false, error: "listing_unavailable" }); throw er; }
-      await A.sb("listings?id=eq." + lid + "&status=in.(active,reserved)", { method: "PATCH", body: { status: "reserved", reserved_until: until } });
+      await A.sb("listings?id=eq." + lid + "&status=in.(active,reserved)", { method: "PATCH", body: { status: "reserved", reserved_until: bid && Date.parse(bid.pay_until) > Date.parse(until) ? new Date(bid.pay_until).toISOString() : until } });
+      await require("./_bids").onOrder(bid, o.id);
       const { order, ix } = X.ixCreateOrder(cfg, buyerW, o.order_seq, sellerW, X.units(price), end); // QR delivered at payment
       // 5-dic (Redox) seller collateral: lock_bond in the SAME transaction (atomic). If the bond the buyer saw is gone, refuse.
       // 6-dic review: fail CLOSED. Before, an RPC error while reading the bond sold the ticket WITHOUT lock_bond although the
@@ -349,7 +354,7 @@ module.exports = async (req, res) => {
       const ixs = [ix].concat(lk ? [lk.ix] : [], feeN > 0 ? [X.ixNetworkFee(cfg, buyerW, X.units(feeN))] : []);
       const t = await X.userTx(ixs, buyerW);
       await patchOrder(o.id, "pending", Object.assign({ escrow_order: order.toBase58(), pending_msg_hash: t.hash }, lk ? { collateral: lk.info } : {}));
-      return send(res, 201, { ok: true, collateral: lk ? { usdc: lk.info.usdc, to_buyer_pct: lk.info.to_buyer_bps / 100 } : null, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, fee_network: feeN, total, currency: l.currency || null, price_fiat: l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until, release_at: releaseIso }, tx: t.tx, sign_with: buyerW });
+      return send(res, 201, { ok: true, collateral: lk ? { usdc: lk.info.usdc, to_buyer_pct: lk.info.to_buyer_bps / 100 } : null, order: { id: o.id, state: "pending", price, fee_buyer: +o.fee_buyer_usdc, fee_network: feeN, total, currency: bid ? null : l.currency || null, price_fiat: !bid && l.currency ? +l.price_fiat : null, network: X.net().network, escrow_order: order.toBase58(), expires_at: until, release_at: releaseIso }, tx: t.tx, sign_with: buyerW });
     }
 
     if (action === "submit") {
@@ -525,7 +530,8 @@ module.exports = async (req, res) => {
       const stillValid = o.pending_until && Date.parse(o.pending_until) > Date.now();
       const x = await patchOrder(o.id, "pending", stillValid ? { pending_kind: null, pending_msg_hash: null } : { state: "expired", pending_kind: null, pending_msg_hash: null, pending_until: null });
       if (!x) return send(res, 409, { ok: false, error: "bad_state" });
-      if (!stillValid) await A.sb("listings?id=eq." + o.listing_id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });
+      // 13-dic: a listing held for an accepted bid stays held for that bidder until the bid's pay window ends (api/_bids.js)
+      if (!stillValid && !(await require("./_bids").holdOn(o.listing_id).catch(() => null))) await A.sb("listings?id=eq." + o.listing_id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });
       return send(res, 200, { ok: true, state: "expired" });
     }
     send(res, 400, { ok: false, error: "bad_action" });

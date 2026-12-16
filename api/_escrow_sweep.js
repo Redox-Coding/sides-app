@@ -144,6 +144,8 @@ async function sweep(opts) {
   }
   // 1b. 8-dic offers known to Supabase: expired / listing gone -> refund, accepted on-chain -> finish (api/_offers.js)
   if (!opts.dry) { try { await require("./_offers").sweep(rep, Math.max(2000, budget - (Date.now() - t0) - 4000)); } catch (e) { rep.errors.push({ offers: String(e.message || e).slice(0, 120) }); } }
+  // 1c. 13-dic collection bids: expired -> closed, accepted but not paid in time -> lapsed, listing back on sale (api/_bids.js)
+  if (!opts.dry) { try { await require("./_bids").sweep(rep); } catch (e) { rep.errors.push({ bids: String(e.message || e).slice(0, 120) }); } }
   // 2. Open escrows whose deadline has passed (also orders not in Supabase: the exits are permissionless anyway).
   let sent = 0;
   for (const [addr, on] of onchain) {
