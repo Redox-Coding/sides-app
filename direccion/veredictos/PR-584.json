@@ -1,0 +1,540 @@
+{
+ "pr": 584,
+ "titulo": "My listing › collateral: the sheet stays locked when the sync redraws it; one return at a time (follow-up #492)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T01:03:09Z",
+ "commit": "08eb81faa8e1140f295de16cff636046d638ab0d",
+ "ficheros": [
+  "web/collateral.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-12",
+  "C-34",
+  "C-30",
+  "C-05",
+  "C-01",
+  "C-03",
+  "C-50",
+  "C-52",
+  "C-54"
+ ],
+ "linea": "Mientras bloqueas o recuperas colateral en «Mi anuncio», la hoja sigue bloqueada aunque se redibuje sola: no hay 2.ª devolución, ✕ y «Remove my listing» esperan, y si falla el motivo sale bajo la caja del colateral.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: probado solo con vendedor simulado sobre el JS publicado (sin sesión real ni firma con wallet Privy) y el redibujado forzado reabriendo la hoja, no con el sondeo real de 20 s; el bloqueo no tiene tiempo máximo si la wallet no responde (heredado de #492). La guía no se tocó, pero el punto ?t=coll-back publicado ya describe «nothing in the sheet can be tapped or closed until it's done». Sin alertas de Feedback enlazadas a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-584",
+  "base": "/home/node/.dentro-direccion/pruebas/base-3a186e8d55c6/hechos.json",
+  "jefe": [
+   {
+    "que": "hoja qr sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_visitante_hoja_transfer_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer con colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_visitante_hoja_transfer_con-colateral.png"
+   },
+   {
+    "que": "Take it back: 'Returning…' y resto de botones bloqueados antes del redibujado",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_returning.png"
+   },
+   {
+    "que": "Tras redibujar la hoja: sigue bloqueada (botones, ✕)",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_tras-redibujo.png"
+   },
+   {
+    "que": "2.º toque en Take it back: no lanza 2.ª devolución",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "✕ durante la devolución no cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_x-bloqueada.png"
+   },
+   {
+    "que": "Fallo de la devolución: botón vuelve, el motivo sale bajo la caja de la hoja redibujada, todo se desbloquea",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_error-bajo-caja.png"
+   },
+   {
+    "que": "Mi anuncio sin colateral: botón «Add collateral» presente y libre",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_sin-colateral.png"
+   },
+   {
+    "que": "Add collateral: 'Locking…' y hoja bloqueada, también tras redibujar",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_locking-tras-redibujo.png"
+   },
+   {
+    "que": "Add collateral: 2.º toque no lanza 2.º bloqueo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Add collateral falla: botón vuelve, motivo bajo la caja, sin botones bloqueados",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_locking-error.png"
+   },
+   {
+    "que": "hoja qr sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_visitante_hoja_transfer_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer con colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_visitante_hoja_transfer_con-colateral.png"
+   },
+   {
+    "que": "Take it back: 'Returning…' y resto de botones bloqueados antes del redibujado",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_returning.png"
+   },
+   {
+    "que": "Tras redibujar la hoja: sigue bloqueada (botones, ✕)",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_tras-redibujo.png"
+   },
+   {
+    "que": "2.º toque en Take it back: no lanza 2.ª devolución",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "✕ durante la devolución no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_x-bloqueada.png"
+   },
+   {
+    "que": "Fallo de la devolución: botón vuelve, el motivo sale bajo la caja de la hoja redibujada, todo se desbloquea",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_error-bajo-caja.png"
+   },
+   {
+    "que": "Mi anuncio sin colateral: botón «Add collateral» presente y libre",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_sin-colateral.png"
+   },
+   {
+    "que": "Add collateral: 'Locking…' y hoja bloqueada, también tras redibujar",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_locking-tras-redibujo.png"
+   },
+   {
+    "que": "Add collateral: 2.º toque no lanza 2.º bloqueo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Add collateral falla: botón vuelve, motivo bajo la caja, sin botones bloqueados",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_locking-error.png"
+   },
+   {
+    "que": "Take it back termina bien tras redibujar: la hoja se cierra, sin bloqueo residual en la siguiente hoja",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_despues-de-devolver.png"
+   },
+   {
+    "que": "Take it back termina bien tras redibujar: la hoja se cierra, sin bloqueo residual en la siguiente hoja",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_despues-de-devolver.png"
+   }
+  ],
+  "limites": [
+   "No había sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base también fue solo visitante (hechos.json limites).",
+   "«Mi anuncio» solo existe con sesión de vendedor. Lo probé sobre el JS PUBLICADO (collateral.js?v=24) simulando en la página S.real=1 y un anuncio propio con colateral 25 test USDC (y otro propio sin colateral), con clics reales (tap 390 táctil, ratón 1280) y las llamadas withdraw/prepare retenidas con page.route; el redibujado del sondeo de 20 s lo forcé volviendo a abrir la hoja (openListing), no con R.sync real.",
+   "No probado: firma real con la wallet Privy (signTx), el servidor real de colateral (prepare/submit/withdraw), el regreso de la wallet tras aprobar, ni tarjetas propias vendidas o con oferta; tampoco entrada con colateral propia (solo qr y transfer en los datos publicados). No se movió dinero ni se envió nada.",
+   "Tarjetas/hojas de visitante con y sin colateral (transfer con colateral, transfer sin, QR sin): sin bloqueos residuales y ✕ cierra, 0 errores JS; no existe en lo publicado hoy un QR con colateral ni vendida de otro para probar.",
+   "Dinero de la PR (bloquear/devolver con wallet): se juzga por lo que dice el trabajador (colllock1211/collsync1212 PASS en 3 tamaños); no lo repetí.",
+   "Sin sesión de pruebas (/home/node/.dentro-sesion/ vacío): «Mi anuncio» solo se vio con vendedor simulado por el jefe; no se probó con sesión real.",
+   "No se firmó ni se movió dinero (ni de prueba): bloquear/devolver colateral con la wallet, la vuelta desde la wallet y el sondeo real de 20 s se juzgan por las pruebas del trabajador (collsync1212/colllock1211 PASS en iPhone 13, Pixel 7 y 320 px) y por las del jefe con llamadas retenidas.",
+   "No hay en lo publicado QR con colateral ni tarjetas propias vendidas o con oferta para comprobar."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_tras-redibujo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_error-bajo-caja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_locking-tras-redibujo.png",
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_x-bloqueada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_despues-de-devolver.png",
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_devolucion-ok.png",
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_error-bajo-caja.png",
+   "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_locking-error.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-584/390_vendedor-simulado_hoja_tras-redibujo.jpg",
+   "direccion/pruebas/PR-584/390_vendedor-simulado_hoja_error-bajo-caja.jpg",
+   "direccion/pruebas/PR-584/390_vendedor-simulado_hoja_locking-tras-redibujo.jpg",
+   "direccion/pruebas/PR-584/1280_vendedor-simulado_hoja_x-bloqueada.jpg",
+   "direccion/pruebas/PR-584/1280_vendedor-simulado_hoja_despues-de-devolver.jpg",
+   "direccion/pruebas/PR-584/1280_vendedor-simulado_hoja_devolucion-ok.jpg",
+   "direccion/pruebas/PR-584/1280_vendedor-simulado_hoja_error-bajo-caja.jpg",
+   "direccion/pruebas/PR-584/1280_vendedor-simulado_hoja_locking-error.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-34",
+   "C-05",
+   "C-01",
+   "C-03",
+   "C-50"
+  ],
+  "linea": "Mientras añades o recuperas colateral en «Mi anuncio», la hoja sigue bloqueada aunque se redibuje; un solo retorno a la vez y el error sale bajo la caja.",
+  "motivos": [],
+  "ojo": "Una sola cosa menor: la PR no toca web/guide.js ni enlaza ?t=coll-back (C-54); el punto coll-back existente ya describe el bloqueo, así que no devuelvo. El bloqueo no tiene tiempo máximo: si la wallet no responde, la hoja queda bloqueada (así era ya desde #492). Ninguna PR posterior toca collateral.js (sigue v24 publicada, SW v21.700), nada la rompió; no se pudo probar con la sesión real ni con firma real.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "hoja qr sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_visitante_hoja_transfer_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer con colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_visitante_hoja_transfer_con-colateral.png"
+   },
+   {
+    "que": "Take it back: 'Returning…' y resto de botones bloqueados antes del redibujado",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_returning.png"
+   },
+   {
+    "que": "Tras redibujar la hoja: sigue bloqueada (botones, ✕)",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_tras-redibujo.png"
+   },
+   {
+    "que": "2.º toque en Take it back: no lanza 2.ª devolución",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "✕ durante la devolución no cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_x-bloqueada.png"
+   },
+   {
+    "que": "Fallo de la devolución: botón vuelve, el motivo sale bajo la caja de la hoja redibujada, todo se desbloquea",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_error-bajo-caja.png"
+   },
+   {
+    "que": "Mi anuncio sin colateral: botón «Add collateral» presente y libre",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_sin-colateral.png"
+   },
+   {
+    "que": "Add collateral: 'Locking…' y hoja bloqueada, también tras redibujar",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_locking-tras-redibujo.png"
+   },
+   {
+    "que": "Add collateral: 2.º toque no lanza 2.º bloqueo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Add collateral falla: botón vuelve, motivo bajo la caja, sin botones bloqueados",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_locking-error.png"
+   },
+   {
+    "que": "hoja qr sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer sin colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_visitante_hoja_transfer_sin-colateral.png"
+   },
+   {
+    "que": "hoja transfer con colateral: botones sin bloquear (0 deshabilitados, ✕ aria-disabled 0); ✕ cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_visitante_hoja_transfer_con-colateral.png"
+   },
+   {
+    "que": "Take it back: 'Returning…' y resto de botones bloqueados antes del redibujado",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_returning.png"
+   },
+   {
+    "que": "Tras redibujar la hoja: sigue bloqueada (botones, ✕)",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_tras-redibujo.png"
+   },
+   {
+    "que": "2.º toque en Take it back: no lanza 2.ª devolución",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "✕ durante la devolución no cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_x-bloqueada.png"
+   },
+   {
+    "que": "Fallo de la devolución: botón vuelve, el motivo sale bajo la caja de la hoja redibujada, todo se desbloquea",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_error-bajo-caja.png"
+   },
+   {
+    "que": "Mi anuncio sin colateral: botón «Add collateral» presente y libre",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_sin-colateral.png"
+   },
+   {
+    "que": "Add collateral: 'Locking…' y hoja bloqueada, también tras redibujar",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_locking-tras-redibujo.png"
+   },
+   {
+    "que": "Add collateral: 2.º toque no lanza 2.º bloqueo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Add collateral falla: botón vuelve, motivo bajo la caja, sin botones bloqueados",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_locking-error.png"
+   },
+   {
+    "que": "Take it back termina bien tras redibujar: la hoja se cierra, sin bloqueo residual en la siguiente hoja",
+    "tamano": "390",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_despues-de-devolver.png"
+   },
+   {
+    "que": "Take it back termina bien tras redibujar: la hoja se cierra, sin bloqueo residual en la siguiente hoja",
+    "tamano": "1280",
+    "sesion": "visitante (sesión de vendedor simulada, ver limites)",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_despues-de-devolver.png"
+   }
+  ],
+  "limites": [
+   "No había sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json) y la pasada base también fue solo visitante (hechos.json limites).",
+   "«Mi anuncio» solo existe con sesión de vendedor. Lo probé sobre el JS PUBLICADO (collateral.js?v=24) simulando en la página S.real=1 y un anuncio propio con colateral 25 test USDC (y otro propio sin colateral), con clics reales (tap 390 táctil, ratón 1280) y las llamadas withdraw/prepare retenidas con page.route; el redibujado del sondeo de 20 s lo forcé volviendo a abrir la hoja (openListing), no con R.sync real.",
+   "No probado: firma real con la wallet Privy (signTx), el servidor real de colateral (prepare/submit/withdraw), el regreso de la wallet tras aprobar, ni tarjetas propias vendidas o con oferta; tampoco entrada con colateral propia (solo qr y transfer en los datos publicados). No se movió dinero ni se envió nada.",
+   "Tarjetas/hojas de visitante con y sin colateral (transfer con colateral, transfer sin, QR sin): sin bloqueos residuales y ✕ cierra, 0 errores JS; no existe en lo publicado hoy un QR con colateral ni vendida de otro para probar.",
+   "Dinero de la PR (bloquear/devolver con wallet): se juzga por lo que dice el trabajador (colllock1211/collsync1212 PASS en 3 tamaños); no lo repetí."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-34",
+   "C-30",
+   "C-05",
+   "C-01",
+   "C-03",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "Mientras bloqueas o recuperas colateral en «Mi anuncio», la hoja sigue bloqueada aunque se redibuje sola: no hay 2.ª devolución, ✕ y «Remove my listing» esperan, y si falla el motivo sale bajo la caja del colateral.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: probado solo con vendedor simulado sobre el JS publicado (sin sesión real ni firma con wallet Privy) y el redibujado forzado reabriendo la hoja, no con el sondeo real de 20 s; el bloqueo no tiene tiempo máximo si la wallet no responde (heredado de #492). La guía no se tocó, pero el punto ?t=coll-back publicado ya describe «nothing in the sheet can be tapped or closed until it's done». Sin alertas de Feedback enlazadas a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Lo publicado es esta PR: index.html sirve collateral.js?v=24 y el fichero publicado es idéntico byte a byte al del commit 08eb81fa; SW publicado sides-shell-v26121601 (posterior). Ninguna PR posterior tocó collateral.js",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Tras redibujar la hoja durante «Returning…»: botón ocupado, «Share» y «Remove my listing» apagados, ✕ inactiva; nada cortado",
+    "tamano": "390",
+    "sesion": "vendedor simulado",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_tras-redibujo.png"
+   },
+   {
+    "que": "Devolución falla: «Take it back» vuelve y el motivo sale en rojo bajo la caja del colateral; el resto de botones vuelve a estar libre",
+    "tamano": "390",
+    "sesion": "vendedor simulado",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_error-bajo-caja.png"
+   },
+   {
+    "que": "«Locking…» en anuncio QR sin colateral tras redibujar: botón ocupado y hoja bloqueada",
+    "tamano": "390",
+    "sesion": "vendedor simulado",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/390_vendedor-simulado_hoja_locking-tras-redibujo.png"
+   },
+   {
+    "que": "Escritorio: «Returning…» con ✕ y botones inactivos, hoja centrada sin desbordes",
+    "tamano": "1280",
+    "sesion": "vendedor simulado",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-584/jefe/1280_vendedor-simulado_hoja_x-bloqueada.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral de otro (pasada base): sin bloqueos residuales, Buy y Make offer libres, texto del colateral intacto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-3a186e8d55c6/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   },
+   {
+    "que": "Guía de pruebas publicada (guide.js?v=77): el punto coll-back ya pide que nada de la hoja se pueda tocar ni cerrar hasta terminar y que el motivo salga bajo el botón",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (/home/node/.dentro-sesion/ vacío): «Mi anuncio» solo se vio con vendedor simulado por el jefe; no se probó con sesión real.",
+   "No se firmó ni se movió dinero (ni de prueba): bloquear/devolver colateral con la wallet, la vuelta desde la wallet y el sondeo real de 20 s se juzgan por las pruebas del trabajador (collsync1212/colllock1211 PASS en iPhone 13, Pixel 7 y 320 px) y por las del jefe con llamadas retenidas.",
+   "No hay en lo publicado QR con colateral ni tarjetas propias vendidas o con oferta para comprobar."
+  ]
+ },
+ "fecha": "2026-12-16T02:07:29Z",
+ "salida": "✅"
+}
