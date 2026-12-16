@@ -1,0 +1,238 @@
+{
+ "pr": 579,
+ "titulo": "Order page: long names without spaces no longer widen the page",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T00:46:47Z",
+ "commit": "89e1602dae9410c7cf65e32cc21ffd766828f225",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Un nombre de 32 letras sin espacios ya no ensancha la ficha del pedido en el móvil: se parte en dos líneas y desaparece el scroll lateral; en escritorio cabe en una línea.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la prueba con sesión y con un pedido real no se pudo hacer (el login automático falla en el entorno de pruebas); el arreglo es una regla CSS global igual con o sin sesión, así que el riesgo es bajo, pero conviene que Mano/Morlito lo miren con un nombre largo en un pedido real y en la cabecera del chat del pedido. Feedback (C-70): 75 parados >24 h, el cálculo de estados (tools/estado_feedback.py) no corre desde hace >20 min y hay «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364…); no lo causa esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/hechos.json",
+  "jefe": [
+   {
+    "que": "comprobar que sides-preview sirve la regla CSS a.ul{...overflow-wrap:anywhere} y que el navegador la aplica (computed style)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla #orders sin sesión: confirma que un visitante no tiene pedidos propios para abrir uno real (limita la prueba con clics 100% reales)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/390_visitante_orders_vacio.png"
+   },
+   {
+    "que": "pantalla #orders sin sesión (misma comprobación en escritorio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/1280_visitante_orders_vacio.png"
+   },
+   {
+    "que": "fila Seller de la página de pedido (misma plantilla, mismo <main> y misma CSS que sirve la app publicada) con un nombre de 32 letras sin espacios: el enlace se parte en 2 líneas (alto 39px vs ~19px de una línea), sin desbordar la página (scrollWidth=clientWidth=390)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/390_visitante_row_real_main_nombre_largo.png"
+   },
+   {
+    "que": "misma fila Seller con nombre de 32 letras en escritorio: cabe en una línea (448px de ancho, hueco disponible) y tampoco desborda (scrollWidth=clientWidth=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/1280_visitante_row_real_main_nombre_largo.png"
+   },
+   {
+    "que": "versión del service worker servida por sides-preview ahora mismo (sides-shell-v20.920, posterior a la v20.780 de esta PR: hubo más despliegues después, normal) y confirmación de que el fichero sw.js subió de versión en el mismo commit de la PR (git show)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base del equipo (clics reales, con y sin sesión, 390 y 1280) sin errores JS en mercado, tarjetas, hojas, mapa, vender y pedidos",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/390_visitante_pantalla_market.png"
+   }
+  ],
+  "limites": [
+   "No pude entrar con la sesión de comprador (estado_comprador.json): realLogin() nunca llegó a S.user.real ni en mi prueba ni en la pasada base (390_comprador y 1280_comprador también fallaron allí). Es un límite de este entorno de pruebas automatizado, no algo que toque esta PR: la CSS que arregla el ensanchamiento es la misma con y sin sesión, así que el riesgo de que falle solo con sesión es bajo, pero no lo vi con mis propios ojos con una cuenta logueada.",
+   "No encontré ningún pedido real (propio) para abrir #orders/<id> con un clic 100% real de principio a fin, ni como visitante (no hay pedidos sin iniciar sesión) ni como comprador (sesión no entró). Para comprobar el arreglo until el final reconstruí la misma fila 'Seller' con el HTML exacto de la plantilla dentro del <main> real de la página publicada (mismo CSS, mismo ancho), que es la forma más fiel posible de probarlo sin iniciar sesión ni generar pedidos de prueba falsos en el servidor.",
+   "No pude leer el script de pruebas del trabajador (sides-review/longname1212.cjs): no está en este entorno, así que juzgo solo con mi propia prueba y la pasada base, no con su script.",
+   "No probé el chat del pedido (misma clase a.ul en la cabecera, real.js línea 564) porque también requiere sesión y un pedido real; por la misma regla CSS global debería comportarse igual, pero no lo vi clicando.",
+   "Sin sesión de comprador: el login automático falló en la pasada base (390 y 1280) y en la prueba del jefe; no visto con cuenta logueada.",
+   "Sin pedido real abierto con clics: la fila se reconstruyó con la plantilla real dentro de la página publicada.",
+   "No se probó la cabecera del chat del pedido (misma clase a.ul), requiere sesión."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/390_visitante_row_real_main_nombre_largo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/1280_visitante_row_real_main_nombre_largo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/390_visitante_orders_vacio.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-579/390_visitante_row_real_main_nombre_largo.jpg",
+   "direccion/pruebas/PR-579/1280_visitante_row_real_main_nombre_largo.jpg",
+   "direccion/pruebas/PR-579/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-579/390_visitante_orders_vacio.jpg",
+   "direccion/pruebas/PR-579/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-579/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-579/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-579/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Un nombre de 32 letras sin espacios ya no ensancha la página del pedido: ahora se parte en dos líneas en el móvil, sin scroll horizontal ni desplazamiento de la barra de abajo.",
+  "motivos": [],
+  "ojo": "⚠️ La sección Feedback sigue con 75 pendientes >24h y el cálculo de estados (tools/estado_feedback.py) sin correr hace >20 min; no lo provoca esta PR pero conviene que alguien lo mire (C-70).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "comprobar que sides-preview sirve la regla CSS a.ul{...overflow-wrap:anywhere} y que el navegador la aplica (computed style)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pantalla #orders sin sesión: confirma que un visitante no tiene pedidos propios para abrir uno real (limita la prueba con clics 100% reales)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/390_visitante_orders_vacio.png"
+   },
+   {
+    "que": "pantalla #orders sin sesión (misma comprobación en escritorio)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/1280_visitante_orders_vacio.png"
+   },
+   {
+    "que": "fila Seller de la página de pedido (misma plantilla, mismo <main> y misma CSS que sirve la app publicada) con un nombre de 32 letras sin espacios: el enlace se parte en 2 líneas (alto 39px vs ~19px de una línea), sin desbordar la página (scrollWidth=clientWidth=390)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/390_visitante_row_real_main_nombre_largo.png"
+   },
+   {
+    "que": "misma fila Seller con nombre de 32 letras en escritorio: cabe en una línea (448px de ancho, hueco disponible) y tampoco desborda (scrollWidth=clientWidth=1280)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/1280_visitante_row_real_main_nombre_largo.png"
+   },
+   {
+    "que": "versión del service worker servida por sides-preview ahora mismo (sides-shell-v20.920, posterior a la v20.780 de esta PR: hubo más despliegues después, normal) y confirmación de que el fichero sw.js subió de versión en el mismo commit de la PR (git show)",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "pasada base del equipo (clics reales, con y sin sesión, 390 y 1280) sin errores JS en mercado, tarjetas, hojas, mapa, vender y pedidos",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/390_visitante_pantalla_market.png"
+   }
+  ],
+  "limites": [
+   "No pude entrar con la sesión de comprador (estado_comprador.json): realLogin() nunca llegó a S.user.real ni en mi prueba ni en la pasada base (390_comprador y 1280_comprador también fallaron allí). Es un límite de este entorno de pruebas automatizado, no algo que toque esta PR: la CSS que arregla el ensanchamiento es la misma con y sin sesión, así que el riesgo de que falle solo con sesión es bajo, pero no lo vi con mis propios ojos con una cuenta logueada.",
+   "No encontré ningún pedido real (propio) para abrir #orders/<id> con un clic 100% real de principio a fin, ni como visitante (no hay pedidos sin iniciar sesión) ni como comprador (sesión no entró). Para comprobar el arreglo until el final reconstruí la misma fila 'Seller' con el HTML exacto de la plantilla dentro del <main> real de la página publicada (mismo CSS, mismo ancho), que es la forma más fiel posible de probarlo sin iniciar sesión ni generar pedidos de prueba falsos en el servidor.",
+   "No pude leer el script de pruebas del trabajador (sides-review/longname1212.cjs): no está en este entorno, así que juzgo solo con mi propia prueba y la pasada base, no con su script.",
+   "No probé el chat del pedido (misma clase a.ul en la cabecera, real.js línea 564) porque también requiere sesión y un pedido real; por la misma regla CSS global debería comportarse igual, pero no lo vi clicando."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Un nombre de 32 letras sin espacios ya no ensancha la ficha del pedido en el móvil: se parte en dos líneas y desaparece el scroll lateral; en escritorio cabe en una línea.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la prueba con sesión y con un pedido real no se pudo hacer (el login automático falla en el entorno de pruebas); el arreglo es una regla CSS global igual con o sin sesión, así que el riesgo es bajo, pero conviene que Mano/Morlito lo miren con un nombre largo en un pedido real y en la cabecera del chat del pedido. Feedback (C-70): 75 parados >24 h, el cálculo de estados (tools/estado_feedback.py) no corre desde hace >20 min y hay «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364…); no lo causa esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "sides-preview sirve a.ul{…overflow-wrap:anywhere} en index.html (curl) y SW sides-shell-v20.993, posterior a la v20.780 que sube esta PR",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "fila Seller del pedido con nombre de 32 letras: se parte en 2 líneas, sin scroll lateral",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/390_visitante_row_real_main_nombre_largo.png"
+   },
+   {
+    "que": "misma fila en escritorio: una línea, sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-579/jefe/1280_visitante_row_real_main_nombre_largo.png"
+   },
+   {
+    "que": "pasada base: mercado, tarjetas, hojas (entrada con/sin colateral, QR), mapa, vender y pedidos sin desbordes ni errores JS; la hoja de entrada con colateral se ve igual que antes",
+    "tamano": "390|1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-89e1602dae94/390_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: el login automático falló en la pasada base (390 y 1280) y en la prueba del jefe; no visto con cuenta logueada.",
+   "Sin pedido real abierto con clics: la fila se reconstruyó con la plantilla real dentro de la página publicada.",
+   "No se probó la cabecera del chat del pedido (misma clase a.ul), requiere sesión."
+  ]
+ },
+ "fecha": "2026-12-16T01:08:35Z",
+ "salida": "✅"
+}
