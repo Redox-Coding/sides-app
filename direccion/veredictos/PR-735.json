@@ -1,0 +1,220 @@
+{
+ "pr": 735,
+ "titulo": "Report a problem / Add evidence: a photo the browser can't open no longer silently drops the good photo still on screen; says why under the photo field (tickets.js v48, SW v26121850)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T10:03:53Z",
+ "commit": "fed54d0a212f3dee7beb0c4e6cb0187389df42f7",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-50",
+  "C-52",
+  "C-51",
+  "C-20"
+ ],
+ "linea": "En «Report a problem» y «Add evidence», si después de una foto buena eliges un archivo que el móvil no abre (HEIC, PDF, JPG roto), la foto buena se queda y es la que se envía, y debajo del campo de foto te dice por qué en vez de un aviso de 3 segundos; a mirar cuando la sesión de pruebas vuelva: que el reporte llegue con la foto que se ve.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie ha podido repetirlo con el dedo en la app publicada y con sesión (C-01): la sesión de comprador de pruebas está caducada (401 de Privy, igual que en la #734) y mi navegador de revisión no llegó a cargar sides-preview desde este servidor; la aprobación se apoya en el diff, que es pequeño y coherente, en la versión servida (comprobada: tickets.js v48, SW v26121850 y el texto nuevo dentro) y en los 12/12 del trabajador. Hay que renovar estado_comprador.json, porque ya son dos PR seguidas sin prueba con sesión. Alertas de Feedback abiertas que no tocan a esta PR (C-70): 105 parados más de 24 h, estado_feedback.py lleva más de 20 min sin correr y hay «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+ "criterio_nuevo": "💡 Si la sesión de pruebas (storage_state) caduca, el revisor lo marca como bloqueo de la Dirección y se renueva antes de seguir aprobando PR que solo se ven con sesión; con dos PR seguidas sin prueba con sesión, la siguiente queda en «decidir».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/hechos.json",
+  "jefe": [
+   {
+    "que": "La app publicada sirve el commit de la PR: HTML trae tickets.js?v=48, sw.js trae sides-shell-v26121850, y tickets.js servido contiene literalmente el texto del arreglo ('earlier photo is still attached')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pantalla My tickets sin sesión: no aparece ningún botón propio de pedido (Report a problem / Add evidence), pide Sign in — correcto, nada que ver sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Pantalla My tickets sin sesión: no aparece ningún botón propio de pedido (Report a problem / Add evidence), pide Sign in — correcto, nada que ver sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y esperar S.user.real tras realLogin(): el login real no entra (401 de auth.privy.io/api/v1/sessions, fixture caducado, mismo fallo ya señalado hoy por la PR #734) — no se pudo abrir ningún pedido propio para probar la hoja de Report/Evidence con tap",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_comprador_login_401_fixture_caducado.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y esperar S.user.real tras realLogin(): el login real no entra (401 de auth.privy.io/api/v1/sessions, fixture caducado, mismo fallo ya señalado hoy por la PR #734) — no se pudo abrir ningún pedido propio para probar la hoja de Report/Evidence con tap",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/1280_comprador_login_401_fixture_caducado.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar con sesión (comprador) la secuencia exacta de la PR (abrir Report a problem o Add evidence de un pedido propio, subir foto buena y luego un archivo que el navegador no abre): el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json está caducado (401 de auth.privy.io/api/v1/sessions, 'token is missing or no longer valid'); es un problema previo del fixture de sesión, no de esta PR — el jefe de la PR #734 (fusionada minutos antes, mismo día) documentó el mismo 401.",
+   "Por el mismo motivo no se pudo comprobar en la app publicada, con clics reales, el caso 'sin foto previa' (archivo que no abre y RP.photo ya era null) ni la regresión de que una foto buena posterior borra el aviso; esas rutas de código se revisaron solo por lectura del diff fusionado.",
+   "No se pulsó 'Freeze payment and report' ni 'Send to Dentro' en ningún caso (correcto: mueve/congela dinero), así que no se vio qué llega al backend; eso lo cubren los 12/12 que el trabajador dice haber pasado con su propio servidor local y sesión simulada.",
+   "No se pudo probar con clics reales y con sesión la secuencia foto buena → archivo que no abre en Report/Evidence: estado_comprador.json está caducado (401 de Privy), un problema anterior a esta PR.",
+   "Mi Playwright no consiguió cargar sides-preview desde este entorno (timeout de navegación, ni directo ni por el proxy), así que tampoco pude abrir la hoja Add evidence a mano sin sesión; curl sí llega y confirma la versión servida.",
+   "No se pulsó Send ni Freeze payment (mueven dinero o el escrow): que el POST lleve la foto buena se basa en los 12/12 del trabajador con servidor local."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_visitante_orders_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/1280_visitante_orders_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/390_visitante_pantalla_orders.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_comprador_login_401_fixture_caducado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/1280_comprador_login_401_fixture_caducado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-735/390_visitante_orders_sin_sesion.jpg",
+   "direccion/pruebas/PR-735/1280_visitante_orders_sin_sesion.jpg",
+   "direccion/pruebas/PR-735/390_visitante_pantalla_orders.jpg",
+   "direccion/pruebas/PR-735/390_comprador_login_401_fixture_caducado.jpg",
+   "direccion/pruebas/PR-735/1280_comprador_login_401_fixture_caducado.jpg",
+   "direccion/pruebas/PR-735/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-735/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51"
+  ],
+  "linea": "Las versiones subieron bien (tickets.js v48, SW v26121850) y la app publicada ya sirve ese commit de verdad; el diff hace exactamente lo que dice: ya no borra la foto buena, vacía el input y pone el motivo bajo el campo de foto en Report a problem y en Add evidence, con el id correcto en cada caso.",
+  "motivos": [],
+  "ojo": "No pude reproducir con tap/clic real la secuencia completa (foto buena → archivo que no abre) dentro de la hoja de Report/Evidence porque el storage_state de comprador devuelve 401 en auth.privy.io/api/v1/sessions y el login real nunca entra (S.user.real queda en false, confirmado en 390 y 1280). Es un fixture de sesión caducado, previo a esta PR: el jefe de la PR #734, fusionada minutos antes el mismo día, documentó el mismo 401. Sin sesión no hay pedidos propios, así que tampoco aparece el botón Report/Evidence para abrirlo. La verificación de esta parte se apoya en la lectura del diff (coherente y completo) más los 12/12 que el propio trabajador dice haber pasado con su sesión simulada local.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "La app publicada sirve el commit de la PR: HTML trae tickets.js?v=48, sw.js trae sides-shell-v26121850, y tickets.js servido contiene literalmente el texto del arreglo ('earlier photo is still attached')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pantalla My tickets sin sesión: no aparece ningún botón propio de pedido (Report a problem / Add evidence), pide Sign in — correcto, nada que ver sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Pantalla My tickets sin sesión: no aparece ningún botón propio de pedido (Report a problem / Add evidence), pide Sign in — correcto, nada que ver sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y esperar S.user.real tras realLogin(): el login real no entra (401 de auth.privy.io/api/v1/sessions, fixture caducado, mismo fallo ya señalado hoy por la PR #734) — no se pudo abrir ningún pedido propio para probar la hoja de Report/Evidence con tap",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_comprador_login_401_fixture_caducado.png"
+   },
+   {
+    "que": "Cargar storage_state de comprador y esperar S.user.real tras realLogin(): el login real no entra (401 de auth.privy.io/api/v1/sessions, fixture caducado, mismo fallo ya señalado hoy por la PR #734) — no se pudo abrir ningún pedido propio para probar la hoja de Report/Evidence con tap",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/1280_comprador_login_401_fixture_caducado.png"
+   }
+  ],
+  "limites": [
+   "No se pudo probar con sesión (comprador) la secuencia exacta de la PR (abrir Report a problem o Add evidence de un pedido propio, subir foto buena y luego un archivo que el navegador no abre): el storage_state /home/molt/.local/share/sides-privado/flujo/estado_comprador.json está caducado (401 de auth.privy.io/api/v1/sessions, 'token is missing or no longer valid'); es un problema previo del fixture de sesión, no de esta PR — el jefe de la PR #734 (fusionada minutos antes, mismo día) documentó el mismo 401.",
+   "Por el mismo motivo no se pudo comprobar en la app publicada, con clics reales, el caso 'sin foto previa' (archivo que no abre y RP.photo ya era null) ni la regresión de que una foto buena posterior borra el aviso; esas rutas de código se revisaron solo por lectura del diff fusionado.",
+   "No se pulsó 'Freeze payment and report' ni 'Send to Dentro' en ningún caso (correcto: mueve/congela dinero), así que no se vio qué llega al backend; eso lo cubren los 12/12 que el trabajador dice haber pasado con su propio servidor local y sesión simulada."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51",
+   "C-20"
+  ],
+  "linea": "En «Report a problem» y «Add evidence», si después de una foto buena eliges un archivo que el móvil no abre (HEIC, PDF, JPG roto), la foto buena se queda y es la que se envía, y debajo del campo de foto te dice por qué en vez de un aviso de 3 segundos; a mirar cuando la sesión de pruebas vuelva: que el reporte llegue con la foto que se ve.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie ha podido repetirlo con el dedo en la app publicada y con sesión (C-01): la sesión de comprador de pruebas está caducada (401 de Privy, igual que en la #734) y mi navegador de revisión no llegó a cargar sides-preview desde este servidor; la aprobación se apoya en el diff, que es pequeño y coherente, en la versión servida (comprobada: tickets.js v48, SW v26121850 y el texto nuevo dentro) y en los 12/12 del trabajador. Hay que renovar estado_comprador.json, porque ya son dos PR seguidas sin prueba con sesión. Alertas de Feedback abiertas que no tocan a esta PR (C-70): 105 parados más de 24 h, estado_feedback.py lleva más de 20 min sin correr y hay «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+  "criterio_nuevo": "💡 Si la sesión de pruebas (storage_state) caduca, el revisor lo marca como bloqueo de la Dirección y se renueva antes de seguir aprobando PR que solo se ven con sesión; con dos PR seguidas sin prueba con sesión, la siguiente queda en «decidir».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "La app publicada sirve el commit: index.html con tickets.js?v=48, sw.js con sides-shell-v26121850 y tickets.js servido con el texto «earlier photo is still attached» (lo he comprobado con curl)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Sin sesión, My tickets pide Sign in y no enseña Report ni Evidence; no hay nada roto ni desbordado (captura del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Lo mismo en escritorio (captura del jefe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/1280_visitante_orders_sin_sesion.png"
+   },
+   {
+    "que": "Pasada base: 0 errores JS; mercado, tarjetas, hojas, mapa, vender y guía abren bien sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "Con sesión de comprador: el login no entra (sesión de prueba caducada, 401 de Privy), así que no se puede abrir la hoja Report/Evidence de un pedido propio",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-735/jefe/390_comprador_login_401_fixture_caducado.png"
+   },
+   {
+    "que": "Lectura del diff: la foto buena ya no se borra cuando falla la nueva, el campo se vacía, el aviso sale bajo la foto correcta (tkPh o tkEvPh), sin la parte de «earlier photo» si no había foto antes, y desaparece al poner una buena; RP.photo se reinicia al abrir cada hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo probar con clics reales y con sesión la secuencia foto buena → archivo que no abre en Report/Evidence: estado_comprador.json está caducado (401 de Privy), un problema anterior a esta PR.",
+   "Mi Playwright no consiguió cargar sides-preview desde este entorno (timeout de navegación, ni directo ni por el proxy), así que tampoco pude abrir la hoja Add evidence a mano sin sesión; curl sí llega y confirma la versión servida.",
+   "No se pulsó Send ni Freeze payment (mueven dinero o el escrow): que el POST lleve la foto buena se basa en los 12/12 del trabajador con servidor local."
+  ]
+ },
+ "fecha": "2026-12-16T13:27:19Z",
+ "salida": "✅"
+}
