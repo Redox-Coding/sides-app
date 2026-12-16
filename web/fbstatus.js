@@ -142,7 +142,8 @@ function draw() {
 async function load() {
   if (BUSY) return; BUSY = true; ERR = "";
   try { const j = await api("/api/feedback?team=1", { auth: "need" }); D = { feedback: j.feedback || [], audit: j.audit || null }; LOADED_AT = Date.now(); }
-  catch (e) { ERR = e && e.message || "error"; if (D) { LOADED_AT = Date.now() - 90000; BUSY = false; return; } } // 12-dic (Vacas): a failed 2-min refresh retried every second and re-drew the list each time; keep the list, retry in 30 s
+  catch (e) { ERR = window.RealUI && RealUI.emsg ? RealUI.emsg(e) : (e && e.message || "error"); // 16-dic (review of #582): API codes like sign_in_required in plain words, not raw
+    if (D) { LOADED_AT = Date.now() - 90000; BUSY = false; return; } } // 12-dic (Vacas): a failed 2-min refresh retried every second and re-drew the list each time; keep the list, retry in 30 s
   BUSY = false; draw();
 }
 async function shotsOf(id) {
