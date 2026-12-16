@@ -809,20 +809,23 @@ function listingUrl(id){return location.origin+location.pathname+"?l="+encodeURI
 function openReportU(k){if(!k||k===ME)return;
  showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Report '+escH(rep(k).n)+'</h2><div class="small mut">Dentro reviews every report. Fake QRs, scams, harassment or spam.</div><label for="repTxt">What happened?</label><textarea id="repTxt" maxlength="500" placeholder="A few words help us act faster"></textarea><button class="btn bad" style="width:100%;margin-top:12px" data-repgo="'+escH(k)+'">Send report</button>');setTimeout(()=>{const t=$("repTxt");if(t)t.focus()},50)}
 // no share sheet and no clipboard (http, old WebView, permission denied): the link went into a 2.2 s toast nobody could copy → a sheet with the link selected and a Copy button
+// 16-dic: the phone's share menu can fail without the user cancelling it (wallet/Telegram in-app browsers and embeds answer NotAllowedError):
+// the tap did nothing and the link was lost → fall back to copying it. Closing the menu (AbortError) or a menu already open (InvalidStateError) stay quiet
+function shareOr(t,url,ok){navigator.share({title:t,text:t,url}).catch(e=>{const n=e&&e.name;if(n!=="AbortError"&&n!=="InvalidStateError")copyLink(url,ok)})}
 function copyLink(url,ok){const no=()=>{showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">Copy this link</h2><label for="shUrl">Couldn\'t copy it automatically. Press and hold the link to copy it.</label><div class="chatbar" style="margin-top:0"><textarea id="shUrl" class="addr" rows="3" readonly autocomplete="off" spellcheck="false">'+escH(url)+'</textarea><button class="btn sec" data-cpw="shUrl" aria-label="Copy link">Copy</button></div>');setTimeout(()=>{const f=$("shUrl");if(f){f.focus();f.select()}},50)};
  try{navigator.clipboard.writeText(url).then(()=>toast("<i class=i-ok></i> "+ok),no)}catch(_){no()}}
 function shareProfile(){const k=hsub()||ME,own=k===ME;
  if(own&&!(S.real&&S.user&&S.user.pid))return toast("Demo profiles live on this phone only · sign in to share yours");
  const url=location.origin+location.pathname+"#u/"+(own?"u:"+S.user.pid:encodeURIComponent(k).replace(/%3A/gi,":")),t=(own?S.user.rawName||S.user.name||"My":rep(k).n)+" · seller profile on Dentro";
- if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
+ if(navigator.share)return shareOr(t,url,"Profile link copied");
  copyLink(url,"Profile link copied")}
 function shareEvent(){const e=ev(S.ev),url=location.origin+location.pathname+"?e="+encodeURIComponent(e.id),t=e.name+" · "+(e.sideOnly?"side event QRs":"tickets")+" on Dentro";
- if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
+ if(navigator.share)return shareOr(t,url,"Link copied");
  copyLink(url,"Link copied")}
 function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;
  if(l.seller===ME&&!l.real&&!l.remote)return toast("Demo listings live on this phone only · sign in to share yours"); // a local id: the receiver would wait 8 s for "isn't available anymore"
  const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Dentro";
- if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
+ if(navigator.share)return shareOr(t,url,"Link copied");
  copyLink(url,"Link copied")}
 // 16-dic: the open ticket's history entry carries ?l=<id> however it was opened (a card, a link, a chat): if the phone reloads the tab
 // (iOS drops it in the background while you check Luma or your wallet, or you come Back from another site) the same ticket reopens instead of
