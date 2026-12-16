@@ -1,0 +1,300 @@
+{
+ "pr": 700,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-15T16:10:45Z",
+ "commit": "bf3cf7f0c0eb992c15d0ba25c4c0a6d7216aadab",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-53"
+ ],
+ "linea": "La lista de ahora de Loop solo cambió la hora y una frase; la página no lee nada ni mueve las marcas, y esa fila quedó con el giro de «En marcha» diciendo «Lista».",
+ "motivos": [
+  "C-02 · Descripción falsa: dice «la página lee las propuestas abiertas y cambia las marcas sola», pero web/loop.html no tiene ningún <script> ni fetch (comprobado en 390 y 1280); el diff son 2 líneas: la hora (15:50→16:10 UTC) y el texto de la fila pr-91. Lo que hay es HTML fijo que reescribe un proceso externo mediante PR. O se pone la lectura real (un script que cargue las propuestas y pinte la marca) o la PR dice lo que es: «actualiza la hora y una fila».",
+  "C-02/C-12 · En loop.html, fila pr-91 (390 y 1280, visitante): el texto pasó a «Pay. Lista. Falta juntarla.» pero la marca siguió siendo la giratoria «En marcha» (aria-label «En marcha»). La marca no cambió con el texto, justo lo que la PR prometía. Debe salir en «En cola» o «Hecha» según el estado. Pasó igual en #705 (fila pr-96 «Release v0.7.2. Lista. Falta juntarla.» con giro). Captura: 390_visitante_loop_commit700_fila_pay_marca_vs_texto.png.",
+  "C-53 · Una PR por cada cambio de hora (#695-#706, una cada 10-30 min) no es probable que Redox las pruebe: ensucia el historial y no tiene prueba por PR. Debe ser un fichero de datos que se actualice sin PR o un script en la página, no 12 PR de web/loop.html."
+ ],
+ "ojo": "Lo publicado hoy no repite el fallo de la fila Pay (esa fila ya no está) y las 3 filas actuales tienen marca y texto coherentes (!, →, ✕). Pero «Esta lista se actualiza sola» ya no es verdad: la última actualización es del 15-dic 19:10 UTC y son las 03:31 UTC del 16-dic (más de 8 h sin cambio). El texto de la página es español y no inglés (C-23 se aplica a la app; Loop es una página interna para Redox y el equipo, lo dejo como duda).",
+ "criterio_nuevo": "💡 Una PR que dice que una página «lee» o «cambia sola» tiene que enseñar el script o la petición que lo hace; si el diff es solo texto fijo, la descripción debe decir «texto actualizado a mano/por proceso».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-700",
+  "base": "/home/node/.dentro-direccion/pruebas/base-17851bfb7b2d/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir /loop.html y /loop (clic real): carga 200, sin desborde horizontal ni errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "desde el pie de la app, tocar/clicar «Loop» abre la página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_app_pie_a_loop.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9» responde (HEAD 200, sin descargar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "tocar una fila de «Ahora y después» no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "la página lee propuestas abiertas y cambia las marcas sola (lo que dice la descripción): 0 scripts, sin fetch; es HTML fijo editado por PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "mercado y tarjetas siguen cargando (la PR no los toca)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_mercado_regresion.png"
+   },
+   {
+    "que": "con sesión de comprador (no existe estado_comprador.json)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "abrir /loop.html y /loop (clic real): carga 200, sin desborde horizontal ni errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "desde el pie de la app, tocar/clicar «Loop» abre la página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_app_pie_a_loop.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9» responde (HEAD 200, sin descargar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "tocar una fila de «Ahora y después» no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "la página lee propuestas abiertas y cambia las marcas sola (lo que dice la descripción): 0 scripts, sin fetch; es HTML fijo editado por PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "mercado y tarjetas siguen cargando (la PR no los toca)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_mercado_regresion.png"
+   },
+   {
+    "que": "con sesión de comprador (no existe estado_comprador.json)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "el commit #700 pinta la fila «Pay. Lista. Falta juntarla.» con la marca giratoria «En marcha»: marca y texto se contradicen",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop_commit700_fila_pay_marca_vs_texto.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo se probó como visitante; Loop no pide cuenta, así que no cambia nada, pero C-01 no se cumple al 100 %.",
+   "La PR solo toca web/loop.html: no hay tarjetas, hojas ni flujos de dinero afectados (entrada/QR, con/sin colateral, propia/de otro, vendida). No pulsé nada de dinero; solo comprobé que el mercado carga en 390 y 1280.",
+   "El estado de la fila pr-91 del commit #700 se comprobó abriendo ese commit en un fichero local (git show) con Playwright, no en la app publicada, porque esa fila ya no existe en lo publicado.",
+   "Sin FEEDBACK enlazado: se juzgó contra la descripción de la PR; no revisé #feedback porque ninguna feedback le corresponde.",
+   "Playwright necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el node incluido); no afecta al resultado."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png",
+   "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_app_pie_a_loop.png",
+   "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png",
+   "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop_commit700_fila_pay_marca_vs_texto.png",
+   "/home/node/.dentro-direccion/pruebas/base-17851bfb7b2d/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-700/390_visitante_loop.jpg",
+   "direccion/pruebas/PR-700/390_visitante_app_pie_a_loop.jpg",
+   "direccion/pruebas/PR-700/1280_visitante_loop.jpg",
+   "direccion/pruebas/PR-700/390_visitante_loop_commit700_fila_pay_marca_vs_texto.jpg",
+   "direccion/pruebas/PR-700/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-53"
+  ],
+  "linea": "La lista de ahora de Loop solo cambió la hora y una frase; la página no lee nada ni mueve las marcas, y esa fila quedó con el giro de «En marcha» diciendo «Lista».",
+  "motivos": [
+   "C-02 · Descripción falsa: dice «la página lee las propuestas abiertas y cambia las marcas sola», pero web/loop.html no tiene ningún <script> ni fetch (comprobado en 390 y 1280); el diff son 2 líneas: la hora (15:50→16:10 UTC) y el texto de la fila pr-91. Lo que hay es HTML fijo que reescribe un proceso externo mediante PR. O se pone la lectura real (un script que cargue las propuestas y pinte la marca) o la PR dice lo que es: «actualiza la hora y una fila».",
+   "C-02/C-12 · En loop.html, fila pr-91 (390 y 1280, visitante): el texto pasó a «Pay. Lista. Falta juntarla.» pero la marca siguió siendo la giratoria «En marcha» (aria-label «En marcha»). La marca no cambió con el texto, justo lo que la PR prometía. Debe salir en «En cola» o «Hecha» según el estado. Pasó igual en #705 (fila pr-96 «Release v0.7.2. Lista. Falta juntarla.» con giro). Captura: 390_visitante_loop_commit700_fila_pay_marca_vs_texto.png.",
+   "C-53 · Una PR por cada cambio de hora (#695-#706, una cada 10-30 min) no es probable que Redox las pruebe: ensucia el historial y no tiene prueba por PR. Debe ser un fichero de datos que se actualice sin PR o un script en la página, no 12 PR de web/loop.html."
+  ],
+  "ojo": "Lo publicado hoy no repite el fallo de la fila Pay (esa fila ya no está) y las 3 filas actuales tienen marca y texto coherentes (!, →, ✕). Pero «Esta lista se actualiza sola» ya no es verdad: la última actualización es del 15-dic 19:10 UTC y son las 03:31 UTC del 16-dic (más de 8 h sin cambio). El texto de la página es español y no inglés (C-23 se aplica a la app; Loop es una página interna para Redox y el equipo, lo dejo como duda).",
+  "criterio_nuevo": "💡 Una PR que dice que una página «lee» o «cambia sola» tiene que enseñar el script o la petición que lo hace; si el diff es solo texto fijo, la descripción debe decir «texto actualizado a mano/por proceso».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir /loop.html y /loop (clic real): carga 200, sin desborde horizontal ni errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "desde el pie de la app, tocar/clicar «Loop» abre la página",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_app_pie_a_loop.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9» responde (HEAD 200, sin descargar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "tocar una fila de «Ahora y después» no navega ni rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "la página lee propuestas abiertas y cambia las marcas sola (lo que dice la descripción): 0 scripts, sin fetch; es HTML fijo editado por PR",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "mercado y tarjetas siguen cargando (la PR no los toca)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_mercado_regresion.png"
+   },
+   {
+    "que": "con sesión de comprador (no existe estado_comprador.json)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "abrir /loop.html y /loop (clic real): carga 200, sin desborde horizontal ni errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "desde el pie de la app, tocar/clicar «Loop» abre la página",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_app_pie_a_loop.png"
+   },
+   {
+    "que": "enlace «Descargar la app 0.5.9» responde (HEAD 200, sin descargar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "tocar una fila de «Ahora y después» no navega ni rompe",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "la página lee propuestas abiertas y cambia las marcas sola (lo que dice la descripción): 0 scripts, sin fetch; es HTML fijo editado por PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "mercado y tarjetas siguen cargando (la PR no los toca)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/1280_visitante_mercado_regresion.png"
+   },
+   {
+    "que": "con sesión de comprador (no existe estado_comprador.json)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "el commit #700 pinta la fila «Pay. Lista. Falta juntarla.» con la marca giratoria «En marcha»: marca y texto se contradicen",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-700/jefe/390_visitante_loop_commit700_fila_pay_marca_vs_texto.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de comprador: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo se probó como visitante; Loop no pide cuenta, así que no cambia nada, pero C-01 no se cumple al 100 %.",
+   "La PR solo toca web/loop.html: no hay tarjetas, hojas ni flujos de dinero afectados (entrada/QR, con/sin colateral, propia/de otro, vendida). No pulsé nada de dinero; solo comprobé que el mercado carga en 390 y 1280.",
+   "El estado de la fila pr-91 del commit #700 se comprobó abriendo ese commit en un fichero local (git show) con Playwright, no en la app publicada, porque esa fila ya no existe en lo publicado.",
+   "Sin FEEDBACK enlazado: se juzgó contra la descripción de la PR; no revisé #feedback porque ninguna feedback le corresponde.",
+   "Playwright necesitó PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node (falta libatomic en el node incluido); no afecta al resultado."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-16T03:31:56Z",
+ "salida": "🔁"
+}
