@@ -1,0 +1,631 @@
+{
+ "pr": 690,
+ "titulo": "Daily points claim needs a wallet signature; chat anti-spam rules and paging",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-15T11:39:28Z",
+ "commit": "50ee26fd92d113fcf34c7c78abf3800111fa1f20",
+ "ficheros": [
+  ".github/workflows/web-api.yml",
+  "api/_chatguard.js",
+  "api/_points.js",
+  "api/_walletauth.js",
+  "api/chat.js",
+  "api/me.js",
+  "tools/probar_api_v10.js",
+  "tools/probar_reclamo_firma.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-05"
+ ],
+ "linea": "Reclamar puntos con firma y las reglas del chat están en el servidor y responden bien, pero el filtro de enlaces/DM bloquea frases normales y la función no está en la guía de pruebas.",
+ "motivos": [
+  "api/_chatguard.js, regla chat_link: bloquea texto normal. Probado con check(): «Ese punto es importante» y «Ese punto me parece bien» → chat_link (DOT admite « punto » y TLD incluye es/me); «Thanks.Me too» y «ok.to be honest» → chat_link (falta de espacio tras el punto + TLD me/to). Un usuario en español no puede escribir «punto es/me/co/to…». Cambiar: «punto/dot» como separador solo si lo que sigue es un TLD y va pegado a una palabra sin espacios (p. ej. exigir [a-z0-9-]+ \\s*\\(dot\\)|\\[.\\]) y no aceptar «punto/dot» con espacios a los dos lados, o quitar es/me/to/co/us de la lista cuando el separador es solo «.» sin espacio previo y con mayúscula/espacio posterior. Añadir esos casos a tools/probar_reclamo_firma.js.",
+  "api/_chatguard.js, regla chat_offensive (BAIT): bloquea coordinación legítima en el chat de pedido entre comprador y vendedor: «DM me when you arrive», «message me the QR please», «Is this a seed round event?» → chat_offensive (la web lo enseña como «Not allowed»). En salas order:/dm: quitar dm me / message me / inbox y «seed» suelto; dejar seed phrase, private key, recovery phrase, claim airdrop.",
+  "api/chat.js, chat_repeat: en el chat de pedido repetir «ok» o «yes» en 10 min da «Already sent» y el usuario no entiende por qué. Limitar chat_repeat a mensajes de más de ~15 caracteres o a salas ev:/side:.",
+  "C-54: ni esta PR ni #707 añaden un punto a la 🧪 Test guide (web/guide.js no menciona claim ni reglas del chat) y la PR no enlaza ?t=<punto>. Añadir «Daily claim with signature» y «Chat rules» con su botón Go (Profile › Points, Chats)."
+ ],
+ "ojo": "Con sesión no pude probar el reclamo ni escribir en el chat: /home/node/.dentro-sesion está vacío (sin estado_comprador.json). Lo que sí se vio: la web publicada (tras #707) ya llama claim_challenge → firma → claim_points y muestra «No links / Not allowed / Already sent / Too fast»; #689 (name_locked, historial por páginas) no ha roto nada visible sin sesión.",
+ "criterio_nuevo": "💡 Todo filtro de texto (enlaces, insultos, cebo) se prueba con una lista de frases normales en inglés Y español, y en las salas de pedido no bloquea «DM me» ni «message me».",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-690",
+  "base": "/home/node/.dentro-direccion/pruebas/base-8bb873377288/hechos.json",
+  "jefe": [
+   {
+    "que": "tocar la tarjeta «Pro Pass» abre su hoja (entrada_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «GA Plus» abre su hoja (entrada_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «Agents Hack Night» abre su hoja (qr_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (qr_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_chats_sin_sesion.png"
+   },
+   {
+    "que": "tocar «Sign in» en Chats no rompe (abre el acceso)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_chats_sign_in_abierto.png"
+   },
+   {
+    "que": "Perfil sin sesión pide «Sign in», sin tarjeta de puntos ni «Claim»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_perfil_sin_sesion.png"
+   },
+   {
+    "que": "enlace directo a la sala ev:ethdenver27 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_sala_ev_ethdenver27.png"
+   },
+   {
+    "que": "enlace directo a la sala side:ethdenver27:s5 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_sala_side_ethdenver27_s5.png"
+   },
+   {
+    "que": "hoja de side event (visitante): sin botón de chat, abre y cierra con Escape",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_mapa_hoja_side_event.png"
+   },
+   {
+    "que": "GET chat limit=2 devuelve ≤2 mensajes y «more»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=<id> trae solo anteriores, en orden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=0 → bad_limit",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=101 → bad_limit",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=abc → bad_before",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_challenge sin sesión → 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_points sin sesión → 401 (no reclama)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la tarjeta «Pro Pass» abre su hoja (entrada_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «GA Plus» abre su hoja (entrada_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «Agents Hack Night» abre su hoja (qr_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (qr_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_chats_sin_sesion.png"
+   },
+   {
+    "que": "tocar «Sign in» en Chats no rompe (abre el acceso)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_chats_sign_in_abierto.png"
+   },
+   {
+    "que": "Perfil sin sesión pide «Sign in», sin tarjeta de puntos ni «Claim»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_perfil_sin_sesion.png"
+   },
+   {
+    "que": "enlace directo a la sala ev:ethdenver27 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_sala_ev_ethdenver27.png"
+   },
+   {
+    "que": "enlace directo a la sala side:ethdenver27:s5 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_sala_side_ethdenver27_s5.png"
+   },
+   {
+    "que": "hoja de side event (visitante): sin botón de chat, abre y cierra con Escape",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_mapa_hoja_side_event.png"
+   },
+   {
+    "que": "GET chat limit=2 devuelve ≤2 mensajes y «more»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=<id> trae solo anteriores, en orden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=0 → bad_limit",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=101 → bad_limit",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=abc → bad_before",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_challenge sin sesión → 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_points sin sesión → 401 (no reclama)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (/home/node/.dentro-sesion/estado_comprador.json no existe): NO probé con clics reales el reclamo «Claim +N» ni el paso de firma, ni escribir/enviar en una sala de chat, ni «See more»/cargar antiguos en la interfaz. Lo juzgo solo por el código, por las pruebas offline que dejó el trabajador (41 comprobaciones, no re-ejecutadas) y por la API pública.",
+   "Probado en la API publicada sin sesión (solo lectura): GET chat limit/before/more correctos; limit=0/101 → bad_limit; before=abc → bad_before; claim_challenge y claim_points sin sesión → 401 missing_token. No probado: errores 400/401/403 del reclamo, chat_rate (9.º mensaje), chat_repeat ni límite de 500 en vivo (exigen enviar mensajes con sesión). Los 400/401 de la consola de mis pruebas son estas sondas a propósito.",
+   "Hoja de side event: sin sesión no hay botón de chat; el chat de side event y de evento solo se alcanza con sesión (los enlaces directos #chats/ev:… piden «Sign in»), así que la tarjeta y hoja de «propia», «vendida» y «con oferta» no se pudieron abrir (requieren sesión/datos).",
+   "El filtro de chat se probó importando api/_chatguard.js en Node (solo lectura, sin tocar el repo), no desde la interfaz.",
+   "Sección #feedback no revisada con sesión; ningún feedback enlazado a la PR."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_sin_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_sin_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_qr_sin_colateral.png",
+   "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_mapa_hoja_side_event.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-690/390_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-690/390_visitante_hoja_entrada_sin_colateral.jpg",
+   "direccion/pruebas/PR-690/1280_visitante_hoja_entrada_colateral.jpg",
+   "direccion/pruebas/PR-690/1280_visitante_hoja_entrada_sin_colateral.jpg",
+   "direccion/pruebas/PR-690/1280_visitante_hoja_qr_sin_colateral.jpg",
+   "direccion/pruebas/PR-690/1280_visitante_mapa_hoja_side_event.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-05"
+  ],
+  "linea": "Reclamar puntos con firma y las reglas del chat están en el servidor y responden bien, pero el filtro de enlaces/DM bloquea frases normales y la función no está en la guía de pruebas.",
+  "motivos": [
+   "api/_chatguard.js, regla chat_link: bloquea texto normal. Probado con check(): «Ese punto es importante» y «Ese punto me parece bien» → chat_link (DOT admite « punto » y TLD incluye es/me); «Thanks.Me too» y «ok.to be honest» → chat_link (falta de espacio tras el punto + TLD me/to). Un usuario en español no puede escribir «punto es/me/co/to…». Cambiar: «punto/dot» como separador solo si lo que sigue es un TLD y va pegado a una palabra sin espacios (p. ej. exigir [a-z0-9-]+ \\s*\\(dot\\)|\\[.\\]) y no aceptar «punto/dot» con espacios a los dos lados, o quitar es/me/to/co/us de la lista cuando el separador es solo «.» sin espacio previo y con mayúscula/espacio posterior. Añadir esos casos a tools/probar_reclamo_firma.js.",
+   "api/_chatguard.js, regla chat_offensive (BAIT): bloquea coordinación legítima en el chat de pedido entre comprador y vendedor: «DM me when you arrive», «message me the QR please», «Is this a seed round event?» → chat_offensive (la web lo enseña como «Not allowed»). En salas order:/dm: quitar dm me / message me / inbox y «seed» suelto; dejar seed phrase, private key, recovery phrase, claim airdrop.",
+   "api/chat.js, chat_repeat: en el chat de pedido repetir «ok» o «yes» en 10 min da «Already sent» y el usuario no entiende por qué. Limitar chat_repeat a mensajes de más de ~15 caracteres o a salas ev:/side:.",
+   "C-54: ni esta PR ni #707 añaden un punto a la 🧪 Test guide (web/guide.js no menciona claim ni reglas del chat) y la PR no enlaza ?t=<punto>. Añadir «Daily claim with signature» y «Chat rules» con su botón Go (Profile › Points, Chats)."
+  ],
+  "ojo": "Con sesión no pude probar el reclamo ni escribir en el chat: /home/node/.dentro-sesion está vacío (sin estado_comprador.json). Lo que sí se vio: la web publicada (tras #707) ya llama claim_challenge → firma → claim_points y muestra «No links / Not allowed / Already sent / Too fast»; #689 (name_locked, historial por páginas) no ha roto nada visible sin sesión.",
+  "criterio_nuevo": "💡 Todo filtro de texto (enlaces, insultos, cebo) se prueba con una lista de frases normales en inglés Y español, y en las salas de pedido no bloquea «DM me» ni «message me».",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "tocar la tarjeta «Pro Pass» abre su hoja (entrada_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «GA Plus» abre su hoja (entrada_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «Agents Hack Night» abre su hoja (qr_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (qr_sin_colateral)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_chats_sin_sesion.png"
+   },
+   {
+    "que": "tocar «Sign in» en Chats no rompe (abre el acceso)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_chats_sign_in_abierto.png"
+   },
+   {
+    "que": "Perfil sin sesión pide «Sign in», sin tarjeta de puntos ni «Claim»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_perfil_sin_sesion.png"
+   },
+   {
+    "que": "enlace directo a la sala ev:ethdenver27 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_sala_ev_ethdenver27.png"
+   },
+   {
+    "que": "enlace directo a la sala side:ethdenver27:s5 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_sala_side_ethdenver27_s5.png"
+   },
+   {
+    "que": "hoja de side event (visitante): sin botón de chat, abre y cierra con Escape",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/390_visitante_mapa_hoja_side_event.png"
+   },
+   {
+    "que": "GET chat limit=2 devuelve ≤2 mensajes y «more»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=<id> trae solo anteriores, en orden",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=0 → bad_limit",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=101 → bad_limit",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=abc → bad_before",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_challenge sin sesión → 401",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_points sin sesión → 401 (no reclama)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar la tarjeta «Pro Pass» abre su hoja (entrada_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «GA Plus» abre su hoja (entrada_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (entrada_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_entrada_sin_colateral.png"
+   },
+   {
+    "que": "tocar la tarjeta «Agents Hack Night» abre su hoja (qr_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Escape cierra la hoja (qr_sin_colateral)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_hoja_qr_sin_colateral.png"
+   },
+   {
+    "que": "Chats sin sesión pide «Sign in»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_chats_sin_sesion.png"
+   },
+   {
+    "que": "tocar «Sign in» en Chats no rompe (abre el acceso)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_chats_sign_in_abierto.png"
+   },
+   {
+    "que": "Perfil sin sesión pide «Sign in», sin tarjeta de puntos ni «Claim»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_perfil_sin_sesion.png"
+   },
+   {
+    "que": "enlace directo a la sala ev:ethdenver27 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_sala_ev_ethdenver27.png"
+   },
+   {
+    "que": "enlace directo a la sala side:ethdenver27:s5 sin sesión pide «Sign in», sin caja de texto ni error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_sala_side_ethdenver27_s5.png"
+   },
+   {
+    "que": "hoja de side event (visitante): sin botón de chat, abre y cierra con Escape",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-690/jefe/1280_visitante_mapa_hoja_side_event.png"
+   },
+   {
+    "que": "GET chat limit=2 devuelve ≤2 mensajes y «more»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=<id> trae solo anteriores, en orden",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=0 → bad_limit",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET limit=101 → bad_limit",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "GET before=abc → bad_before",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_challenge sin sesión → 401",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "claim_points sin sesión → 401 (no reclama)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (/home/node/.dentro-sesion/estado_comprador.json no existe): NO probé con clics reales el reclamo «Claim +N» ni el paso de firma, ni escribir/enviar en una sala de chat, ni «See more»/cargar antiguos en la interfaz. Lo juzgo solo por el código, por las pruebas offline que dejó el trabajador (41 comprobaciones, no re-ejecutadas) y por la API pública.",
+   "Probado en la API publicada sin sesión (solo lectura): GET chat limit/before/more correctos; limit=0/101 → bad_limit; before=abc → bad_before; claim_challenge y claim_points sin sesión → 401 missing_token. No probado: errores 400/401/403 del reclamo, chat_rate (9.º mensaje), chat_repeat ni límite de 500 en vivo (exigen enviar mensajes con sesión). Los 400/401 de la consola de mis pruebas son estas sondas a propósito.",
+   "Hoja de side event: sin sesión no hay botón de chat; el chat de side event y de evento solo se alcanza con sesión (los enlaces directos #chats/ev:… piden «Sign in»), así que la tarjeta y hoja de «propia», «vendida» y «con oferta» no se pudieron abrir (requieren sesión/datos).",
+   "El filtro de chat se probó importando api/_chatguard.js en Node (solo lectura, sin tocar el repo), no desde la interfaz.",
+   "Sección #feedback no revisada con sesión; ningún feedback enlazado a la PR."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-16T00:05:53Z",
+ "salida": "🔁"
+}
