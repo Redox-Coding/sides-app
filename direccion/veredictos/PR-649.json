@@ -1,0 +1,813 @@
+{
+ "pr": 649,
+ "titulo": "Test guide: a link to your ticket opened cold, and one that isn't yours; a kept order link is dropped when you leave My tickets",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T01:36:13Z",
+ "commit": "52882c4a77beb08e4e1c7986824df7adefccc434",
+ "ficheros": [
+  "web/app.js",
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-50",
+  "C-52",
+  "C-54"
+ ],
+ "linea": "Si abres un enlace a tu ticket antes de entrar y luego te vas a otra pantalla, ya no te arrastra más tarde a ese ticket viejo; y la guía de pruebas trae dos puntos nuevos: enlace a tu ticket en frío y enlace a un ticket que no es tuyo.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: el camino con sesión (el ticket se abre solo tras el primer sync, el toast «This order isn't in your account» y el Go de los dos puntos hasta #orders/<id>) no lo ha visto la Dirección: no hay sesión de pruebas, así que se da por bueno con la tabla del trabajador (390/1280, main FAIL → rama PASS). Mirar ?t=order-link-cold y ?t=order-link-other con cuenta. El texto de order-link-cold es largo (~90 palabras, con «#orders/<id>»); C-20 pediría acortarlo. La descripción cita v309/v50/v20.380 y lo fusionado fue v311/v75/v21.560 por el rebase; la subida de versiones sí está hecha.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-649",
+  "base": "/home/node/.dentro-direccion/pruebas/base-17851bfb7b2d/hechos.json",
+  "jefe": [
+   {
+    "que": "enlace #orders/<id> en frío sin sesión: cae en My tickets con «Sign in», sin error, el enlace queda guardado [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "quedarse en My tickets conserva el enlace guardado (intención de la PR) [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "irse al Market borra el enlace guardado [hash=#market wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_mercado.png"
+   },
+   {
+    "que": "volver a My tickets: lista de visitante con «Sign in», sin enlace pendiente, sin saltar a ticket [hash=#orders wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "botón «Sign in» de My tickets visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #map [hash=#map wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_map.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #guide [hash=#guide wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_guide.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #sell [hash=#sell wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_sell.png"
+   },
+   {
+    "que": "enlace con id inválido: My tickets limpio, nada guardado [hash=#orders wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_id_invalido.png"
+   },
+   {
+    "que": "punto «order-link-cold» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "Go de «order-link-cold» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold_tras_Go.png"
+   },
+   {
+    "que": "punto «order-link-other» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other.png"
+   },
+   {
+    "que": "Go de «order-link-other» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other_tras_Go.png"
+   },
+   {
+    "que": "enlace #orders/<id> en frío sin sesión: cae en My tickets con «Sign in», sin error, el enlace queda guardado [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "quedarse en My tickets conserva el enlace guardado (intención de la PR) [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "irse al Market borra el enlace guardado [hash=#market wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_mercado.png"
+   },
+   {
+    "que": "volver a My tickets: lista de visitante con «Sign in», sin enlace pendiente, sin saltar a ticket [hash=#orders wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "botón «Sign in» de My tickets visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #map [hash=#map wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_map.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #guide [hash=#guide wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_guide.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #sell [hash=#sell wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_sell.png"
+   },
+   {
+    "que": "enlace con id inválido: My tickets limpio, nada guardado [hash=#orders wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_id_invalido.png"
+   },
+   {
+    "que": "punto «order-link-cold» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "Go de «order-link-cold» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold_tras_Go.png"
+   },
+   {
+    "que": "punto «order-link-other» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-other.png"
+   },
+   {
+    "que": "Go de «order-link-other» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-other_tras_Go.png"
+   },
+   {
+    "que": "tarjetas del mercado abren su hoja y la X la cierra (≥3 tarjetas, entrada/QR) [tarjetas=6 ok=3]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_hoja_tras_tap_tarjeta.png"
+   },
+   {
+    "que": "?t=order-link-other como visitante (enlace compartido): sale «Sign in first · then this test opens by itself» y el login, sin error JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_t_enlace_compartido_other.png"
+   },
+   {
+    "que": "tocar 4 tarjetas de side event (QR) del mercado: cada una abre su hoja (título correcto) y se cierra con Escape/X; el cambio de hashchange no estorba",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_hoja_tras_tap_tarjeta.png"
+   },
+   {
+    "que": "?t=order-link-other como visitante (enlace compartido): sale «Sign in first · then this test opens by itself» y el login, sin error JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_t_enlace_compartido_other.png"
+   },
+   {
+    "que": "tocar 4 tarjetas de side event (QR) del mercado: cada una abre su hoja (título correcto) y se cierra con Escape/X; el cambio de hashchange no estorba",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_hoja_tras_tap_tarjeta.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo el camino con sesión (apertura automática del ticket tras el primer sync, toast «This order isn't in your account · showing your tickets», Go de order-link-cold/order-link-other hasta #orders/<id>) queda sin ver por mí; se da por bueno solo con la tabla de pruebas del trabajador, que no pude reproducir (C-01).",
+   "No probé el login real de Privy: no puedo comprobar que el login no cambia el hash antes del primer sync (si lo hiciera, el nuevo hashchange borraría el enlace guardado). Revisado en código de real.js (línea 156): no hay cambio de hash en el login, pero es lectura, no clic.",
+   "Lo publicado hoy ya incluye PRs posteriores (app.js v314, guide.js v79, SW v26121680): el comportamiento de esta PR sigue funcionando en lo publicado, sin errores JS nuevos (0 pageerror/console error en 390 y 1280); nada posterior lo rompió en lo que pude ver sin sesión.",
+   "Sin feedback enlazado: no hay sección #feedback que cotejar (C-70); sin sesión tampoco se ve el estado de feedback.",
+   "Tipos de tarjeta: las entradas con/sin colateral y QR de la pasada base (sin sesión) cargan y abren su hoja; la PR no toca tarjetas ni hojas, solo un listener de hashchange, así que probé tarjetas de QR de side event como control. «Propia», «vendida» y «con oferta» requieren sesión y no se probaron.",
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo el camino con sesión (apertura automática del ticket tras el primer sync, toast «This order isn't in your account · showing your tickets», Go de order-link-cold/order-link-other hasta #orders/<id>) queda sin ver por mí; se da por bueno solo con la tabla de pruebas del trabajador, que no pude reproducir (C-01).",
+   "No probé el login real de Privy: no puedo comprobar que el login no cambia el hash antes del primer sync (si lo hiciera, el nuevo hashchange borraría el enlace guardado). Revisado en código de real.js (línea 156): no hay cambio de hash en el login, pero es lectura, no clic.",
+   "Lo publicado hoy ya incluye PRs posteriores (app.js v314, guide.js v79, SW v26121680): el comportamiento de esta PR sigue funcionando en lo publicado, sin errores JS nuevos (0 pageerror/console error en 390 y 1280); nada posterior lo rompió en lo que pude ver sin sesión.",
+   "Sin feedback enlazado: no hay sección #feedback que cotejar (C-70); sin sesión tampoco se ve el estado de feedback.",
+   "Tipos de tarjeta: las entradas con/sin colateral y QR de la pasada base (sin sesión) cargan y abren su hoja; la PR no toca tarjetas ni hojas, solo un listener de hashchange, así que probé tarjetas de QR de side event como control. «Propia», «vendida» y «con oferta» requieren sesión y no se probaron.",
+   "CEO: sin sección de alertas de Feedback en el mensaje ni feedback enlazado: nada que cotejar en C-70."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png",
+   "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold.png",
+   "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other_tras_Go.png",
+   "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold.png",
+   "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_hoja_tras_tap_tarjeta.png",
+   "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_hoja_tras_tap_tarjeta.png",
+   "/home/node/.dentro-direccion/pruebas/base-17851bfb7b2d/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-17851bfb7b2d/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-649/390_visitante_enlace_frio_visitante.jpg",
+   "direccion/pruebas/PR-649/390_visitante_guia_order-link-cold.jpg",
+   "direccion/pruebas/PR-649/390_visitante_guia_order-link-other_tras_Go.jpg",
+   "direccion/pruebas/PR-649/1280_visitante_guia_order-link-cold.jpg",
+   "direccion/pruebas/PR-649/1280_visitante_hoja_tras_tap_tarjeta.jpg",
+   "direccion/pruebas/PR-649/390_visitante_hoja_tras_tap_tarjeta.jpg",
+   "direccion/pruebas/PR-649/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-649/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-50",
+   "C-54"
+  ],
+  "linea": "Abrir un enlace a tu pedido antes de entrar ya no te arrastra luego a un pedido viejo si navegas por la app, y la guía de pruebas tiene los dos puntos nuevos.",
+  "motivos": [],
+  "ojo": "El camino con sesión (el ticket se abre solo tras el primer sync, el toast «This order isn't in your account» y Go de order-link-cold/other hasta #orders/<id>) no se pudo ver: no hay sesión de pruebas en el servidor; se apoya en las pruebas del trabajador (RealUI.enter simulado, 390/1280). Sin sesión comprobé el lado que cambia el código: el enlace guardado se conserva en My tickets y se borra al ir a Market, Map, Sell o Guide, y Go pide «Sign in first». Texto del punto order-link-cold largo (~90 palabras, con «#orders/<id>»): admisible en una guía, pero C-20 pediría acortarlo. La descripción cita app.js?v=309/guide.js?v=50/SW v20.380 y lo fusionado fue v311/v75/v21.560 (rebase); la subida de versiones sí se hizo (C-50).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "enlace #orders/<id> en frío sin sesión: cae en My tickets con «Sign in», sin error, el enlace queda guardado [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "quedarse en My tickets conserva el enlace guardado (intención de la PR) [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "irse al Market borra el enlace guardado [hash=#market wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_mercado.png"
+   },
+   {
+    "que": "volver a My tickets: lista de visitante con «Sign in», sin enlace pendiente, sin saltar a ticket [hash=#orders wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "botón «Sign in» de My tickets visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #map [hash=#map wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_map.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #guide [hash=#guide wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_guide.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #sell [hash=#sell wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_sell.png"
+   },
+   {
+    "que": "enlace con id inválido: My tickets limpio, nada guardado [hash=#orders wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_id_invalido.png"
+   },
+   {
+    "que": "punto «order-link-cold» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "Go de «order-link-cold» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold_tras_Go.png"
+   },
+   {
+    "que": "punto «order-link-other» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other.png"
+   },
+   {
+    "que": "Go de «order-link-other» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other_tras_Go.png"
+   },
+   {
+    "que": "enlace #orders/<id> en frío sin sesión: cae en My tickets con «Sign in», sin error, el enlace queda guardado [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "quedarse en My tickets conserva el enlace guardado (intención de la PR) [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "irse al Market borra el enlace guardado [hash=#market wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_mercado.png"
+   },
+   {
+    "que": "volver a My tickets: lista de visitante con «Sign in», sin enlace pendiente, sin saltar a ticket [hash=#orders wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "botón «Sign in» de My tickets visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #map [hash=#map wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_map.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #guide [hash=#guide wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_guide.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #sell [hash=#sell wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_sell.png"
+   },
+   {
+    "que": "enlace con id inválido: My tickets limpio, nada guardado [hash=#orders wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_id_invalido.png"
+   },
+   {
+    "que": "punto «order-link-cold» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "Go de «order-link-cold» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold_tras_Go.png"
+   },
+   {
+    "que": "punto «order-link-other» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-other.png"
+   },
+   {
+    "que": "Go de «order-link-other» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-other_tras_Go.png"
+   },
+   {
+    "que": "tarjetas del mercado abren su hoja y la X la cierra (≥3 tarjetas, entrada/QR) [tarjetas=6 ok=3]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_hoja_tras_tap_tarjeta.png"
+   },
+   {
+    "que": "?t=order-link-other como visitante (enlace compartido): sale «Sign in first · then this test opens by itself» y el login, sin error JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_t_enlace_compartido_other.png"
+   },
+   {
+    "que": "tocar 4 tarjetas de side event (QR) del mercado: cada una abre su hoja (título correcto) y se cierra con Escape/X; el cambio de hashchange no estorba",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_hoja_tras_tap_tarjeta.png"
+   },
+   {
+    "que": "?t=order-link-other como visitante (enlace compartido): sale «Sign in first · then this test opens by itself» y el login, sin error JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_t_enlace_compartido_other.png"
+   },
+   {
+    "que": "tocar 4 tarjetas de side event (QR) del mercado: cada una abre su hoja (título correcto) y se cierra con Escape/X; el cambio de hashchange no estorba",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_hoja_tras_tap_tarjeta.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo el camino con sesión (apertura automática del ticket tras el primer sync, toast «This order isn't in your account · showing your tickets», Go de order-link-cold/order-link-other hasta #orders/<id>) queda sin ver por mí; se da por bueno solo con la tabla de pruebas del trabajador, que no pude reproducir (C-01).",
+   "No probé el login real de Privy: no puedo comprobar que el login no cambia el hash antes del primer sync (si lo hiciera, el nuevo hashchange borraría el enlace guardado). Revisado en código de real.js (línea 156): no hay cambio de hash en el login, pero es lectura, no clic.",
+   "Lo publicado hoy ya incluye PRs posteriores (app.js v314, guide.js v79, SW v26121680): el comportamiento de esta PR sigue funcionando en lo publicado, sin errores JS nuevos (0 pageerror/console error en 390 y 1280); nada posterior lo rompió en lo que pude ver sin sesión.",
+   "Sin feedback enlazado: no hay sección #feedback que cotejar (C-70); sin sesión tampoco se ve el estado de feedback.",
+   "Tipos de tarjeta: las entradas con/sin colateral y QR de la pasada base (sin sesión) cargan y abren su hoja; la PR no toca tarjetas ni hojas, solo un listener de hashchange, así que probé tarjetas de QR de side event como control. «Propia», «vendida» y «con oferta» requieren sesión y no se probaron."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "Si abres un enlace a tu ticket antes de entrar y luego te vas a otra pantalla, ya no te arrastra más tarde a ese ticket viejo; y la guía de pruebas trae dos puntos nuevos: enlace a tu ticket en frío y enlace a un ticket que no es tuyo.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: el camino con sesión (el ticket se abre solo tras el primer sync, el toast «This order isn't in your account» y el Go de los dos puntos hasta #orders/<id>) no lo ha visto la Dirección: no hay sesión de pruebas, así que se da por bueno con la tabla del trabajador (390/1280, main FAIL → rama PASS). Mirar ?t=order-link-cold y ?t=order-link-other con cuenta. El texto de order-link-cold es largo (~90 palabras, con «#orders/<id>»); C-20 pediría acortarlo. La descripción cita v309/v50/v20.380 y lo fusionado fue v311/v75/v21.560 por el rebase; la subida de versiones sí está hecha.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "CEO: publicado sirve app.js?v=314 (incluye el listener que borra SIDES_WANTO al salir de #orders), guide.js?v=79 con los puntos order-link-cold y order-link-other, SW sides-shell-v26121680",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "CEO: visto en captura — My tickets sin sesión tras enlace en frío: «Sign in to see your tickets», nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "CEO: visto en captura — los dos puntos nuevos en la guía, legibles con Go / Report / enlace",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "CEO: visto en captura — Go sin sesión: toast «Sign in first · then this test opens by itself» + hoja de login",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other_tras_Go.png"
+   },
+   {
+    "que": "CEO: visto en captura — guía en escritorio sin desborde",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "enlace #orders/<id> en frío sin sesión: cae en My tickets con «Sign in», sin error, el enlace queda guardado [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "quedarse en My tickets conserva el enlace guardado (intención de la PR) [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "irse al Market borra el enlace guardado [hash=#market wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_mercado.png"
+   },
+   {
+    "que": "volver a My tickets: lista de visitante con «Sign in», sin enlace pendiente, sin saltar a ticket [hash=#orders wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "botón «Sign in» de My tickets visible",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #map [hash=#map wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_map.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #guide [hash=#guide wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_guide.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #sell [hash=#sell wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_frio_tras_sell.png"
+   },
+   {
+    "que": "enlace con id inválido: My tickets limpio, nada guardado [hash=#orders wanto=None]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_enlace_id_invalido.png"
+   },
+   {
+    "que": "punto «order-link-cold» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "Go de «order-link-cold» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-cold_tras_Go.png"
+   },
+   {
+    "que": "punto «order-link-other» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other.png"
+   },
+   {
+    "que": "Go de «order-link-other» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_guia_order-link-other_tras_Go.png"
+   },
+   {
+    "que": "enlace #orders/<id> en frío sin sesión: cae en My tickets con «Sign in», sin error, el enlace queda guardado [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "quedarse en My tickets conserva el enlace guardado (intención de la PR) [hash=#orders wanto=11111111-1111-4111-8111-111111111111]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_visitante.png"
+   },
+   {
+    "que": "irse al Market borra el enlace guardado [hash=#market wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_mercado.png"
+   },
+   {
+    "que": "volver a My tickets: lista de visitante con «Sign in», sin enlace pendiente, sin saltar a ticket [hash=#orders wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "botón «Sign in» de My tickets visible",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_vuelta_a_tickets.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #map [hash=#map wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_map.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #guide [hash=#guide wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_guide.png"
+   },
+   {
+    "que": "enlace guardado se borra al ir a #sell [hash=#sell wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_frio_tras_sell.png"
+   },
+   {
+    "que": "enlace con id inválido: My tickets limpio, nada guardado [hash=#orders wanto=None]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_enlace_id_invalido.png"
+   },
+   {
+    "que": "punto «order-link-cold» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold.png"
+   },
+   {
+    "que": "Go de «order-link-cold» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-cold_tras_Go.png"
+   },
+   {
+    "que": "punto «order-link-other» listado en la guía (Orders and complaints), legible, sin desborde horizontal [overflow=False]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-other.png"
+   },
+   {
+    "que": "Go de «order-link-other» sin sesión: avisa «Sign in first» (no se rompe, no pantalla en blanco) [hash=#guide toast=' /  /  / Sign in first · then this test opens by itself']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_guia_order-link-other_tras_Go.png"
+   },
+   {
+    "que": "tarjetas del mercado abren su hoja y la X la cierra (≥3 tarjetas, entrada/QR) [tarjetas=6 ok=3]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_hoja_tras_tap_tarjeta.png"
+   },
+   {
+    "que": "?t=order-link-other como visitante (enlace compartido): sale «Sign in first · then this test opens by itself» y el login, sin error JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_t_enlace_compartido_other.png"
+   },
+   {
+    "que": "tocar 4 tarjetas de side event (QR) del mercado: cada una abre su hoja (título correcto) y se cierra con Escape/X; el cambio de hashchange no estorba",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/390_visitante_hoja_tras_tap_tarjeta.png"
+   },
+   {
+    "que": "?t=order-link-other como visitante (enlace compartido): sale «Sign in first · then this test opens by itself» y el login, sin error JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_t_enlace_compartido_other.png"
+   },
+   {
+    "que": "tocar 4 tarjetas de side event (QR) del mercado: cada una abre su hoja (título correcto) y se cierra con Escape/X; el cambio de hashchange no estorba",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-649/jefe/1280_visitante_hoja_tras_tap_tarjeta.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacía (no existe estado_comprador.json). Todo el camino con sesión (apertura automática del ticket tras el primer sync, toast «This order isn't in your account · showing your tickets», Go de order-link-cold/order-link-other hasta #orders/<id>) queda sin ver por mí; se da por bueno solo con la tabla de pruebas del trabajador, que no pude reproducir (C-01).",
+   "No probé el login real de Privy: no puedo comprobar que el login no cambia el hash antes del primer sync (si lo hiciera, el nuevo hashchange borraría el enlace guardado). Revisado en código de real.js (línea 156): no hay cambio de hash en el login, pero es lectura, no clic.",
+   "Lo publicado hoy ya incluye PRs posteriores (app.js v314, guide.js v79, SW v26121680): el comportamiento de esta PR sigue funcionando en lo publicado, sin errores JS nuevos (0 pageerror/console error en 390 y 1280); nada posterior lo rompió en lo que pude ver sin sesión.",
+   "Sin feedback enlazado: no hay sección #feedback que cotejar (C-70); sin sesión tampoco se ve el estado de feedback.",
+   "Tipos de tarjeta: las entradas con/sin colateral y QR de la pasada base (sin sesión) cargan y abren su hoja; la PR no toca tarjetas ni hojas, solo un listener de hashchange, así que probé tarjetas de QR de side event como control. «Propia», «vendida» y «con oferta» requieren sesión y no se probaron.",
+   "CEO: sin sección de alertas de Feedback en el mensaje ni feedback enlazado: nada que cotejar en C-70."
+  ]
+ },
+ "fecha": "2026-12-16T03:25:58Z",
+ "salida": "✅"
+}
