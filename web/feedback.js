@@ -625,6 +625,8 @@ function openDialog(shot, ctx) {
   document.getElementById("fbSend").onclick = send;
   setTimeout(() => { const t = document.getElementById("fbTx"); if (t && !matchMedia("(pointer:coarse)").matches) t.focus({ preventScroll: true }); else { const h = document.getElementById("fbT"); if (h) h.focus({ preventScroll: true }); } }, 50);
 }
+// 16-dic (review of #582): API codes (sign_in_required…) shown in plain words via RealUI.emsg, never raw
+const emsg = e => window.RealUI && RealUI.emsg ? RealUI.emsg(e) : String(e && e.message || "error");
 const ERRS = { rate_limited: "You've sent several in a short time. Try again in a few minutes.", empty_feedback: "Write what should change (or mark the screenshot) first.",
   bad_image: "The screenshots were too big. Remove one or untick Include screenshots.", body_too_large: "The screenshots were too big. Remove one or untick Include screenshots.", bad_audio: "The voice note couldn't be sent. Delete it and try again.",
   timeout: "Couldn't send it. Try again." };
@@ -677,7 +679,7 @@ async function send() {
     close(); say("Thanks! Your feedback reached the Dentro team.");
   } catch (e) {
     clearTimeout(tmo); fbLock(false); btn.disabled = false; btn.textContent = "Send";
-    er.textContent = ERRS[e.message] || (e.message === "You're offline" ? "You're offline. Try again when you're back online." : "Couldn't send it (" + esc(e.message) + "). Try again.");
+    er.textContent = ERRS[e.message] || (e.message === "You're offline" ? "You're offline. Try again when you're back online." : "Couldn't send it (" + emsg(e) + "). Try again.");
   }
 }
 async function start(opts) {
@@ -732,7 +734,7 @@ async function mine() {
         + (f.point && window.SidesGuide ? '<button class="btn sec" style="margin-top:8px" data-gpgo="go:' + esc(f.point) + '">Try it ▸</button>' : "") + "</div>"; }).join("")
       : '<div class="small mut" style="margin-top:10px">Nothing sent from this account or this phone yet.</div>';
     const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small mut">What you sent with the golden bubble and what the team did with it.</div>' + h;
-  } catch (e) { const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small" style="color:var(--neg)">Couldn\'t load it · ' + esc(e.message) + '</div><button class="btn sec" style="margin-top:10px" data-fbmre="1">↻ Try again</button>'; }
+  } catch (e) { const b = here(); if (b) b.innerHTML = '<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">My feedback</h2><div class="small" style="color:var(--neg)">Couldn\'t load it · ' + esc(emsg(e)) + '</div><button class="btn sec" style="margin-top:10px" data-fbmre="1">↻ Try again</button>'; }
 }
 
 // ---------- Admin > Feedback ----------
@@ -765,7 +767,7 @@ async function adminList() {
           + '<div class="acts" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (f.has_image ? '<button class="btn sec" data-fbimg="' + esc(f.id) + '">Show screenshot</button>' : "")
           + (f.status === "done" ? '<button class="btn sec" data-fbst="' + esc(f.id) + ':new">Mark as new</button>' : '<button class="btn sec" data-fbst="' + esc(f.id) + ':done">Done</button>') + "</div></div>";
       }).join("") + "</div>" : '<div class="small mut">' + (FILTER === "new" ? "No new feedback." : "No feedback yet.") + "</div>") + "</div>";
-  } catch (e) { if (stale()) return; L.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the feedback · ' + esc(e.message) + "</div>"; }
+  } catch (e) { if (stale()) return; L.innerHTML = '<div class="small" style="color:var(--neg);margin-top:12px">Couldn\'t load the feedback · ' + esc(emsg(e)) + "</div>"; }
 }
 function selectTab(t) {
   const tabs = t.parentElement; tabs.querySelectorAll(".tab").forEach(x => { x.classList.toggle("on", x === t); x.setAttribute("aria-selected", x === t ? "true" : "false"); x.setAttribute("tabindex", x === t ? "0" : "-1"); });
