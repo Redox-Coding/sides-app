@@ -16,6 +16,7 @@ const MY_NOTE = "Dentro test guide · my test listing";  // the listing "Go" cre
 // need: what must exist first; "Go" prepares it (or explains how): signin, bal:<usdc>, mylisting, nocoll, mycoll, order, dispute, myoffer, admin, visitor, rated, dentroorder, unpaid
 // go: steps in order: {h} hash · {open} listing (fixed|cheap|coll|mine|myoffer) · {order} (report|any|dispute|released|dentro|unpaid) · {chat} · {side} free side event (Map)
 //     {evlink} open a shared event link ?e= like a fresh visit (empty: an event with 0 listings · gone: an id that isn't on Dentro)
+//     {ordlink} open a link to an order (#orders/<id>) before your orders are in, like from a notification on another phone (any: your latest ticket · miss: an id that isn't yours)
 //     {click} selector (waits until visible; soft = optional) · {fill} selector + v (types it) · {check} ticks a checkbox · {hl} highlight selector · {acct} account sheet · {fb} feedback · {login}
 const P = [
   // ---------- before you start ----------
@@ -67,6 +68,8 @@ const P = [
   // ---------- orders and complaints ----------
   { id: "order-list", g: "orders", t: "My tickets", who: "signed", need: ["signin"], what: "My tickets: what you bought, the active ones on top.", ok: "Each card says \"Paid $X · from <seller> · <date>\".", go: [{ h: "#orders" }, { click: '[data-r="buyer"]', soft: 1 }] },
   { id: "order-refund-due", g: "orders", t: "Refund due: someone else paid first", who: "signed", need: ["signin", "refunddue"], what: "This opens My tickets and highlights Get my money back on your ticket marked ↩︎ Refund due (your payment landed after someone else's, see Two buyers at once in Buy). Tap it and approve.", ok: "The card says ↩︎ Refund due, has no QR and Get my money back sits under the text (full width, nothing squeezed); opening the ticket says \"Someone else paid first · no ticket for you\". Get my money back asks for one signature (free) and says \"Refund on its way\"; then the order shows Refunded and the price + fee are back in your test USDC. If Dentro has to do it, it says \"Frozen for you · Dentro refunds it\" and there is no button.", go: [{ h: "#orders" }, { click: '[data-r="buyer"]', soft: 1 }, { hl: "#ordList [data-prefund]" }] },
+  { id: "order-link-cold", g: "orders", t: "A link to your ticket opened cold", who: "signed", need: ["signin", "order"], what: "This opens the link to your latest ticket (#orders/<id>) as if your tickets hadn't loaded yet, like a notification or email opened on another phone. For the real thing: copy that address, open it in a private tab, sign in.", ok: "For a moment the list (or \"Loading…\"); as soon as your tickets are in, that ticket opens by itself, not the list. Leaving My tickets before signing in drops the link: you're never pulled back to it later.", go: [{ ordlink: "any" }] },
+  { id: "order-link-other", g: "orders", t: "A link to a ticket that isn't yours", who: "signed", need: ["signin"], what: "This opens a link to an order that isn't in your account.", ok: "My tickets opens with \"This order isn't in your account · showing your tickets\"; no blank page, no silent jump.", go: [{ ordlink: "miss" }] },
   { id: "order-cancel-lock", g: "orders", t: "Purchases: Cancel an unpaid order locks Pay now", who: "signed", need: ["signin", "unpaid"], what: "This opens your unpaid order (Payment not finished). Tap Cancel and, while it says Cancelling…, tap Pay now and Cancel again.", ok: "While it says Cancelling… Pay now and Cancel are greyed out and do nothing: the payment doesn't open and no second error shows, even if the page refreshes itself. Then \"Cancelled · nothing was charged\" and you're back in the Market. If it fails, both buttons come back.", go: [{ order: "unpaid" }, { hl: "#ordList [data-rcancel]" }] },
   { id: "order-qr", g: "orders", t: "QR full screen", who: "signed", need: ["signin", "order"], what: "This opens your latest ticket and its QR full screen.", ok: "A big, sharp QR; it also works offline (airplane mode).", go: [{ order: "any" }, { click: "#ordList [data-qr]" }] },
   { id: "order-orig", g: "orders", t: "Show original QR", who: "signed", need: ["signin", "order"], what: "On your ticket, tap Show original QR.", ok: "The crop of the seller's original QR (same content as the clean one).", go: [{ order: "any" }, { hl: "[data-tkorig]" }] },
@@ -258,6 +261,13 @@ async function step(s, p) {
       id = e.id;
     }
     closeSheet(); location.assign(location.pathname + "?e=" + encodeURIComponent(id) + "#market"); return false;
+  }
+  if (s.ordlink) {
+    // like opening the link before /api/orders answered: forget the orders, follow the link, then the first sync
+    const o = s.ordlink === "miss" ? { id: "00000000-0000-4000-8000-" + String(Date.now()).slice(-12).padStart(12, "0") } : ORD.any(); if (!o) return false;
+    closeSheet(); if (s.ordlink !== "miss") { S.orders = []; S.synced = 0; } location.hash = "#orders/" + o.id;
+    if (s.ordlink !== "miss" && window.RealUI && RealUI.sync) { await sleep(1200); await RealUI.sync(); }
+    await until(() => location.hash === (s.ordlink === "miss" ? "#orders" : "#orders/" + o.id), 8000); await sleep(400); return true;
   }
   if (s.order) { const o = ORD[s.order] && ORD[s.order](); if (!o) return false; closeSheet(); openOrder(o.id); await until(() => location.hash === "#orders/" + o.id, 3000); await until(() => document.querySelector("#ordList h1"), 6000); await sleep(500); return true; }
   // {side: "free"} opens a side event from the Map list that you aren't on the list of yet (so I want a QR is there)

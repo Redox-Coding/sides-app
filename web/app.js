@@ -310,6 +310,7 @@ const LABEL={unlocked:"Ready to use",issue:"Problem reported",dispute:"Dentro re
 let CURO=null;
 const dirUrl=ll=>IOS?'https://maps.apple.com/?daddr='+ll.join(","):'https://www.google.com/maps/dir/?api=1&destination='+ll.join(",");
 const linkU=k=>'<a class="ul" href="#u/'+k+'">'+(k===ME?'you':rep(k).n)+'</a>';
+addEventListener("hashchange",()=>{if(location.hash!=="#orders")window.SIDES_WANTO=null}); // 15-dic: a kept #orders/<id> link (SIDES_WANTO) only counts while you stay on My tickets: browse elsewhere, sign in later → never pulled back to that old order
 function openOrder(oid){if(location.hash!=="#orders/"+oid){closeM();location.hash="#orders/"+oid;return}TH=null;CURO=oid;
  const o=S.orders.find(x=>x.id===oid);if(!o){if(!(S.real&&S.synced)&&/^[0-9a-f-]{36}$/i.test(oid))window.SIDES_WANTO=oid;location.hash="#orders";return} // 12-dic: a real order link opened before your orders are in (not signed in yet, session loading): real.js opens it after the first sync
  // the order decides the view, not the last tab: Back after switching to My tickets must not show your own sale as a purchase
