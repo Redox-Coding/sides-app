@@ -12,7 +12,20 @@ const R = window.RealUI; if (!R) return;
 const esc = R.esc, call = R.call, emsg = R.emsg, HELD = ["unlocked", "issue", "dispute", "released"];
 const PN = { luma: "Luma", event: "the event's ticket site" };
 const pn = p => PN[p] || "Luma";
-const okMail = s => /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(String(s || "").trim());
+// 16-dic (Vacas): an email pasted from a contact, a mailto: link or a web page («Ana <ana@gmail.com>», «mailto:ana@gmail.com», an invisible
+// zero-width space, a full stop at the end) passed this check and the API (api/_flows.js normEmail) refused it: «Add your email on the ticket site»
+// or «That email doesn't look right» under an email that looked fine. Now the obvious extras are dropped, the box shows the email that will be
+// saved, and it's checked with the API's own rule (plus a 2-letter ending, so «ana@gmail.c» is still a typo).
+const cleanMail = s => {
+  let e = String(s || "").replace(/[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, "").trim();
+  const m = e.match(/<([^<>\s]*@[^<>\s]*)>/); if (m) e = m[1];
+  if (/^mailto:/i.test(e)) e = e.slice(7).split("?")[0];
+  return e.replace(/^["'(\[<\s]+|[\s"')\]>.,;:]+$/g, "").toLowerCase();
+};
+const API_MAIL = /^[a-z0-9.!#$%&'*+/=?^_\x60{|}~-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const okMail = s => { const e = cleanMail(s); return e.length >= 6 && e.length <= 200 && API_MAIL.test(e) && !/\.\./.test(e) && /\.[a-z0-9-]{2,}$/.test(e); };
+// reads the box, puts the cleaned email back in it (unless it's locked) and returns it
+const readMail = id => { const i = $(id); if (!i) return ""; const e = cleanMail(i.value); if (e !== i.value && !i.readOnly) i.value = e; return e; };
 const CSS = document.createElement("style");
 CSS.textContent = "#sFlowWrap .seg div small{display:block;color:var(--mut);font-size:12px;margin-top:2px;font-weight:400}#sFlowWrap .hint{margin-top:6px}"
  + ".flbox{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:8px;text-align:left}.flbox .btn{width:100%}.flbox ol{margin:2px 0 0 18px;padding:0;font-size:14px;line-height:1.5}"
@@ -89,10 +102,11 @@ window.DentroFlows = {
   async sellExtra() {
     if (!S.real || typeof sKind === "undefined" || sKind !== "transfer") return {};
     if (FL.flow === "upload") { if (!FL.file) { const m = "Upload your ticket · " + tkKinds().replace(/^use /, ""); tkBad(m); throw new Error(m); } return { flow: "upload", ticket_file: FL.file, ticket_name: FL.name }; }
-    const em = ($("sRetMail") && $("sRetMail").value || "").trim(), p = ($("sPlat") && $("sPlat").value) || "luma";
+    const em = readMail("sRetMail"), p = ($("sPlat") && $("sPlat").value) || "luma";
     if (!okMail(em)) { const i = $("sRetMail"); if (i && i.offsetParent) fieldErr(i, "sRetMailErr", em ? "That email doesn't look right" : "Add your email on " + pn(p)); throw new Error("Add your email on " + pn(p) + " · Dentro gives the ticket back there if it doesn't sell"); }
     FL.ret = em; return { flow: "platform", platform: p, return_email: em };
   },
+  cleanMail, okMail,
   setFlow(f) { if ((f === "platform" || f === "upload") && FL.flow !== f) { FL.flow = f; paintSell(); } },
   flow: () => FL.flow,
   reset() { FL.file = null; FL.name = ""; FL.size = 0; const i = $("sTkFile"); if (i) i.value = ""; paintSell(); },
@@ -141,7 +155,7 @@ function mailBad(id, em, empty) {
   return ok;
 }
 // 12-dic (Vacas): Done on the keyboard in "Your email on that site" did nothing. Now it checks the email (reason under the field, cursor stays) or closes the keyboard.
-document.addEventListener("keydown", e => { const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || t.id !== "sRetMail") return; e.preventDefault(); const em = t.value.trim(); if (okMail(em)) { t.removeAttribute("aria-invalid"); const x = $("sRetMailErr"); if (x) x.textContent = ""; t.blur(); } else { fieldErr(t, "sRetMailErr", em ? "That email doesn't look right" : "Add your email on " + pn(($("sPlat") && $("sPlat").value) || "luma")); t.focus(); } });
+document.addEventListener("keydown", e => { const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || t.id !== "sRetMail") return; e.preventDefault(); const em = readMail("sRetMail"); if (okMail(em)) { t.removeAttribute("aria-invalid"); const x = $("sRetMailErr"); if (x) x.textContent = ""; t.blur(); } else { fieldErr(t, "sRetMailErr", em ? "That email doesn't look right" : "Add your email on " + pn(($("sPlat") && $("sPlat").value) || "luma")); t.focus(); } });
 document.addEventListener("input", e => { const t = e.target; if (t && (t.id === "flMail" || t.id === "flSet" || t.id === "sRetMail") && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); const x = $(t.id + "Err"); if (x) x.textContent = ""; } });
 document.addEventListener("keydown", e => { const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || (t.id !== "flMail" && t.id !== "flSet")) return; e.preventDefault(); const b = document.querySelector(t.id === "flMail" ? "#mBody [data-flbuy]" : "[data-flset]"); if (b && !b.disabled) b.click(); });
 const _ob = window.openBuy;
@@ -161,7 +175,7 @@ window.openBuy = function (id, step) {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-flbuy]"); if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  const id = b.dataset.flbuy, em = ($("flMail") && $("flMail").value || "").trim();
+  const id = b.dataset.flbuy, em = readMail("flMail");
   if (!mailBad("flMail", em, "Add the email where you want the ticket")) return;
   BUY[id] = em; try { localStorage.setItem("sides_tkmail", em); } catch (_) {}
   openBuy(id, 1);
@@ -200,7 +214,7 @@ function buyerH(o, ct) {
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-flset]"); if (!b) return;
-  e.preventDefault(); const em = ($("flSet") && $("flSet").value || "").trim();
+  e.preventDefault(); const em = readMail("flSet");
   if (!mailBad("flSet", em, "Add the email where you want the ticket")) return;
   const id = b.dataset.flset, f = TKM[id] = TKM[id] || {}; if (f.busy) return;
   const lb = b.innerHTML; b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Saving…"; // 11-dic (Vacas): it only greyed out, no sign it was working
