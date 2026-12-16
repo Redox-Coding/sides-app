@@ -1,0 +1,690 @@
+{
+ "pr": 582,
+ "titulo": "Errors: 7 API codes that still reached the screen raw now say what happened",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T00:57:08Z",
+ "commit": "f7780cfcbf92888baab0efba2345e2a7c20b2fa0",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de ⚙️ Técnico",
+ "criterios": [
+  "C-02",
+  "C-03",
+  "C-05",
+  "C-50",
+  "C-51"
+ ],
+ "linea": "Seis de los siete avisos ya salen en lenguaje llano, pero «sign_in_required» sigue saliendo crudo en la pestaña Feedback («Couldn't load · sign_in_required»), justo donde la PR dice que ahora pone «Sign in first».",
+ "motivos": [
+  "«sign_in_required» (401 de GET /api/feedback?team=1) se pinta en web/fbstatus.js:133 con `esc(ERR)` y `ERR = e.message` (línea 145), sin pasar por RealUI.emsg/ERR. Reproducido en la app publicada con sesión simulada y 401 real de ese endpoint: sale «Couldn't load · sign_in_required» en 390 y 1280 (captura 390_comprador_feedback_401_sign_in_required.png). Cambiar a `RealUI.emsg(e)` (o `RealUI.ERR[e.message] || e.message`) en fbstatus.js y subir su ?v= y la versión del SW. La PR solo añadió la entrada al mapa; la tabla de la PR dice «feedback → Sign in first» y eso no se cumple. Ningún PR posterior (#581, #584, #583, #639, #649) lo arregló: la app publicada (real.js v206, sides-shell-v21.560) sigue igual.",
+  "Dos de los siete códigos no se pueden ver desde la interfaz publicada, así que el trabajador no pudo comprobarlos clicando: «messages_cant_be_deleted» (el borrado de mensajes en web/real.js:1073 está tras `if (false)`) y «bad_telegram» (la web valida /^@?\\w{4,32}$/ antes de enviar, real.js:1161). El texto está bien, pero la PR debería decirlo (C-04) en vez de presentarlos como arreglados en pantalla.",
+  "La prueba del trabajador (errc1212.cjs) inyecta los siete códigos por /api/wallet y lee la nota de saldo (#rBalNote): prueba que emsg traduce, no que cada pantalla real (compra, quitar anuncio, vender QR, borrador, perfil, feedback) usa emsg. Por eso no vio el fallo de fbstatus.js. Para el seguimiento: probar cada código en su pantalla real (C-05)."
+ ],
+ "ojo": "Los textos nuevos son correctos y llegan a la app publicada (real.js?v=206 trae los siete; SW v21.560 = origin/main; en la PR subieron v201→204 y SW 20.830→20.920, la descripción citaba v199/v20.410: desfase menor). Sin errores JS con y sin sesión en 390 y 1280; mercado, mapa, vender, entradas, guía y feedback abren. Faltó punto en la Test guide (C-54) aunque es un cambio visible solo en errores. La sesión de pruebas real no existía: lo de «comprador» es una sesión simulada con rutas interceptadas.",
+ "criterio_nuevo": "💡 Al añadir códigos al mapa ERR, buscar con grep todos los sitios que pintan e.message sin emsg (fbstatus.js, feedback.js ERRS) y probar cada código en su pantalla real, no solo por una ruta de prueba.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-582",
+  "base": "/home/node/.dentro-direccion/pruebas/base-52882c4a77be/hechos.json",
+  "jefe": [
+   {
+    "que": "abrir hoja de tarjeta #1 con clic real (AI Agents Night) y buscar códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta #2 con clic real (Solana Builders Breakfast) y buscar códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_2.png"
+   },
+   {
+    "que": "abrir #map sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_map.png"
+   },
+   {
+    "que": "abrir #sell sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "abrir #orders sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_orders.png"
+   },
+   {
+    "que": "abrir #guide sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_guide.png"
+   },
+   {
+    "que": "abrir #feedback sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_feedback.png"
+   },
+   {
+    "que": "sin errores JS/consola sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "7 códigos via emsg (nota de saldo, ruta del trabajador): ninguno crudo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_hoja_cuenta_too_many_pending.png"
+   },
+   {
+    "que": "#feedback con 401 sign_in_required (ruta real del código): texto llano «Sign in first»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_feedback_401_sign_in_required.png"
+   },
+   {
+    "que": "abrir #map con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_map.png"
+   },
+   {
+    "que": "abrir #sell con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_sell.png"
+   },
+   {
+    "que": "abrir #orders con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_orders.png"
+   },
+   {
+    "que": "abrir #guide con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_guide.png"
+   },
+   {
+    "que": "abrir #market con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_market.png"
+   },
+   {
+    "que": "sin errores JS con sesión simulada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de tarjeta #1 con clic real (AI Agents Night) y buscar códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta #2 con clic real (Solana Builders Breakfast) y buscar códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_2.png"
+   },
+   {
+    "que": "abrir #map sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_map.png"
+   },
+   {
+    "que": "abrir #sell sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "abrir #orders sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_orders.png"
+   },
+   {
+    "que": "abrir #guide sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_guide.png"
+   },
+   {
+    "que": "abrir #feedback sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_feedback.png"
+   },
+   {
+    "que": "sin errores JS/consola sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "7 códigos via emsg (nota de saldo, ruta del trabajador): ninguno crudo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_hoja_cuenta_too_many_pending.png"
+   },
+   {
+    "que": "#feedback con 401 sign_in_required (ruta real del código): texto llano «Sign in first»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_feedback_401_sign_in_required.png"
+   },
+   {
+    "que": "abrir #map con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_map.png"
+   },
+   {
+    "que": "abrir #sell con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_sell.png"
+   },
+   {
+    "que": "abrir #orders con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_orders.png"
+   },
+   {
+    "que": "abrir #guide con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_guide.png"
+   },
+   {
+    "que": "abrir #market con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_market.png"
+   },
+   {
+    "que": "sin errores JS con sesión simulada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta de anuncio #0 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst0.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #1 → hoja «Solana Builders Breakfast», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst1.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #2 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst2.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #3 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst3.png"
+   },
+   {
+    "que": "sin errores JS al abrir hojas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta de anuncio #0 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst0.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #1 → hoja «Solana Builders Breakfast», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst1.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #2 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst2.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #3 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst3.png"
+   },
+   {
+    "que": "sin errores JS al abrir hojas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): «comprador» es una sesión simulada (RealUI.enter con Privy falso y rutas /api/* interceptadas en mi navegador). No hay sesión real, ni compras, ofertas ni nada que mueva dinero.",
+   "No pude pulsar «Buy» con 429 too_many_pending, ni «Remove listing» con 404 not_found_or_sold, ni subir un QR de Luma, ni el borrador, ni el perfil con Telegram: requieren sesión real con datos propios (y comprar mueve dinero). Los verifiqué leyendo el código publicado (todos usan emsg) y llamando a RealUI.emsg con cada código: los siete devuelven el texto llano.",
+   "Los códigos se comprobaron en la pantalla donde el trabajador los probó (#rBalNote vía /api/wallet) y en la pestaña Feedback con un 401 interceptado; no en la pantalla de cada flujo.",
+   "La pasada base solo tuvo sesión de visitante y tipos de tarjeta de ejemplo (entrada con y sin colateral, QR sin colateral, de otro, a la venta); no había tarjetas propias, vendidas ni con oferta en el mercado publicado.",
+   "El driver de Playwright no arrancaba (falta libatomic): usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node. Scripts en /home/node/.dentro-direccion/pruebas/scripts-jefe/pr582.py y pr582b.py."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_1.png",
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_2.png",
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_map.png",
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_sell.png",
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_feedback_401_sign_in_required.png",
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_feedback_401_sign_in_required.png",
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_hoja_cuenta_too_many_pending.png",
+   "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_0.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-582/390_visitante_hoja_1.jpg",
+   "direccion/pruebas/PR-582/390_visitante_hoja_2.jpg",
+   "direccion/pruebas/PR-582/390_visitante_map.jpg",
+   "direccion/pruebas/PR-582/390_visitante_sell.jpg",
+   "direccion/pruebas/PR-582/390_comprador_feedback_401_sign_in_required.jpg",
+   "direccion/pruebas/PR-582/1280_comprador_feedback_401_sign_in_required.jpg",
+   "direccion/pruebas/PR-582/1280_comprador_hoja_cuenta_too_many_pending.jpg",
+   "direccion/pruebas/PR-582/1280_visitante_hoja_0.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-03",
+   "C-05",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Seis de los siete avisos ya salen en lenguaje llano, pero «sign_in_required» sigue saliendo crudo en la pestaña Feedback («Couldn't load · sign_in_required»), justo donde la PR dice que ahora pone «Sign in first».",
+  "motivos": [
+   "«sign_in_required» (401 de GET /api/feedback?team=1) se pinta en web/fbstatus.js:133 con `esc(ERR)` y `ERR = e.message` (línea 145), sin pasar por RealUI.emsg/ERR. Reproducido en la app publicada con sesión simulada y 401 real de ese endpoint: sale «Couldn't load · sign_in_required» en 390 y 1280 (captura 390_comprador_feedback_401_sign_in_required.png). Cambiar a `RealUI.emsg(e)` (o `RealUI.ERR[e.message] || e.message`) en fbstatus.js y subir su ?v= y la versión del SW. La PR solo añadió la entrada al mapa; la tabla de la PR dice «feedback → Sign in first» y eso no se cumple. Ningún PR posterior (#581, #584, #583, #639, #649) lo arregló: la app publicada (real.js v206, sides-shell-v21.560) sigue igual.",
+   "Dos de los siete códigos no se pueden ver desde la interfaz publicada, así que el trabajador no pudo comprobarlos clicando: «messages_cant_be_deleted» (el borrado de mensajes en web/real.js:1073 está tras `if (false)`) y «bad_telegram» (la web valida /^@?\\w{4,32}$/ antes de enviar, real.js:1161). El texto está bien, pero la PR debería decirlo (C-04) en vez de presentarlos como arreglados en pantalla.",
+   "La prueba del trabajador (errc1212.cjs) inyecta los siete códigos por /api/wallet y lee la nota de saldo (#rBalNote): prueba que emsg traduce, no que cada pantalla real (compra, quitar anuncio, vender QR, borrador, perfil, feedback) usa emsg. Por eso no vio el fallo de fbstatus.js. Para el seguimiento: probar cada código en su pantalla real (C-05)."
+  ],
+  "ojo": "Los textos nuevos son correctos y llegan a la app publicada (real.js?v=206 trae los siete; SW v21.560 = origin/main; en la PR subieron v201→204 y SW 20.830→20.920, la descripción citaba v199/v20.410: desfase menor). Sin errores JS con y sin sesión en 390 y 1280; mercado, mapa, vender, entradas, guía y feedback abren. Faltó punto en la Test guide (C-54) aunque es un cambio visible solo en errores. La sesión de pruebas real no existía: lo de «comprador» es una sesión simulada con rutas interceptadas.",
+  "criterio_nuevo": "💡 Al añadir códigos al mapa ERR, buscar con grep todos los sitios que pintan e.message sin emsg (fbstatus.js, feedback.js ERRS) y probar cada código en su pantalla real, no solo por una ruta de prueba.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "abrir hoja de tarjeta #1 con clic real (AI Agents Night) y buscar códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta #2 con clic real (Solana Builders Breakfast) y buscar códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_2.png"
+   },
+   {
+    "que": "abrir #map sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_map.png"
+   },
+   {
+    "que": "abrir #sell sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "abrir #orders sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_orders.png"
+   },
+   {
+    "que": "abrir #guide sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_guide.png"
+   },
+   {
+    "que": "abrir #feedback sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_feedback.png"
+   },
+   {
+    "que": "sin errores JS/consola sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "7 códigos via emsg (nota de saldo, ruta del trabajador): ninguno crudo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_hoja_cuenta_too_many_pending.png"
+   },
+   {
+    "que": "#feedback con 401 sign_in_required (ruta real del código): texto llano «Sign in first»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_feedback_401_sign_in_required.png"
+   },
+   {
+    "que": "abrir #map con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_map.png"
+   },
+   {
+    "que": "abrir #sell con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_sell.png"
+   },
+   {
+    "que": "abrir #orders con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_orders.png"
+   },
+   {
+    "que": "abrir #guide con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_guide.png"
+   },
+   {
+    "que": "abrir #market con sesión (simulada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_comprador_market.png"
+   },
+   {
+    "que": "sin errores JS con sesión simulada",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "abrir hoja de tarjeta #1 con clic real (AI Agents Night) y buscar códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_1.png"
+   },
+   {
+    "que": "abrir hoja de tarjeta #2 con clic real (Solana Builders Breakfast) y buscar códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_2.png"
+   },
+   {
+    "que": "abrir #map sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_map.png"
+   },
+   {
+    "que": "abrir #sell sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_sell.png"
+   },
+   {
+    "que": "abrir #orders sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_orders.png"
+   },
+   {
+    "que": "abrir #guide sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_guide.png"
+   },
+   {
+    "que": "abrir #feedback sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_feedback.png"
+   },
+   {
+    "que": "sin errores JS/consola sin sesión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "7 códigos via emsg (nota de saldo, ruta del trabajador): ninguno crudo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_hoja_cuenta_too_many_pending.png"
+   },
+   {
+    "que": "#feedback con 401 sign_in_required (ruta real del código): texto llano «Sign in first»",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_feedback_401_sign_in_required.png"
+   },
+   {
+    "que": "abrir #map con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_map.png"
+   },
+   {
+    "que": "abrir #sell con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_sell.png"
+   },
+   {
+    "que": "abrir #orders con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_orders.png"
+   },
+   {
+    "que": "abrir #guide con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_guide.png"
+   },
+   {
+    "que": "abrir #market con sesión (simulada)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_comprador_market.png"
+   },
+   {
+    "que": "sin errores JS con sesión simulada",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta de anuncio #0 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst0.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #1 → hoja «Solana Builders Breakfast», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst1.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #2 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst2.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #3 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/390_visitante_hoja_lst3.png"
+   },
+   {
+    "que": "sin errores JS al abrir hojas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "tocar tarjeta de anuncio #0 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst0.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #1 → hoja «Solana Builders Breakfast», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst1.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #2 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst2.png"
+   },
+   {
+    "que": "tocar tarjeta de anuncio #3 → hoja «AI Agents Night», sin códigos crudos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-582/jefe/1280_visitante_hoja_lst3.png"
+   },
+   {
+    "que": "sin errores JS al abrir hojas",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (la carpeta está vacía): «comprador» es una sesión simulada (RealUI.enter con Privy falso y rutas /api/* interceptadas en mi navegador). No hay sesión real, ni compras, ofertas ni nada que mueva dinero.",
+   "No pude pulsar «Buy» con 429 too_many_pending, ni «Remove listing» con 404 not_found_or_sold, ni subir un QR de Luma, ni el borrador, ni el perfil con Telegram: requieren sesión real con datos propios (y comprar mueve dinero). Los verifiqué leyendo el código publicado (todos usan emsg) y llamando a RealUI.emsg con cada código: los siete devuelven el texto llano.",
+   "Los códigos se comprobaron en la pantalla donde el trabajador los probó (#rBalNote vía /api/wallet) y en la pestaña Feedback con un 401 interceptado; no en la pantalla de cada flujo.",
+   "La pasada base solo tuvo sesión de visitante y tipos de tarjeta de ejemplo (entrada con y sin colateral, QR sin colateral, de otro, a la venta); no había tarjetas propias, vendidas ni con oferta en el mercado publicado.",
+   "El driver de Playwright no arrancaba (falta libatomic): usé PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node. Scripts en /home/node/.dentro-direccion/pruebas/scripts-jefe/pr582.py y pr582b.py."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-16T01:50:20Z",
+ "salida": "🔁"
+}
