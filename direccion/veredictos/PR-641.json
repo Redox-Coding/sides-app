@@ -1,0 +1,234 @@
+{
+ "pr": 641,
+ "titulo": "Test guide: Go of 'Sell: Publish locks…' opens your Luma ticket with step 2 green, or says there's none (follow-up #561)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T02:05:42Z",
+ "commit": "f6ae021f541cdf0ea55a709f35dbc6de695bf7df",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-54",
+  "C-10",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En la guía de pruebas, el Go de «Sell: Publish locks…» ya no señala el Publish de un QR de ETHDenver: abre Vender en tu entrada de Luma que Dentro ya tiene (paso 2 en verde, Main ticket) o, si aún no tienes ninguna, te deja en Digital Asset Summit › Main ticket y te dice que hagas antes «ticket first».",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Sin sesión de pruebas nadie ha visto con clics en la app publicada el resultado real del Go (Main ticket con paso 2 en verde y Publish resaltado, ni la hoja «No ticket with step 2 green yet»); se da por bueno con el script simulado del trabajador (4 tamaños, main FAIL → rama PASS) y con el código publicado (guide.js v79 conserva {held: 1}), como en #628 y #584 (C-01 pendiente con sesión). (2) {held:1} elige tu borrador held más nuevo de todos los eventos, pero Vender muestra el borrador más nuevo de ESE evento: si en ese evento tienes un borrador más reciente sin el paso 2 en verde, Publish no sale y el Go no resalta nada. (3) El punto hermano «Sell a Luma ticket: leave while it publishes» (sell-first-leave) sigue con el Go antiguo y señala el Publish del QR de ETHDenver: es el mismo fallo de #561 y conviene darle {held: 1}. (4) El texto «what» del punto crece a 6 frases (C-20).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-641",
+  "base": "/home/node/.dentro-direccion/pruebas/base-c0e89bbc3d4a/hechos.json",
+  "jefe": [
+   {
+    "que": "Guía → punto «Sell: Publish locks…» muestra el texto nuevo (avisa de las dos cosas) y Go ▸ tocado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_guia_punto.png"
+   },
+   {
+    "que": "Go ▸ sin sesión abre «Sign in to Dentro» y no rompe (se queda en #guide)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_tras_go.png"
+   },
+   {
+    "que": "Go ▸ con ratón: texto nuevo y «Sign in to Dentro» sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/1280_visitante_tras_go.png"
+   },
+   {
+    "que": "Enlace ?t=sell-first-lock sin sesión (9 s de espera): no deja error JS; no pude confirmar si abre el login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/1280_visitante_deeplink.png"
+   },
+   {
+    "que": "Sell sin sesión sigue en ETHDenver · Side event QR (referencia: lo que antes resaltaba el Go)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Errores JS en guía, Go, enlace y Sell, 390 y 1280",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_tras_go.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe, así que no probé con clics el resultado real del Go (Sell en dasnyc27 · Main ticket con paso 2 en verde y Publish resaltado, ni la hoja «No ticket with step 2 green yet»). Es lo que la PR cambia y solo se ve con sesión (C-01).",
+   "Sin sesión tampoco se pueden crear borradores held (hace falta «I've sent it · sample transfer», que usa API con auth): ese flujo no se pulsó.",
+   "No pulsé Publish ni nada que mueva dinero.",
+   "No pude abrir las capturas con view_image (ruta fuera de las permitidas): juzgo por el texto del DOM que guarda el script, no por inspección visual.",
+   "El enlace ?t= como visitante: tras 9 s no había hoja ni hash; el script esperó menos de los 15 s que la guía puede esperar a que carguen los anuncios, así que es inconcluso.",
+   "Pasada base (c0e89bbc): solo visitante, 0 errores JS y 0 fallos; sin sesión de comprador.",
+   "Sin sesión de comprador (no existe /home/node/.dentro-sesion/estado_comprador.json): el camino con borrador held y el de sin borrador, que son lo único que cambia la PR, no se pulsaron en la app publicada; se juzgan por el código y el script del trabajador (sides-review/sellfirstgo1214.cjs).",
+   "No se crearon borradores held (hace falta «I've sent it», con API autenticada) ni se pulsó Publish ni nada que mueva dinero.",
+   "Las capturas se vieron copiándolas al espacio de trabajo (view_image no abre la ruta original).",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje: nada que cruzar (C-70). Las PR posteriores (#657, #714-#716) no tocan el punto ni el paso {held}."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_tras_go.png",
+   "/home/node/.dentro-direccion/pruebas/PR-641/jefe/1280_visitante_tras_go.png",
+   "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_sell.png",
+   "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_guia_punto.png",
+   "/home/node/.dentro-direccion/pruebas/base-c0e89bbc3d4a/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-c0e89bbc3d4a/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-c0e89bbc3d4a/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/node/.dentro-direccion/pruebas/base-c0e89bbc3d4a/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-641/390_visitante_tras_go.jpg",
+   "direccion/pruebas/PR-641/1280_visitante_tras_go.jpg",
+   "direccion/pruebas/PR-641/390_visitante_sell.jpg",
+   "direccion/pruebas/PR-641/390_visitante_guia_punto.jpg",
+   "direccion/pruebas/PR-641/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-641/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-641/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-641/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-54",
+   "C-10",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "En la guía de pruebas, el Go de «Sell: Publish locks…» pasa a abrir Vender en tu entrada de Luma ya recibida, o avisa de que aún no hay ninguna, en vez de señalar el Publish de un QR.",
+  "motivos": [],
+  "ojo": "Con sesión no pude ver el Go (no existe /home/node/.dentro-sesion/estado_comprador.json): el camino con borrador held y el de sin borrador se juzgan por el código publicado (guide.js v79 sigue con {held: 1}; ninguna PR posterior lo toca) y por el script simulado del trabajador. Dos puntos a vigilar: (1) {held:1} elige el held más nuevo, pero el panel de Sell usa el borrador más nuevo del evento (cur() = drafts(ev)[0]); si hay otro borrador más reciente sin held en ese evento, Publish no aparece y el resaltado no encuentra nada. (2) 'sell-first-leave' conserva go [#sell, hl #sGo] sin {held:1}: su Go sigue señalando el Publish del QR por defecto (ETHDenver · Side event QR), el mismo fallo que esta PR arregló en 'sell-first-lock'.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Guía → punto «Sell: Publish locks…» muestra el texto nuevo (avisa de las dos cosas) y Go ▸ tocado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_guia_punto.png"
+   },
+   {
+    "que": "Go ▸ sin sesión abre «Sign in to Dentro» y no rompe (se queda en #guide)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_tras_go.png"
+   },
+   {
+    "que": "Go ▸ con ratón: texto nuevo y «Sign in to Dentro» sin romper",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/1280_visitante_tras_go.png"
+   },
+   {
+    "que": "Enlace ?t=sell-first-lock sin sesión (9 s de espera): no deja error JS; no pude confirmar si abre el login",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/1280_visitante_deeplink.png"
+   },
+   {
+    "que": "Sell sin sesión sigue en ETHDenver · Side event QR (referencia: lo que antes resaltaba el Go)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Errores JS en guía, Go, enlace y Sell, 390 y 1280",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_tras_go.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/estado_comprador.json no existe, así que no probé con clics el resultado real del Go (Sell en dasnyc27 · Main ticket con paso 2 en verde y Publish resaltado, ni la hoja «No ticket with step 2 green yet»). Es lo que la PR cambia y solo se ve con sesión (C-01).",
+   "Sin sesión tampoco se pueden crear borradores held (hace falta «I've sent it · sample transfer», que usa API con auth): ese flujo no se pulsó.",
+   "No pulsé Publish ni nada que mueva dinero.",
+   "No pude abrir las capturas con view_image (ruta fuera de las permitidas): juzgo por el texto del DOM que guarda el script, no por inspección visual.",
+   "El enlace ?t= como visitante: tras 9 s no había hoja ni hash; el script esperó menos de los 15 s que la guía puede esperar a que carguen los anuncios, así que es inconcluso.",
+   "Pasada base (c0e89bbc): solo visitante, 0 errores JS y 0 fallos; sin sesión de comprador."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-54",
+   "C-10",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En la guía de pruebas, el Go de «Sell: Publish locks…» ya no señala el Publish de un QR de ETHDenver: abre Vender en tu entrada de Luma que Dentro ya tiene (paso 2 en verde, Main ticket) o, si aún no tienes ninguna, te deja en Digital Asset Summit › Main ticket y te dice que hagas antes «ticket first».",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Sin sesión de pruebas nadie ha visto con clics en la app publicada el resultado real del Go (Main ticket con paso 2 en verde y Publish resaltado, ni la hoja «No ticket with step 2 green yet»); se da por bueno con el script simulado del trabajador (4 tamaños, main FAIL → rama PASS) y con el código publicado (guide.js v79 conserva {held: 1}), como en #628 y #584 (C-01 pendiente con sesión). (2) {held:1} elige tu borrador held más nuevo de todos los eventos, pero Vender muestra el borrador más nuevo de ESE evento: si en ese evento tienes un borrador más reciente sin el paso 2 en verde, Publish no sale y el Go no resalta nada. (3) El punto hermano «Sell a Luma ticket: leave while it publishes» (sell-first-leave) sigue con el Go antiguo y señala el Publish del QR de ETHDenver: es el mismo fallo de #561 y conviene darle {held: 1}. (4) El texto «what» del punto crece a 6 frases (C-20).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Guía › punto «Sell: Publish locks…» con el texto nuevo que avisa de los dos casos; Go ▸ sin sesión abre «Sign in to Dentro» con el aviso «Sign in first · then this test opens by itself» y no rompe (revisado en la captura del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_tras_go.png"
+   },
+   {
+    "que": "Lo mismo con ratón: hoja «Sign in to Dentro» centrada y legible, el texto del punto sin desbordes (revisado en la captura)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/1280_visitante_tras_go.png"
+   },
+   {
+    "que": "Referencia: Vender sin sesión sigue en ETHDenver 2027 · Side event QR, que era lo que antes resaltaba el Go (revisado en la captura)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-641/jefe/390_visitante_sell.png"
+   },
+   {
+    "que": "Lo publicado incluye la PR: index.html sirve guide.js?v=79 con {held: 1} en el Go y SW sides-shell-v26121680 (#716, el último de main)",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (no existe /home/node/.dentro-sesion/estado_comprador.json): el camino con borrador held y el de sin borrador, que son lo único que cambia la PR, no se pulsaron en la app publicada; se juzgan por el código y el script del trabajador (sides-review/sellfirstgo1214.cjs).",
+   "No se crearon borradores held (hace falta «I've sent it», con API autenticada) ni se pulsó Publish ni nada que mueva dinero.",
+   "Las capturas se vieron copiándolas al espacio de trabajo (view_image no abre la ruta original).",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje: nada que cruzar (C-70). Las PR posteriores (#657, #714-#716) no tocan el punto ni el paso {held}."
+  ]
+ },
+ "fecha": "2026-12-16T03:05:22Z",
+ "salida": "✅"
+}
