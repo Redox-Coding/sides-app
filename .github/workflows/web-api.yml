@@ -60,6 +60,17 @@ jobs:
         run: |
           npm i --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.64.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      # The app ships no web font, so phones draw it in their own (Roboto on Android, SF on iPhone). The runner's
+      # default sans is DejaVu, much wider, which made Market 10 px too wide at 195 px. Roboto = what a Pixel 7 shows.
+      - name: Phone fonts (Roboto as the default sans)
+        run: |
+          sudo apt-get install -y -qq fonts-roboto >/dev/null
+          mkdir -p ~/.config/fontconfig
+          printf '%s\n' '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">' '<fontconfig>' \
+            '<alias binding="strong"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias>' \
+            '<alias binding="strong"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias>' \
+            '</fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f >/dev/null; fc-match sans-serif; fc-match system-ui
       - name: Browser tests
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright

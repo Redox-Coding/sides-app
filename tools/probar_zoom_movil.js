@@ -61,6 +61,9 @@ function measure() {
     for (let n; (n = tw.nextNode());) {
       const e = n.parentElement;
       if (!n.textContent.trim() || !e || e.closest(".tabbar,.vh,.skiplink")) continue;
+      let p = e, inScroll = false; // text inside a row that scrolls on purpose (event chips) doesn't widen the page
+      while (p && p !== document.body) { const o = getComputedStyle(p).overflowX; if (o !== "visible") { inScroll = true; break; } p = p.parentElement; }
+      if (inScroll) continue;
       const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect();
       if (r.width && r.right > W + 0.5) txt.push("text «" + n.textContent.trim().slice(0, 30) + "» in " + (e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + [...e.classList].slice(0, 2).join(".")) + " " + Math.round(r.left) + ".." + Math.round(r.right));
     }
