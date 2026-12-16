@@ -77,6 +77,10 @@ if(S.f)S.f.q=""; // typed search is for this visit only: coming back (or a reloa
 // QR images are never cached on the device in real mode (k==="qr")
 const save=()=>{try{localStorage.setItem(SKEY(S.real),JSON.stringify(S,(k,v)=>S.real&&(k==="qr"||k==="qrImg")?undefined:v))}catch(_){}};
 const $=id=>document.getElementById(id);
+// Dentro open in two tabs (a shared link opens a new tab): each tab saved its own copy of S, so a ticket saved in one tab was wiped the next time the other tab saved anything; take the other tab's saved tickets, alerts and waitlists as they change
+addEventListener("storage",e=>{if(e.key!==SKEY(S.real)||!e.newValue)return;let x=null;try{x=JSON.parse(e.newValue)}catch(_){}if(!x||x.v!==VER||!!x.real!==!!S.real)return;S.fav=x.fav||{};S.alerts=x.alerts||[];S.want=x.want||{};
+ const b=$("mBody"),id=b&&$("m").classList.contains("on")&&b.dataset.lst,h=id&&b.querySelector('[data-fav="'+id+'"]');if(h){const on=!!S.fav[id];h.classList.toggle("on",on);h.setAttribute("aria-pressed",on);h.innerHTML="<i class=i-heart"+(on?"f":"")+"></i>"}
+ if($("s-market")&&$("s-market").classList.contains("on"))renderMarket()});
 const ev=id=>EVENTS.find(e=>e.id===id);
 // a shared event link (?e=<id>, the hero's Share button) opens the Market on that event with its filters reset; the param then leaves the address bar (an unknown id is just dropped)
 const EVLINK=new URLSearchParams(location.search).has("e"); // read before the param is dropped below: the welcome skips it like ?l= and #u/
