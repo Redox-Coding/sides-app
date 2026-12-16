@@ -445,7 +445,14 @@ let ME_LL=null,ME_SIM=false,ME_L=null,ME_ACC=0;
 const km=(a,b)=>{const R=6371,t=Math.PI/180,dA=(b[0]-a[0])*t,dO=(b[1]-a[1])*t,x=Math.sin(dA/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dO/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const near=()=>!!ME_LL&&km(ME_LL,ev(S.ev).center)<50;
 const dist=(ll,sh)=>{const d=km(ME_LL,ll)*1.25;const t=(d<1?Math.round(d*100)*10+' m':d.toFixed(1)+' km');return sh?t:t+' · '+Math.max(1,Math.round(d/5*60))+' min walk'};
-function locate(){if(!navigator.geolocation)return toast("Location not available");toast("<i class=i-pin></i> Finding you…");navigator.geolocation.getCurrentPosition(p=>setMe([p.coords.latitude,p.coords.longitude],p.coords.accuracy,false),()=>toast("Allow location to see where you are"),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
+// 16-dic: every failure said «Allow location» — also to someone who had allowed it and was indoors / had GPS off (code 2) or whose GPS was slow (code 3).
+// Blocked (code 1) says where to turn it on (tapping again won't ask again); no fix or a slow GPS retries once without high accuracy (wifi/cell); one request at a time.
+let LOCING=0;
+function locate(){if(!navigator.geolocation)return toast("Location not available");if(LOCING)return;LOCING=1;toast("<i class=i-pin></i> Finding you…");
+ const ok=p=>{LOCING=0;setMe([p.coords.latitude,p.coords.longitude],p.coords.accuracy,false)},
+  no=(er,hi)=>{if(hi&&!(er&&er.code===1))return navigator.geolocation.getCurrentPosition(ok,e=>no(e,0),{enableHighAccuracy:false,timeout:10000,maximumAge:300000});LOCING=0;
+   toast(er&&er.code===1?"Location is blocked for Dentro · allow it in your browser's site settings":"Couldn't find you · check that location is on and try again")};
+ navigator.geolocation.getCurrentPosition(ok,e=>no(e,1),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
 function setMe(ll,acc,sim){ME_LL=ll;ME_ACC=acc;ME_SIM=sim;NOFIT=1;renderMap();NOFIT=0;if(near()&&MAP)MAP.flyTo(ME_LL,15,{duration:.6,animate:!RM})}
 function drawMe(){if(!MAP||!$("mapNote"))return;if(ME_L){ME_L.remove();ME_L=null}const e=ev(S.ev);
  if(!ME_LL){$("mapNote").innerHTML="";return}
