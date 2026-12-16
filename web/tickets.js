@@ -272,11 +272,11 @@ function openEvidence(oid) {
   showM('<button class="x" data-close aria-label="Close"><i class=i-x></i></button><h2 style="margin-top:0">' + (o && !mine(o) ? "Your side of the story" : "Add evidence") + '</h2><div class="small mut">Only Dentro sees photos. ' + (o && !mine(o) ? "For example: a screenshot of the event page showing the ticket is valid and not checked in, or that it's in your name and the host allows transfers." : "For example: a photo of the scanner screen.") + '</div><label for="tkEv">What should Dentro know?</label><textarea id="tkEv" maxlength="1000" aria-describedby="tkEvErr"></textarea><div id="tkEvErr" class="small" role="alert" style="color:#f87171;margin-top:6px;white-space:normal"></div>' + photoInput("tkEvPh") + '<button class="btn" style="width:100%;margin-top:14px" data-tkevgo="' + esc(oid) + '">Send to Dentro</button>');
 }
 // 11-dic (Vacas): with a photo required (2 rejected reports) the label said "(optional, required for you)" and sending without one only flashed a toast -> say it under the photo field (role=alert), mark it and move focus there; clears once a photo is added
-function phBad(t) {
-  const i = $("tkPh"); if (!i) return toast(t);
-  let e = $("tkPhErr"); if (!e) { e = document.createElement("div"); e.id = "tkPhErr"; e.className = "small"; e.setAttribute("role", "alert"); e.style.cssText = "color:var(--neg);margin-top:6px;white-space:normal"; ($("tkPhP") || i).after(e); }
+function phBad(t, id) {
+  id = id || "tkPh"; const i = $(id); if (!i) return toast(t);
+  let e = $(id + "Err"); if (!e) { if (!t) return; e = document.createElement("div"); e.id = id + "Err"; e.className = "small"; e.setAttribute("role", "alert"); e.style.cssText = "color:var(--neg);margin-top:6px;white-space:normal"; ($(id + "P") || i).after(e); }
   e.textContent = t || "";
-  if (t) { i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", "tkPhErr"); i.focus(); } else { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); e.remove(); }
+  if (t) { i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", id + "Err"); i.focus(); } else { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); e.remove(); }
 }
 function evBad(t) {
   const i = $("tkEv"), e = $("tkEvErr");
@@ -300,7 +300,11 @@ function evLock(on) {
 }
 document.addEventListener("change", async e => {
   const t = e.target; if (!t || (t.id !== "tkPh" && t.id !== "tkEvPh") || !t.files || !t.files[0]) return;
-  try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; if (t.id === "tkEvPh") evBad(""); else phBad(""); } catch (_) { RP.photo = null; toast(R.ERR.bad_photo); }
+  // 16-dic (Vacas): a file the browser can't open (Android HEIC, a PDF, a broken JPG) set RP.photo=null but left the earlier good photo on screen,
+  // so the report/evidence went WITHOUT a photo while it looked attached, and the reason was a 3 s toast → keep the earlier photo (it's what is sent),
+  // clear the input and say it under the photo field (role=alert, like «photo required»)
+  try { RP.photo = await shrinkPhoto(t.files[0]); $(t.id + "P").innerHTML = '<img class="tkph" src="' + RP.photo + '" alt="Your photo">'; if (t.id === "tkEvPh") evBad(""); phBad("", t.id); }
+  catch (_) { t.value = ""; phBad("That file can't be opened · " + (RP.photo ? "your earlier photo is still attached · " : "") + "use a PNG, JPEG or WebP photo or screenshot", t.id); }
 });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-tkload],[data-tkadm],[data-tkrep],[data-tkr],[data-tkgo],[data-tkev],[data-tkevgo],[data-tkorig]"); if (!t) return; const d = t.dataset;
