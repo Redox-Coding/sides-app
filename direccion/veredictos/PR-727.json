@@ -1,0 +1,620 @@
+{
+ "pr": 727,
+ "titulo": "Event like/dislike: a double tap no longer leaves the server with a different vote than the screen (one vote request at a time, last tap wins)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T07:28:42Z",
+ "commit": "4907ab9a19bba97b6b09844d8cd20e64d2c12e88",
+ "ficheros": [
+  "web/index.html",
+  "web/parity.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-54",
+  "C-12",
+  "C-10",
+  "C-01",
+  "C-03"
+ ],
+ "linea": "Tocar 👍/👎 varias veces seguidas ya deja en el servidor lo mismo que se ve en pantalla, pero la PR no añade su punto en la guía de pruebas y una petición de voto colgada deja los toques siguientes sin enviar.",
+ "motivos": [
+  "C-54 · web/guide.js: la PR cambia algo que un humano puede probar (doble toque en 👍/👎 del evento) y no añade ni actualiza ningún punto en la 🧪 Test guide (el guide.js publicado no tiene ningún punto de «Want to go / Not for me»), ni enlaza https://sides-preview.vercel.app/?t=<punto> en la PR. Añade un punto (who: signed, Mercado › evento › fila 👍/👎: «toca 👍 dos veces seguidas o 👍👎👍; ok: el contador y el pulgar quedan como tu último toque y no vuelve el voto al recargar», go: { h:'#market' } + { hl:'.pvrow' }) y pon su enlace ?t= en la descripción. Sin punto en la guía no hay ✅.",
+  "C-12 · web/parity.js, función vote: la cola «una petición por evento» espera a la que está en vuelo sin tiempo límite (call() solo pone 35 s a los GET; el POST de voto no pasa opt.timeout). Probado en 390 y 1280 con una petición de voto que no responde: 👍 (colgada) + 👍 + 👎 → la pantalla enseña 👎 pero solo sale 1 POST y los toques siguientes no llegan al servidor hasta que la red falla por sí sola (minutos); entonces la pantalla vuelve al último voto confirmado y se pierde lo que tocó la persona. Antes de la PR cada toque mandaba su propia petición. Pasa opt.timeout (p. ej. 20e3) en el POST del voto para que la cola nunca espere para siempre y salga «Vote not saved · No answer · check your connection» como en los GET/chat de #729."
+ ],
+ "ojo": "Fuera del veredicto: si el primer voto falla mientras la persona ya tocó el otro pulgar (👍 que falla + 👎 rápido), la pantalla vuelve a «sin voto» y el 👎 se descarta (pantalla = servidor, pero «gana el último toque» no se cumple en ese caso); el aviso «Vote not saved · …» sí sale en 390 y 1280. Las PR posteriores (#728 sesión terminada, #729 red colgada, #730-#732) no rompen el voto: el flujo de voto probado sigue bien con todas fusionadas, aunque #728 no se pudo probar con sesión real.",
+ "criterio_nuevo": "💡 Toda cola o «una petición a la vez» que espere a la red lleva tiempo límite: si la petición en vuelo no responde, la cola se libera y avisa (C-12).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-727",
+  "base": "/home/node/.dentro-direccion/pruebas/base-ade56f33c952/hechos.json",
+  "jefe": [
+   {
+    "que": "ETHDenver: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_voto_ETHDenver_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHDenver: abrir hoja de tarjeta tkt q|sin|- y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_hoja_ETHDenver_0_tkt_q-sin--.png"
+   },
+   {
+    "que": "ETHConf: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_voto_ETHConf_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHConf: abrir hoja de tarjeta tkt t|colateral|verificada y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_hoja_ETHConf_0_tkt_t-colateral-verificada.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 3/2 (esperado 3/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_doble-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-down-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHDenver: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 3/3 (esperado 3/3)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_down-x3_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-falla+down_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-con-hoja-abierta_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 0/0 (esperado 0/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_doble-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-down-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHConf: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 0/1 (esperado 0/1)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_down-x3_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 0/0 (esperado 0/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-falla+down_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 1/0 (esperado 1/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-ok-luego-down-falla_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-con-hoja-abierta_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] peticion de voto colgada + 2 toques mas: pantalla=down, servidor=None, POSTs enviados=1 (los toques posteriores no llegan al servidor hasta que la peticion cae; sin tiempo limite en escrituras)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_peticion-colgada_ETHDenver.png"
+   },
+   {
+    "que": "ETHDenver: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_voto_ETHDenver_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHDenver: abrir hoja de tarjeta tkt q|sin|- y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_hoja_ETHDenver_0_tkt_q-sin--.png"
+   },
+   {
+    "que": "ETHConf: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_voto_ETHConf_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHConf: abrir hoja de tarjeta tkt t|colateral|verificada y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_hoja_ETHConf_0_tkt_t-colateral-verificada.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 3/2 (esperado 3/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_doble-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-down-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-falla+down_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 4/2 (esperado 4/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-ok-luego-down-falla_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-con-hoja-abierta_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 0/0 (esperado 0/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_doble-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-down-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHConf: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 0/1 (esperado 0/1)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_down-x3_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 0/0 (esperado 0/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-falla+down_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 1/0 (esperado 1/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-ok-luego-down-falla_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-con-hoja-abierta_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] peticion de voto colgada + 2 toques mas: pantalla=down, servidor=None, POSTs enviados=1 (los toques posteriores no llegan al servidor hasta que la peticion cae; sin tiempo limite en escrituras)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_peticion-colgada_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHDenver: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 3/3 (esperado 3/3)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_down-x3_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 4/2 (esperado 4/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-ok-luego-down-falla_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla-aviso en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-falla-aviso_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla-aviso en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-falla-aviso_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] control: el mismo guion contra el parity.js ANTERIOR a la PR (doble 👍, 👍👎👍, 👎×3, 👍 que falla + 👎) falla 4/4 (pantalla≠servidor o 2 POST a la vez), así que el guion detecta el fallo que la PR dice arreglar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_doble-up_ETHDenver_CODIGO-ANTERIOR.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hubo sesión real. Los casos «comprador» usan una sesión SIMULADA en el navegador: S.real/S.user forzados, RealUI.call redirigido a un servidor de votos falso dentro de la página (latencia 1,2 s / 150 ms, fallos a demanda) sobre el parity.js PUBLICADO (v=3). Prueba la lógica de vote() con clics reales, pero no el servidor real de /api/social ni el token de Privy.",
+   "Por eso no se pudo probar con sesión real: el cierre de sesión por token_expired de #728 durante un voto, ni que el voto real se guarde y siga al recargar o en otro móvil; tampoco la sección #feedback (C-70; la PR no enlaza feedback).",
+   "Con la sesión simulada la app hizo peticiones reales sin token que devolvieron 403 (11 errores de consola «Failed to load resource 403») y 2 avisos «bad HTTP 403 fetching the script» del service worker; 0 errores JS de página (pageerror). Los 403 son del simulador; el aviso del SW no se pudo atribuir. En 2 de ~40 cargas la fila 👍/👎 no apareció por «Couldn't load your data · 403» del simulador; se repitieron y pasaron.",
+   "Tipos de tarjeta publicados hoy en la pasada base: QR de side event sin colateral de otro (ETHDenver) y entrada con colateral de otro (ETHConf), todas a la venta. No hay publicadas entrada sin colateral, vendida, propia ni con oferta; la propia necesita sesión real. La fila 👍/👎 es del evento, no de la tarjeta ni de la hoja (la hoja no tiene pulgares de evento); se comprobó que abrir una hoja de cada tipo y cerrarla con Escape durante un voto en vuelo no cambia el voto (C-10).",
+   "Nada que mueva dinero se pulsó; el único POST real fue una prueba sin token con curl a /api/social (respuesta missing_token, sin efecto).",
+   "Las capturas de sesión simulada muestran el botón «Sign in» arriba porque la cabecera no sabe del usuario falso."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_voto_ETHDenver_toque-sin-sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_hoja_ETHDenver_0_tkt_q-sin--.png",
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_voto_ETHConf_toque-sin-sesion.png",
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_hoja_ETHConf_0_tkt_t-colateral-verificada.png",
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_peticion-colgada_ETHDenver.png",
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_peticion-colgada_ETHDenver.png",
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-con-hoja-abierta_ETHConf.png",
+   "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-con-hoja-abierta_ETHConf_hoja-abierta-en-vuelo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-727/390_visitante_voto_ETHDenver_toque-sin-sesion.jpg",
+   "direccion/pruebas/PR-727/390_visitante_hoja_ETHDenver_0_tkt_q-sin--.jpg",
+   "direccion/pruebas/PR-727/390_visitante_voto_ETHConf_toque-sin-sesion.jpg",
+   "direccion/pruebas/PR-727/390_visitante_hoja_ETHConf_0_tkt_t-colateral-verificada.jpg",
+   "direccion/pruebas/PR-727/390_comprador_voto_peticion-colgada_ETHDenver.jpg",
+   "direccion/pruebas/PR-727/1280_comprador_voto_peticion-colgada_ETHDenver.jpg",
+   "direccion/pruebas/PR-727/1280_comprador_voto_up-con-hoja-abierta_ETHConf.jpg",
+   "direccion/pruebas/PR-727/1280_comprador_voto_up-con-hoja-abierta_ETHConf_hoja-abierta-en-vuelo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-54",
+   "C-12",
+   "C-10",
+   "C-01",
+   "C-03"
+  ],
+  "linea": "Tocar 👍/👎 varias veces seguidas ya deja en el servidor lo mismo que se ve en pantalla, pero la PR no añade su punto en la guía de pruebas y una petición de voto colgada deja los toques siguientes sin enviar.",
+  "motivos": [
+   "C-54 · web/guide.js: la PR cambia algo que un humano puede probar (doble toque en 👍/👎 del evento) y no añade ni actualiza ningún punto en la 🧪 Test guide (el guide.js publicado no tiene ningún punto de «Want to go / Not for me»), ni enlaza https://sides-preview.vercel.app/?t=<punto> en la PR. Añade un punto (who: signed, Mercado › evento › fila 👍/👎: «toca 👍 dos veces seguidas o 👍👎👍; ok: el contador y el pulgar quedan como tu último toque y no vuelve el voto al recargar», go: { h:'#market' } + { hl:'.pvrow' }) y pon su enlace ?t= en la descripción. Sin punto en la guía no hay ✅.",
+   "C-12 · web/parity.js, función vote: la cola «una petición por evento» espera a la que está en vuelo sin tiempo límite (call() solo pone 35 s a los GET; el POST de voto no pasa opt.timeout). Probado en 390 y 1280 con una petición de voto que no responde: 👍 (colgada) + 👍 + 👎 → la pantalla enseña 👎 pero solo sale 1 POST y los toques siguientes no llegan al servidor hasta que la red falla por sí sola (minutos); entonces la pantalla vuelve al último voto confirmado y se pierde lo que tocó la persona. Antes de la PR cada toque mandaba su propia petición. Pasa opt.timeout (p. ej. 20e3) en el POST del voto para que la cola nunca espere para siempre y salga «Vote not saved · No answer · check your connection» como en los GET/chat de #729."
+  ],
+  "ojo": "Fuera del veredicto: si el primer voto falla mientras la persona ya tocó el otro pulgar (👍 que falla + 👎 rápido), la pantalla vuelve a «sin voto» y el 👎 se descarta (pantalla = servidor, pero «gana el último toque» no se cumple en ese caso); el aviso «Vote not saved · …» sí sale en 390 y 1280. Las PR posteriores (#728 sesión terminada, #729 red colgada, #730-#732) no rompen el voto: el flujo de voto probado sigue bien con todas fusionadas, aunque #728 no se pudo probar con sesión real.",
+  "criterio_nuevo": "💡 Toda cola o «una petición a la vez» que espere a la red lleva tiempo límite: si la petición en vuelo no responde, la cola se libera y avisa (C-12).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "ETHDenver: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_voto_ETHDenver_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHDenver: abrir hoja de tarjeta tkt q|sin|- y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_hoja_ETHDenver_0_tkt_q-sin--.png"
+   },
+   {
+    "que": "ETHConf: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_voto_ETHConf_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHConf: abrir hoja de tarjeta tkt t|colateral|verificada y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_visitante_hoja_ETHConf_0_tkt_t-colateral-verificada.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 3/2 (esperado 3/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_doble-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-down-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHDenver: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 3/3 (esperado 3/3)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_down-x3_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-falla+down_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-con-hoja-abierta_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 0/0 (esperado 0/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_doble-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-down-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHConf: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 0/1 (esperado 0/1)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_down-x3_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 0/0 (esperado 0/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-falla+down_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 1/0 (esperado 1/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-ok-luego-down-falla_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-con-hoja-abierta_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] peticion de voto colgada + 2 toques mas: pantalla=down, servidor=None, POSTs enviados=1 (los toques posteriores no llegan al servidor hasta que la peticion cae; sin tiempo limite en escrituras)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_peticion-colgada_ETHDenver.png"
+   },
+   {
+    "que": "ETHDenver: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_voto_ETHDenver_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHDenver: abrir hoja de tarjeta tkt q|sin|- y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_hoja_ETHDenver_0_tkt_q-sin--.png"
+   },
+   {
+    "que": "ETHConf: 3 toques en 👍/👎 sin sesión → aviso «Sign in first», sin voto marcado, contadores igual 0/0→0/0, POST de voto=0",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_voto_ETHConf_toque-sin-sesion.png"
+   },
+   {
+    "que": "ETHConf: abrir hoja de tarjeta tkt t|colateral|verificada y cerrarla con Escape; fila 👍/👎 sigue visible y utilizable=True",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_visitante_hoja_ETHConf_0_tkt_t-colateral-verificada.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 3/2 (esperado 3/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_doble-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-down-up_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-falla+down_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 4/2 (esperado 4/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-ok-luego-down-falla_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 4/2 (esperado 4/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-con-hoja-abierta_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] doble-up en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=2 conteo 0/0 (esperado 0/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_doble-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-down-up en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-down-up_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHConf: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 0/1 (esperado 0/1)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_down-x3_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla+down en ETHConf: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 0/0 (esperado 0/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-falla+down_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 1/0 (esperado 1/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-ok-luego-down-falla_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] up-con-hoja-abierta en ETHConf: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=1 conteo 1/0 (esperado 1/0)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-con-hoja-abierta_ETHConf.png"
+   },
+   {
+    "que": "[sesión simulada] peticion de voto colgada + 2 toques mas: pantalla=down, servidor=None, POSTs enviados=1 (los toques posteriores no llegan al servidor hasta que la peticion cae; sin tiempo limite en escrituras)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_peticion-colgada_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] down-x3 en ETHDenver: pantalla=down servidor=down esperado=down POST simultaneos max=1 POSTs=1 conteo 3/3 (esperado 3/3)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_down-x3_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-ok-luego-down-falla en ETHDenver: pantalla=up servidor=up esperado=up POST simultaneos max=1 POSTs=2 conteo 4/2 (esperado 4/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-ok-luego-down-falla_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla-aviso en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_up-falla-aviso_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] up-falla-aviso en ETHDenver: pantalla=None servidor=None esperado=None POST simultaneos max=1 POSTs=1 conteo 3/2 (esperado 3/2)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/1280_comprador_voto_up-falla-aviso_ETHDenver.png"
+   },
+   {
+    "que": "[sesión simulada] control: el mismo guion contra el parity.js ANTERIOR a la PR (doble 👍, 👍👎👍, 👎×3, 👍 que falla + 👎) falla 4/4 (pantalla≠servidor o 2 POST a la vez), así que el guion detecta el fallo que la PR dice arreglar",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-727/jefe/390_comprador_voto_doble-up_ETHDenver_CODIGO-ANTERIOR.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía): no hubo sesión real. Los casos «comprador» usan una sesión SIMULADA en el navegador: S.real/S.user forzados, RealUI.call redirigido a un servidor de votos falso dentro de la página (latencia 1,2 s / 150 ms, fallos a demanda) sobre el parity.js PUBLICADO (v=3). Prueba la lógica de vote() con clics reales, pero no el servidor real de /api/social ni el token de Privy.",
+   "Por eso no se pudo probar con sesión real: el cierre de sesión por token_expired de #728 durante un voto, ni que el voto real se guarde y siga al recargar o en otro móvil; tampoco la sección #feedback (C-70; la PR no enlaza feedback).",
+   "Con la sesión simulada la app hizo peticiones reales sin token que devolvieron 403 (11 errores de consola «Failed to load resource 403») y 2 avisos «bad HTTP 403 fetching the script» del service worker; 0 errores JS de página (pageerror). Los 403 son del simulador; el aviso del SW no se pudo atribuir. En 2 de ~40 cargas la fila 👍/👎 no apareció por «Couldn't load your data · 403» del simulador; se repitieron y pasaron.",
+   "Tipos de tarjeta publicados hoy en la pasada base: QR de side event sin colateral de otro (ETHDenver) y entrada con colateral de otro (ETHConf), todas a la venta. No hay publicadas entrada sin colateral, vendida, propia ni con oferta; la propia necesita sesión real. La fila 👍/👎 es del evento, no de la tarjeta ni de la hoja (la hoja no tiene pulgares de evento); se comprobó que abrir una hoja de cada tipo y cerrarla con Escape durante un voto en vuelo no cambia el voto (C-10).",
+   "Nada que mueva dinero se pulsó; el único POST real fue una prueba sin token con curl a /api/social (respuesta missing_token, sin efecto).",
+   "Las capturas de sesión simulada muestran el botón «Sign in» arriba porque la cabecera no sabe del usuario falso."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-16T09:52:30Z",
+ "salida": "🔁"
+}
