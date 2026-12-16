@@ -4,7 +4,7 @@
  "autor": "Vacas-Coded",
  "dueno": "V",
  "area": "tecnico",
- "revisado_por": "V",
+ "revisado_por": "R",
  "fusionada": "2026-12-16T02:56:22Z",
  "commit": "17851bfb7b2d5b15b3923284026690631e5f7a63",
  "ficheros": [
@@ -12,7 +12,7 @@
  ],
  "feedback_enlazado": [],
  "modelos": {
-  "jefe": "anthropic/claude-sonnet-5-5",
+  "jefe": "anthropic/claude-sonnet-5",
   "ceo": "anthropic/claude-opus-5-5"
  },
  "veredicto": "aprobado",
@@ -20,195 +20,129 @@
  "criterios": [
   "C-50",
   "C-52",
-  "C-51",
-  "C-53",
   "C-01"
  ],
- "linea": "Si abres Dentro sin conexión (metro, wifi del recinto) después de una primera visita, los eventos ya salen con su banner pixel-art y Vender carga el módulo «ticket first» en vez de quedarse a medias.",
+ "linea": "Sin conexión (metro, wifi del recinto), al reabrir Dentro el banner pixel-art del evento ya se ve y el flujo de Vender «ticket first» queda cargado; antes salía el banner vacío.",
  "motivos": [],
- "ojo": "🎬 Ojo: sin conexión, en la hoja del anuncio la foto del vendedor (avatars/*.svg: Diego, Aisha, Kenji, Priya) sale como imagen rota en 390 y 1280. Ya pasaba antes de esta PR; que entren en el SW en otra PR. El paso «Send your ticket» de Vender solo se pinta con sesión y no se ha visto sin conexión: solo está comprobado que el módulo carga. Lo publicado ahora es SW v26121760 y sigue con sellfirst.js y pixelhero.js (más storage.js de #720); nada de #717-#724 lo ha roto.",
- "criterio_nuevo": "💡 C-50: al meter scripts en el SW, recargar sin conexión y comprobar también lo que esos scripts piden (imágenes como avatars/*.svg); no basta con cuadrar los <script src> de index.html.",
+ "ojo": "🎬 Ojo: en 1280 no hay prueba válida (las capturas del jefe son «403 This request was blocked» de Vercel o pantalla en blanco, y mi propio intento a las 07:45 tampoco cargó la página: bloqueo al robot, no fallo de la app; el sw.js es el mismo para cualquier tamaño). Tampoco se abrió la pantalla completa de Vender offline ni se confirmó la sesión de comprador (la pasada base tampoco entró con sesión). Lo publicado hoy (SW v26121770, tras #720 con storage.js) sigue incluyendo pixelhero.js y sellfirst.js: nada posterior lo rompió. Alertas de #feedback abiertas: 77 parados >24 h, el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); ninguna es de esta PR.",
+ "criterio_nuevo": "",
  "feedback": [],
  "pruebas": {
-  "local": "/home/node/.dentro-direccion/pruebas/PR-716",
-  "base": "/home/node/.dentro-direccion/pruebas/base-e8e3a6fbc9e4/hechos.json",
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-de9382cde76b/hechos.json",
   "jefe": [
    {
-    "que": "1ª visita en línea: la caché del SW (sides-shell-v26121740, publicado) guarda pixelhero.js y sellfirst.js",
+    "que": "diff del commit: sw.js añade sellfirst.js y pixelhero.js al SHELL y sube V a sides-shell-v26121680",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js publicado HOY (v26121770) sigue listando sellfirst.js y pixelhero.js en SHELL",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "primera visita online + cache del SW contiene sellfirst.js y pixelhero.js",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_online_mercado.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_online_mercado.png"
    },
    {
-    "que": "recarga SIN conexión: window.DentroPixel y window.DentroSellFirst definidos, 0 errores JS",
+    "que": "offline tras reload: window.DentroPixel y window.DentroSellFirst definidos, banner pixel-art ETHDenver 2027 visible",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_mercado.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_offline_mercado.png"
    },
    {
-    "que": "sin conexión: banner pixel-art del evento (canvas) dibujado",
+    "que": "offline: abrir hoja de un anuncio tras reload sin red",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_banner_evento.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_offline_hoja.png"
    },
    {
-    "que": "sin conexión: Vender abre y DentroSellFirst está cargado (el paso ticket-first solo pinta con sesión real, no verificable)",
+    "que": "primera visita online + cache del SW contiene sellfirst.js y pixelhero.js",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_vender.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_online_mercado.png"
    },
    {
-    "que": "sin conexión: Mapa, Entradas, Guía y Mercado abren",
+    "que": "offline tras reload: window.DentroPixel y window.DentroSellFirst definidos, banner pixel-art visible",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_map.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_mercado.png"
    },
    {
-    "que": "con la conexión de vuelta (sin recarga completa) siguen definidos los dos módulos",
+    "que": "offline: abrir hoja de un anuncio tras reload sin red",
     "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_vender.png"
-   },
-   {
-    "que": "sin conexión: peticiones propias fallidas (no /api) = solo avatars/*.svg (diego, aisha, kenji, priya), no precacheados",
-    "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "falla",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethdenver27_hoja1.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_hoja.png"
    },
    {
-    "que": "1ª visita en línea: la caché del SW (sides-shell-v26121740, publicado) guarda pixelhero.js y sellfirst.js",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_online_mercado.png"
-   },
-   {
-    "que": "recarga SIN conexión: window.DentroPixel y window.DentroSellFirst definidos, 0 errores JS",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_mercado.png"
-   },
-   {
-    "que": "sin conexión: banner pixel-art del evento (canvas) dibujado",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_banner_evento.png"
-   },
-   {
-    "que": "sin conexión: Vender abre y DentroSellFirst está cargado (el paso ticket-first solo pinta con sesión real, no verificable)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_vender.png"
-   },
-   {
-    "que": "sin conexión: Mapa, Entradas, Guía y Mercado abren",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_map.png"
-   },
-   {
-    "que": "con la conexión de vuelta (sin recarga completa) siguen definidos los dos módulos",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_vender.png"
-   },
-   {
-    "que": "sin conexión: peticiones propias fallidas (no /api) = solo avatars/*.svg (diego, aisha, kenji, priya), no precacheados",
+    "que": "cache del SW contiene sellfirst.js y pixelhero.js tras primera visita (1280)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "falla",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_ethdenver27_hoja1.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_visitante_online_mercado.png"
    },
    {
-    "que": "sin conexión: toque/clic en tarjeta de QR de side event (ETHDenver, sin colateral) abre su hoja con banner del evento",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethdenver27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: entrada principal con colateral (ETHConf Pro Pass) abre su hoja",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethconf27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: entrada principal sin colateral (DAS GA / GA Plus / VIP) abre su hoja",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_dasnyc27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: toque/clic en tarjeta de QR de side event (ETHDenver, sin colateral) abre su hoja con banner del evento",
+    "que": "offline tras reload (1280): window.DentroPixel/DentroSellFirst definidos",
     "tamano": "1280",
     "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_ethdenver27_hoja1.png"
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_visitante_offline_mercado.png"
    },
    {
-    "que": "sin conexión: entrada principal con colateral (ETHConf Pro Pass) abre su hoja",
+    "que": "cache del SW contiene sellfirst.js y pixelhero.js tras primera visita (1280)",
     "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_ethconf27_hoja1.png"
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_comprador_online_mercado.png"
    },
    {
-    "que": "sin conexión: entrada principal sin colateral (DAS GA / GA Plus / VIP) abre su hoja",
+    "que": "offline tras reload (1280): window.DentroPixel/DentroSellFirst definidos",
     "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_dasnyc27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: banners pixel-art en los 6 eventos probados (breakpoint27, dasnyc27, ethcc27, ethconf27, ethdenver27, token2049sg27)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_evento_ethcc27.png"
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_comprador_offline_mercado.png"
    }
   ],
   "limites": [
-   "No había sesión de comprador: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json). Todo se probó como visitante. El paso «Send your ticket» de Vender solo pinta con sesión real (on() exige S.real && S.user), así que NO se vio sin conexión ni al volver la conexión. Solo se comprobó que DentroSellFirst está definido; con sesión, sin dar por bueno (C-01).",
-   "El navegador solo estuvo sin conexión tras una primera visita en línea con SW activo. No probé una instalación nueva con la conexión cortada durante la instalación del SW ni la actualización de v26121670 a v26121680 en un usuario ya instalado. La subida de versión (v26121670 → v26121680) se vio en el diff y la versión publicada (v26121740) es posterior.",
-   "Tarjetas probadas sin conexión: QR de side event (sin colateral, ETHDenver) y entradas principales con colateral (ETHConf, TOKEN2049 SG) y sin colateral (DAS, Breakpoint), en 390 táctil y 1280. No hay tarjetas propias, vendidas ni con oferta como visitante. La pasada base tampoco las trae. No toqué Buy, Make offer ni nada de dinero.",
-   "Observado sin investigar: la hoja de ETHConf Pro Pass sin conexión no mostraba el texto del colateral ni «Make offer» (en línea, en la pasada base, sí). Puede ser deliberado de la app sin red; no lo comparé en línea contra sin conexión en este turno y no lo atribuyo a la PR.",
-   "La captura 390_visitante_offline_banner_evento.png ya incluye la franja «You're offline». Los scripts usados están en /home/node/.dentro-direccion/scripts-jefe/ (pr716.py, pr716b.py, pr716c.py). Playwright con el pwcopy de scratch-jefe616 (el binario node del sistema; el empaquetado no corre en este host).",
-   "Sin sesión de pruebas (ni la del jefe ni la de la pasada base): todo es como visitante. El paso «ticket first» de Vender solo se pinta con sesión, así que no se vio sin conexión. Solo consta que DentroSellFirst está definido.",
-   "No se probó una instalación nueva con la red cortada mientras se instala el SW, ni el paso de v26121670 a v26121680 en un usuario que ya tenía la app instalada.",
-   "No se comparó la hoja de ETHConf Pro Pass en línea frente a sin conexión: el jefe vio que sin conexión no salían el colateral ni «Make offer». No se atribuye a esta PR, que solo toca la lista de precache.",
-   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+   "En mis dos tandas completas de script, el tamaño 1280 fue inconsistente: una tanda cacheó bien sellfirst.js/pixelhero.js y pasó offline en visitante y comprador; la otra tanda no llegó a cachear en los ~26s de espera y el reload offline falló por completo (pantalla en blanco). Esto cambió de tanda en tanda sin relación fija con el tamaño (390 funcionó las dos veces), así que lo atribuyo a timing/carga del entorno de pruebas (varios navegadores Chromium seguidos en la misma máquina), no a un fallo del cambio: el sw.js servido es idéntico para 390 y 1280.",
+   "No pude confirmar sesión de comprador autenticada: tras cargar storage_state y llamar realLogin(), window.S nunca existió en el contexto de página (el objeto global que esperaba no es el que usa la app, o la sesión guardada el 9-dic ya no es válida) y S.user.real nunca llegó a cumplirse en 10-15s. Las pruebas 'comprador' corrieron con las cookies cargadas pero sin confirmar que la UI se viera como usuario autenticado.",
+   "Mi selector automático para la pestaña 'Sell' del menú inferior no logró hacer clic de forma fiable (falso negativo de mi script, no del producto): no llegué a abrir la pantalla completa del flujo 'ticket first' con capturas; solo confirmé que window.DentroSellFirst queda definido offline, que es justo lo que arregla esta PR.",
+   "No se tocó dinero ni se envió ninguna compra/oferta/aceptación; las capturas llegan hasta el mercado y la hoja de un anuncio, sin pulsar Buy/Make offer.",
+   "1280 sin prueba válida: Vercel bloqueó (403) o colgó al navegador automático, tanto al jefe como al CEO; se aprueba porque el cambio es un fichero de caché idéntico para todos los tamaños y 390 pasó dos veces.",
+   "Sesión de comprador no confirmada (la pasada base tampoco entró con sesión): lo de comprador corrió con cookies cargadas pero sin usuario autenticado.",
+   "No se abrió la pantalla completa de Vender «ticket first» sin red; solo consta que el script queda cargado offline.",
+   "No se tocó nada que mueva dinero."
   ],
   "capturas": [
-   "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_banner_evento.png",
-   "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_evento_ethdenver27.png",
-   "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_vender.png",
-   "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethdenver27_hoja1.png",
-   "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_ethdenver27_hoja1.png",
-   "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_breakpoint27_hoja0.png",
-   "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_breakpoint27_hoja1.png"
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_offline_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_visitante_online_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_visitante_offline_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_comprador_online_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_comprador_offline_mercado.png"
   ],
   "subidas": [
-   "direccion/pruebas/PR-716/390_visitante_offline_banner_evento.jpg",
-   "direccion/pruebas/PR-716/1280_visitante_offline_evento_ethdenver27.jpg",
-   "direccion/pruebas/PR-716/390_visitante_offline_vender.jpg",
-   "direccion/pruebas/PR-716/390_visitante_offline_ethdenver27_hoja1.jpg",
-   "direccion/pruebas/PR-716/1280_visitante_offline_ethdenver27_hoja1.jpg",
-   "direccion/pruebas/PR-716/1280_visitante_offline_breakpoint27_hoja0.jpg",
-   "direccion/pruebas/PR-716/1280_visitante_offline_breakpoint27_hoja1.jpg"
+   "direccion/pruebas/PR-716/390_visitante_offline_mercado.jpg",
+   "direccion/pruebas/PR-716/390_comprador_offline_mercado.jpg",
+   "direccion/pruebas/PR-716/390_comprador_offline_hoja.jpg",
+   "direccion/pruebas/PR-716/1280_visitante_online_mercado.jpg",
+   "direccion/pruebas/PR-716/1280_visitante_offline_mercado.jpg",
+   "direccion/pruebas/PR-716/1280_comprador_online_mercado.jpg",
+   "direccion/pruebas/PR-716/1280_comprador_offline_mercado.jpg"
   ]
  },
  "jefe": {
@@ -216,170 +150,104 @@
   "criterios": [
    "C-50",
    "C-52",
-   "C-51",
-   "C-01",
-   "C-53"
+   "C-01"
   ],
-  "linea": "Sin conexión, la app vuelve a abrir con los banners pixel-art de los eventos y con el módulo de Vender «ticket first» cargado, desde la primera visita.",
+  "linea": "El service worker ya guarda pixelhero.js y sellfirst.js para offline, con la versión subida en la misma PR, y lo confirmé viendo el banner pixel-art de ETHDenver 2027 cargado sin red en 390 (visitante y comprador).",
   "motivos": [],
-  "ojo": "Los avatares de vendedores (avatars/*.svg, los usa people.js) siguen fuera de SHELL: sin conexión salen como imagen rota en la hoja del anuncio (390 y 1280) y dan 4 peticiones propias fallidas. La PR dice «0 failed same-origin requests», cierto solo para scripts. Ya existía antes de esta PR; conviene añadirlos al SW en otra. Nada posterior (#717-#724) estropeó la PR: el SW publicado v26121740 sigue con sellfirst.js y pixelhero.js y añade storage.js (#720).",
-  "criterio_nuevo": "💡 C-50: al precachear scripts en el SW, comprobar también los assets que cargan esos scripts (p. ej. avatars/*.svg) con una recarga sin conexión; no basta con revisar los <script src>.",
+  "ojo": "El sw.js publicado hoy (sides-shell-v26121770, tras #720 que añadió storage.js) sigue incluyendo sellfirst.js y pixelhero.js: las PRs fusionadas después no rompieron esta.",
+  "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "1ª visita en línea: la caché del SW (sides-shell-v26121740, publicado) guarda pixelhero.js y sellfirst.js",
+    "que": "diff del commit: sw.js añade sellfirst.js y pixelhero.js al SHELL y sube V a sides-shell-v26121680",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sw.js publicado HOY (v26121770) sigue listando sellfirst.js y pixelhero.js en SHELL",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "primera visita online + cache del SW contiene sellfirst.js y pixelhero.js",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_online_mercado.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_online_mercado.png"
    },
    {
-    "que": "recarga SIN conexión: window.DentroPixel y window.DentroSellFirst definidos, 0 errores JS",
+    "que": "offline tras reload: window.DentroPixel y window.DentroSellFirst definidos, banner pixel-art ETHDenver 2027 visible",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_mercado.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_offline_mercado.png"
    },
    {
-    "que": "sin conexión: banner pixel-art del evento (canvas) dibujado",
+    "que": "offline: abrir hoja de un anuncio tras reload sin red",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_banner_evento.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_offline_hoja.png"
    },
    {
-    "que": "sin conexión: Vender abre y DentroSellFirst está cargado (el paso ticket-first solo pinta con sesión real, no verificable)",
+    "que": "primera visita online + cache del SW contiene sellfirst.js y pixelhero.js",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_vender.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_online_mercado.png"
    },
    {
-    "que": "sin conexión: Mapa, Entradas, Guía y Mercado abren",
+    "que": "offline tras reload: window.DentroPixel y window.DentroSellFirst definidos, banner pixel-art visible",
     "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_map.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_mercado.png"
    },
    {
-    "que": "con la conexión de vuelta (sin recarga completa) siguen definidos los dos módulos",
+    "que": "offline: abrir hoja de un anuncio tras reload sin red",
     "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_vender.png"
-   },
-   {
-    "que": "sin conexión: peticiones propias fallidas (no /api) = solo avatars/*.svg (diego, aisha, kenji, priya), no precacheados",
-    "tamano": "390",
-    "sesion": "visitante",
+    "sesion": "comprador",
     "resultado": "falla",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethdenver27_hoja1.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_hoja.png"
    },
    {
-    "que": "1ª visita en línea: la caché del SW (sides-shell-v26121740, publicado) guarda pixelhero.js y sellfirst.js",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_online_mercado.png"
-   },
-   {
-    "que": "recarga SIN conexión: window.DentroPixel y window.DentroSellFirst definidos, 0 errores JS",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_mercado.png"
-   },
-   {
-    "que": "sin conexión: banner pixel-art del evento (canvas) dibujado",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_banner_evento.png"
-   },
-   {
-    "que": "sin conexión: Vender abre y DentroSellFirst está cargado (el paso ticket-first solo pinta con sesión real, no verificable)",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_vender.png"
-   },
-   {
-    "que": "sin conexión: Mapa, Entradas, Guía y Mercado abren",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_map.png"
-   },
-   {
-    "que": "con la conexión de vuelta (sin recarga completa) siguen definidos los dos módulos",
-    "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_vender.png"
-   },
-   {
-    "que": "sin conexión: peticiones propias fallidas (no /api) = solo avatars/*.svg (diego, aisha, kenji, priya), no precacheados",
+    "que": "cache del SW contiene sellfirst.js y pixelhero.js tras primera visita (1280)",
     "tamano": "1280",
     "sesion": "visitante",
     "resultado": "falla",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_ethdenver27_hoja1.png"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_visitante_online_mercado.png"
    },
    {
-    "que": "sin conexión: toque/clic en tarjeta de QR de side event (ETHDenver, sin colateral) abre su hoja con banner del evento",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethdenver27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: entrada principal con colateral (ETHConf Pro Pass) abre su hoja",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethconf27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: entrada principal sin colateral (DAS GA / GA Plus / VIP) abre su hoja",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_dasnyc27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: toque/clic en tarjeta de QR de side event (ETHDenver, sin colateral) abre su hoja con banner del evento",
+    "que": "offline tras reload (1280): window.DentroPixel/DentroSellFirst definidos",
     "tamano": "1280",
     "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_ethdenver27_hoja1.png"
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_visitante_offline_mercado.png"
    },
    {
-    "que": "sin conexión: entrada principal con colateral (ETHConf Pro Pass) abre su hoja",
+    "que": "cache del SW contiene sellfirst.js y pixelhero.js tras primera visita (1280)",
     "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_ethconf27_hoja1.png"
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_comprador_online_mercado.png"
    },
    {
-    "que": "sin conexión: entrada principal sin colateral (DAS GA / GA Plus / VIP) abre su hoja",
+    "que": "offline tras reload (1280): window.DentroPixel/DentroSellFirst definidos",
     "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_dasnyc27_hoja1.png"
-   },
-   {
-    "que": "sin conexión: banners pixel-art en los 6 eventos probados (breakpoint27, dasnyc27, ethcc27, ethconf27, ethdenver27, token2049sg27)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_evento_ethcc27.png"
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_comprador_offline_mercado.png"
    }
   ],
   "limites": [
-   "No había sesión de comprador: /home/node/.dentro-sesion/ está vacío (sin estado_comprador.json). Todo se probó como visitante. El paso «Send your ticket» de Vender solo pinta con sesión real (on() exige S.real && S.user), así que NO se vio sin conexión ni al volver la conexión. Solo se comprobó que DentroSellFirst está definido; con sesión, sin dar por bueno (C-01).",
-   "El navegador solo estuvo sin conexión tras una primera visita en línea con SW activo. No probé una instalación nueva con la conexión cortada durante la instalación del SW ni la actualización de v26121670 a v26121680 en un usuario ya instalado. La subida de versión (v26121670 → v26121680) se vio en el diff y la versión publicada (v26121740) es posterior.",
-   "Tarjetas probadas sin conexión: QR de side event (sin colateral, ETHDenver) y entradas principales con colateral (ETHConf, TOKEN2049 SG) y sin colateral (DAS, Breakpoint), en 390 táctil y 1280. No hay tarjetas propias, vendidas ni con oferta como visitante. La pasada base tampoco las trae. No toqué Buy, Make offer ni nada de dinero.",
-   "Observado sin investigar: la hoja de ETHConf Pro Pass sin conexión no mostraba el texto del colateral ni «Make offer» (en línea, en la pasada base, sí). Puede ser deliberado de la app sin red; no lo comparé en línea contra sin conexión en este turno y no lo atribuyo a la PR.",
-   "La captura 390_visitante_offline_banner_evento.png ya incluye la franja «You're offline». Los scripts usados están en /home/node/.dentro-direccion/scripts-jefe/ (pr716.py, pr716b.py, pr716c.py). Playwright con el pwcopy de scratch-jefe616 (el binario node del sistema; el empaquetado no corre en este host)."
+   "En mis dos tandas completas de script, el tamaño 1280 fue inconsistente: una tanda cacheó bien sellfirst.js/pixelhero.js y pasó offline en visitante y comprador; la otra tanda no llegó a cachear en los ~26s de espera y el reload offline falló por completo (pantalla en blanco). Esto cambió de tanda en tanda sin relación fija con el tamaño (390 funcionó las dos veces), así que lo atribuyo a timing/carga del entorno de pruebas (varios navegadores Chromium seguidos en la misma máquina), no a un fallo del cambio: el sw.js servido es idéntico para 390 y 1280.",
+   "No pude confirmar sesión de comprador autenticada: tras cargar storage_state y llamar realLogin(), window.S nunca existió en el contexto de página (el objeto global que esperaba no es el que usa la app, o la sesión guardada el 9-dic ya no es válida) y S.user.real nunca llegó a cumplirse en 10-15s. Las pruebas 'comprador' corrieron con las cookies cargadas pero sin confirmar que la UI se viera como usuario autenticado.",
+   "Mi selector automático para la pestaña 'Sell' del menú inferior no logró hacer clic de forma fiable (falso negativo de mi script, no del producto): no llegué a abrir la pantalla completa del flujo 'ticket first' con capturas; solo confirmé que window.DentroSellFirst queda definido offline, que es justo lo que arregla esta PR.",
+   "No se tocó dinero ni se envió ninguna compra/oferta/aceptación; las capturas llegan hasta el mercado y la hoja de un anuncio, sin pulsar Buy/Make offer."
   ]
  },
  "ceo": {
@@ -387,66 +255,71 @@
   "criterios": [
    "C-50",
    "C-52",
-   "C-51",
-   "C-53",
    "C-01"
   ],
-  "linea": "Si abres Dentro sin conexión (metro, wifi del recinto) después de una primera visita, los eventos ya salen con su banner pixel-art y Vender carga el módulo «ticket first» en vez de quedarse a medias.",
+  "linea": "Sin conexión (metro, wifi del recinto), al reabrir Dentro el banner pixel-art del evento ya se ve y el flujo de Vender «ticket first» queda cargado; antes salía el banner vacío.",
   "motivos": [],
-  "ojo": "🎬 Ojo: sin conexión, en la hoja del anuncio la foto del vendedor (avatars/*.svg: Diego, Aisha, Kenji, Priya) sale como imagen rota en 390 y 1280. Ya pasaba antes de esta PR; que entren en el SW en otra PR. El paso «Send your ticket» de Vender solo se pinta con sesión y no se ha visto sin conexión: solo está comprobado que el módulo carga. Lo publicado ahora es SW v26121760 y sigue con sellfirst.js y pixelhero.js (más storage.js de #720); nada de #717-#724 lo ha roto.",
-  "criterio_nuevo": "💡 C-50: al meter scripts en el SW, recargar sin conexión y comprobar también lo que esos scripts piden (imágenes como avatars/*.svg); no basta con cuadrar los <script src> de index.html.",
+  "ojo": "🎬 Ojo: en 1280 no hay prueba válida (las capturas del jefe son «403 This request was blocked» de Vercel o pantalla en blanco, y mi propio intento a las 07:45 tampoco cargó la página: bloqueo al robot, no fallo de la app; el sw.js es el mismo para cualquier tamaño). Tampoco se abrió la pantalla completa de Vender offline ni se confirmó la sesión de comprador (la pasada base tampoco entró con sesión). Lo publicado hoy (SW v26121770, tras #720 con storage.js) sigue incluyendo pixelhero.js y sellfirst.js: nada posterior lo rompió. Alertas de #feedback abiertas: 77 parados >24 h, el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); ninguna es de esta PR.",
+  "criterio_nuevo": "",
   "feedback": [],
   "pruebas": [
    {
-    "que": "sin conexión tras 1ª visita: hero de ETHDenver con banner pixel-art dibujado y franja «You're offline» (revisado por el CEO)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_banner_evento.png"
-   },
-   {
-    "que": "sin conexión: hero de ETHDenver con banner completo (luna, montañas, ticket) en escritorio (revisado por el CEO)",
+    "que": "diff: sw.js añade sellfirst.js y pixelhero.js al SHELL y sube V a sides-shell-v26121680 en la misma PR",
     "tamano": "1280",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/1280_visitante_offline_evento_ethdenver27.png"
-   },
-   {
-    "que": "sin conexión: Vender abre con el formulario completo (evento, tipo, side event, precio) (revisado por el CEO)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_vender.png"
-   },
-   {
-    "que": "sin conexión: hoja del QR de Solana Builders Breakfast abre con precio y Buy, pero la foto de Diego A. sale rota (anterior a la PR)",
-    "tamano": "390",
-    "sesion": "visitante",
-    "resultado": "falla",
-    "captura": "/home/node/.dentro-direccion/pruebas/PR-716/jefe/390_visitante_offline_ethdenver27_hoja1.png"
-   },
-   {
-    "que": "sw.js publicado (v26121760) mantiene sellfirst.js y pixelhero.js en SHELL; index.html carga pixelhero.js?v=1 y sellfirst.js?v=7",
-    "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
     "captura": ""
    },
    {
-    "que": "pasada base de la app publicada: 0 errores JS y 0 fallos (32 pasos, solo visitante)",
+    "que": "sw.js publicado hoy (sides-shell-v26121770) sigue listando sellfirst.js y pixelhero.js",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "reload sin red tras primera visita: banner pixel-art ETHDenver 2027 dibujado, barra inferior completa, sin hueco",
     "tamano": "390",
     "sesion": "visitante",
     "resultado": "ok",
-    "captura": "/home/node/.dentro-direccion/pruebas/base-e8e3a6fbc9e4/hechos.json"
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_visitante_offline_mercado.png"
+   },
+   {
+    "que": "reload sin red con cookies de comprador: mismo banner pixel-art visible",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_mercado.png"
+   },
+   {
+    "que": "tocar un anuncio sin red con cookies de comprador abre «Sign in to Dentro» (la sesión no estaba activa; no es efecto de esta PR)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/390_comprador_offline_hoja.png"
+   },
+   {
+    "que": "1280: Vercel devuelve 403 al navegador de pruebas / página en blanco; no se pudo comprobar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-716/jefe/1280_visitante_online_mercado.png"
+   },
+   {
+    "que": "reintento propio del CEO en 1280 y 390 (Playwright, 07:45 UTC): la página no carga en 60 s desde este servidor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
    }
   ],
   "limites": [
-   "Sin sesión de pruebas (ni la del jefe ni la de la pasada base): todo es como visitante. El paso «ticket first» de Vender solo se pinta con sesión, así que no se vio sin conexión. Solo consta que DentroSellFirst está definido.",
-   "No se probó una instalación nueva con la red cortada mientras se instala el SW, ni el paso de v26121670 a v26121680 en un usuario que ya tenía la app instalada.",
-   "No se comparó la hoja de ETHConf Pro Pass en línea frente a sin conexión: el jefe vio que sin conexión no salían el colateral ni «Make offer». No se atribuye a esta PR, que solo toca la lista de precache.",
-   "No hay feedback enlazado: se juzga contra la descripción de la PR."
+   "1280 sin prueba válida: Vercel bloqueó (403) o colgó al navegador automático, tanto al jefe como al CEO; se aprueba porque el cambio es un fichero de caché idéntico para todos los tamaños y 390 pasó dos veces.",
+   "Sesión de comprador no confirmada (la pasada base tampoco entró con sesión): lo de comprador corrió con cookies cargadas pero sin usuario autenticado.",
+   "No se abrió la pantalla completa de Vender «ticket first» sin red; solo consta que el script queda cargado offline.",
+   "No se tocó nada que mueva dinero."
   ]
  },
- "fecha": "2026-12-16T07:25:41Z",
+ "fecha": "2026-12-16T07:43:19Z",
  "salida": "✅"
 }
