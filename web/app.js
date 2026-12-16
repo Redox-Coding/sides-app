@@ -75,6 +75,9 @@ function loadS(real){let x=null;try{x=JSON.parse(localStorage.getItem(SKEY(real)
 let S=loadS(localStorage.getItem("sides_mode")==="real");
 if(S.f)S.f.q=""; // typed search is for this visit only: coming back (or a reload) must not open the market on a stale query showing "No matches" (sort and filters stay saved)
 // QR images are never cached on the device in real mode (k==="qr")
+// 16-dic: a full phone (Safari gives each site ~5 MB; a demo seller's QR photos fill it) makes setItem throw QuotaExceededError: one at
+// load (sides_visits) stopped the rest of app.js — no welcome, no Escape/Tab trap, no Enter to send, no keyboard access → every write goes through lsSet
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
 const save=()=>{try{localStorage.setItem(SKEY(S.real),JSON.stringify(S,(k,v)=>S.real&&(k==="qr"||k==="qrImg")?undefined:v))}catch(_){}};
 const $=id=>document.getElementById(id);
 // Dentro open in two tabs (a shared link opens a new tab): each tab saved its own copy of S, so a ticket saved in one tab was wiped the next time the other tab saved anything; take the other tab's saved tickets, alerts and waitlists as they change
@@ -863,13 +866,13 @@ let OB=0;
 function showOnb(){document.body.classList.add("onbon");const x=ONB[OB],last=OB===ONB.length-1;$("onbRoot").innerHTML='<div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Welcome to Dentro"><div class="onbtop"><span class="logo" aria-hidden="true"><img class="lgw" src="icons/dentro-logo-bar.png" width="106" height="32" alt=""></span><button class="skip" data-onb="done">Skip</button></div><div class="sl"><div class="art" aria-hidden="true"><i class=i-'+x[0]+'></i></div><h2>'+x[1]+'</h2><p>'+x[2]+'</p></div><div class="dots" aria-hidden="true">'+ONB.map((_,i)=>'<span class="'+(i===OB?'on':'')+'"></span>').join("")+'</div><button class="btn" data-onb="'+(last?'done':'next')+'">'+(last?'Get started':'Continue')+'</button><div class="small mut" style="text-align:center;margin-top:12px">Step '+(OB+1)+' of '+ONB.length+'</div></div>';
  const o=$("onb");let x0=null;o.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});o.addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx<-60&&OB<ONB.length-1){OB++;showOnb()}else if(dx>60&&OB>0){OB--;showOnb()}},{passive:true});
  o.setAttribute("tabindex","-1");o.focus({preventScroll:true})}
-function onbGo(v){if(v==="next"){OB++;showOnb();return}$("onbRoot").innerHTML="";document.body.classList.remove("onbon");requestAnimationFrame(()=>{evBarCenter(true);evBarEdges()});localStorage.setItem("sides_onb","1");setTimeout(maybeInstall,1500);setTimeout(evBarHint,400)}
+function onbGo(v){if(v==="next"){OB++;showOnb();return}$("onbRoot").innerHTML="";document.body.classList.remove("onbon");requestAnimationFrame(()=>{evBarCenter(true);evBarEdges()});lsSet("sides_onb","1");setTimeout(maybeInstall,1500);setTimeout(evBarHint,400)}
 
 // ---------- installable app (PWA) ----------
 let DIP=null;const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();DIP=e;maybeInstall()});
-addEventListener("appinstalled",()=>{localStorage.setItem("sides_inst","yes");$("instRoot").innerHTML=""});
-const VISITS=+(localStorage.getItem("sides_visits")||0)+1;localStorage.setItem("sides_visits",VISITS);
+addEventListener("appinstalled",()=>{lsSet("sides_inst","yes");$("instRoot").innerHTML=""});
+const VISITS=+(localStorage.getItem("sides_visits")||0)+1;lsSet("sides_visits",VISITS);
 // 9-dic (QA humana M10): only on the market, never over the map, an order or a sheet (it covered «Report a problem» and the map zoom)
 addEventListener("hashchange",()=>{if(/^#market|^$/.test(location.hash||"")){maybeInstall()}else if($("instRoot").innerHTML){$("instRoot").innerHTML=""}});
 function maybeInstall(){const st=localStorage.getItem("sides_inst")||"";if(VISITS<2)return;if(!/^#market|^$/.test(location.hash||""))return;if(STANDALONE||st==="yes"||(st.startsWith("no:")&&Date.now()-(+st.slice(3))<14*864e5)||!localStorage.getItem("sides_onb")||$("instRoot").innerHTML)return;
@@ -877,7 +880,7 @@ function maybeInstall(){const st=localStorage.getItem("sides_inst")||"";if(VISIT
  $("instRoot").innerHTML='<div class="inst" role="region" aria-label="Install the app"><img src="icons/icon-192.png" alt=""><div class="t"><b>Get the Dentro app</b>'+(DIP?'Add it to your home screen. Opens like an app.':'Tap <i class=i-share></i> then “Add to Home Screen”.')+'</div>'+(DIP?'<button class="btn" data-inst="go">Install</button>':'')+'<button class="x" style="margin:0;float:none" data-inst="no" aria-label="Not now"><i class=i-x></i></button></div>'
  // the banner is fixed over the bottom of the page: pad the footer by its real height so the devnet/no-real-money line stays readable
  document.documentElement.style.setProperty("--insth",$("instRoot").firstChild.offsetHeight+"px")}
-async function instGo(v){if(v==="go"&&DIP){DIP.prompt();try{const c=await DIP.userChoice;localStorage.setItem("sides_inst",c.outcome==="accepted"?"yes":"no:"+Date.now())}catch(_){}DIP=null}else localStorage.setItem("sides_inst","no:"+Date.now());$("instRoot").innerHTML=""}
+async function instGo(v){if(v==="go"&&DIP){DIP.prompt();try{const c=await DIP.userChoice;lsSet("sides_inst",c.outcome==="accepted"?"yes":"no:"+Date.now())}catch(_){}DIP=null}else lsSet("sides_inst","no:"+Date.now());$("instRoot").innerHTML=""}
 if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 // ---------- accessibility: keyboard for tappable divs, Escape closes ----------
