@@ -9,6 +9,7 @@
 // POST {room, body}       -> send (auth; not blocked; 1-500 chars). 15-dic (Redox feedback), api/_chatguard.js: 400 chat_link (URLs,
 //                            «dot com»), chat_too_long (>500), chat_offensive (insults, seed/DM bait), chat_repeat (same text in
 //                            this room within 10 min), 429 chat_rate (>8 per minute). Sides system messages (admins) skip them.
+//                            16-dic: order/dm chats allow «DM me», «seed» alone and short repeats («ok») — see _chatguard.js.
 // DELETE ?id=<id>         -> admins only (moderation of a reported message). 10-dic (feedback d77a125f, Redox): users can't delete
 //                            their messages; the chat is the record of the deal (403 messages_cant_be_deleted)
 const { send } = require("./_helius");
@@ -94,7 +95,7 @@ module.exports = async (req, res) => {
       const system = u.admin && b.as === "sides";
       const G = require("./_chatguard");
       if (!system) {
-        const bad = G.check(text); if (bad) return send(res, 400, { ok: false, error: bad });
+        const bad = G.check(text, room); if (bad) return send(res, 400, { ok: false, error: bad });
       }
       try { await A.limit("u:" + u.profile.id + ":chat", system ? 20 : G.PER_MIN, 60); }
       catch (e) { if (e.message === "rate_limited") e.message = "chat_rate"; throw e; }
@@ -109,7 +110,7 @@ module.exports = async (req, res) => {
       if (!system) {
         const since = new Date(Date.now() - G.REPEAT_MS).toISOString();
         const recent = (await A.sb("chat_messages?room=eq." + encodeURIComponent(room) + "&author_id=eq." + u.profile.id + "&created_at=gte." + since + "&select=body,created_at&order=id.desc&limit=10")) || [];
-        if (G.isRepeat(text, recent, Date.now())) return send(res, 400, { ok: false, error: "chat_repeat" });
+        if (G.isRepeat(text, recent, Date.now(), room)) return send(res, 400, { ok: false, error: "chat_repeat" });
       }
       const kind = system ? "sides" : "user";
       const m = await A.sb("chat_messages?select=" + MC, { method: "POST", body: { room, body: text, kind, author_id: u.profile.id }, headers: { prefer: "return=representation" } });

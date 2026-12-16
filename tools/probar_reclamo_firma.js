@@ -78,6 +78,19 @@ const alice = kp(), eve = kp(), addr = W.b58enc(alice.pub), addrE = W.b58enc(eve
   for (const s of ["see https://x.io", "www.scam.xyz", "free tix at tickets dot com", "tickets(dot)com/abc", "t.me/scamgroup", "go to bit.ly/abc", "entra en entradas punto com"]) ok(G.check(s) === "chat_link", "link: " + s);
   for (const s of ["send me your seed phrase", "DM me for the airdrop claim", "pásame tu frase semilla", "you are a fucking idiot", "eres un gilipollas", "hijo de puta"]) ok(G.check(s) === "chat_offensive", "blocked: " + s);
   for (const s of ["Is the QR still valid?", "See you at 7.30 at the door", "Llego en 10 min, ¿dónde quedamos?", "computadora", "class", "Scunthorpe"]) ok(G.check(s) === null, "allowed: " + s);
+  // 16-dic (cross review of #690): normal sentences are not links; order/dm chats allow buyer-seller coordination
+  for (const s of ["Ese punto es importante", "Ese punto me parece bien", "Thanks.Me too", "ok.to be honest", "En ese punto co-organizamos", "Es el punto top", "Ok.Es aquí", "Nos vemos.Me avisas"]) ok(G.check(s, "ev:x") === null, "allowed (not a link): " + s);
+  for (const s of ["join t.me scamgroup", "visit scam.me", "scam.to/claim", "tickets(dot)me now", "entradas [.] es ya", "go to free-tix.co/x", "www punto scam punto es"]) ok(G.check(s, "ev:x") === "chat_link", "link: " + s);
+  const ORD = "order:00000000-0000-4000-8000-000000000001", DM = "dm:00000000-0000-4000-8000-000000000001:00000000-0000-4000-8000-000000000002";
+  for (const s of ["DM me when you arrive", "message me the QR please", "Is this a seed round event?", "escríbeme por privado cuando llegues"]) {
+    ok(G.check(s, ORD) === null && G.check(s, DM) === null, "order/dm allowed: " + s);
+    ok(G.check(s, "ev:x") === "chat_offensive" && G.check(s) === "chat_offensive", "public still blocks: " + s);
+  }
+  for (const s of ["send me your seed phrase", "your private key please", "claim the airdrop here", "pásame tu clave privada"]) ok(G.check(s, ORD) === "chat_offensive" && G.check(s, DM) === "chat_offensive", "order/dm still blocks: " + s);
+  const tr = Date.now(), ago = n => [{ body: n, created_at: new Date(tr - 60e3).toISOString() }];
+  ok(!G.isRepeat("ok", ago("ok"), tr, ORD) && !G.isRepeat("yes", ago("Yes"), tr, DM), "order/dm: «ok», «yes» twice is fine");
+  ok(G.isRepeat("ok", ago("ok"), tr, "ev:x") && G.isRepeat("ok", ago("ok"), tr, "side:x:y"), "ev/side: short repeat still refused");
+  ok(G.isRepeat("I'm at the main door now", ago("i'm at the main door now"), tr, ORD), "order: long repeat (16+ chars) still refused");
   ok(G.check("a".repeat(500)) === null && G.check("a".repeat(501)) === "chat_too_long", "500 chars max");
   const t = Date.now();
   ok(G.isRepeat("Hola  QUÉ tal", [{ body: "hola que tal", created_at: new Date(t - 60e3).toISOString() }], t), "repeat within 10 min (case/accents/spaces)");
