@@ -1,0 +1,607 @@
+{
+ "pr": 731,
+ "titulo": "Share: if the phone's share menu fails, copy the link instead of doing nothing",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T08:53:15Z",
+ "commit": "7159d44facf3e37f4d6f9a5fe7429a3d94767767",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-10",
+  "C-12",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Si el menú de compartir del móvil falla (navegador de una wallet o de Telegram), tocar Share ahora copia el enlace («Link copied») o enseña «Copy this link»; cerrar el menú o tocar dos veces sigue sin sacar nada. Mirar: Share en el evento, en la hoja de un anuncio y en el perfil del vendedor.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) C-54: la 🧪 Test guide no cambió (mk-share / mk-evshare no dicen qué pasa si el menú falla) y la PR no trae enlace ?t=; como el fallo solo sale en navegadores integrados, no lo bloqueo, pero la próxima vuelta en Share debería añadir a mk-share «si el menú no se abre, el enlace se copia». (2) Con portapapeles también bloqueado, «Copy this link» sustituye a la hoja del anuncio (comportamiento de copyLink anterior a la PR): tras copiar hay que reabrir el anuncio. Menor. (3) No se probó con sesión (anuncio propio «Share this listing», perfil propio): mismo shareListing/shareProfile → shareOr en el código publicado.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-731",
+  "base": "/home/node/.dentro-direccion/pruebas/base-fed54d0a212f/hechos.json",
+  "jefe": [
+   {
+    "que": "Hero del evento · Share con navigator.share=NotAllowedError → «Link copied» y el portapapeles recibe ?e=ethdenver27 (tap)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError.png"
+   },
+   {
+    "que": "Hero del evento · NotAllowedError + portapapeles bloqueado → hoja «Copy this link» con el enlace seleccionado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hero del evento · InvalidStateError / AbortError / menú OK / doble toque → no sale toast ni hoja, no se copia nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_AbortError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de QR de side event (sin colateral, de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_perfil_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_sin_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_sin_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada sin colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_perfil_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada con colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_perfil_entrada_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hero del evento · Share con navigator.share=NotAllowedError → «Link copied» y el portapapeles recibe ?e=ethdenver27 (clic)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_evento_hero_NotAllowedError.png"
+   },
+   {
+    "que": "Hero del evento · NotAllowedError + portapapeles bloqueado → hoja «Copy this link» con el enlace seleccionado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_evento_hero_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hero del evento · InvalidStateError / AbortError / menú OK / doble toque → no sale toast ni hoja, no se copia nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_evento_hero_AbortError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_qr_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_qr_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de QR de side event (sin colateral, de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_perfil_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_sin_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_sin_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada sin colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_perfil_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada con colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_perfil_entrada_colateral_share_NotAllowedError.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-direccion/ y /home/node/.dentro-sesion/ no tienen estado_comprador.json (carpeta vacía), así que solo se probó como visitante. Con sesión no se vio la hoja de un anuncio propio («Share this listing» en ancho completo) ni un anuncio vendido (la hoja de vendido no ofrece Share); ambos usan el mismo shareListing → shareOr (código visto en app.js), no clics.",
+   "navigator.share se simuló con un init script (NotAllowedError, InvalidStateError, AbortError, OK, doble toque) y el portapapeles con un stub; no se probó en un WebView real de wallet ni de Telegram, ni en Safari sin activación.",
+   "Perfil del vendedor probado desde la hoja de los tres tipos de anuncio, no el propio perfil con sesión (con sesión sale «Profile link copied» por el mismo shareOr).",
+   "No se pulsó nada que mueva dinero. El script de la PR (sides-review/shr1612.cjs) no está en el repo: no se reprodujo su resultado main 2/8 → rama 8/8; se ve el cambio en el diff y el comportamiento en la app publicada (app.js?v=324, que ya incluye shareOr y las PR posteriores).",
+   "Ninguna PR posterior (#734 Sell › QR, chat 500, mailto) rompió el Share: 78/78 comprobaciones ok en la app publicada (39 por tamaño), 0 errores JS de página/consola. La pasada base no trae errores JS ni fallos; tampoco se pudo mirar #feedback con sesión (ningún feedback enlazado a esta PR).",
+   "Sin sesión de pruebas (ni en la pasada base ni en la del jefe): no se vio el anuncio propio ni el perfil propio con sesión; el código publicado pasa por el mismo shareOr.",
+   "navigator.share y el portapapeles se simularon; no se probó en un WebView real de wallet/Telegram ni en Safari sin activación.",
+   "El script de la PR (sides-review/shr1612.cjs) no está en el repo; me baso en el diff (3 llamadas cambiadas a shareOr + bumps v321/SW v26121810) y en las 78 comprobaciones del jefe en la app publicada.",
+   "PR posteriores (#734 Sell › QR, chat 500, emails pegados, #735 evidencias) no tocan shareOr ni copyLink; en la app publicada Share sigue funcionando.",
+   "Sin feedback enlazado: se juzgó contra la descripción de la PR; no se pudo abrir #feedback con sesión para revisar alertas (C-70)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError.png",
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError_sinportapapeles.png",
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_NotAllowedError.png",
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.png",
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_AbortError.png",
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_InvalidStateError.png",
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_NotAllowedError.png",
+   "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-731/390_visitante_evento_hero_NotAllowedError.jpg",
+   "direccion/pruebas/PR-731/390_visitante_evento_hero_NotAllowedError_sinportapapeles.jpg",
+   "direccion/pruebas/PR-731/390_visitante_hoja_qr_share_NotAllowedError.jpg",
+   "direccion/pruebas/PR-731/390_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.jpg",
+   "direccion/pruebas/PR-731/1280_visitante_hoja_entrada_colateral_share_AbortError.jpg",
+   "direccion/pruebas/PR-731/1280_visitante_hoja_entrada_colateral_share_InvalidStateError.jpg",
+   "direccion/pruebas/PR-731/1280_visitante_hoja_entrada_colateral_share_NotAllowedError.jpg",
+   "direccion/pruebas/PR-731/1280_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si el menú de compartir del móvil falla, tocar Share ahora copia el enlace (o muestra «Copy this link»); cerrar el menú o tocar dos veces sigue sin mostrar nada.",
+  "motivos": [],
+  "ojo": "La hoja «Copy this link» sustituye a la hoja del anuncio (así lo hace copyLink desde antes de la PR): tras copiar a mano hay que volver a abrir el anuncio. Menor. La Test guide (mk-share, mk-evshare) no menciona el nuevo caso y la PR no enlaza ?t= (C-54), pero el fallo solo ocurre en WebViews, no se reproduce con un punto de la guía.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Hero del evento · Share con navigator.share=NotAllowedError → «Link copied» y el portapapeles recibe ?e=ethdenver27 (tap)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError.png"
+   },
+   {
+    "que": "Hero del evento · NotAllowedError + portapapeles bloqueado → hoja «Copy this link» con el enlace seleccionado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hero del evento · InvalidStateError / AbortError / menú OK / doble toque → no sale toast ni hoja, no se copia nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_AbortError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de QR de side event (sin colateral, de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_perfil_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_sin_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_sin_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada sin colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_perfil_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada con colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_perfil_entrada_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hero del evento · Share con navigator.share=NotAllowedError → «Link copied» y el portapapeles recibe ?e=ethdenver27 (clic)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_evento_hero_NotAllowedError.png"
+   },
+   {
+    "que": "Hero del evento · NotAllowedError + portapapeles bloqueado → hoja «Copy this link» con el enlace seleccionado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_evento_hero_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hero del evento · InvalidStateError / AbortError / menú OK / doble toque → no sale toast ni hoja, no se copia nada",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_evento_hero_AbortError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_qr_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de QR de side event (sin colateral, de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_qr_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de QR de side event (sin colateral, de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_perfil_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_sin_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_sin_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada sin colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_perfil_entrada_sin_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · botón Share del pie · NotAllowedError → «Link copied», la hoja sigue en el mismo anuncio y el enlace es ?l=<ese id>",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · NotAllowedError + portapapeles bloqueado → hoja «Copy this link»; Copy copia el enlace; X/Escape la cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (de otro, a la venta) · InvalidStateError, AbortError, menú OK y doble toque → silencio, la hoja del anuncio no cambia ni se cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Perfil del vendedor (desde la hoja de entrada con colateral (de otro, a la venta)) · Share profile · NotAllowedError → «Profile link copied»; con portapapeles bloqueado → «Copy this link»; AbortError → silencio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_perfil_entrada_colateral_share_NotAllowedError.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-direccion/ y /home/node/.dentro-sesion/ no tienen estado_comprador.json (carpeta vacía), así que solo se probó como visitante. Con sesión no se vio la hoja de un anuncio propio («Share this listing» en ancho completo) ni un anuncio vendido (la hoja de vendido no ofrece Share); ambos usan el mismo shareListing → shareOr (código visto en app.js), no clics.",
+   "navigator.share se simuló con un init script (NotAllowedError, InvalidStateError, AbortError, OK, doble toque) y el portapapeles con un stub; no se probó en un WebView real de wallet ni de Telegram, ni en Safari sin activación.",
+   "Perfil del vendedor probado desde la hoja de los tres tipos de anuncio, no el propio perfil con sesión (con sesión sale «Profile link copied» por el mismo shareOr).",
+   "No se pulsó nada que mueva dinero. El script de la PR (sides-review/shr1612.cjs) no está en el repo: no se reprodujo su resultado main 2/8 → rama 8/8; se ve el cambio en el diff y el comportamiento en la app publicada (app.js?v=324, que ya incluye shareOr y las PR posteriores).",
+   "Ninguna PR posterior (#734 Sell › QR, chat 500, mailto) rompió el Share: 78/78 comprobaciones ok en la app publicada (39 por tamaño), 0 errores JS de página/consola. La pasada base no trae errores JS ni fallos; tampoco se pudo mirar #feedback con sesión (ningún feedback enlazado a esta PR)."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-12",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si el menú de compartir del móvil falla (navegador de una wallet o de Telegram), tocar Share ahora copia el enlace («Link copied») o enseña «Copy this link»; cerrar el menú o tocar dos veces sigue sin sacar nada. Mirar: Share en el evento, en la hoja de un anuncio y en el perfil del vendedor.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) C-54: la 🧪 Test guide no cambió (mk-share / mk-evshare no dicen qué pasa si el menú falla) y la PR no trae enlace ?t=; como el fallo solo sale en navegadores integrados, no lo bloqueo, pero la próxima vuelta en Share debería añadir a mk-share «si el menú no se abre, el enlace se copia». (2) Con portapapeles también bloqueado, «Copy this link» sustituye a la hoja del anuncio (comportamiento de copyLink anterior a la PR): tras copiar hay que reabrir el anuncio. Menor. (3) No se probó con sesión (anuncio propio «Share this listing», perfil propio): mismo shareListing/shareProfile → shareOr en el código publicado.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Hero del evento ETHDenver · Share con NotAllowedError → toast «Link copied» arriba, nada tapado (vista por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError.png"
+   },
+   {
+    "que": "Hero del evento · NotAllowedError + portapapeles bloqueado → hoja «Copy this link» con https://sides-preview.vercel.app/?e=ethdenver27 seleccionado y botón Copy, cabe en 390 (vista por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_evento_hero_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de QR de side event (Solana Builders Breakfast) · Share del pie con NotAllowedError → «Link copied» y la hoja sigue abierta en el mismo anuncio (vista por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_qr_share_NotAllowedError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral · NotAllowedError + portapapeles bloqueado → «Copy this link» con ?l=<id> completo, sin cortes (vista por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_colateral_share_NotAllowedError_sinportapapeles.png"
+   },
+   {
+    "que": "Hoja de entrada sin colateral · AbortError (cerrar el menú) → sin toast ni hoja nueva, la hoja del anuncio intacta (vista por el CEO)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/390_visitante_hoja_entrada_sin_colateral_share_AbortError.png"
+   },
+   {
+    "que": "Hoja de entrada con colateral (VIP) · Share con NotAllowedError → «Link copied», la hoja sigue abierta (vista por el CEO)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-731/jefe/1280_visitante_hoja_entrada_colateral_share_NotAllowedError.png"
+   },
+   {
+    "que": "Publicado: sides-preview sirve app.js?v=324 y SW sides-shell-v26121850 (≥ v321 / v26121810 de la PR); shareOr presente y usado en evento, anuncio y perfil",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Pasada base fed54d0a (incluye #734/#735 posteriores): 0 errores JS, 0 fallos; hojas de entrada con/sin colateral y QR abren su anuncio y la X las cierra",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-fed54d0a212f/hechos.json"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas (ni en la pasada base ni en la del jefe): no se vio el anuncio propio ni el perfil propio con sesión; el código publicado pasa por el mismo shareOr.",
+   "navigator.share y el portapapeles se simularon; no se probó en un WebView real de wallet/Telegram ni en Safari sin activación.",
+   "El script de la PR (sides-review/shr1612.cjs) no está en el repo; me baso en el diff (3 llamadas cambiadas a shareOr + bumps v321/SW v26121810) y en las 78 comprobaciones del jefe en la app publicada.",
+   "PR posteriores (#734 Sell › QR, chat 500, emails pegados, #735 evidencias) no tocan shareOr ni copyLink; en la app publicada Share sigue funcionando.",
+   "Sin feedback enlazado: se juzgó contra la descripción de la PR; no se pudo abrir #feedback con sesión para revisar alertas (C-70)."
+  ]
+ },
+ "fecha": "2026-12-16T11:09:44Z",
+ "salida": "✅"
+}
