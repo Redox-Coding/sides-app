@@ -576,7 +576,7 @@ window.renderChats = function (id) {
   else h += "<b>" + roomName(room) + '</b><div class="small mut">Public to everyone on Dentro · be kind, no spam</div></div></div>';
   h += PRIVW(!o && !isDm);
   h += '<div class="thread" id="rthread" aria-live="polite" tabindex="0" aria-label="Messages"><div class="msg sys"><i class="i-spin"></i> Loading…</div></div>';
-  h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" autocomplete="off" placeholder="Message" maxlength="1000" aria-label="Message" enterkeyhint="send"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div>';
+  h += S.user.blocked ? '<div class="small mut">Your account is paused · you can read but not write.</div>' : '<div class="chatbar"><input id="rchatIn" autocomplete="off" placeholder="Message" maxlength="2000" aria-label="Message" aria-describedby="rchatLen" enterkeyhint="send"><button class="btn" data-rsend="' + esc(room) + '">Send</button></div><div id="rchatLen" class="small" aria-live="polite" style="margin-top:6px" hidden></div>';
   if (o && ["issue", "dispute"].includes(o.state)) {
     h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">';
     if (o.buyer === ME) h += '<button class="btn sec" data-relask="' + esc(o.id) + '"><i class=i-ok></i> I got in · pay the seller</button>';
@@ -595,17 +595,29 @@ window.renderChats = function (id) {
 let SENDING = false;
 async function sendMsg(room) {
   const i = $("rchatIn"); const v = (i.value || "").trim(); if (!v || SENDING) return;
-  if (v.length > 1000) return toast(ERR.bad_body);
+  if (chatLen(v) > CHAT_MAX) return refuse("Too long · " + CHAT_MAX + " characters max (" + chatLen(v) + " now)");
   SENDING = true; i.readOnly = true; i.setAttribute("aria-busy", "true"); const sb = document.querySelector("[data-rsend]"); if (sb) { sb.setAttribute("aria-disabled", "true"); sb.setAttribute("aria-busy", "true"); sb.textContent = "Sending…"; }
   try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need", timeout: 35e3 }); if (i.value.trim() === v) i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
-  catch (e) { const c = String(e && e.message || ""), short = { chat_link: "No links", chat_too_long: "Too long", chat_offensive: "Not allowed", bad_body: "Not allowed", chat_repeat: "Already sent", chat_rate: "Too fast · wait", rate_limited: "Too fast · wait" }[c] || (e && e.status === 429 ? "Too fast · wait" : null); if (short) refuse(short + " · " + emsg(e)); else toast(emsg(e)); } finally { SENDING = false; i.readOnly = false; i.removeAttribute("aria-busy"); if (sb) { sb.removeAttribute("aria-disabled"); sb.removeAttribute("aria-busy"); sb.textContent = "Send"; } i.focus(); }
+  catch (e) { const c = String(e && e.message || ""), short = { chat_link: "No links", chat_too_long: "Too long", chat_offensive: "Not allowed", bad_body: "Not allowed", chat_repeat: "Already sent", chat_rate: "Too fast · wait", rate_limited: "Too fast · wait" }[c] || (e && e.status === 429 ? "Too fast · wait" : null); if (short) { const m = emsg(e); refuse(m.startsWith(short) ? m : short + " · " + m); } else toast(emsg(e)); } finally { SENDING = false; i.readOnly = false; i.removeAttribute("aria-busy"); if (sb) { sb.removeAttribute("aria-disabled"); sb.removeAttribute("aria-busy"); sb.textContent = "Send"; } i.focus(); chatCount(); }
 }
 function refuse(t) {
   const bar = document.querySelector("#chatsBody .chatbar"); if (!bar) return toast(t);
   let x = $("rchatRef"); if (!x) { x = document.createElement("div"); x.id = "rchatRef"; x.className = "small"; x.setAttribute("role", "alert"); x.style.cssText = "color:#f87171;margin-top:6px;white-space:normal"; bar.after(x); }
   x.textContent = "Not sent · " + t;
 }
-document.addEventListener("input", e => { if (e.target && e.target.id === "rchatIn") { const x = $("rchatRef"); if (x) x.remove(); } });
+// 16-dic (Vacas): the box took 1000 characters but the API (_chatguard) refuses over 500 → a long message (or a paste, cut at 1000
+// without a word) only failed after Send with «Too long · Too long · 500 characters max». Count as the API does (no invisible
+// characters, trimmed), say how many are left from 400 and how many are over, and don't send what the API will refuse.
+const CHAT_MAX = 500;
+const chatLen = s => String(s || "").replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "").trim().length;
+function chatCount() {
+  const i = $("rchatIn"), c = $("rchatLen"); if (!i || !c) return;
+  const n = chatLen(i.value), over = n > CHAT_MAX;
+  c.hidden = n <= CHAT_MAX - 100; c.style.color = over ? "#f87171" : "var(--mut)";
+  c.textContent = over ? (n - CHAT_MAX) + " over · " + CHAT_MAX + " characters max" : (CHAT_MAX - n) + " characters left";
+  if (over) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid");
+}
+document.addEventListener("input", e => { if (e.target && e.target.id === "rchatIn") { const x = $("rchatRef"); if (x) x.remove(); chatCount(); } });
 // 11-dic: tapping Send moved the focus off the box → the phone keyboard dropped after every message. Keep the focus in the box.
 document.addEventListener("mousedown", e => { if (e.target && e.target.closest && e.target.closest("[data-rsend]")) e.preventDefault(); });
 // 10-dic: !e.isComposing so the Enter that confirms a Japanese/Korean/Chinese word doesn't send half a message; Enter in Display name / admin message = tap Save / Send
