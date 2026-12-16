@@ -79,17 +79,27 @@ function paintEv() {
     b.style.display = (S.f && S.f.view === "act") ? "none" : "";
   } catch (_) {}
 }
+// 16-dic (Vacas): two quick taps sent two POSTs at once; if the 2nd reached the server first it kept the 1st (screen «no vote», server 👍 → after a
+// reload the like came back). One vote request per event at a time: taps while it's on its way only move the screen, the last tap is sent after.
+const VQ = {};
+const shift = (c, from, to) => { c = Object.assign({ up: 0, down: 0 }, c); if (from) c[from] = Math.max(0, c[from] - 1); if (to) c[to]++; return c; };
 async function vote(v) {
   if (!signed()) { say("Sign in first"); return; }
   const eid = S.ev; if (!VOTES || VOTES.err) return loadVotes(true);
-  const mine = VOTES.mine[eid], next = mine === v ? null : v;
-  const c = VOTES.counts[eid] = Object.assign({ up: 0, down: 0 }, VOTES.counts[eid]), prev = { c: Object.assign({}, c), mine };
-  if (mine) c[mine] = Math.max(0, c[mine] - 1);
-  if (next) c[next]++;
+  const mine = VOTES.mine[eid] || null, next = mine === v ? null : v;
+  const q = VQ[eid] = VQ[eid] || { busy: false };
+  if (!q.busy) { q.sent = mine; q.c = Object.assign({ up: 0, down: 0 }, VOTES.counts[eid]); }
+  VOTES.counts[eid] = shift(VOTES.counts[eid], mine, next);
   if (next) VOTES.mine[eid] = next; else delete VOTES.mine[eid];
-  paintEv();
-  try { await call("/api/social", { method: "POST", body: { action: "vote", event_id: eid, vote: next }, auth: "need" }); VAT = Date.now(); }
-  catch (e) { VOTES.counts[eid] = prev.c; if (prev.mine) VOTES.mine[eid] = prev.mine; else delete VOTES.mine[eid]; paintEv(); say("Vote not saved · " + emsg(e)); }
+  q.want = next; paintEv();
+  if (q.busy) return;
+  q.busy = true;
+  while (q.want !== q.sent) {
+    const w = q.want;
+    try { await call("/api/social", { method: "POST", body: { action: "vote", event_id: eid, vote: w }, auth: "need" }); q.c = shift(q.c, q.sent, w); q.sent = w; VAT = Date.now(); }
+    catch (e) { VOTES.counts[eid] = q.c; if (q.sent) VOTES.mine[eid] = q.sent; else delete VOTES.mine[eid]; q.want = q.sent; paintEv(); say("Vote not saved · " + emsg(e)); }
+  }
+  q.busy = false;
 }
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-pvote]");
