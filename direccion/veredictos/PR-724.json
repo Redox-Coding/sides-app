@@ -1,0 +1,562 @@
+{
+ "pr": 724,
+ "titulo": "Two tabs: a ticket saved in one tab is no longer wiped when the other tab saves another (app.js v316, SW v26121740)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "tecnico",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T06:43:37Z",
+ "commit": "e8e3a6fbc9e407b6c2ef862fc85cf1a7b42ea0bd",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-05",
+  "C-50",
+  "C-51",
+  "C-52",
+  "C-53"
+ ],
+ "linea": "Con Dentro abierto en dos pestañas, lo que guardas en una aparece en la otra al momento (tarjeta, hoja abierta y filtro Saved) y guardar en una ya no borra lo de la otra.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) El fallo solo lo sufre quien tiene sesión (sin sesión el corazón abre «Sign in to save tickets»), y nadie de Dirección lo ha probado con sesión: no hay sesión de comprador guardada. Lo de sesión se apoya en tabs1612.cjs del trabajador (main FAIL 3/3, rama PASS 3/3). El código es el mismo para las dos claves (sides / sides_real) y los guardados son solo locales, no del servidor, pero que Mano o Morlito lo prueben: dos pestañas con sesión, guardar un ticket en cada una y abrir Saved (C-01). (2) La otra pestaña se simuló escribiendo en localStorage: lanza el evento storage real, pero no es un clic de guardar. (3) Sin punto en la 🧪 Test guide ni enlace ?t= (C-54). Es un arreglo, no una función nueva, como en #721 y #723. (4) Las capturas del jefe en 1280 salen con «Loading the rest of Dentro… slow connection» por los 403 de sus reejecuciones. La pasada base de lo publicado (v321) tiene 0 errores JS y 0 fallos. (5) Lo fusionado después (#726…#731) no tocó el listener: sigue en app.js v321 y lo publicado lo sirve.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-724",
+  "base": "/home/node/.dentro-direccion/pruebas/base-7159d44facf3/hechos.json",
+  "jefe": [
+   {
+    "que": "visitante toca el corazón de una tarjeta de QR: abre «Sign in to save tickets» y no guarda (sin sesión no se puede guardar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_A_corazon_pide_login.png"
+   },
+   {
+    "que": "QR de side event (sin colateral): A guarda 2 tickets → la tarjeta de B (sin recargar) muestra el corazón lleno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_ve_guardados_de_A.png"
+   },
+   {
+    "que": "QR: B cambia de evento y vuelve (guarda su estado) → los 2 guardados de A siguen en localStorage y en las tarjetas (el bug de la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_tras_cambiar_evento.png"
+   },
+   {
+    "que": "QR: filtro Saved en B muestra 2 tickets",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_filtro_saved.png"
+   },
+   {
+    "que": "QR: hoja abierta en B, A quita el ticket → el corazón de la hoja pasa a vacío sin cerrarse; al volver a guardar vuelve a lleno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "QR: pestaña nueva carga con los 2 guardados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_C_tercera_pestana.png"
+   },
+   {
+    "que": "Entrada sin colateral (GA Plus): mismos pasos (tarjeta, hoja, filtro Saved, cambio de evento, pestaña nueva)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_sin_colateral_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "Entrada con colateral (Pro Pass, solo hay 1 anuncio): hoja abierta en B sigue la escritura de A (guardado/quitado) y la tarjeta se actualiza; 1 guardado sobrevive al cambio de evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_colateral_B_hoja_quitada_por_A.png"
+   },
+   {
+    "que": "Alertas y lista de espera escritas en A llegan a B sin recargar y un guardado posterior de B no las borra (escritura por script)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_sin_colateral_B_filtro_saved.png"
+   },
+   {
+    "que": "pantalla map sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "visitante toca el corazón de una tarjeta de QR: abre «Sign in to save tickets» y no guarda (sin sesión no se puede guardar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_A_corazon_pide_login.png"
+   },
+   {
+    "que": "QR de side event (sin colateral): A guarda 2 tickets → la tarjeta de B (sin recargar) muestra el corazón lleno",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_ve_guardados_de_A.png"
+   },
+   {
+    "que": "QR: B cambia de evento y vuelve (guarda su estado) → los 2 guardados de A siguen en localStorage y en las tarjetas (el bug de la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_tras_cambiar_evento.png"
+   },
+   {
+    "que": "QR: filtro Saved en B muestra 2 tickets",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_filtro_saved.png"
+   },
+   {
+    "que": "QR: hoja abierta en B, A quita el ticket → el corazón de la hoja pasa a vacío sin cerrarse; al volver a guardar vuelve a lleno",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "QR: pestaña nueva carga con los 2 guardados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_C_tercera_pestana.png"
+   },
+   {
+    "que": "Entrada sin colateral (GA Plus): mismos pasos (tarjeta, hoja, filtro Saved, cambio de evento, pestaña nueva)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_sin_colateral_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "Entrada con colateral (Pro Pass, solo hay 1 anuncio): hoja abierta en B sigue la escritura de A (guardado/quitado) y la tarjeta se actualiza; 1 guardado sobrevive al cambio de evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_colateral_B_hoja_quitada_por_A.png"
+   },
+   {
+    "que": "Alertas y lista de espera escritas en A llegan a B sin recargar y un guardado posterior de B no las borra (escritura por script)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_sin_colateral_B_filtro_saved.png"
+   },
+   {
+    "que": "pantalla map sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "Sesión comprador: no se pudo (no existe /home/node/.dentro-sesion/estado_comprador.json)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía), así que no probé la rama sides_real, el corazón con sesión ni el filtro Saved con sesión (C-01).",
+   "Un visitante no puede guardar un ticket con clic real: el corazón abre el login. La otra pestaña se simuló escribiendo fav, alerts y want en localStorage de 'sides' (evento storage real, no un clic de guardar). Los clics reales fueron: corazón, tarjetas, hojas, chips de evento, filtro Saved y cerrar.",
+   "Alertas y listas de espera: crearlas con clic pide email o Telegram y las envía al servidor, así que escribí alerts y want a mano en localStorage y comprobé que B los toma sin recargar y que no los borra al guardar. No pulsé nada que mueva dinero.",
+   "Entrada con colateral: ETHConf 2027 solo tiene 1 anuncio con colateral, así que el cruce de 2 tickets en ese tipo no se probó; sí hoja, tarjeta y supervivencia de 1 guardado. Tampoco probé anuncios propios, vendidos ni con oferta: sin sesión no existen en el mercado público.",
+   "En el 1280 mis repetidas pasadas recibieron 403 en estáticos y /api (logo, loaded.js, parity.js, /api/listings…) y el aviso «Loading the rest of Dentro… slow connection»: probablemente un límite de tasa de Vercel por mis reejecuciones. La pasada base tuvo 0 errores JS y 0 fallos, sin 403, y no hubo errores JS de página en ninguno de mis clics.",
+   "El script de la jefa va en /home/node/.dentro-direccion/pruebas/PR-724/jefe/scripts/. Playwright necesita PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al node empaquetado le falta libatomic. No pude comparar contra main (la app publicada ya incluye la PR), así que el «fallaba antes» es solo de la PR.",
+   "C-52: la app publicada es v321 / SW v26121810 (posteriores a la PR, que fue v316 / v26121740) y trae el listener (grep de app.js?v=321). Comprobé que la PR subió ?v= y SW (v315→v316, v26121730→v26121740), pero no podía ver su despliegue exacto.",
+   "Sin sesión de comprador (ni en la pasada base ni en la del jefe): el caso real del bug (sides_real) se apoya en tabs1612.cjs del trabajador.",
+   "Un visitante no puede guardar con clic. La otra pestaña se simuló escribiendo en localStorage: es un evento storage real, pero no un clic de guardar.",
+   "No se pudo comparar con main: lo publicado ya incluye la PR. El «fallaba antes» viene solo de la PR.",
+   "No he repetido los clics yo: he revisado el diff, lo que se sirve publicado y las capturas del jefe y de la pasada base."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_filtro_saved.png",
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_hoja_L1_tras_quitar_en_A.png",
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_colateral_B_hoja_quitada_por_A.png",
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_filtro_saved.png",
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_colateral_B_hoja_guardada_por_A.png",
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_colateral_B_hoja_quitada_por_A.png",
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_colateral_B_tarjeta_guardada_por_A.png",
+   "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_sin_colateral_B_hoja_L1_guardado.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-724/390_visitante_qr_B_filtro_saved.jpg",
+   "direccion/pruebas/PR-724/390_visitante_qr_B_hoja_L1_tras_quitar_en_A.jpg",
+   "direccion/pruebas/PR-724/390_visitante_entrada_colateral_B_hoja_quitada_por_A.jpg",
+   "direccion/pruebas/PR-724/1280_visitante_qr_B_filtro_saved.jpg",
+   "direccion/pruebas/PR-724/1280_visitante_entrada_colateral_B_hoja_guardada_por_A.jpg",
+   "direccion/pruebas/PR-724/1280_visitante_entrada_colateral_B_hoja_quitada_por_A.jpg",
+   "direccion/pruebas/PR-724/1280_visitante_entrada_colateral_B_tarjeta_guardada_por_A.jpg",
+   "direccion/pruebas/PR-724/1280_visitante_entrada_sin_colateral_B_hoja_L1_guardado.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-50",
+   "C-52",
+   "C-51",
+   "C-03",
+   "C-05"
+  ],
+  "linea": "Con Dentro abierto en dos pestañas, lo que guardas en una aparece en la otra al momento y guardar en una ya no borra lo de la otra.",
+  "motivos": [],
+  "ojo": "Con sesión no pude probar: no existe estado_comprador.json, y sin sesión el corazón solo abre «Sign in to save tickets», así que guardar con clic real es imposible en visitante. Simulé la otra pestaña escribiendo en localStorage; eso lanza el evento storage real, pero no es un clic de guardar. Lo de sesión se apoya en la prueba del trabajador (tabs1612.cjs, FAIL 3/3 en main y PASS 3/3 en la rama), que no pude repetir. La PR no toca web/guide.js ni enlaza ?t=, así que C-54 queda sin cumplir; es difícil de llevar con un botón Go porque exige dos pestañas y sesión, pero conviene un punto que lo explique. Tampoco actualiza el aria-label de la tarjeta al vuelo, aunque renderMarket la repinta con el correcto. Lo publicado después (#726, #730, #731 y otras) no rompió el listener: sigue en app.js v321 y las pruebas pasan.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "visitante toca el corazón de una tarjeta de QR: abre «Sign in to save tickets» y no guarda (sin sesión no se puede guardar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_A_corazon_pide_login.png"
+   },
+   {
+    "que": "QR de side event (sin colateral): A guarda 2 tickets → la tarjeta de B (sin recargar) muestra el corazón lleno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_ve_guardados_de_A.png"
+   },
+   {
+    "que": "QR: B cambia de evento y vuelve (guarda su estado) → los 2 guardados de A siguen en localStorage y en las tarjetas (el bug de la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_tras_cambiar_evento.png"
+   },
+   {
+    "que": "QR: filtro Saved en B muestra 2 tickets",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_filtro_saved.png"
+   },
+   {
+    "que": "QR: hoja abierta en B, A quita el ticket → el corazón de la hoja pasa a vacío sin cerrarse; al volver a guardar vuelve a lleno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "QR: pestaña nueva carga con los 2 guardados",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_C_tercera_pestana.png"
+   },
+   {
+    "que": "Entrada sin colateral (GA Plus): mismos pasos (tarjeta, hoja, filtro Saved, cambio de evento, pestaña nueva)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_sin_colateral_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "Entrada con colateral (Pro Pass, solo hay 1 anuncio): hoja abierta en B sigue la escritura de A (guardado/quitado) y la tarjeta se actualiza; 1 guardado sobrevive al cambio de evento",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_colateral_B_hoja_quitada_por_A.png"
+   },
+   {
+    "que": "Alertas y lista de espera escritas en A llegan a B sin recargar y un guardado posterior de B no las borra (escritura por script)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_sin_colateral_B_filtro_saved.png"
+   },
+   {
+    "que": "pantalla map sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide sigue abriendo",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "visitante toca el corazón de una tarjeta de QR: abre «Sign in to save tickets» y no guarda (sin sesión no se puede guardar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_A_corazon_pide_login.png"
+   },
+   {
+    "que": "QR de side event (sin colateral): A guarda 2 tickets → la tarjeta de B (sin recargar) muestra el corazón lleno",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_ve_guardados_de_A.png"
+   },
+   {
+    "que": "QR: B cambia de evento y vuelve (guarda su estado) → los 2 guardados de A siguen en localStorage y en las tarjetas (el bug de la PR)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_tras_cambiar_evento.png"
+   },
+   {
+    "que": "QR: filtro Saved en B muestra 2 tickets",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_filtro_saved.png"
+   },
+   {
+    "que": "QR: hoja abierta en B, A quita el ticket → el corazón de la hoja pasa a vacío sin cerrarse; al volver a guardar vuelve a lleno",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "QR: pestaña nueva carga con los 2 guardados",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_C_tercera_pestana.png"
+   },
+   {
+    "que": "Entrada sin colateral (GA Plus): mismos pasos (tarjeta, hoja, filtro Saved, cambio de evento, pestaña nueva)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_sin_colateral_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "Entrada con colateral (Pro Pass, solo hay 1 anuncio): hoja abierta en B sigue la escritura de A (guardado/quitado) y la tarjeta se actualiza; 1 guardado sobrevive al cambio de evento",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_colateral_B_hoja_quitada_por_A.png"
+   },
+   {
+    "que": "Alertas y lista de espera escritas en A llegan a B sin recargar y un guardado posterior de B no las borra (escritura por script)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_entrada_sin_colateral_B_filtro_saved.png"
+   },
+   {
+    "que": "pantalla map sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_map.png"
+   },
+   {
+    "que": "pantalla sell sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_sell.png"
+   },
+   {
+    "que": "pantalla orders sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_orders.png"
+   },
+   {
+    "que": "pantalla guide sigue abriendo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "Sesión comprador: no se pudo (no existe /home/node/.dentro-sesion/estado_comprador.json)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador: /home/node/.dentro-sesion/estado_comprador.json no existe (carpeta vacía), así que no probé la rama sides_real, el corazón con sesión ni el filtro Saved con sesión (C-01).",
+   "Un visitante no puede guardar un ticket con clic real: el corazón abre el login. La otra pestaña se simuló escribiendo fav, alerts y want en localStorage de 'sides' (evento storage real, no un clic de guardar). Los clics reales fueron: corazón, tarjetas, hojas, chips de evento, filtro Saved y cerrar.",
+   "Alertas y listas de espera: crearlas con clic pide email o Telegram y las envía al servidor, así que escribí alerts y want a mano en localStorage y comprobé que B los toma sin recargar y que no los borra al guardar. No pulsé nada que mueva dinero.",
+   "Entrada con colateral: ETHConf 2027 solo tiene 1 anuncio con colateral, así que el cruce de 2 tickets en ese tipo no se probó; sí hoja, tarjeta y supervivencia de 1 guardado. Tampoco probé anuncios propios, vendidos ni con oferta: sin sesión no existen en el mercado público.",
+   "En el 1280 mis repetidas pasadas recibieron 403 en estáticos y /api (logo, loaded.js, parity.js, /api/listings…) y el aviso «Loading the rest of Dentro… slow connection»: probablemente un límite de tasa de Vercel por mis reejecuciones. La pasada base tuvo 0 errores JS y 0 fallos, sin 403, y no hubo errores JS de página en ninguno de mis clics.",
+   "El script de la jefa va en /home/node/.dentro-direccion/pruebas/PR-724/jefe/scripts/. Playwright necesita PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node porque al node empaquetado le falta libatomic. No pude comparar contra main (la app publicada ya incluye la PR), así que el «fallaba antes» es solo de la PR.",
+   "C-52: la app publicada es v321 / SW v26121810 (posteriores a la PR, que fue v316 / v26121740) y trae el listener (grep de app.js?v=321). Comprobé que la PR subió ?v= y SW (v315→v316, v26121730→v26121740), pero no podía ver su despliegue exacto."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-50",
+   "C-51",
+   "C-52",
+   "C-53"
+  ],
+  "linea": "Con Dentro abierto en dos pestañas, lo que guardas en una aparece en la otra al momento (tarjeta, hoja abierta y filtro Saved) y guardar en una ya no borra lo de la otra.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) El fallo solo lo sufre quien tiene sesión (sin sesión el corazón abre «Sign in to save tickets»), y nadie de Dirección lo ha probado con sesión: no hay sesión de comprador guardada. Lo de sesión se apoya en tabs1612.cjs del trabajador (main FAIL 3/3, rama PASS 3/3). El código es el mismo para las dos claves (sides / sides_real) y los guardados son solo locales, no del servidor, pero que Mano o Morlito lo prueben: dos pestañas con sesión, guardar un ticket en cada una y abrir Saved (C-01). (2) La otra pestaña se simuló escribiendo en localStorage: lanza el evento storage real, pero no es un clic de guardar. (3) Sin punto en la 🧪 Test guide ni enlace ?t= (C-54). Es un arreglo, no una función nueva, como en #721 y #723. (4) Las capturas del jefe en 1280 salen con «Loading the rest of Dentro… slow connection» por los 403 de sus reejecuciones. La pasada base de lo publicado (v321) tiene 0 errores JS y 0 fallos. (5) Lo fusionado después (#726…#731) no tocó el listener: sigue en app.js v321 y lo publicado lo sirve.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "diff de la PR: listener storage en app.js (+4 líneas); app.js?v 315→316 y SW sides-shell-v26121730→v26121740 en el mismo commit",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "app publicada: index.html sirve app.js?v=321, sw.js sides-shell-v26121810, y app.js v321 contiene el listener storage de la PR",
+    "tamano": "-",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "QR: filtro Saved en B muestra los 2 tickets guardados en A con el corazón lleno, sin recargar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_filtro_saved.png"
+   },
+   {
+    "que": "QR: hoja abierta en B, A quita el ticket → corazón de la hoja vacío, la hoja sigue abierta y bien maquetada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_qr_B_hoja_L1_tras_quitar_en_A.png"
+   },
+   {
+    "que": "Entrada con colateral (Pro Pass): hoja en B sigue lo que quita A; Buy/Make offer/corazón/compartir intactos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/390_visitante_entrada_colateral_B_hoja_quitada_por_A.png"
+   },
+   {
+    "que": "QR: filtro Saved en B a 1280: Listings 2 con chip Saved (aviso «slow connection» por los 403 del jefe)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-724/jefe/1280_visitante_qr_B_filtro_saved.png"
+   },
+   {
+    "que": "pasada base de lo publicado (7159d44f): 0 errores JS, 0 fallos en mercado, hojas y pantallas",
+    "tamano": "390+1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-7159d44facf3/hechos.json"
+   },
+   {
+    "que": "dos pestañas con sesión guardando tickets distintos",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin sesión de comprador (ni en la pasada base ni en la del jefe): el caso real del bug (sides_real) se apoya en tabs1612.cjs del trabajador.",
+   "Un visitante no puede guardar con clic. La otra pestaña se simuló escribiendo en localStorage: es un evento storage real, pero no un clic de guardar.",
+   "No se pudo comparar con main: lo publicado ya incluye la PR. El «fallaba antes» viene solo de la PR.",
+   "No he repetido los clics yo: he revisado el diff, lo que se sirve publicado y las capturas del jefe y de la pasada base."
+  ]
+ },
+ "fecha": "2026-12-16T09:11:20Z",
+ "salida": "✅"
+}
