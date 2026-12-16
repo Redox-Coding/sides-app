@@ -1,0 +1,683 @@
+{
+ "pr": 583,
+ "titulo": "Avatars: a name that starts with an emoji shows the whole emoji, not half of it",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T01:15:44Z",
+ "commit": "f5acdc46b6a9d1fcb718243f19159f31e6380d8e",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-03",
+  "C-05"
+ ],
+ "linea": "Un nombre que empieza por emoji ya sale entero en la barra, las tarjetas, las hojas, el perfil y la lista «Your orders», pero en Chats → «Private chats» el avatar sigue siendo medio emoji (�).",
+ "motivos": [
+  "web/real.js:524 (dmListH, lista «Private chats» de la pantalla Chats, 390 y 1280, con sesión): el avatar sigue con esc(String(n)[0] || \"?\").toUpperCase(). Un chat privado con «😀 Tom» muestra «\\ud83d» (�). Es el mismo fallo que arregla la PR, en la misma pantalla Chats que la PR dice cubrir (captura 390_comprador_chats-privados.png). Cambiar a esc(av1(n)) y subir real.js ?v= y el SW.",
+  "Antes de volver a subirla, buscar todos los avatares de letra con `git grep -nE '\\[0\\]\\)? ?\\|\\| ?\"\\?\"|\\[0\\]\\.toUpperCase' web/*.js` (C-03 «todos los sitios»): ese chat privado (#707, 15-dic) estaba en main antes de fusionar la PR y el script del trabajador no lo cubrió (solo miró #chats con pedidos).",
+  "Nada posterior lo arregló: el app publicado (app.js?v=311, real.js?v=207) sigue con la línea sin av1()."
+ ],
+ "ojo": "C-54: la PR no añade punto a la Test guide (git grep avatar/emoji en web/guide.js: nada) ni enlace ?t=; en un fix pequeño es duda menor pero conviene. La descripción dice app v309 / real v201 / SW v20.430 y el commit fusionado trae app v310 / real v206 / SW v21.100: sube bien las versiones, pero el texto de la PR está desfasado. Las PR fusionadas después (#628, #621, #649, #639) no tocan avatares ni lo rompen: mismas pruebas ok.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-583",
+  "base": "/home/node/.dentro-direccion/pruebas/base-f6ae021f541c/hechos.json",
+  "jefe": [
+   {
+    "que": "av1(): tom→T, ñu→Ñ, 👩🏽‍💻 dev→👩🏽‍💻, 🇪🇸x→🇪🇸, 😀 Tom→😀, vacío→?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado: ningún avatar con medio emoji",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr: letra del avatar completa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_tarjeta_qr.png"
+   },
+   {
+    "que": "hoja qr (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "perfil del vendedor qr (Profile › desde la hoja): avatar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_perfil_qr.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: letra del avatar completa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_sin-colateral (Profile › desde la hoja): avatar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_perfil_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: letra del avatar completa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_colateral (Profile › desde la hoja): avatar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_perfil_entrada_colateral.png"
+   },
+   {
+    "que": "barra superior: avatar de «🦄 Ana» = 🦄 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_barra-superior.png"
+   },
+   {
+    "que": "tap en la cuenta abre Account y la barra sigue entera [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_cuenta.png"
+   },
+   {
+    "que": "sesión: tarjeta qr (av='😀') + hoja: avatares [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_qr.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_sin-colateral (av='🇪🇸') + hoja: avatares [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_colateral (av='👩🏽\\u200d💻') + hoja: avatares [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pedido (#orders/): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_pedido.png"
+   },
+   {
+    "que": "perfil-vendedor (#u/u:aaa): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_perfil-vendedor.png"
+   },
+   {
+    "que": "perfil-propio (#u/you): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_perfil-propio.png"
+   },
+   {
+    "que": "chats (#chats): ningún avatar con medio emoji · ['🦄', '\\ud83d', '', '', '', '', '', '', '', '', '', '', '', '', '😀'] [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_chats.png"
+   },
+   {
+    "que": "Chats → «Private chats»: avatar de un chat privado con «😀 Tom» · private-chat av=['\\ud83d'] (lista de chats privados: real.js:524 no usa av1) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_chats-privados.png"
+   },
+   {
+    "que": "av1(): tom→T, ñu→Ñ, 👩🏽‍💻 dev→👩🏽‍💻, 🇪🇸x→🇪🇸, 😀 Tom→😀, vacío→?",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "mercado: ningún avatar con medio emoji",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr: letra del avatar completa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_tarjeta_qr.png"
+   },
+   {
+    "que": "hoja qr (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "perfil del vendedor qr (Profile › desde la hoja): avatar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_perfil_qr.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: letra del avatar completa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_sin-colateral (Profile › desde la hoja): avatar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_perfil_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: letra del avatar completa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_colateral (Profile › desde la hoja): avatar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_perfil_entrada_colateral.png"
+   },
+   {
+    "que": "barra superior: avatar de «🦄 Ana» = 🦄 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_barra-superior.png"
+   },
+   {
+    "que": "tap en la cuenta abre Account y la barra sigue entera [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_cuenta.png"
+   },
+   {
+    "que": "sesión: tarjeta qr (av='😀') + hoja: avatares [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_qr.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_sin-colateral (av='🇪🇸') + hoja: avatares [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_colateral (av='👩🏽\\u200d💻') + hoja: avatares [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pedido (#orders/): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_pedido.png"
+   },
+   {
+    "que": "perfil-vendedor (#u/u:aaa): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_perfil-vendedor.png"
+   },
+   {
+    "que": "perfil-propio (#u/you): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_perfil-propio.png"
+   },
+   {
+    "que": "chats (#chats): ningún avatar con medio emoji · ['🦄', '\\ud83d', '', '', '', '', '', '', '', '', '', '', '', '', '😀'] [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_chats.png"
+   },
+   {
+    "que": "Chats → «Private chats»: avatar de un chat privado con «😀 Tom» · private-chat av=['\\ud83d'] (lista de chats privados: real.js:524 no usa av1) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_chats-privados.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y la pasada base también fue solo visitante: la sesión «comprador» de mis pruebas es SIMULADA en mi navegador (RealUI.enter con un perfil «🦄 Ana», loadPrivy falso y respuestas de /api/orders, /api/me, /api/chat?rooms=1 y /api/social simuladas; todo POST/PUT bloqueado, nada llegó al servidor, nada mueve dinero). Los 401 de consola salen de esa simulación.",
+   "Para ver emojis en nombres de vendedor sin tocar la base de datos, cambié en mi navegador (route de /api/listings) el nombre y el id de los vendedores; con los ids reales el mercado pinta avatares de imagen (avatars/<nombre>.svg) y no la letra. El cambio de evento del mercado lo hice con S.ev + renderMarket (como otros jefes); el tap/clic en tarjetas, la fila Profile, la cuenta y el cierre con Escape son reales.",
+   "No probado: tarjeta/hoja de anuncio propio, vendido o con oferta (sin sesión real no hay datos propios), la sección «Your orders» de #chats con un pedido real (solo el diff muestra av1 en real.js:553) y #feedback. La hoja de pedido (#orders/<id>) simulada no pinta avatar de la otra persona, así que ahí solo se comprobó que no rompe.",
+   "Revisión de lo que mueve dinero: no hay; la PR no toca pagos. Pruebas del trabajador (emoav1212.cjs main FAIL ×3 → rama PASS ×3) no las pude reproducir; mi script contra lo publicado sí confirma el arreglo en barra, tarjetas, hojas, perfil y cuenta, y la falta en Private chats."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_mercado.png",
+   "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_tarjeta_qr.png",
+   "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_hoja_qr.png",
+   "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_chats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_chats-privados.png",
+   "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_chats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_chats-privados.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-583/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-583/390_visitante_tarjeta_qr.jpg",
+   "direccion/pruebas/PR-583/390_visitante_hoja_qr.jpg",
+   "direccion/pruebas/PR-583/390_comprador_chats.jpg",
+   "direccion/pruebas/PR-583/390_comprador_chats-privados.jpg",
+   "direccion/pruebas/PR-583/1280_comprador_chats.jpg",
+   "direccion/pruebas/PR-583/1280_comprador_chats-privados.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-03",
+   "C-05"
+  ],
+  "linea": "Un nombre que empieza por emoji ya sale entero en la barra, las tarjetas, las hojas, el perfil y la lista «Your orders», pero en Chats → «Private chats» el avatar sigue siendo medio emoji (�).",
+  "motivos": [
+   "web/real.js:524 (dmListH, lista «Private chats» de la pantalla Chats, 390 y 1280, con sesión): el avatar sigue con esc(String(n)[0] || \"?\").toUpperCase(). Un chat privado con «😀 Tom» muestra «\\ud83d» (�). Es el mismo fallo que arregla la PR, en la misma pantalla Chats que la PR dice cubrir (captura 390_comprador_chats-privados.png). Cambiar a esc(av1(n)) y subir real.js ?v= y el SW.",
+   "Antes de volver a subirla, buscar todos los avatares de letra con `git grep -nE '\\[0\\]\\)? ?\\|\\| ?\"\\?\"|\\[0\\]\\.toUpperCase' web/*.js` (C-03 «todos los sitios»): ese chat privado (#707, 15-dic) estaba en main antes de fusionar la PR y el script del trabajador no lo cubrió (solo miró #chats con pedidos).",
+   "Nada posterior lo arregló: el app publicado (app.js?v=311, real.js?v=207) sigue con la línea sin av1()."
+  ],
+  "ojo": "C-54: la PR no añade punto a la Test guide (git grep avatar/emoji en web/guide.js: nada) ni enlace ?t=; en un fix pequeño es duda menor pero conviene. La descripción dice app v309 / real v201 / SW v20.430 y el commit fusionado trae app v310 / real v206 / SW v21.100: sube bien las versiones, pero el texto de la PR está desfasado. Las PR fusionadas después (#628, #621, #649, #639) no tocan avatares ni lo rompen: mismas pruebas ok.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "av1(): tom→T, ñu→Ñ, 👩🏽‍💻 dev→👩🏽‍💻, 🇪🇸x→🇪🇸, 😀 Tom→😀, vacío→?",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "mercado: ningún avatar con medio emoji",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr: letra del avatar completa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_tarjeta_qr.png"
+   },
+   {
+    "que": "hoja qr (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_hoja_qr.png"
+   },
+   {
+    "que": "perfil del vendedor qr (Profile › desde la hoja): avatar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_perfil_qr.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: letra del avatar completa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_sin-colateral (Profile › desde la hoja): avatar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_perfil_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: letra del avatar completa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_colateral (Profile › desde la hoja): avatar",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_visitante_perfil_entrada_colateral.png"
+   },
+   {
+    "que": "barra superior: avatar de «🦄 Ana» = 🦄 [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_barra-superior.png"
+   },
+   {
+    "que": "tap en la cuenta abre Account y la barra sigue entera [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_cuenta.png"
+   },
+   {
+    "que": "sesión: tarjeta qr (av='😀') + hoja: avatares [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_qr.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_sin-colateral (av='🇪🇸') + hoja: avatares [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_colateral (av='👩🏽\\u200d💻') + hoja: avatares [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pedido (#orders/): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_pedido.png"
+   },
+   {
+    "que": "perfil-vendedor (#u/u:aaa): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_perfil-vendedor.png"
+   },
+   {
+    "que": "perfil-propio (#u/you): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_perfil-propio.png"
+   },
+   {
+    "que": "chats (#chats): ningún avatar con medio emoji · ['🦄', '\\ud83d', '', '', '', '', '', '', '', '', '', '', '', '', '😀'] [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_chats.png"
+   },
+   {
+    "que": "Chats → «Private chats»: avatar de un chat privado con «😀 Tom» · private-chat av=['\\ud83d'] (lista de chats privados: real.js:524 no usa av1) [sesión simulada]",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/390_comprador_chats-privados.png"
+   },
+   {
+    "que": "av1(): tom→T, ñu→Ñ, 👩🏽‍💻 dev→👩🏽‍💻, 🇪🇸x→🇪🇸, 😀 Tom→😀, vacío→?",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "mercado: ningún avatar con medio emoji",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_mercado.png"
+   },
+   {
+    "que": "tarjeta qr: letra del avatar completa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_tarjeta_qr.png"
+   },
+   {
+    "que": "hoja qr (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_hoja_qr.png"
+   },
+   {
+    "que": "perfil del vendedor qr (Profile › desde la hoja): avatar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_perfil_qr.png"
+   },
+   {
+    "que": "tarjeta entrada_sin-colateral: letra del avatar completa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_tarjeta_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_sin-colateral (Profile › desde la hoja): avatar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_perfil_entrada_sin-colateral.png"
+   },
+   {
+    "que": "tarjeta entrada_colateral: letra del avatar completa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_tarjeta_entrada_colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral (tap/clic en la tarjeta): avatar del vendedor",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor entrada_colateral (Profile › desde la hoja): avatar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_visitante_perfil_entrada_colateral.png"
+   },
+   {
+    "que": "barra superior: avatar de «🦄 Ana» = 🦄 [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_barra-superior.png"
+   },
+   {
+    "que": "tap en la cuenta abre Account y la barra sigue entera [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_cuenta.png"
+   },
+   {
+    "que": "sesión: tarjeta qr (av='😀') + hoja: avatares [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_qr.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_sin-colateral (av='🇪🇸') + hoja: avatares [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "sesión: tarjeta entrada_colateral (av='👩🏽\\u200d💻') + hoja: avatares [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "pedido (#orders/): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_pedido.png"
+   },
+   {
+    "que": "perfil-vendedor (#u/u:aaa): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_perfil-vendedor.png"
+   },
+   {
+    "que": "perfil-propio (#u/you): ningún avatar con medio emoji [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_perfil-propio.png"
+   },
+   {
+    "que": "chats (#chats): ningún avatar con medio emoji · ['🦄', '\\ud83d', '', '', '', '', '', '', '', '', '', '', '', '', '😀'] [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_chats.png"
+   },
+   {
+    "que": "Chats → «Private chats»: avatar de un chat privado con «😀 Tom» · private-chat av=['\\ud83d'] (lista de chats privados: real.js:524 no usa av1) [sesión simulada]",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-583/jefe/1280_comprador_chats-privados.png"
+   }
+  ],
+  "limites": [
+   "No existe /home/node/.dentro-sesion/estado_comprador.json (carpeta vacía) y la pasada base también fue solo visitante: la sesión «comprador» de mis pruebas es SIMULADA en mi navegador (RealUI.enter con un perfil «🦄 Ana», loadPrivy falso y respuestas de /api/orders, /api/me, /api/chat?rooms=1 y /api/social simuladas; todo POST/PUT bloqueado, nada llegó al servidor, nada mueve dinero). Los 401 de consola salen de esa simulación.",
+   "Para ver emojis en nombres de vendedor sin tocar la base de datos, cambié en mi navegador (route de /api/listings) el nombre y el id de los vendedores; con los ids reales el mercado pinta avatares de imagen (avatars/<nombre>.svg) y no la letra. El cambio de evento del mercado lo hice con S.ev + renderMarket (como otros jefes); el tap/clic en tarjetas, la fila Profile, la cuenta y el cierre con Escape son reales.",
+   "No probado: tarjeta/hoja de anuncio propio, vendido o con oferta (sin sesión real no hay datos propios), la sección «Your orders» de #chats con un pedido real (solo el diff muestra av1 en real.js:553) y #feedback. La hoja de pedido (#orders/<id>) simulada no pinta avatar de la otra persona, así que ahí solo se comprobó que no rompe.",
+   "Revisión de lo que mueve dinero: no hay; la PR no toca pagos. Pruebas del trabajador (emoav1212.cjs main FAIL ×3 → rama PASS ×3) no las pude reproducir; mi script contra lo publicado sí confirma el arreglo en barra, tarjetas, hojas, perfil y cuenta, y la falta en Private chats."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-16T02:31:54Z",
+ "salida": "🔁"
+}
