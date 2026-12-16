@@ -51,11 +51,14 @@ let FAILS = 0, RETRY = null, LAST = 0;
 const failed = () => { clearTimeout(RETRY); if (FAILS < 3) RETRY = setTimeout(load, [5e3, 15e3, 30e3][FAILS++]); };
 async function load() {
   if (!ON() || BUSY || !navigator.onLine) return; BUSY = true; LAST = Date.now();
+  // 16-dic (Vacas): a request that never answers (bars but no data) kept BUSY on → no more loads, not even back from the background.
+  // After 30 s it counts as a failed load (asks again at 5, 15, 30 s).
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30e3);
   try {
-    const r = await fetch("/api/listings", { headers: { accept: "application/json" } }); const j = await r.json();
+    const r = await fetch("/api/listings", { headers: { accept: "application/json" }, signal: ac.signal }); const j = await r.json();
     if (!r.ok || !j.ok) return failed();
     take(j.listings, 1);
-  } catch (_) { failed(); } finally { BUSY = false; }
+  } catch (_) { failed(); } finally { clearTimeout(tm); BUSY = false; }
 }
 function take(rows, rt) {
   FAILS = 0; clearTimeout(RETRY);
