@@ -249,7 +249,7 @@ function openListing(id){const l=S.listings.find(x=>x.id===id); // 10-dic (CEO �
  h+='<div class="card" style="margin-top:10px;padding:12px">'+sellerHtml(l.seller)+'<div class="small mut" style="margin-top:6px">'+(mine?'':trustH(l.seller))+'</div></div>';
  h+='<div class="lock" style="margin-top:10px"><i class=i-lock></i> <span>Seller is paid only when it works at the door.</span></div>'+offerLine(l);
  h+=l.sold?soldH(l):mine?'<button class="btn sec" style="width:100%;margin-top:12px" data-lshare="'+id+'"><i class=i-share></i>Share this listing</button>'+rmH(l):'<div class="acts2" style="margin-top:12px;grid-template-columns:1fr auto 48px 48px"><button class="btn" data-buy="'+id+'">Buy'+(l.offer&&l.offer.by===ME&&l.offer.st==="accepted"?' at '+usd(l.offer.amt):'')+'</button><button class="btn sec" data-offer="'+id+'">Make offer</button><button class="fav'+(S.fav[id]?' on':'')+'" data-fav="'+id+'" aria-pressed="'+!!S.fav[id]+'" aria-label="Save"><i class=i-heart'+(S.fav[id]?'f':'')+'></i></button><button class="fav" data-lshare="'+id+'" aria-label="Share this listing"><i class=i-share></i></button></div>';
- showM(h);$("mBody").dataset.lst=id}
+ showM(h);$("mBody").dataset.lst=id;markL(id)}
 let OFF=0;
 // demo seller answers a pending offer: ≥ 90% is accepted, lower gets a counter halfway. Only the offer it was asked about (a newer one replaced it → that one has its own timer)
 function answerOffer(id,o){const l=S.listings.find(x=>x.id===id);if(!l||l.offer!==o||o.st!=="pending")return;if(o.amt>=l.price*.9){o.st="accepted";toast("<i class=i-ok></i> "+rep(l.seller).n+" accepted your offer")}else{o.st="countered";o.ctr=Math.round((o.amt+l.price)/2);toast("<i class=i-undo></i> "+rep(l.seller).n+" sent a counter offer")}save();if(!$("m").classList.contains("on"))route()}
@@ -515,9 +515,9 @@ function refocus(el){const sel=el.id?"#"+CSS.escape(el.id):[...el.attributes].fi
  setTimeout(()=>{const a=document.activeElement;if($("m").classList.contains("on")||(a&&a!==document.body&&a.getClientRects().length))return;
   const sec=document.querySelector("section.on")||document,n=sel&&[...sec.querySelectorAll(sel)].find(x=>x.getClientRects().length&&!x.disabled);
   const t=n||[...sec.querySelectorAll("h1")].find(x=>x.getClientRects().length)||$("main");if(!n&&t.tagName==="H1")t.tabIndex=-1;t.focus({preventScroll:true})},0)}
-function closeM(pop){const wasOn=$("m").classList.contains("on");$("m").classList.remove("on","lite");if(wasOn&&!pop)setTimeout(()=>{if(history.state&&history.state.sheet&&!$("m").classList.contains("on"))history.back()},0);if(wasOn&&LASTF&&LASTF.focus&&document.contains(LASTF)){try{LASTF.focus({preventScroll:true})}catch(_){}refocus(LASTF)}document.querySelectorAll(".pin.sel").forEach(p=>p.classList.remove("sel"));if(location.hash==="#map"&&MAP&&MAP._list&&MAP._list.length&&$("mBody").dataset.s){MAP.flyToBounds(L.latLngBounds(MAP._list.map(x=>x.ll)).pad(.35),{maxZoom:15,duration:.5,animate:!RM})}delete $("mBody").dataset.s}
+function closeM(pop){const wasOn=$("m").classList.contains("on");$("m").classList.remove("on","lite");dropL();if(wasOn&&!pop)setTimeout(()=>{if(history.state&&history.state.sheet&&!$("m").classList.contains("on"))history.back()},0);if(wasOn&&LASTF&&LASTF.focus&&document.contains(LASTF)){try{LASTF.focus({preventScroll:true})}catch(_){}refocus(LASTF)}document.querySelectorAll(".pin.sel").forEach(p=>p.classList.remove("sel"));if(location.hash==="#map"&&MAP&&MAP._list&&MAP._list.length&&$("mBody").dataset.s){MAP.flyToBounds(L.latLngBounds(MAP._list.map(x=>x.ll)).pad(.35),{maxZoom:15,duration:.5,animate:!RM})}delete $("mBody").dataset.s}
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),BIO=IOS?"Face ID":"fingerprint";
-function showM(h,lite){const b=$("mBody");b.innerHTML='<div class="grab"></div>'+h;delete b.dataset.o;delete b.dataset.ask;delete b.dataset.l;delete b.dataset.s;delete b.dataset.lst;if(!$("m").classList.contains("on")){LASTF=document.activeElement;if(!(history.state&&history.state.sheet))try{history.pushState({sheet:1,k:history.state&&history.state.k},"",location.href)}catch(_){}}$("m").classList.add("on");$("m").classList.toggle("lite",!!lite);const h2=b.querySelector("h2,b");b.setAttribute("aria-label",h2?h2.textContent:"Details");if(!lite){b.setAttribute("tabindex","-1");b.focus({preventScroll:true})}}
+function showM(h,lite){const b=$("mBody");b.innerHTML='<div class="grab"></div>'+h;delete b.dataset.o;delete b.dataset.ask;delete b.dataset.l;delete b.dataset.s;delete b.dataset.lst;dropL();if(!$("m").classList.contains("on")){LASTF=document.activeElement;if(!(history.state&&history.state.sheet))try{history.pushState({sheet:1,k:history.state&&history.state.k},"",location.href)}catch(_){}}$("m").classList.add("on");$("m").classList.toggle("lite",!!lite);const h2=b.querySelector("h2,b");b.setAttribute("aria-label",h2?h2.textContent:"Details");if(!lite){b.setAttribute("tabindex","-1");b.focus({preventScroll:true})}}
 let wantOpen=null,NT={mail:true,tg:false},TH=null,RS=null;
 const short=a=>a.slice(0,4)+"…"+a.slice(-4);
 function genAddr(){const c="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let s="";for(let i=0;i<44;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
@@ -810,13 +810,16 @@ function shareListing(id){const l=S.listings.find(x=>x.id===id);if(!l)return;
  const url=listingUrl(id),t=title(l)+" · "+ev(l.ev).name+" · "+usd(ep(l))+" on Dentro";
  if(navigator.share)return navigator.share({title:t,text:t,url}).catch(()=>{});
  copyLink(url,"Link copied")}
+// 16-dic: the open ticket's history entry carries ?l=<id> however it was opened (a card, a link, a chat): if the phone reloads the tab
+// (iOS drops it in the background while you check Luma or your wallet, or you come Back from another site) the same ticket reopens instead of
+// dropping you on Market, and the address bar can be shared. Closing it (Back/✕) lands on the clean entry under it; another sheet or screen drops it
+function markL(id){if(!(history.state&&history.state.sheet)||new URLSearchParams(location.search).get("l")===id)return;try{history.replaceState(history.state,"",listingUrl(id)+location.hash)}catch(_){}}
+function dropL(){const q=new URLSearchParams(location.search);if(!q.has("l")||($("m").classList.contains("on")&&$("mBody").dataset.lst===q.get("l")))return;q.delete("l");try{history.replaceState(history.state,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}catch(_){}}
+addEventListener("hashchange",()=>setTimeout(dropL,0));addEventListener("popstate",()=>setTimeout(dropL,0));
 ;(()=>{const id=new URLSearchParams(location.search).get("l");if(!id)return;let n=0;
  const clear=()=>{try{history.replaceState(null,"",location.pathname+location.hash)}catch(_){}};
- // the sheet's own history entry keeps ?l= (the entry under it is clean): a reload, or the phone reloading the tab, reopens the listing and the address bar can be shared again; closing the sheet (Back) lands on the clean URL. Leaving to another screen drops it
- const keep=()=>{if(!(history.state&&history.state.sheet))return;try{history.replaceState(history.state,"",listingUrl(id)+location.hash)}catch(_){}
-  const drop=()=>{if(new URLSearchParams(location.search).get("l")===id&&!$("m").classList.contains("on"))try{history.replaceState(history.state,"",location.pathname+location.hash)}catch(_){}};addEventListener("hashchange",drop);addEventListener("popstate",()=>setTimeout(drop,0))};
  const t=setInterval(()=>{const l=S.listings.find(x=>x.id===id);
-  if(l&&!l.sold){clearInterval(t);clear();if(S.ev!==l.ev){S.ev=l.ev;save();if((location.hash||"#market")==="#market")renderMarket()}openListing(id);keep();return}
+  if(l&&!l.sold){clearInterval(t);clear();if(S.ev!==l.ev){S.ev=l.ev;save();if((location.hash||"#market")==="#market")renderMarket()}openListing(id);return}
   if(++n>=16||(l&&l.sold)||(DONE&&!l)){clearInterval(t);clear();toast("This listing isn't available anymore")}},500);
  // real.js / visitor.js fire "sides:listings" once the server list is in: a gone listing is told at once, not after 8 s (local demo: no server, 1 s)
  let DONE=false;if(!window.SIDES_PRIVY_APP_ID)n=14;addEventListener("sides:listings",()=>{DONE=true},{once:true})})();
