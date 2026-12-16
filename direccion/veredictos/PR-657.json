@@ -1,0 +1,239 @@
+{
+ "pr": 657,
+ "titulo": "Test guide: 24 h price change per token (Your tokens + Pay with another token)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "pagos",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T02:15:49Z",
+ "commit": "ee89ab5c935841412ed41dccb64ab3487579c04a",
+ "ficheros": [
+  "web/guide.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-50",
+  "C-52",
+  "C-54"
+ ],
+ "linea": "La 🧪 Test guide ya explica qué mirar del cambio de precio en 24 h: «Pay with another token» lo describe y hay un punto nuevo «Your tokens: 24 h price change» con Go a Account; se lee completo y sin cortes en móvil y escritorio.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie de la Dirección pudo verlo con sesión (la cuenta de pruebas de Privy está caducada, 401, también en la pasada base), así que el Go de «Your tokens» y el +x.x%/−x.x% en vivo solo están probados por el trabajador con sesión simulada; el texto de la guía coincide con lo que pinta la app (chg24 en pay.js: verde si sube, rojo si baja, USDC sin línea). Hay que renovar la sesión de pruebas. Publicado: guide.js?v=79 con los dos puntos tal cual la PR (los números de versión cambiaron por PR posteriores, nada lo rompió). Alertas Feedback abiertas (C-70): 76 parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); ninguna es de esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-17851bfb7b2d/hechos.json",
+  "jefe": [
+   {
+    "que": "Página #guide (sin sesión): se ve el punto 'Pay with another token' con el texto completo del 24h, legible, sin desbordes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_buy_token.png"
+   },
+   {
+    "que": "Página #guide (sin sesión): se ve el punto nuevo 'Your tokens: 24 h price change' con el texto completo, legible, sin desbordes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_wallet_tokens.png"
+   },
+   {
+    "que": "Página #guide (sin sesión): se ve el punto 'Pay with another token' con el texto completo del 24h, legible, sin desbordes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_buy_token.png"
+   },
+   {
+    "que": "Página #guide (sin sesión): se ve el punto nuevo 'Your tokens: 24 h price change' con el texto completo, legible, sin desbordes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_wallet_tokens.png"
+   },
+   {
+    "que": "Iniciar sesión con la cuenta de pruebas guardada (storage_state + realLogin) para ver Your tokens y Pay with another token en vivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_comprador_login_error.png"
+   },
+   {
+    "que": "Iniciar sesión con la cuenta de pruebas guardada (storage_state + realLogin) para ver Your tokens y Pay with another token en vivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_comprador_login_error.png"
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas guardada para el comprador tiene el token de Privy caducado (auth.privy.io/api/v1/sessions → 401); no pude abrir Account › Your tokens ni el checkout con sesión real y clics reales para ver el +x.x%/−x.x% 24h en vivo, ni comprobar en qué token real de la wallet devnet aparece. Hace falta una sesión de prueba fresca para verificarlo con sesión.",
+   "Por eso tampoco pude comprobar con mis propios clics los 8 casos (SOL/Bonk con precio en verde/rojo y USDC/sin precio sin línea) que sí describe el trabajador con su sesión simulada (RealUI.enter + /api/pay simulado); los doy por buenos basándome en que el código (chg24() en pay.js) es idéntico en Your tokens y en Pay with another token, no en haberlo visto yo mismo en pantalla.",
+   "No pulsé Pay ni ningún botón que mueva dinero en ningún momento.",
+   "La sesión de pruebas (Privy) está caducada: ni el jefe ni la pasada base pudieron entrar, así que no se vio con clics reales que Go de «Your tokens» abra Account con Your tokens resaltado ni el +x.x%/−x.x% 24 h en tokens reales; se juzga por el código publicado (guide.js v79 con acct + resaltado de #wView, que existe en pay.js v33; chg24 idéntico en los dos sitios) y por las pruebas simuladas del trabajador (8 PASS).",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_buy_token.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_wallet_tokens.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_buy_token.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_wallet_tokens.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-17851bfb7b2d/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_comprador_login_error.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_comprador_login_error.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-657/390_visitante_guide_buy_token.jpg",
+   "direccion/pruebas/PR-657/390_visitante_guide_wallet_tokens.jpg",
+   "direccion/pruebas/PR-657/1280_visitante_guide_buy_token.jpg",
+   "direccion/pruebas/PR-657/1280_visitante_guide_wallet_tokens.jpg",
+   "direccion/pruebas/PR-657/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-657/1280_comprador_login_error.jpg",
+   "direccion/pruebas/PR-657/390_comprador_login_error.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-33"
+  ],
+  "linea": "El punto nuevo de la guía (Your tokens) y el añadido a Pay with another token describen bien, en los dos tamaños, el +/-% en 24h que ya calcula la app; no pude repetirlo con sesión real porque la sesión de pruebas había caducado.",
+  "motivos": [],
+  "ojo": "La sesión de pruebas guardada (estado_comprador.json) tiene el token de Privy caducado (auth.privy.io/api/v1/sessions responde 401), así que no pude abrir Account ni el checkout con sesión real para ver el +/-% en vivo; lo doy por bueno basado en que guide.js usa exactamente la misma función chg24() de pay.js en los dos sitios (Your tokens y Pay with another token), con el mismo color y la misma exclusión de USDC, y en las pruebas simuladas que aporta el trabajador (SOL +3.2%, Bonk −4.6%, USDC sin línea). La descripción dice guide.js?v=70 y SW v20.560 pero lo publicado es v=79 y sides-shell-v26121621; el propio autor avisa que son números libres entre PRs abiertas, no parece un error real.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Página #guide (sin sesión): se ve el punto 'Pay with another token' con el texto completo del 24h, legible, sin desbordes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_buy_token.png"
+   },
+   {
+    "que": "Página #guide (sin sesión): se ve el punto nuevo 'Your tokens: 24 h price change' con el texto completo, legible, sin desbordes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_wallet_tokens.png"
+   },
+   {
+    "que": "Página #guide (sin sesión): se ve el punto 'Pay with another token' con el texto completo del 24h, legible, sin desbordes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_buy_token.png"
+   },
+   {
+    "que": "Página #guide (sin sesión): se ve el punto nuevo 'Your tokens: 24 h price change' con el texto completo, legible, sin desbordes",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_wallet_tokens.png"
+   },
+   {
+    "que": "Iniciar sesión con la cuenta de pruebas guardada (storage_state + realLogin) para ver Your tokens y Pay with another token en vivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_comprador_login_error.png"
+   },
+   {
+    "que": "Iniciar sesión con la cuenta de pruebas guardada (storage_state + realLogin) para ver Your tokens y Pay with another token en vivo",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_comprador_login_error.png"
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas guardada para el comprador tiene el token de Privy caducado (auth.privy.io/api/v1/sessions → 401); no pude abrir Account › Your tokens ni el checkout con sesión real y clics reales para ver el +x.x%/−x.x% 24h en vivo, ni comprobar en qué token real de la wallet devnet aparece. Hace falta una sesión de prueba fresca para verificarlo con sesión.",
+   "Por eso tampoco pude comprobar con mis propios clics los 8 casos (SOL/Bonk con precio en verde/rojo y USDC/sin precio sin línea) que sí describe el trabajador con su sesión simulada (RealUI.enter + /api/pay simulado); los doy por buenos basándome en que el código (chg24() en pay.js) es idéntico en Your tokens y en Pay with another token, no en haberlo visto yo mismo en pantalla.",
+   "No pulsé Pay ni ningún botón que mueva dinero en ningún momento."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "La 🧪 Test guide ya explica qué mirar del cambio de precio en 24 h: «Pay with another token» lo describe y hay un punto nuevo «Your tokens: 24 h price change» con Go a Account; se lee completo y sin cortes en móvil y escritorio.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie de la Dirección pudo verlo con sesión (la cuenta de pruebas de Privy está caducada, 401, también en la pasada base), así que el Go de «Your tokens» y el +x.x%/−x.x% en vivo solo están probados por el trabajador con sesión simulada; el texto de la guía coincide con lo que pinta la app (chg24 en pay.js: verde si sube, rojo si baja, USDC sin línea). Hay que renovar la sesión de pruebas. Publicado: guide.js?v=79 con los dos puntos tal cual la PR (los números de versión cambiaron por PR posteriores, nada lo rompió). Alertas Feedback abiertas (C-70): 76 parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); ninguna es de esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "#guide sin sesión: punto «Pay with another token» con el texto del 24 h completo, legible, sin desbordes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_buy_token.png"
+   },
+   {
+    "que": "#guide sin sesión: punto nuevo «Your tokens: 24 h price change» completo, legible, con Go",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/390_visitante_guide_wallet_tokens.png"
+   },
+   {
+    "que": "#guide sin sesión: punto «Pay with another token» con el texto del 24 h",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_buy_token.png"
+   },
+   {
+    "que": "#guide sin sesión: punto nuevo «Your tokens: 24 h price change»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_visitante_guide_wallet_tokens.png"
+   },
+   {
+    "que": "Pasada base: pantalla Test guide abre sin errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-17851bfb7b2d/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "Entrar con la sesión de pruebas para usar Go y ver Your tokens / Pay with another token en vivo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-17851bfb7b2d/390_comprador_mercado.png"
+   },
+   {
+    "que": "Entrar con la sesión de pruebas (jefe)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-657/jefe/1280_comprador_login_error.png"
+   }
+  ],
+  "limites": [
+   "La sesión de pruebas (Privy) está caducada: ni el jefe ni la pasada base pudieron entrar, así que no se vio con clics reales que Go de «Your tokens» abra Account con Your tokens resaltado ni el +x.x%/−x.x% 24 h en tokens reales; se juzga por el código publicado (guide.js v79 con acct + resaltado de #wView, que existe en pay.js v33; chg24 idéntico en los dos sitios) y por las pruebas simuladas del trabajador (8 PASS).",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-16T03:46:10Z",
+ "salida": "✅"
+}
