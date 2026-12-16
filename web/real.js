@@ -88,7 +88,7 @@ function banner() {
   if (window.PayAny && PayAny.applyMode) PayAny.applyMode(); // texts of this deployment (test app / main app)
 }
 R.enter = (p, wk, adm) => {
-  if (!S.real) { save(); localStorage.setItem("sides_mode", "real"); S = loadS(true); }
+  if (!S.real) { save(); lsSet("sides_mode", "real"); S = loadS(true); }
   const old = S.user || {};
   S.user = { via: "privy", real: 1, did: p.privy_did, pid: p.id, email: esc(p.email || ""), ext: p.solana_address || "", name: esc(p.display_name || "you"), rawName: p.display_name || "",
     wallet: p.solana_address || "", walletKind: wk || old.walletKind || "", bal: old.pid === p.id ? (old.bal || 0) : 0, pk: 1, admin: !!adm, blocked: !!p.blocked_at, since: p.created_at };
@@ -97,7 +97,7 @@ R.enter = (p, wk, adm) => {
 };
 R.leave = (m, wipe) => {
   stopPoll();
-  if (S.real) { if (wipe) localStorage.removeItem("sides_real"); localStorage.setItem("sides_mode", "demo"); S = loadS(false); }
+  if (S.real) { if (wipe) localStorage.removeItem("sides_real"); lsSet("sides_mode", "demo"); S = loadS(false); }
   QRC = {}; closeM(); banner(); renderTop(); route(); if (m) toast(m);
 };
 

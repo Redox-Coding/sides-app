@@ -41,7 +41,7 @@ async function pull1(quiet) {
     if (MY.map(x => x.id + ":" + x.locked).join() !== was) { if (R.bal) R.bal(true); window.renderTop(); if (R.paintLocked) R.paintLocked(); } // 9-dic M1: locked money changed
     const fresh = ITEMS.filter(x => !x.read && x.id > LAST);
     if (fresh.length) {
-      LAST = Math.max.apply(null, fresh.map(x => x.id)); localStorage.setItem("sides_inbox_last", String(LAST));
+      LAST = Math.max.apply(null, fresh.map(x => x.id)); try { localStorage.setItem("sides_inbox_last", String(LAST)); } catch (_) {} // a full phone must not turn every poll into "couldn't load"
       if (fresh.some(x => x.kind === "offer_accepted" || x.kind === "sold") && R.sync) R.sync(); // sold listing / new ticket
       if (!quiet) toast((ICON[fresh[0].kind] || "🔔") + " " + esc(fresh[0].title) + (fresh.length > 1 ? " · +" + (fresh.length - 1) + " more" : ""));
     }
