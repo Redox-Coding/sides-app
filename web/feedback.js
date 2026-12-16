@@ -54,7 +54,7 @@ css.textContent = ":root{--fbgold:#f2c14e}.i-fb{--m:" + BUBBLE + "}"
  + ".fbtools label{display:flex;align-items:center;gap:6px;min-height:44px}.fbtools input{width:20px;height:20px}"
  + ".fbdlg .fblbl{display:block;margin-top:12px;font-weight:700;font-size:15px}"
  + ".fbdlg textarea{width:100%;box-sizing:border-box;min-height:96px;margin-top:6px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg,#0e0e12);color:var(--tx,#eee);font:inherit;font-size:16px;padding:10px}"
- + ".fbacts{display:flex;gap:8px;margin-top:12px}.fbacts .fbsend{flex:1;background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.fbacts .fbsend[disabled]{opacity:.6}.fbacts #fbCancel[aria-disabled=true]{opacity:.45;cursor:default}.fbdlg[aria-busy=true]>:is(.fbrow,.fbtl,.fbzoom,.fbshot,.fbshots,.fbtools,.fbsm:last-child){opacity:.5}"
+ + ".fbacts{display:flex;gap:8px;margin-top:12px}.fbacts .fbsend{flex:1;background:var(--acc,#a78bfa);color:#111;border:0;font-weight:700}.fbacts .fbsend[disabled]{opacity:.6}.fbacts #fbCancel[aria-disabled=true]{opacity:.45;cursor:default}.fbdlg[aria-busy=true]>:is(.fbrow,.fbtl,.fbzoom,.fbshot,.fbshots,.fbtools,.fbsm:last-child){opacity:.5}.fbdlg[aria-busy=true] :is(.fbshot,.fbzoom,.fbtl,.fbcols,.fbshots){pointer-events:none}"
  + ".fberr{color:var(--neg,#f87171);font-size:13px;margin-top:6px}.fbmeta{font-size:12px;color:var(--mut,#999);margin-top:8px}"
  + ".fbtl,.fbcols,.fbrow,.fbshots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.fbtl button,.fbcols>button[id],.fbrow button,.fbshots .fbadd{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--bd2,#333);background:var(--bg3,#222);color:var(--tx,#eee);font:inherit;font-size:15px;padding:0 10px;cursor:pointer}"
   + ".fbtl button.on,.fbrow .fbchip.on{background:var(--fbgold,#f2c14e);color:#1a1408;border-color:var(--fbgold,#f2c14e);font-weight:700}.fbtl button{font-size:18px;padding:0;width:44px}.fbtl button span{pointer-events:none}"
@@ -399,7 +399,8 @@ function bindView(c) {
   const ip = p => { const q = ZM.toImg(ST.v, p[0], p[1]); return [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]; };
   const drop = st => { const i = ST.shapes.indexOf(st); if (i >= 0) ST.shapes.splice(i, 1); };
   c.addEventListener("pointerdown", e => {
-    e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault(); if (ST.busy) return; // 14-dic (review of #559): greyed out while «Sending…», so it must not draw, pan or zoom
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
     P.set(e.pointerId, at(e));
     if (P.size === 1) {
       const p = at(e), w = ZM.width(ST.v), col = ST.color;
@@ -436,7 +437,7 @@ function bindView(c) {
   };
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
   c.addEventListener("contextmenu", e => e.preventDefault());
-  c.addEventListener("wheel", e => { e.preventDefault(); const p = at(e); const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; ZM.zoomAt(ST.v, Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.002), p[0], p[1]); redraw(); }, { passive: false });
+  c.addEventListener("wheel", e => { e.preventDefault(); if (ST.busy) return; const p = at(e); const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; ZM.zoomAt(ST.v, Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.002), p[0], p[1]); redraw(); }, { passive: false });
 }
 // short text on the picture: a small box right in the dialog (no browser prompt), Enter or OK puts it (not the Enter that confirms a Japanese/Chinese/Korean word)
 function addText(at) {
@@ -572,12 +573,14 @@ function openDialog(shot, ctx) {
   if (shot) {
     ST.cv = document.getElementById("fbCv"); bindView(ST.cv); useShot(0); setTool("pen"); setColor(COLORS[0][0]);
     if (window.ResizeObserver) { ST.ro = new ResizeObserver(() => layout()); ST.ro.observe(document.getElementById("fbShot")); }
-    document.getElementById("fbZin").onclick = () => zoomBy(1.5);
-    document.getElementById("fbZout").onclick = () => zoomBy(1 / 1.5);
-    document.getElementById("fbZfit").onclick = () => { ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); };
-    document.getElementById("fbUndo").onclick = undo;
-    document.getElementById("fbRedo").onclick = redoOp;
-    const bg = document.getElementById("fbBig"); bg.onclick = () => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; layout(); };
+    // 14-dic (review of #559): these looked off while «Sending…» but still zoomed, undid and resized
+    const idle = f => () => { if (ST && !ST.busy) f(); };
+    document.getElementById("fbZin").onclick = idle(() => zoomBy(1.5));
+    document.getElementById("fbZout").onclick = idle(() => zoomBy(1 / 1.5));
+    document.getElementById("fbZfit").onclick = idle(() => { ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); });
+    document.getElementById("fbUndo").onclick = idle(undo);
+    document.getElementById("fbRedo").onclick = idle(redoOp);
+    const bg = document.getElementById("fbBig"); bg.onclick = idle(() => { const s = document.getElementById("fbShot"); const on = s.classList.toggle("big"); bg.textContent = on ? "Smaller" : "Bigger"; layout(); });
     document.getElementById("fbTxtIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); putText(); } });
   }
   // 11-dic: the «write something first» message clears as soon as you type
@@ -612,7 +615,7 @@ function openDialog(shot, ctx) {
   };
   document.addEventListener("keydown", ST.esc, true);
   root.addEventListener("keydown", e => {
-    if (!ST || !ST.cv || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) return;
+    if (!ST || !ST.cv || ST.busy || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) return;
     if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(1.5); } else if (e.key === "-") { e.preventDefault(); zoomBy(1 / 1.5); }
     else if (e.key === "0") { e.preventDefault(); ZM.fitAll(ST.v); ZM.clamp(ST.v); redraw(); }
     else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); redoOp(); }
