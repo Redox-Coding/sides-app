@@ -45,3 +45,26 @@ jobs:
             echo "::group::$t"; node "tools/$t.js"; echo "::endgroup::"
           done
           node tools/probar_txguard.cjs
+
+  # 16-dic (Vacas, Redox's note on #717): browser tests in a real Chromium. They serve web/ locally and stub /api/*
+  # (no network to the API, no secrets). Playwright goes to a temp folder so package.json / the lockfile stay as they are.
+  ui-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Playwright + Chromium
+        run: |
+          npm i --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.64.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser tests
+        env:
+          PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
+        run: |
+          set -e
+          for t in probar_zoom_movil probar_clic_hoja; do
+            echo "::group::$t"; node "tools/$t.js"; echo "::endgroup::"
+          done
