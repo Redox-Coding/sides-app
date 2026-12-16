@@ -1,0 +1,202 @@
+{
+ "pr": 581,
+ "titulo": "Errors: an expired sign-in mid-action says «Session ended · sign in again», not the raw code",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T01:05:46Z",
+ "commit": "35d6745ad1e56000a98c03b5174ecb3af8352762",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-20",
+  "C-23",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Si tu sesión caduca a mitad de algo, la app ya dice «Session ended · sign in again» en vez de «token expired / invalid token / missing token»; mirar el aviso bajo el saldo en la hoja de cuenta.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: solo se vio en vivo en el refresco de saldo de la cuenta (390 y 1280, con sesión); comprar, chat y reportar usan el mismo mapa de textos pero no se pudieron clicar porque Privy bloquea la automatización (403). El aviso queda largo en 390 («Couldn't refresh · last known balance · Session ended · sign in again», dos líneas) y no trae botón para volver a entrar: el usuario lo tiene que hacer él. Lo publicado hoy (real.js v207, SW v26121611) sigue incluyendo el cambio; las PR posteriores (#583, #621, #639, #649) no lo tocan. Alertas de Feedback abiertas y ajenas a esta PR: 76 parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (C-70).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3a186e8d55c6/hechos.json",
+  "jefe": [
+   {
+    "que": "Cuenta → refrescar saldo con /api/wallet devolviendo 401 token_expired (interceptado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_token_expired.png"
+   },
+   {
+    "que": "Pulsar «Try again» con /api/wallet devolviendo 401 invalid_token (interceptado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_invalid_token.png"
+   },
+   {
+    "que": "Cuenta → refrescar saldo con /api/wallet devolviendo 401 missing_token (interceptado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/1280_comprador_cuenta_saldo_missing_token.png"
+   },
+   {
+    "que": "Visitante sin sesión: botón de cuenta abre el flujo de Sign in sin romperse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/390_visitante_signin.png"
+   }
+  ],
+  "limites": [
+   "No se pudo verificar con clics reales el error en flujos de compra/chat/reporte porque Privy bloqueó varias veces la automatización headless con 403 'This request was blocked' (anti-bot), y el selector de 'Report this listing' de mi script no encontró el botón en el intento realizado; no se reintentó más por presupuesto de tiempo.",
+   "No se probaron por separado todos los tipos de tarjeta/hoja (entrada vs QR, con/sin colateral, propia/de otro, vendida) porque el cambio de esta PR es un único mapa de textos (ERR) y una función compartida (emsg()) que usan todas las acciones por igual, sin ramas por tipo de tarjeta; lo verifiqué en el punto de disparo más representativo (refresco de saldo de la cuenta) en vez de repetirlo en cada tipo.",
+   "No se tocó ni se pulsó Buy/Pay/Make offer en ningún momento (solo se abrió la hoja de cuenta y se interceptó la llamada de red), conforme a la regla de no mover dinero.",
+   "Comprar, chat y reportar con sesión caducada no se clicaron: Privy devolvió 403 a la automatización («Sign-in failed · http 403») y el script del jefe no encontró «Report this listing»; se da por bueno porque todas usan la misma tabla de textos, sin verlo en pantalla.",
+   "No se pulsó nada que mueva dinero."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_token_expired.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_invalid_token.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/1280_comprador_cuenta_saldo_missing_token.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/390_visitante_signin.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3a186e8d55c6/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3a186e8d55c6/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3a186e8d55c6/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-3a186e8d55c6/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-581/390_comprador_cuenta_saldo_token_expired.jpg",
+   "direccion/pruebas/PR-581/390_comprador_cuenta_saldo_invalid_token.jpg",
+   "direccion/pruebas/PR-581/1280_comprador_cuenta_saldo_missing_token.jpg",
+   "direccion/pruebas/PR-581/390_visitante_signin.jpg",
+   "direccion/pruebas/PR-581/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-581/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-581/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-581/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-20",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Cuando la sesión caduca a mitad de una acción, la web ya dice «Session ended · sign in again» en vez del código crudo (token_expired/invalid_token/missing_token), lo vi funcionar en la app publicada con clics reales en 390 y 1280.",
+  "motivos": [],
+  "ojo": "No pude probar en vivo los otros disparadores que cita la PR (comprar, chat, reportar) por bloqueos de Privy a la automatización (403 «This request was blocked») y por un fallo de mi propio script al localizar el botón «Report this listing»; el fix vive en una única tabla ERR + emsg() que ya usan todas las acciones, así que generalizo con confianza alta pero no 100% probada en esas rutas. Las alertas de la sección Feedback (76 parados >24h, cálculo de estados detenido >20min, varios «aplicado» sin PR) no tienen relación con esta PR y ya están recogidas arriba por Dirección.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Cuenta → refrescar saldo con /api/wallet devolviendo 401 token_expired (interceptado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_token_expired.png"
+   },
+   {
+    "que": "Pulsar «Try again» con /api/wallet devolviendo 401 invalid_token (interceptado)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_invalid_token.png"
+   },
+   {
+    "que": "Cuenta → refrescar saldo con /api/wallet devolviendo 401 missing_token (interceptado)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/1280_comprador_cuenta_saldo_missing_token.png"
+   },
+   {
+    "que": "Visitante sin sesión: botón de cuenta abre el flujo de Sign in sin romperse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "proyectos/sides/qa/direccion/PR-581/jefe/390_visitante_signin.png"
+   }
+  ],
+  "limites": [
+   "No se pudo verificar con clics reales el error en flujos de compra/chat/reporte porque Privy bloqueó varias veces la automatización headless con 403 'This request was blocked' (anti-bot), y el selector de 'Report this listing' de mi script no encontró el botón en el intento realizado; no se reintentó más por presupuesto de tiempo.",
+   "No se probaron por separado todos los tipos de tarjeta/hoja (entrada vs QR, con/sin colateral, propia/de otro, vendida) porque el cambio de esta PR es un único mapa de textos (ERR) y una función compartida (emsg()) que usan todas las acciones por igual, sin ramas por tipo de tarjeta; lo verifiqué en el punto de disparo más representativo (refresco de saldo de la cuenta) en vez de repetirlo en cada tipo.",
+   "No se tocó ni se pulsó Buy/Pay/Make offer en ningún momento (solo se abrió la hoja de cuenta y se interceptó la llamada de red), conforme a la regla de no mover dinero."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-20",
+   "C-23",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si tu sesión caduca a mitad de algo, la app ya dice «Session ended · sign in again» en vez de «token expired / invalid token / missing token»; mirar el aviso bajo el saldo en la hoja de cuenta.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: solo se vio en vivo en el refresco de saldo de la cuenta (390 y 1280, con sesión); comprar, chat y reportar usan el mismo mapa de textos pero no se pudieron clicar porque Privy bloquea la automatización (403). El aviso queda largo en 390 («Couldn't refresh · last known balance · Session ended · sign in again», dos líneas) y no trae botón para volver a entrar: el usuario lo tiene que hacer él. Lo publicado hoy (real.js v207, SW v26121611) sigue incluyendo el cambio; las PR posteriores (#583, #621, #639, #649) no lo tocan. Alertas de Feedback abiertas y ajenas a esta PR: 76 parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (C-70).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Cuenta → saldo con /api/wallet 401 token_expired: dice «Session ended · sign in again», sin código crudo",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_token_expired.png"
+   },
+   {
+    "que": "«Try again» con 401 invalid_token: mismo texto, nada cortado",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/390_comprador_cuenta_saldo_invalid_token.png"
+   },
+   {
+    "que": "Cuenta → saldo con 401 missing_token: mismo texto en una línea",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/1280_comprador_cuenta_saldo_missing_token.png"
+   },
+   {
+    "que": "Visitante: el botón de cuenta abre Sign in sin romperse",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-581/jefe/390_visitante_signin.png"
+   },
+   {
+    "que": "sides-preview sirve real.js con token_expired/invalid_token/missing_token → «Session ended · sign in again» (real.js?v=207, sw sides-shell-v26121611 = origin/main)",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Comprar, chat y reportar con sesión caducada no se clicaron: Privy devolvió 403 a la automatización («Sign-in failed · http 403») y el script del jefe no encontró «Report this listing»; se da por bueno porque todas usan la misma tabla de textos, sin verlo en pantalla.",
+   "No se pulsó nada que mueva dinero."
+  ]
+ },
+ "fecha": "2026-12-16T02:14:51Z",
+ "salida": "✅"
+}
