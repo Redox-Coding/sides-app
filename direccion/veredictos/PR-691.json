@@ -1,0 +1,208 @@
+{
+ "pr": 691,
+ "titulo": "Loop: la lista de ahora, al día",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-15T11:11:05Z",
+ "commit": "4e8f72a18d3d1ccabcf961d47d2dc971f96830f5",
+ "ficheros": [
+  "web/loop.html"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-40"
+ ],
+ "linea": "La página Loop muestra al día la lista «Ahora y después» con su marca (en marcha, en cola, problema, cancelada); se lee bien en móvil y escritorio, con y sin sesión.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: (1) Las líneas que metió esta PR («Pay with. En marcha.», «Mobile. En marcha.», «UI feedback v0.6.6») eran títulos internos de PR que un lector no entiende (C-20); las vueltas siguientes (#699–#706) ya los sustituyeron por frases claras y lo publicado hoy se lee bien. (2) No comparto del todo la duda del jefe: el bloque está entre marcas <!-- ahora-auto -->, los commits salen cada ~10 min con el mismo título y coautor del servidor, lo que encaja con un script sin modelo fuera del repo; pero ese script no está en el repo y no se puede comprobar desde aquí. Además, 9 PR fusionadas al día solo para cambiar la hora y 4 líneas ensucian la cola de revisión de la Dirección. (3) Alertas C-70 abiertas y ajenas a esta PR: 73 feedback parados >24 h, tools/estado_feedback.py sin correr hace >20 min y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+ "criterio_nuevo": "💡 Las actualizaciones automáticas de páginas de estado (Loop) no abren una PR por vuelta: escriben en una rama de estado o se agrupan, para no llenar la cola de revisión con PR de solo hora.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/hechos.json",
+  "jefe": [
+   {
+    "que": "Cargar /loop.html sin sesión y comprobar que la fecha, leyenda y las 3 listas (Hecho/Ahora y después/Solo vosotros) se ven completas, sin cortes, 20 tareas listadas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html sin sesión en escritorio, misma comprobación",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html con cookies de sesión de comprador cargadas (storage_state), comprobar que el contenido es el mismo y no se rompe",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "Abrir #feedback sin sesión: debe pedir «Sign in» y no romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_seccion.png"
+   },
+   {
+    "que": "Abrir #feedback con el storage_state de comprador guardado, para ver las alertas de C-70",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_comprador.png"
+   }
+  ],
+  "limites": [
+   "No pude verificar la sección Feedback (#feedback) con sesión real: la sesión guardada en estado_comprador.json había caducado («Session ended · sign in again») y la llamada en vivo a realLogin() en la página principal se quedó colgada más de 60 s sin resolver S.user.real (lo intenté dos veces, maté el proceso ambas). Por tanto no puedo dar por buena ni mala la lista de alertas de C-70 (parados >24h, cálculo de estados sin correr, «aplicado» sin PR) para esta revisión; esas alertas ya venían reportadas en el encargo y no las genera esta PR.",
+   "Esta PR solo toca web/loop.html, una página interna de estado/changelog sin tarjetas, hojas, compra ni oferta. No aplica el checklist completo de tipos de tarjeta (entrada/QR, con y sin colateral, propia/de otro, vendida, con oferta) porque esta PR no toca esos flujos; lo señalo para que quede claro por qué no hay capturas de esos casos.",
+   "No comprobé si el commit publicado en sides-preview.vercel.app corresponde exactamente a 4e8f72a1 o ya incluye las 8 PR posteriores (#692-#706): el contenido visible en vivo (19:10 UTC, tareas pr-27/pr-21/paloma) coincide con el HEAD actual del repo, no con el estado justo tras #691 (11:10 UTC, pr-88/87/86/85), así que juzgo el patrón de commits más que el estado exacto que vio el usuario en el momento de #691.",
+   "Lo publicado hoy (19:10 UTC) ya incluye #699–#706; el estado justo tras #691 (11:10 UTC) solo se juzga por el diff: 4 líneas «En marcha» con títulos internos de PR.",
+   "La sesión de comprador había caducado («Session ended · sign in again»): la sección #feedback con sesión no se pudo ver; las alertas C-70 se toman del mensaje.",
+   "El script que reescribe el bloque <!-- ahora-auto --> no está en el repo; no puedo confirmar desde aquí que funcione sin modelo como dice la PR.",
+   "La PR solo toca web/loop.html (página de estado sin tarjetas, hojas ni dinero): no aplica la revisión por tipos de tarjeta ni la pasada base de tarjetas."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_visitante_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_visitante_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_comprador_loop.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_seccion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_comprador.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-8bb873377288/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-691/390_visitante_loop.jpg",
+   "direccion/pruebas/PR-691/1280_visitante_loop.jpg",
+   "direccion/pruebas/PR-691/390_comprador_loop.jpg",
+   "direccion/pruebas/PR-691/1280_feedback_seccion.jpg",
+   "direccion/pruebas/PR-691/1280_feedback_comprador.jpg",
+   "direccion/pruebas/PR-691/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-691/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40"
+  ],
+  "linea": "La página Loop carga bien en móvil y escritorio, sin sesión y con sesión, sin errores ni texto cortado; pero el título «se actualiza sola, sin modelo» no es cierto: es un agente editando la lista a mano cada vez, no un script automático.",
+  "motivos": [],
+  "ojo": "El diff de esta PR (y de las otras 8 fusionadas después con el mismo título: #692-#706) es solo cambiar la hora y reescribir a mano 4-5 líneas de la lista «Ahora y después». No hay ningún script ni código en el repo que lea propuestas abiertas automáticamente: es un agente editando HTML estático cada vuelta, al menos 99 veces en el historial de este fichero. La frase «la lista de ahora se actualiza sola. Sin modelo» no describe lo que realmente pasó. No rompe nada que vea el usuario, pero parece esfuerzo repetido sin automatizar de verdad lo prometido.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Cargar /loop.html sin sesión y comprobar que la fecha, leyenda y las 3 listas (Hecho/Ahora y después/Solo vosotros) se ven completas, sin cortes, 20 tareas listadas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html sin sesión en escritorio, misma comprobación",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Cargar /loop.html con cookies de sesión de comprador cargadas (storage_state), comprobar que el contenido es el mismo y no se rompe",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "Abrir #feedback sin sesión: debe pedir «Sign in» y no romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_seccion.png"
+   },
+   {
+    "que": "Abrir #feedback con el storage_state de comprador guardado, para ver las alertas de C-70",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_comprador.png"
+   }
+  ],
+  "limites": [
+   "No pude verificar la sección Feedback (#feedback) con sesión real: la sesión guardada en estado_comprador.json había caducado («Session ended · sign in again») y la llamada en vivo a realLogin() en la página principal se quedó colgada más de 60 s sin resolver S.user.real (lo intenté dos veces, maté el proceso ambas). Por tanto no puedo dar por buena ni mala la lista de alertas de C-70 (parados >24h, cálculo de estados sin correr, «aplicado» sin PR) para esta revisión; esas alertas ya venían reportadas en el encargo y no las genera esta PR.",
+   "Esta PR solo toca web/loop.html, una página interna de estado/changelog sin tarjetas, hojas, compra ni oferta. No aplica el checklist completo de tipos de tarjeta (entrada/QR, con y sin colateral, propia/de otro, vendida, con oferta) porque esta PR no toca esos flujos; lo señalo para que quede claro por qué no hay capturas de esos casos.",
+   "No comprobé si el commit publicado en sides-preview.vercel.app corresponde exactamente a 4e8f72a1 o ya incluye las 8 PR posteriores (#692-#706): el contenido visible en vivo (19:10 UTC, tareas pr-27/pr-21/paloma) coincide con el HEAD actual del repo, no con el estado justo tras #691 (11:10 UTC, pr-88/87/86/85), así que juzgo el patrón de commits más que el estado exacto que vio el usuario en el momento de #691."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-40"
+  ],
+  "linea": "La página Loop muestra al día la lista «Ahora y después» con su marca (en marcha, en cola, problema, cancelada); se lee bien en móvil y escritorio, con y sin sesión.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: (1) Las líneas que metió esta PR («Pay with. En marcha.», «Mobile. En marcha.», «UI feedback v0.6.6») eran títulos internos de PR que un lector no entiende (C-20); las vueltas siguientes (#699–#706) ya los sustituyeron por frases claras y lo publicado hoy se lee bien. (2) No comparto del todo la duda del jefe: el bloque está entre marcas <!-- ahora-auto -->, los commits salen cada ~10 min con el mismo título y coautor del servidor, lo que encaja con un script sin modelo fuera del repo; pero ese script no está en el repo y no se puede comprobar desde aquí. Además, 9 PR fusionadas al día solo para cambiar la hora y 4 líneas ensucian la cola de revisión de la Dirección. (3) Alertas C-70 abiertas y ajenas a esta PR: 73 feedback parados >24 h, tools/estado_feedback.py sin correr hace >20 min y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+  "criterio_nuevo": "💡 Las actualizaciones automáticas de páginas de estado (Loop) no abren una PR por vuelta: escriben en una rama de estado o se agrupan, para no llenar la cola de revisión con PR de solo hora.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Ver /loop.html sin sesión: fecha, leyenda y las 3 listas completas, sin cortes",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_visitante_loop.png"
+   },
+   {
+    "que": "Ver /loop.html sin sesión en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_visitante_loop.png"
+   },
+   {
+    "que": "Ver /loop.html con cookies de comprador: mismo contenido, nada roto",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/390_comprador_loop.png"
+   },
+   {
+    "que": "Abrir #feedback sin sesión: pide Sign in sin romperse",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_seccion.png"
+   },
+   {
+    "que": "Abrir #feedback con sesión guardada de comprador para ver alertas C-70",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-691/jefe/1280_feedback_comprador.png"
+   }
+  ],
+  "limites": [
+   "Lo publicado hoy (19:10 UTC) ya incluye #699–#706; el estado justo tras #691 (11:10 UTC) solo se juzga por el diff: 4 líneas «En marcha» con títulos internos de PR.",
+   "La sesión de comprador había caducado («Session ended · sign in again»): la sección #feedback con sesión no se pudo ver; las alertas C-70 se toman del mensaje.",
+   "El script que reescribe el bloque <!-- ahora-auto --> no está en el repo; no puedo confirmar desde aquí que funcione sin modelo como dice la PR.",
+   "La PR solo toca web/loop.html (página de estado sin tarjetas, hojas ni dinero): no aplica la revisión por tipos de tarjeta ni la pasada base de tarjetas."
+  ]
+ },
+ "fecha": "2026-12-16T00:18:12Z",
+ "salida": "✅"
+}
