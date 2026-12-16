@@ -1,0 +1,252 @@
+{
+ "pr": 715,
+ "titulo": "Chats: a private chat with someone whose name starts with an emoji shows the whole emoji in the avatar, not half of it (review of #583)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T02:46:14Z",
+ "commit": "c0e89bbc3d4aa0c9ecf1c8bccc5de21a9a2c6fbb",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-02",
+  "C-03",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "En Chats → «Private chats», quien tiene un nombre que empieza por emoji (😀 Tom, 👩🏽‍💻 Ana) ya sale con el emoji entero en su círculo, no con un símbolo roto; el resto de nombres sigue saliendo con su inicial.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie (ni el jefe ni la pasada base) ha visto la lista real de «Private chats» con sesión porque las sesiones de prueba de comprador están caducadas; apruebo por el código servido hoy + la prueba con sesión simulada del trabajador y mi comprobación de la función con 😀/👩🏽‍💻/🇪🇸. Hay que renovar estado_comprador antes de la próxima PR que solo se vea con sesión. Alertas Feedback (C-70) siguen abiertas: 77 parados >24 h, el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); ninguna es de esta PR.",
+ "criterio_nuevo": "💡 C-01 bis: si la sesión de pruebas de comprador está caducada, la pasada base debe marcarlo como fallo de infraestructura y renovarse antes de revisar PR que solo se ven con sesión (hoy la pasada base y el jefe chocaron con lo mismo).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e8e3a6fbc9e4/hechos.json",
+  "jefe": [
+   {
+    "que": "Diff del commit fusionado: dmListH() cambia esc(String(n)[0]||\"?\").toUpperCase() por esc(av1(n)), igual que el resto de avatares",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (revisión de código, git show)"
+   },
+   {
+    "que": "C-03: grep en TODO el código servido ahora mismo (app.js, real.js, market.js, pay.js, tickets.js, custody.js, flows.js, visitor.js, people.js, inbox.js) del patrón de avatar-letra viejo: solo aparece dentro de la propia función av1() (su fallback), ningún sitio se quedó sin arreglar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (grep sobre ficheros descargados de sides-preview.vercel.app)"
+   },
+   {
+    "que": "Publicado de verdad (C-52/C-50): index.html sirve real.js?v=211 y sw.js dice sides-shell-v26121750 (subida tras esta PR por los merges posteriores, incluye esc(av1(n)) vivo, ya no el patrón roto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (curl a sides-preview.vercel.app/real.js, real.js?v=211, sw.js)"
+   },
+   {
+    "que": "Chats sin sesión (1280, ratón): pulsar la pestaña Chats de la barra lleva a 'Sign in to see your chats', no rompe nada, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/1280_visitante_chats.png"
+   },
+   {
+    "que": "Carga inicial de la app en móvil (390, táctil), con localStorage sides_onb/sides_inst puestos: carga bien, pide Sign in, sin bloqueos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_estado_inicial.png"
+   },
+   {
+    "que": "Entrar con sesión de comprador (storage_state estado_comprador.json) y esperar S.user.real tras realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_login.png"
+   },
+   {
+    "que": "Mismo intento con el storage_state más reciente (estado_comprador_1215.json)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_login_1215.png"
+   }
+  ],
+  "limites": [
+   "No pude ver con mis propios clics la lista 'Private chats' con un peer cuyo nombre empiece por emoji ni su avatar completo, porque ninguno de los dos storage_state de comprador disponibles (estado_comprador.json del 9-dic, estado_comprador_1215.json del 15-dic) mantenía una sesión Privy válida en sides-preview: la app detecta el token caducado, se sale sola de modo real y pide 'Sign in to Dentro' otra vez (código real.js línea ~91-100, comprobado con S y localStorage). Reintentar el login con estado_comprador_1215.json además chocó una vez con un bloqueo 403 del borde de Vercel/Cloudflare por exceso de peticiones en poco tiempo.",
+   "Por C-01 no doy por bueno con sesión lo que solo vi con sesión: el aprobado se apoya en que el código en vivo servido ahora mismo (no solo el diff) tiene exactamente esc(av1(n)) y ya no el patrón roto, más la prueba del propio trabajador (dmav1612.cjs, PASS 3/3 con nombres '😀 Tom' y '👩🏽‍💻 Ana' simulando la respuesta de /api/chat?rooms=1, 0 errores JS) que si usa sesión simulada con los casos exactos que toca la PR.",
+   "No encontré ningún feedback (8 caracteres) enlazado a esta PR en FEEDBACK.md ni en el texto de la PR, así que 'feedback' queda vacío.",
+   "No until probé todas las combinaciones de tarjeta/hoja de C-03 con clic real (con/sin colateral, propia/de otro, vendida) porque esta PR toca solo un sitio muy concreto (avatar en la lista de 'Private chats'), no tarjetas de anuncio; el resto de tipos de av1() ya estaban cubiertos y sin tocar desde #583.",
+   "No se ha visto con clic real la lista «Private chats» con sesión ni un compañero con nombre emoji: las sesiones de comprador guardadas (9-dic y 15-dic) están caducadas y la pasada base tampoco entró con sesión; un reintento del jefe dio 403 del borde por exceso de peticiones.",
+   "El aprobado descansa en el código servido hoy, la función av1 probada con los mismos nombres y la prueba del trabajador (dmav1612.cjs, sesión simulada, PASS 3/3 en iPhone 13, Pixel 7 y 320 px, antes FAIL en main).",
+   "No hay feedback (id de 8 caracteres) enlazado a esta PR; es seguimiento de la revisión cruzada de #583."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/1280_visitante_chats.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e8e3a6fbc9e4/hechos.json",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e8e3a6fbc9e4/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_login_1215.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e8e3a6fbc9e4/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e8e3a6fbc9e4/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-715/1280_visitante_chats.jpg",
+   "direccion/pruebas/PR-715/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-715/explora_login.jpg",
+   "direccion/pruebas/PR-715/explora_login_1215.jpg",
+   "direccion/pruebas/PR-715/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-715/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-03",
+   "C-51",
+   "C-52",
+   "C-50"
+  ],
+  "linea": "El avatar del chat privado ya muestra el emoji entero del nombre (antes salía medio emoji roto); cambio mínimo de una línea, reutiliza av1() que ya usan cabecera, tarjetas, hojas y perfil, y sigue correcto en lo publicado hoy tras los merges posteriores.",
+  "motivos": [],
+  "ojo": "No pude ejecutar clics reales sobre la lista real de 'Private chats' con sesión (el storage_state de comprador tenía el token de Privy caducado y la app volvió sola a modo demo pidiendo login); doy el cambio por bueno con base en el código en vivo y la prueba del trabajador, no en un clic mío sobre el dato real.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff del commit fusionado: dmListH() cambia esc(String(n)[0]||\"?\").toUpperCase() por esc(av1(n)), igual que el resto de avatares",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (revisión de código, git show)"
+   },
+   {
+    "que": "C-03: grep en TODO el código servido ahora mismo (app.js, real.js, market.js, pay.js, tickets.js, custody.js, flows.js, visitor.js, people.js, inbox.js) del patrón de avatar-letra viejo: solo aparece dentro de la propia función av1() (su fallback), ningún sitio se quedó sin arreglar",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (grep sobre ficheros descargados de sides-preview.vercel.app)"
+   },
+   {
+    "que": "Publicado de verdad (C-52/C-50): index.html sirve real.js?v=211 y sw.js dice sides-shell-v26121750 (subida tras esta PR por los merges posteriores, incluye esc(av1(n)) vivo, ya no el patrón roto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (curl a sides-preview.vercel.app/real.js, real.js?v=211, sw.js)"
+   },
+   {
+    "que": "Chats sin sesión (1280, ratón): pulsar la pestaña Chats de la barra lleva a 'Sign in to see your chats', no rompe nada, 0 errores JS",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/1280_visitante_chats.png"
+   },
+   {
+    "que": "Carga inicial de la app en móvil (390, táctil), con localStorage sides_onb/sides_inst puestos: carga bien, pide Sign in, sin bloqueos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_estado_inicial.png"
+   },
+   {
+    "que": "Entrar con sesión de comprador (storage_state estado_comprador.json) y esperar S.user.real tras realLogin()",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_login.png"
+   },
+   {
+    "que": "Mismo intento con el storage_state más reciente (estado_comprador_1215.json)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/explora_login_1215.png"
+   }
+  ],
+  "limites": [
+   "No pude ver con mis propios clics la lista 'Private chats' con un peer cuyo nombre empiece por emoji ni su avatar completo, porque ninguno de los dos storage_state de comprador disponibles (estado_comprador.json del 9-dic, estado_comprador_1215.json del 15-dic) mantenía una sesión Privy válida en sides-preview: la app detecta el token caducado, se sale sola de modo real y pide 'Sign in to Dentro' otra vez (código real.js línea ~91-100, comprobado con S y localStorage). Reintentar el login con estado_comprador_1215.json además chocó una vez con un bloqueo 403 del borde de Vercel/Cloudflare por exceso de peticiones en poco tiempo.",
+   "Por C-01 no doy por bueno con sesión lo que solo vi con sesión: el aprobado se apoya en que el código en vivo servido ahora mismo (no solo el diff) tiene exactamente esc(av1(n)) y ya no el patrón roto, más la prueba del propio trabajador (dmav1612.cjs, PASS 3/3 con nombres '😀 Tom' y '👩🏽‍💻 Ana' simulando la respuesta de /api/chat?rooms=1, 0 errores JS) que si usa sesión simulada con los casos exactos que toca la PR.",
+   "No encontré ningún feedback (8 caracteres) enlazado a esta PR en FEEDBACK.md ni en el texto de la PR, así que 'feedback' queda vacío.",
+   "No until probé todas las combinaciones de tarjeta/hoja de C-03 con clic real (con/sin colateral, propia/de otro, vendida) porque esta PR toca solo un sitio muy concreto (avatar en la lista de 'Private chats'), no tarjetas de anuncio; el resto de tipos de av1() ya estaban cubiertos y sin tocar desde #583."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-03",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "En Chats → «Private chats», quien tiene un nombre que empieza por emoji (😀 Tom, 👩🏽‍💻 Ana) ya sale con el emoji entero en su círculo, no con un símbolo roto; el resto de nombres sigue saliendo con su inicial.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie (ni el jefe ni la pasada base) ha visto la lista real de «Private chats» con sesión porque las sesiones de prueba de comprador están caducadas; apruebo por el código servido hoy + la prueba con sesión simulada del trabajador y mi comprobación de la función con 😀/👩🏽‍💻/🇪🇸. Hay que renovar estado_comprador antes de la próxima PR que solo se vea con sesión. Alertas Feedback (C-70) siguen abiertas: 77 parados >24 h, el cálculo de estados (tools/estado_feedback.py) lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); ninguna es de esta PR.",
+  "criterio_nuevo": "💡 C-01 bis: si la sesión de pruebas de comprador está caducada, la pasada base debe marcarlo como fallo de infraestructura y renovarse antes de revisar PR que solo se ven con sesión (hoy la pasada base y el jefe chocaron con lo mismo).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Diff fusionado: el círculo de cada chat privado usa av1(n), la misma función que cabecera, tarjetas, perfil y «Your orders»; sube real.js?v=211 y la versión del SW",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (git show c0e89bbc)"
+   },
+   {
+    "que": "Publicado hoy: index.html sirve real.js?v=211, sw.js sides-shell-v26121750 y real.js en vivo tiene esc(av1(n)) en «Private chats»; los merges posteriores no lo deshicieron",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (curl a sides-preview.vercel.app)"
+   },
+   {
+    "que": "La función av1 servida hoy en app.js, ejecutada con «😀 Tom», «👩🏽‍💻 Ana», «zoe», «🇪🇸 Pepe», vacío y «Dentro user» → 😀, 👩🏽‍💻, Z, 🇪🇸, ?, D (emoji entero, letras en mayúscula)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "n/a (node con el código en vivo)"
+   },
+   {
+    "que": "Chats sin sesión en 1280: pide «Sign in to see your chats», limpio, sin errores",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-715/jefe/1280_visitante_chats.png"
+   },
+   {
+    "que": "Pasada base: 0 errores JS con y sin sesión en las pantallas recorridas",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e8e3a6fbc9e4/hechos.json"
+   },
+   {
+    "que": "Entrar como comprador (pasada base y jefe): la sesión guardada está caducada y la app pide «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-e8e3a6fbc9e4/390_comprador_mercado.png"
+   }
+  ],
+  "limites": [
+   "No se ha visto con clic real la lista «Private chats» con sesión ni un compañero con nombre emoji: las sesiones de comprador guardadas (9-dic y 15-dic) están caducadas y la pasada base tampoco entró con sesión; un reintento del jefe dio 403 del borde por exceso de peticiones.",
+   "El aprobado descansa en el código servido hoy, la función av1 probada con los mismos nombres y la prueba del trabajador (dmav1612.cjs, sesión simulada, PASS 3/3 en iPhone 13, Pixel 7 y 320 px, antes FAIL en main).",
+   "No hay feedback (id de 8 caracteres) enlazado a esta PR; es seguimiento de la revisión cruzada de #583."
+  ]
+ },
+ "fecha": "2026-12-16T07:11:48Z",
+ "salida": "✅"
+}
