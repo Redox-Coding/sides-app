@@ -1,0 +1,175 @@
+{
+ "pr": 728,
+ "titulo": "Session ended mid-action: a 401 token_expired on a vote/chat/save signs the app out so Sign in is back; other 401s (claim signature) don't (real.js v215, SW v26121780)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T08:02:36Z",
+ "commit": "50809060d5790bc978e5ed46c828e01627ba9f9c",
+ "ficheros": [
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-12",
+  "C-11",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Si tu sesión caduca mientras votas, escribes en un chat o guardas algo, Dentro te saca y vuelve a enseñar «Sign in», en vez de dejarte como si siguieras dentro y fallando a cada toque; un error de firma al reclamar los puntos del día no te saca.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión. Ni el jefe, ni la pasada base, ni yo pudimos entrar o completar el script en este servidor: los módulos de inicio de sesión dan 403, la carga es alta (load 4,8) y Playwright se queda colgado. El ✅ se apoya en el cambio, que es pequeño y hace lo que dice, y en las pruebas 3/3 del trabajador en tres tamaños. Hay que comprobarlo con sesión real (votar o escribir en un chat con la sesión caducada → sale «Sign in») en cuanto el login vuelva a funcionar. Además, la PR no añade punto en la 🧪 Test guide (C-54). Las alertas de #feedback siguen abiertas y no tocan a esta PR: 81 feedback parados más de 24 h, el cálculo de estados lleva más de 20 min sin correr y hay «aplicado» sin PR (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…) (C-70).",
+ "criterio_nuevo": "💡 Si el login de pruebas está caído, los cambios que solo se ven con sesión se aprueban como «sin revisar con sesión» y se vuelven a mirar automáticamente en la siguiente pasada con login, para que no se queden con un ✅ sin prueba (C-01).",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/hechos.json",
+  "jefe": [
+   {
+    "que": "390_visitante_mercado: entra sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "votar 👍 sin sesión: pide Sign in, no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_voto_sin_sesion.png"
+   }
+  ],
+  "limites": [
+   "No pude iniciar sesión (realLogin + storage_state) en este entorno para probar con sesión: los módulos de Privy (privy/c-*.js) devuelven 403 de forma repetida, tanto con el storage_state de 09-dic (expirado: 'Unable to refresh tokens') como con uno de 15-dic recién creado. Esto bloqueó los 4 casos centrales de esta PR: votar con 401 → cierre de sesión, enviar chat con 401 → cierre de sesión, guardar valoración con 401 → cierre de sesión, y el control del claim diario con 401 challenge_expired → NO debe cerrar sesión.",
+   "El servidor donde corro Playwright está muy cargado (load average ~4.9 en 4 núcleos, swap casi al 85%), lo que provocó varios timeouts de red en Chromium (goto) incluso cuando curl al mismo dominio respondía 200 al instante; no pude repetir la prueba de visitante en 1280 por esto.",
+   "No pude confirmar en vivo la sección #feedback (C-70) de esta PR por la misma limitación de sesión.",
+   "Mi juicio de los 4 casos centrales se apoya en la revisión del diff (correcto, acotado, coherente) y en las pruebas Playwright que el trabajador describe en la PR (3/3 en vote, chat y control, en 3 tamaños), más la comprobación de que el código sigue igual en origin/main tras los dos PR posteriores que tocan real.js.",
+   "No se pudo probar con sesión. El login de Privy da 403 en este servidor (al jefe y a la pasada base) y mi script con la sesión simulada y el 401 de la API también simulado se quedó colgado al cargar la página y lo cortó el tiempo límite (ceo_prueba.py). Por eso no he visto en vivo los cuatro casos: votar, chat y guardar con la sesión caducada, y el control del claim diario.",
+   "Lo posterior no lo rompe: #729 y #733 tocan real.js pero no esa línea, que sigue igual en origin/main y en el real.js publicado.",
+   "La pasada base no registra errores JS (errores_js vacío), pero no cubre el estado con sesión."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_voto_sin_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/1280_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-728/390_visitante_mercado.jpg",
+   "direccion/pruebas/PR-728/390_visitante_voto_sin_sesion.jpg",
+   "direccion/pruebas/PR-728/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-728/1280_comprador_mercado.jpg",
+   "direccion/pruebas/PR-728/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-728/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-728/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-728/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-11",
+   "C-12"
+  ],
+  "linea": "Si tu sesión caduca mientras votas, escribes en un chat o guardas algo, ahora te saca y te vuelve a poner Sign in, en vez de dejarte \"dentro\" fallando cada toque; el aviso de reclamar puntos del día no te saca por un error normal de firma.",
+  "motivos": [],
+  "ojo": "No pude probar en vivo el caso con sesión (votar/chat/guardar con 401 y el control del claim) porque realLogin() falla en este entorno: los módulos de Privy (privy/c-*.js) responden 403 de forma repetida al intentar iniciar sesión, con el storage_state de 09-dic (caducado, 'Unable to refresh tokens') y también con uno más reciente de 15-dic (403 en los chunks). El sistema además está muy cargado (load avg ~4.9, swap casi lleno), lo que añadió timeouts de red en Playwright aunque curl sí respondía 200. Sí pude confirmar en vivo, sin sesión, que tocar 👍 sigue pidiendo iniciar sesión sin romperse (390). El cambio de código es pequeño, acotado y coherente con lo descrito: una regex de códigos de sesión, un R.leave() diferido con setTimeout(0) para no pisar el catch de quien llama, excluye explícitamente los 401 del claim diario (challenge_expired/bad_nonce), y sigue intacto en origin/main tras los dos PR posteriores (#729, #733) que tocan real.js sin rozar esa línea. Las pruebas Playwright que describe el trabajador (3/3 en los 3 casos, en 3 tamaños) son detalladas y coherentes con el diff.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390_visitante_mercado: entra sin sesión",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "votar 👍 sin sesión: pide Sign in, no rompe",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_voto_sin_sesion.png"
+   }
+  ],
+  "limites": [
+   "No pude iniciar sesión (realLogin + storage_state) en este entorno para probar con sesión: los módulos de Privy (privy/c-*.js) devuelven 403 de forma repetida, tanto con el storage_state de 09-dic (expirado: 'Unable to refresh tokens') como con uno de 15-dic recién creado. Esto bloqueó los 4 casos centrales de esta PR: votar con 401 → cierre de sesión, enviar chat con 401 → cierre de sesión, guardar valoración con 401 → cierre de sesión, y el control del claim diario con 401 challenge_expired → NO debe cerrar sesión.",
+   "El servidor donde corro Playwright está muy cargado (load average ~4.9 en 4 núcleos, swap casi al 85%), lo que provocó varios timeouts de red en Chromium (goto) incluso cuando curl al mismo dominio respondía 200 al instante; no pude repetir la prueba de visitante en 1280 por esto.",
+   "No pude confirmar en vivo la sección #feedback (C-70) de esta PR por la misma limitación de sesión.",
+   "Mi juicio de los 4 casos centrales se apoya en la revisión del diff (correcto, acotado, coherente) y en las pruebas Playwright que el trabajador describe en la PR (3/3 en vote, chat y control, en 3 tamaños), más la comprobación de que el código sigue igual en origin/main tras los dos PR posteriores que tocan real.js."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-12",
+   "C-11",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si tu sesión caduca mientras votas, escribes en un chat o guardas algo, Dentro te saca y vuelve a enseñar «Sign in», en vez de dejarte como si siguieras dentro y fallando a cada toque; un error de firma al reclamar los puntos del día no te saca.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie lo ha visto en vivo con sesión. Ni el jefe, ni la pasada base, ni yo pudimos entrar o completar el script en este servidor: los módulos de inicio de sesión dan 403, la carga es alta (load 4,8) y Playwright se queda colgado. El ✅ se apoya en el cambio, que es pequeño y hace lo que dice, y en las pruebas 3/3 del trabajador en tres tamaños. Hay que comprobarlo con sesión real (votar o escribir en un chat con la sesión caducada → sale «Sign in») en cuanto el login vuelva a funcionar. Además, la PR no añade punto en la 🧪 Test guide (C-54). Las alertas de #feedback siguen abiertas y no tocan a esta PR: 81 feedback parados más de 24 h, el cálculo de estados lleva más de 20 min sin correr y hay «aplicado» sin PR (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…) (C-70).",
+  "criterio_nuevo": "💡 Si el login de pruebas está caído, los cambios que solo se ven con sesión se aprueban como «sin revisar con sesión» y se vuelven a mirar automáticamente en la siguiente pasada con login, para que no se queden con un ✅ sin prueba (C-01).",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "mercado sin sesión (captura del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_mercado.png"
+   },
+   {
+    "que": "tocar 👍 sin sesión: «Sign in first», no se rompe (captura del jefe)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-728/jefe/390_visitante_voto_sin_sesion.png"
+   },
+   {
+    "que": "pasada base: entrar como comprador abre «Sign in to Dentro» (Privy) y no llega a iniciar sesión",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "no probado",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/390_comprador_mercado.png"
+   },
+   {
+    "que": "pasada base: lo mismo en escritorio",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "no probado",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-407be6b62934/1280_comprador_mercado.png"
+   },
+   {
+    "que": "lo publicado lleva la PR: sides-preview sirve real.js?v=217 (posterior a la v215), ese fichero contiene el cierre de sesión por 401 y el SW es sides-shell-v26121840",
+    "tamano": "-",
+    "sesion": "-",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No se pudo probar con sesión. El login de Privy da 403 en este servidor (al jefe y a la pasada base) y mi script con la sesión simulada y el 401 de la API también simulado se quedó colgado al cargar la página y lo cortó el tiempo límite (ceo_prueba.py). Por eso no he visto en vivo los cuatro casos: votar, chat y guardar con la sesión caducada, y el control del claim diario.",
+   "Lo posterior no lo rompe: #729 y #733 tocan real.js pero no esa línea, que sigue igual en origin/main y en el real.js publicado.",
+   "La pasada base no registra errores JS (errores_js vacío), pero no cubre el estado con sesión."
+  ]
+ },
+ "fecha": "2026-12-16T10:01:07Z",
+ "salida": "✅"
+}
