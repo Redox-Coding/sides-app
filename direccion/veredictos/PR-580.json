@@ -1,0 +1,238 @@
+{
+ "pr": 580,
+ "titulo": "Ask Dentro to step in: taps inside no longer open the ticket; Leave the list: one full-width button; test guide lock points for Withdraw, Accept/Decline, Ask Dentro, Leave the list and Set your name (follow-up #493, #494, #495, #497, #500)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T00:53:31Z",
+ "commit": "abdef252badb5e57535d1e2277278f9fab97dd73",
+ "ficheros": [
+  "web/app.js",
+  "web/guide.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-10",
+  "C-54",
+  "C-50",
+  "C-52",
+  "C-12"
+ ],
+ "linea": "En «Ask Dentro to step in» tocar Details, el texto o «Reason» ya no cierra la hoja ni abre el pedido; en un side event en cuya lista estás queda un único botón «Leave the list» de ancho completo (adiós a «Stop notifying me»); y la guía de pruebas trae los puntos para comprobar que Withdraw, Accept/Decline, Ask Dentro, Leave the list y Set your name no se cierran mientras envían.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no hubo clics reales con sesión (C-01): la sesión de prueba «comprador» está caducada (la pasada base tampoco entra: sale «Sign in to Dentro») y desde este servidor el Chromium headless ni siquiera carga sides-preview (timeout/403), así que Ask Dentro, Leave the list y los bloqueos solo están verificados leyendo el código publicado y con los PASS ×3 del trabajador; que alguien con cuenta pase los puntos ?t=dispute-steps-in y ?t=side-leave en el móvil. La guía también trae dos puntos de #504 (sell-first-leave, sell-publish-leave): la descripción menciona #504 pero el título no (C-53). C-70 sigue en rojo en #feedback: 75 parados >24 h, el cálculo de estados sin correr >20 min y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+ "criterio_nuevo": "💡 Antes de revisar una PR que solo cambia algo visible con sesión, la Dirección comprueba que la sesión de prueba entra; si está caducada, se renueva (o se avisa a Redox) en vez de aprobar solo por lectura de código.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f5acdc46b6a9/hechos.json",
+  "jefe": [
+   {
+    "que": "Guía de pruebas (#guide) muestra los 5 puntos de la PR con su texto actualizado (Withdraw: locked while it runs / Accept or decline: locked while it sends / Ask Dentro to step in: locked while it sends / Leave the list / Set your name)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/390_visitante_guia_puntos.png"
+   },
+   {
+    "que": "Guía de pruebas (#guide) muestra los mismos puntos en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/1280_visitante_guia_puntos.png"
+   },
+   {
+    "que": "Revisión de código (diff abdef252): app.js cambia 'mBody.dataset.o' por 'mBody.dataset.ask' en openAskSides; confirmado que [data-o] es parte del selector CLK que delega clics a openOrder(), así que antes un tap en Details/texto/Reason sin tocar un control concreto subía por el DOM hasta mBody (que llevaba data-o=oid) y disparaba 'openOrder' (cierra hoja, abre ticket). Con dataset.ask ya no coincide con ningún selector de clic y el tap no hace nada, tal y como pide el punto de guía dispute-steps-in.",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Revisión de código (diff abdef252): real.js sustituye los dos botones de salir de una lista de side event ('Leave the list' de 37px + 'Stop notifying me' sin backend) por un único <button class=\"btn sec full\" data-runwant=...>Leave the list</button> que reutiliza el mismo candado (relLock) que ya bloqueaba Withdraw; coincide con lo descrito en #497 y con el nuevo punto de guía side-leave.",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Intento de abrir la app con storage_state de comprador (estado_comprador.json) y realLogin()/S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/debug_login_390.txt"
+   },
+   {
+    "que": "Deep link ?t=name con la sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/1280_comprador_set_name_hoja.png"
+   }
+  ],
+  "limites": [
+   "La cookie __cf_bm de Cloudflare para privy.io en estado_comprador.json caducó el 2026-12-09 (hoy 16-dic): Privy devuelve 401 al validar la sesión, real.js cierra sesión sola (S.user queda null) y algún deep-link ?t= llegó a devolver 403 'This request was blocked' de Cloudflare. No es un fallo de la PR; es la credencial de prueba caducada.",
+   "Por lo anterior no pude hacer clics reales con sesión sobre: Ask Dentro to step in (tocar Details/texto/Reason sin cerrar la hoja), Leave the list (botón único + bloqueo durante 'Leaving…'), Withdraw/Accept-Decline con ✕/fuera/Escape/Atrás, ni abrir de verdad 'Set your name' (tampoco pulsé Save a propósito: cambia el nombre una sola vez de forma irreversible).",
+   "No comparé línea a línea los diffs de las 4 PR fusionadas después (#583, #581, #584, #582) contra los cambios exactos de esta PR; solo confirmé que 'dataset.ask' y el botón único 'Leave the list' siguen presentes en origin/main (HEAD f5acdc46), así que no fueron revertidos.",
+   "No se gastó dinero de prueba ni se envió ninguna compra, oferta, aceptación o rechazo, siguiendo la regla del área.",
+   "Alertas de #feedback (75 parados >24h, cálculo de estados parado, 'aplicado' sin PR): no se investigaron por ser ajenas al alcance de esta PR; se mencionan porque el mensaje pide apuntarlas si siguen abiertas.",
+   "Sesión de prueba caducada (jefe y pasada base): ningún clic con sesión en Ask Dentro, Leave the list, Withdraw, Accept/Decline ni Set your name.",
+   "El navegador headless de este servidor no carga sides-preview (timeout/403 del firewall), así que no pude repetir los taps ni siquiera abriendo la hoja a mano.",
+   "No se pulsó nada que mueva dinero ni se cambió el nombre (es irreversible).",
+   "Sin feedback enlazado: juzgado contra la descripción de la PR (devoluciones #493, #494, #495, #497, #500, #504)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/390_visitante_guia_puntos.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/1280_visitante_guia_puntos.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/ceo_ask_taps.log",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f5acdc46b6a9/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/1280_comprador_set_name_hoja.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f5acdc46b6a9/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f5acdc46b6a9/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-580/390_visitante_guia_puntos.jpg",
+   "direccion/pruebas/PR-580/1280_visitante_guia_puntos.jpg",
+   "direccion/pruebas/PR-580/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-580/1280_comprador_set_name_hoja.jpg",
+   "direccion/pruebas/PR-580/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-580/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-10",
+   "C-54",
+   "C-50",
+   "C-01"
+  ],
+  "linea": "Arregla de raíz que tocar Details/texto/Reason en «Ask Dentro to step in» cerrara la hoja y abriera el ticket (colisión de atributo con el código que abre tickets), deja un único botón «Leave the list» de ancho completo en vez de los dos de antes, y añade a la guía de pruebas los puntos de bloqueo de Withdraw, Accept/Decline, Ask Dentro, Leave the list y Set your name.",
+  "motivos": [],
+  "ojo": "No pude probar con la sesión 'comprador' (cookie cf_bm de Cloudflare para privy.io caducada el 2026-12-09, hoy 2026-12-16): la app cierra la sesión sola y algunos enlaces ?t= devuelven 403 de Cloudflare. No es un fallo de la PR, pero significa que el comportamiento de bloqueo de hoja (Ask Dentro, Leave the list, Withdraw, Accept/Decline) solo quedó verificado por lectura del código (coincide exactamente con lo descrito: antes 'mBody.dataset.o' colisionaba con el selector que abre tickets [data-o], ahora usa 'dataset.ask') y por las capturas/tests que dice el trabajador que corrió (PASS x3 en sus scripts), no por clics míos en vivo. También veo que esta misma PR añade a guide.js dos puntos nuevos de #504 (sell-first-leave, sell-publish-leave) que no están en el título ni en la descripción (C-53, una PR un propósito); no afecta a lo prometido pero conviene que el trabajador lo declare la próxima vez.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Guía de pruebas (#guide) muestra los 5 puntos de la PR con su texto actualizado (Withdraw: locked while it runs / Accept or decline: locked while it sends / Ask Dentro to step in: locked while it sends / Leave the list / Set your name)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/390_visitante_guia_puntos.png"
+   },
+   {
+    "que": "Guía de pruebas (#guide) muestra los mismos puntos en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/1280_visitante_guia_puntos.png"
+   },
+   {
+    "que": "Revisión de código (diff abdef252): app.js cambia 'mBody.dataset.o' por 'mBody.dataset.ask' en openAskSides; confirmado que [data-o] es parte del selector CLK que delega clics a openOrder(), así que antes un tap en Details/texto/Reason sin tocar un control concreto subía por el DOM hasta mBody (que llevaba data-o=oid) y disparaba 'openOrder' (cierra hoja, abre ticket). Con dataset.ask ya no coincide con ningún selector de clic y el tap no hace nada, tal y como pide el punto de guía dispute-steps-in.",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Revisión de código (diff abdef252): real.js sustituye los dos botones de salir de una lista de side event ('Leave the list' de 37px + 'Stop notifying me' sin backend) por un único <button class=\"btn sec full\" data-runwant=...>Leave the list</button> que reutiliza el mismo candado (relLock) que ya bloqueaba Withdraw; coincide con lo descrito en #497 y con el nuevo punto de guía side-leave.",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Intento de abrir la app con storage_state de comprador (estado_comprador.json) y realLogin()/S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/debug_login_390.txt"
+   },
+   {
+    "que": "Deep link ?t=name con la sesión comprador",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/1280_comprador_set_name_hoja.png"
+   }
+  ],
+  "limites": [
+   "La cookie __cf_bm de Cloudflare para privy.io en estado_comprador.json caducó el 2026-12-09 (hoy 16-dic): Privy devuelve 401 al validar la sesión, real.js cierra sesión sola (S.user queda null) y algún deep-link ?t= llegó a devolver 403 'This request was blocked' de Cloudflare. No es un fallo de la PR; es la credencial de prueba caducada.",
+   "Por lo anterior no pude hacer clics reales con sesión sobre: Ask Dentro to step in (tocar Details/texto/Reason sin cerrar la hoja), Leave the list (botón único + bloqueo durante 'Leaving…'), Withdraw/Accept-Decline con ✕/fuera/Escape/Atrás, ni abrir de verdad 'Set your name' (tampoco pulsé Save a propósito: cambia el nombre una sola vez de forma irreversible).",
+   "No comparé línea a línea los diffs de las 4 PR fusionadas después (#583, #581, #584, #582) contra los cambios exactos de esta PR; solo confirmé que 'dataset.ask' y el botón único 'Leave the list' siguen presentes en origin/main (HEAD f5acdc46), así que no fueron revertidos.",
+   "No se gastó dinero de prueba ni se envió ninguna compra, oferta, aceptación o rechazo, siguiendo la regla del área.",
+   "Alertas de #feedback (75 parados >24h, cálculo de estados parado, 'aplicado' sin PR): no se investigaron por ser ajenas al alcance de esta PR; se mencionan porque el mensaje pide apuntarlas si siguen abiertas."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-10",
+   "C-54",
+   "C-50",
+   "C-52",
+   "C-12"
+  ],
+  "linea": "En «Ask Dentro to step in» tocar Details, el texto o «Reason» ya no cierra la hoja ni abre el pedido; en un side event en cuya lista estás queda un único botón «Leave the list» de ancho completo (adiós a «Stop notifying me»); y la guía de pruebas trae los puntos para comprobar que Withdraw, Accept/Decline, Ask Dentro, Leave the list y Set your name no se cierran mientras envían.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no hubo clics reales con sesión (C-01): la sesión de prueba «comprador» está caducada (la pasada base tampoco entra: sale «Sign in to Dentro») y desde este servidor el Chromium headless ni siquiera carga sides-preview (timeout/403), así que Ask Dentro, Leave the list y los bloqueos solo están verificados leyendo el código publicado y con los PASS ×3 del trabajador; que alguien con cuenta pase los puntos ?t=dispute-steps-in y ?t=side-leave en el móvil. La guía también trae dos puntos de #504 (sell-first-leave, sell-publish-leave): la descripción menciona #504 pero el título no (C-53). C-70 sigue en rojo en #feedback: 75 parados >24 h, el cálculo de estados sin correr >20 min y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+  "criterio_nuevo": "💡 Antes de revisar una PR que solo cambia algo visible con sesión, la Dirección comprueba que la sesión de prueba entra; si está caducada, se renueva (o se avisa a Redox) en vez de aprobar solo por lectura de código.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Guía de pruebas en 390: carga, 87 puntos, secciones Offers/Orders/Map/Before you start donde viven los puntos nuevos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/390_visitante_guia_puntos.png"
+   },
+   {
+    "que": "Guía en 1280: «Set your name» ya pide ✕/fuera/Escape/Atrás durante Saving… y dice que el resultado sale bajo el campo",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/1280_visitante_guia_puntos.png"
+   },
+   {
+    "que": "Lo publicado en sides-preview (app.js v310, real.js v206, guide.js v74, SW v21.250, posterior a la PR) sigue llevando el arreglo: la hoja Ask Dentro marca dataset.ask (no data-o, que abría el pedido), un solo botón «btn sec full» Leave the list, y los puntos offer-withdraw-lock, offer-decide-lock, dispute-steps-in, side-leave y sell-publish-leave en la guía; las 4 PR posteriores no lo deshicieron",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Script propio de taps en Details/Reason/texto de la hoja Ask Dentro (ceo_ask_taps.py): Chromium headless no llega a cargar sides-preview desde el servidor (timeout 45 s en DOMContentLoaded)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-580/jefe/ceo_ask_taps.log"
+   },
+   {
+    "que": "Pasada base con sesión comprador: no entra, sale la hoja «Sign in to Dentro»",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f5acdc46b6a9/390_comprador_mercado.png"
+   }
+  ],
+  "limites": [
+   "Sesión de prueba caducada (jefe y pasada base): ningún clic con sesión en Ask Dentro, Leave the list, Withdraw, Accept/Decline ni Set your name.",
+   "El navegador headless de este servidor no carga sides-preview (timeout/403 del firewall), así que no pude repetir los taps ni siquiera abriendo la hoja a mano.",
+   "No se pulsó nada que mueva dinero ni se cambió el nombre (es irreversible).",
+   "Sin feedback enlazado: juzgado contra la descripción de la PR (devoluciones #493, #494, #495, #497, #500, #504)."
+  ]
+ },
+ "fecha": "2026-12-16T01:38:47Z",
+ "salida": "✅"
+}
