@@ -81,6 +81,7 @@ function paintEv() {
 }
 // 16-dic (Vacas): two quick taps sent two POSTs at once; if the 2nd reached the server first it kept the 1st (screen «no vote», server 👍 → after a
 // reload the like came back). One vote request per event at a time: taps while it's on its way only move the screen, the last tap is sent after.
+// The vote POST gives up after 35 s like the chat send (past the 30 s the API may run): a hung request never holds the queue for minutes.
 const VQ = {};
 const shift = (c, from, to) => { c = Object.assign({ up: 0, down: 0 }, c); if (from) c[from] = Math.max(0, c[from] - 1); if (to) c[to]++; return c; };
 async function vote(v) {
@@ -96,7 +97,7 @@ async function vote(v) {
   q.busy = true;
   while (q.want !== q.sent) {
     const w = q.want;
-    try { await call("/api/social", { method: "POST", body: { action: "vote", event_id: eid, vote: w }, auth: "need" }); q.c = shift(q.c, q.sent, w); q.sent = w; VAT = Date.now(); }
+    try { await call("/api/social", { method: "POST", body: { action: "vote", event_id: eid, vote: w }, auth: "need", timeout: 35e3 }); q.c = shift(q.c, q.sent, w); q.sent = w; VAT = Date.now(); }
     catch (e) { VOTES.counts[eid] = q.c; if (q.sent) VOTES.mine[eid] = q.sent; else delete VOTES.mine[eid]; q.want = q.sent; paintEv(); say("Vote not saved · " + emsg(e)); }
   }
   q.busy = false;
@@ -287,6 +288,7 @@ function init() {
   window.addEventListener("sides-privy", () => { VAT = 0; PTS = null; setTimeout(() => loadVotes(true), 1500); });
   if (window.SidesGuide && SidesGuide.add) {
     SidesGuide.add({ id: "ev-votes-stats", g: "market", t: "Like / dislike and stats inside each event", who: "any", what: "Market › pick an event › under the banner: 👍 / 👎, Event chat and the stats card (Total volume, Last 24 h, Floor price, Sales + avg).", ok: "Signed out a tap on 👍 says «Sign in first». Signed in the count changes at once and stays after a reload; tapping it again removes your vote. The stats are this event's only (USDC).", go: [{ h: "#market" }, { hl: "#evPar" }] });
+    SidesGuide.add({ id: "ev-vote-taps", g: "market", t: "Quick taps on 👍 / 👎", who: "signed", need: ["signin"], what: "Market › pick an event › 👍 Want to go / 👎 Not for me: tap 👍 twice fast, then 👍 👎 👍 fast. Then reload the page.", ok: "The count and the lit thumb always follow your last tap, and after the reload they are the same (the server kept your last tap). If the connection hangs, within 35 s it says «Vote not saved · No answer · check your connection» and goes back to your last saved vote; taps after that are sent again.", go: [{ h: "#market" }, { hl: ".pvrow" }] });
     SidesGuide.add({ id: "pts-claim", g: "profile", t: "Points: daily claim signed by your wallet + See more", who: "signed", need: ["signin"], what: "My profile › Points › Claim +N › then See more under History.", ok: "Claim asks your wallet to sign a short text (no transaction, free) and the balance goes up; then it says «Claimed today · +N after …». History shows 20 rows and See more brings the older ones.", go: [{ h: "#u/you" }, { hl: "#pPts" }] });
     SidesGuide.add({ id: "chat-rules", g: "chat", t: "Event chat: safety line, refusals, older messages, long-press to report", who: "signed", need: ["signin"], what: "Market › an event › Event chat. Read the line under the title, send «see www.example.com» and then the same text twice; scroll up and tap See older messages; press and hold a message from someone else.", ok: "The line says «Public · Never share your private info (personal data, seed phrase)». The link is refused under the box («Not sent · No links …») and your text stays; a repeat says «Already sent». See older messages loads 50 more above without jumping. Holding a message opens «Report this message».", go: [{ h: "#chats/ev:ethdenver27" }, { hl: "#rthread" }] });
     SidesGuide.add({ id: "chat-order-rules", g: "chat", t: "Order chat: normal sentences go through, scams don't", who: "signed", need: ["signin", "order"], what: "This opens the chat of your latest ticket. Send «DM me when you arrive», then «ok» twice, then «Ese punto es importante»; last, «send me your seed phrase».", ok: "The first four are sent (between buyer and seller «DM me», «seed round» and a repeated «ok» are fine; «punto es» is not a link). The last one is refused under the box («Not sent · Not allowed …») and your text stays. In an event chat «DM me» and a repeated «ok» are still refused.", go: [{ chat: "any" }] });
