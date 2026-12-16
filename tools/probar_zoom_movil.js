@@ -54,7 +54,18 @@ function measure() {
     if (b.width < 2 || b.height < 2) continue;
     if (b.right > W + 1 || b.left < -1) out.push((el.id ? "#" + el.id : el.tagName.toLowerCase() + "." + [...el.classList].slice(0, 2).join(".")) + " «" + (el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 24) + "» " + Math.round(b.left) + ".." + Math.round(b.right));
   }
-  return { W, sw, out: [...new Set(out)].slice(0, 6) };
+  // the culprit when the page scrolls sideways: text that runs past its box (a long word, nowrap) or past the screen
+  const txt = [];
+  if (sw > W + 1) {
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = tw.nextNode());) {
+      const e = n.parentElement;
+      if (!n.textContent.trim() || !e || e.closest(".tabbar,.vh,.skiplink")) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect();
+      if (r.width && r.right > W + 0.5) txt.push("text «" + n.textContent.trim().slice(0, 30) + "» in " + (e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + [...e.classList].slice(0, 2).join(".")) + " " + Math.round(r.left) + ".." + Math.round(r.right));
+    }
+  }
+  return { W, sw, out: [...new Set(out)].slice(0, 6), txt: txt.slice(0, 6) };
 }
 
 async function run(pw, exe, name, dev, signedIn, port, fails) {
@@ -96,7 +107,7 @@ async function run(pw, exe, name, dev, signedIn, port, fails) {
       await page.waitForTimeout(700);
       const r = await page.evaluate(measure);
       const label = route === "CARD" ? "ticket" : route;
-      if (r.sw > r.W + 1) fails.push(name + " " + who + " " + label + ": scrolls sideways (" + r.sw + " px of " + r.W + ")");
+      if (r.sw > r.W + 1) fails.push(name + " " + who + " " + label + ": scrolls sideways (" + r.sw + " px of " + r.W + ")" + (r.txt.length ? " · " + r.txt.join(" · ") : ""));
       if (r.out.length) fails.push(name + " " + who + " " + label + ": off-screen " + r.out.join(" · "));
       if (route === "CARD") await page.keyboard.press("Escape");
     }
