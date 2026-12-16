@@ -1,0 +1,216 @@
+{
+ "pr": 725,
+ "titulo": "Visitors: back from the background, the market refreshes (a ticket sold meanwhile no longer shows for sale)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "visual",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T07:02:03Z",
+ "commit": "2ec2e000d9e61af625b8c2918427de88bc946372",
+ "ficheros": [
+  "web/index.html",
+  "web/sw.js",
+  "web/visitor.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-52"
+ ],
+ "linea": "Sin sesión, al volver a Dentro tras tenerla en segundo plano, el mercado se actualiza solo: un ticket vendido mientras tanto deja de salir a la venta (TOKEN2049 pasó de «10 for sale» a «9 for sale» en 390 y 1280), sin pedirlo dos veces ni romper nada.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: no se pudo probar con sesión (en 390 el login se quedó en «Sign in to Dentro» y en 1280 Vercel devolvió 403 de su cortafuegos); la PR no toca ese camino, que ya refrescaba al volver. En el mercado de prueba de la pantalla las tarjetas de ticket visibles siguieron en 7 porque el vendido simulado no estaba en ese evento: lo que lo demuestra es el contador del evento. La línea sigue igual en la app publicada (visitor.js actual, caché sides-shell-v26121820); las PR fusionadas después no la pisan. C-70: el cálculo de estados del Feedback lleva >20 min parado y hay 81 feedbacks parados >24 h; ninguno enlazado a esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-7159d44facf3/hechos.json",
+  "jefe": [
+   {
+    "que": "390 visitante: mercado oculto >10s con una venta simulada (mock de /api/listings), luego visible: 1 petición al volver, sin duplicado en los siguientes 10s, sin errores JS, el evento TOKEN2049 pasó de «10 for sale» a «9 for sale»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_mercado_despues_visible.png"
+   },
+   {
+    "que": "1280 visitante: mismo escenario oculto>10s con venta simulada, luego visible: 1 petición al volver, sin duplicado, el mismo evento pasó de «10 for sale» a «9 for sale»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_mercado_despues_visible.png"
+   },
+   {
+    "que": "390 visitante: abrir 3 tarjetas/banners tras el refresco (comprobar que la UI sigue respondiendo con el dedo, sin nada roto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_hoja_tarjeta_0.png"
+   },
+   {
+    "que": "1280 visitante: abrir 3 tarjetas/banners tras el refresco (ratón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_hoja_tarjeta_0.png"
+   },
+   {
+    "que": "390 comprador: cargar sesión guardada y llamar realLogin(), esperar S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_comprador_login_error.png"
+   },
+   {
+    "que": "1280 comprador: cargar sesión guardada y llamar realLogin(), esperar S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_comprador_login_error.png"
+   }
+  ],
+  "limites": [
+   "No pude verificar el flujo con sesión real: en 390 el login se quedó en la hoja «Sign in to Dentro» (el storage_state no bastó para entrar solo) y en 1280 Vercel bloqueó la petición con 403 (WAF, no la app). La PR solo toca visitor.js; el refresco para usuarios con sesión ya existía en real.js y esta PR no lo cambia.",
+   "No logré abrir la hoja de un ticket individual (entrada o QR) distinta del banner de evento: mi selector de clic cogió las tarjetas de evento de arriba, no las tarjetas de ticket con «Buy» de la lista inferior. La prueba principal (el contador «X for sale» del evento, que sí viene de /api/listings) ya confirma el comportamiento que promete la PR; no hace falta repetirlo por tipo porque el fix es un único load() global, no algo por tipo de tarjeta.",
+   "Lo que mueve dinero (Buy, Make offer) no se pulsó, como marca la regla; me quedé en el último botón visible.",
+   "Sin prueba con sesión: el login automático no entró y Vercel bloqueó con 403 en 1280; la PR solo cambia lo que ve quien no tiene sesión.",
+   "Venta simulada con respuesta falsa del mercado: no se probó con una venta real ni con un móvil bloqueado de verdad.",
+   "No se pulsó nada que mueva dinero (Buy, Make offer)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_mercado_despues_visible.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_mercado_despues_visible.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_hoja_tarjeta_1.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_comprador_login_error.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_comprador_login_error.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_hoja_tarjeta_0.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_hoja_tarjeta_1.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-725/390_visitante_mercado_despues_visible.jpg",
+   "direccion/pruebas/PR-725/1280_visitante_mercado_despues_visible.jpg",
+   "direccion/pruebas/PR-725/390_visitante_hoja_tarjeta_1.jpg",
+   "direccion/pruebas/PR-725/390_comprador_login_error.jpg",
+   "direccion/pruebas/PR-725/1280_comprador_login_error.jpg",
+   "direccion/pruebas/PR-725/1280_visitante_hoja_tarjeta_0.jpg",
+   "direccion/pruebas/PR-725/1280_visitante_hoja_tarjeta_1.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01"
+  ],
+  "linea": "En el mercado de visitantes, 390 y 1280, al volver de segundo plano el contador de un evento bajó de «10 for sale» a «9 for sale» tras simular una venta mientras la pestaña estaba oculta, sin duplicar peticiones y sin romper nada visualmente.",
+  "motivos": [],
+  "ojo": "Esta PR es puramente funcional (solo visitor.js: cuándo se vuelve a pedir el mercado); no toca HTML ni CSS, así que no hay nada que evaluar en colateral/Verified, logo, contraste o movimiento. La sesión con comprador no se pudo probar del todo: en 390 el login quedó en la hoja «Sign in to Dentro» (realLogin() no entró solo con el storage_state) y en 1280 Vercel devolvió «403 Forbidden» (bloqueo de su WAF, no de la app). De todos modos la PR solo toca visitor.js; real.js ya tenía su propio refresco en visibilitychange para usuarios con sesión, sin cambios aquí. Comprobado además que el PR #729, fusionado después y que también toca visitor.js, no pisa esta línea (sigue en origin/main tal cual).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: mercado oculto >10s con una venta simulada (mock de /api/listings), luego visible: 1 petición al volver, sin duplicado en los siguientes 10s, sin errores JS, el evento TOKEN2049 pasó de «10 for sale» a «9 for sale»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_mercado_despues_visible.png"
+   },
+   {
+    "que": "1280 visitante: mismo escenario oculto>10s con venta simulada, luego visible: 1 petición al volver, sin duplicado, el mismo evento pasó de «10 for sale» a «9 for sale»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_mercado_despues_visible.png"
+   },
+   {
+    "que": "390 visitante: abrir 3 tarjetas/banners tras el refresco (comprobar que la UI sigue respondiendo con el dedo, sin nada roto)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_hoja_tarjeta_0.png"
+   },
+   {
+    "que": "1280 visitante: abrir 3 tarjetas/banners tras el refresco (ratón)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_hoja_tarjeta_0.png"
+   },
+   {
+    "que": "390 comprador: cargar sesión guardada y llamar realLogin(), esperar S.user.real",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_comprador_login_error.png"
+   },
+   {
+    "que": "1280 comprador: cargar sesión guardada y llamar realLogin(), esperar S.user.real",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_comprador_login_error.png"
+   }
+  ],
+  "limites": [
+   "No pude verificar el flujo con sesión real: en 390 el login se quedó en la hoja «Sign in to Dentro» (el storage_state no bastó para entrar solo) y en 1280 Vercel bloqueó la petición con 403 (WAF, no la app). La PR solo toca visitor.js; el refresco para usuarios con sesión ya existía en real.js y esta PR no lo cambia.",
+   "No logré abrir la hoja de un ticket individual (entrada o QR) distinta del banner de evento: mi selector de clic cogió las tarjetas de evento de arriba, no las tarjetas de ticket con «Buy» de la lista inferior. La prueba principal (el contador «X for sale» del evento, que sí viene de /api/listings) ya confirma el comportamiento que promete la PR; no hace falta repetirlo por tipo porque el fix es un único load() global, no algo por tipo de tarjeta.",
+   "Lo que mueve dinero (Buy, Make offer) no se pulsó, como marca la regla; me quedé en el último botón visible."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-52"
+  ],
+  "linea": "Sin sesión, al volver a Dentro tras tenerla en segundo plano, el mercado se actualiza solo: un ticket vendido mientras tanto deja de salir a la venta (TOKEN2049 pasó de «10 for sale» a «9 for sale» en 390 y 1280), sin pedirlo dos veces ni romper nada.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: no se pudo probar con sesión (en 390 el login se quedó en «Sign in to Dentro» y en 1280 Vercel devolvió 403 de su cortafuegos); la PR no toca ese camino, que ya refrescaba al volver. En el mercado de prueba de la pantalla las tarjetas de ticket visibles siguieron en 7 porque el vendido simulado no estaba en ese evento: lo que lo demuestra es el contador del evento. La línea sigue igual en la app publicada (visitor.js actual, caché sides-shell-v26121820); las PR fusionadas después no la pisan. C-70: el cálculo de estados del Feedback lleva >20 min parado y hay 81 feedbacks parados >24 h; ninguno enlazado a esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "390 visitante: mercado antes (TOKEN2049 «10 for sale») → pestaña oculta >10 s con una venta simulada → visible: «9 for sale», 1 petición, sin duplicado, 0 errores JS",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_mercado_despues_visible.png"
+   },
+   {
+    "que": "1280 visitante: el mismo escenario, «10 for sale» → «9 for sale», 1 petición, sin duplicado",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/1280_visitante_mercado_despues_visible.png"
+   },
+   {
+    "que": "390 visitante: tras el refresco, se abre la hoja del QR (Solana Builders Breakfast): precio, Buy y Make offer juntos, nada roto",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_visitante_hoja_tarjeta_1.png"
+   },
+   {
+    "que": "comprador con sesión 390/1280: no se pudo entrar (login no automático / 403 de Vercel)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-725/jefe/390_comprador_login_error.png"
+   }
+  ],
+  "limites": [
+   "Sin prueba con sesión: el login automático no entró y Vercel bloqueó con 403 en 1280; la PR solo cambia lo que ve quien no tiene sesión.",
+   "Venta simulada con respuesta falsa del mercado: no se probó con una venta real ni con un móvil bloqueado de verdad.",
+   "No se pulsó nada que mueva dinero (Buy, Make offer)."
+  ]
+ },
+ "fecha": "2026-12-16T09:29:08Z",
+ "salida": "✅"
+}
