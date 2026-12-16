@@ -182,7 +182,7 @@ function evBarInit(){const t=$("evTabs"),b=$("evBar");if(!t||!b||b.dataset.on)re
  // keyboard: arrows move between events (tablist pattern)
  t.addEventListener("keydown",e=>{const a=[...t.querySelectorAll(".evt")],i=a.indexOf(document.activeElement);if(i<0)return;let j=e.key==="ArrowRight"?i+1:e.key==="ArrowLeft"?i-1:e.key==="Home"?0:e.key==="End"?a.length-1:-2;if(j===-2){if(e.key==="Enter"||e.key===" "){e.preventDefault();a[i].click()}return}e.preventDefault();j=Math.max(0,Math.min(a.length-1,j));a[j].focus();a[j].scrollIntoView({inline:"nearest",block:"nearest",behavior:EVRM()?"auto":"smooth"})})}
 function renderMarket(){
- const e=ev(S.ev),F=S.f;$("evTitle").textContent=e.name;$("evMeta").innerHTML=evMetaH(e);heroPaint(e);
+ const e=ev(S.ev),F=S.f;$("evTitle").textContent=e.name;const em=$("evMeta");em.innerHTML=evMetaH(e);if(!em.hasAttribute("tabindex")){em.tabIndex=0;em.setAttribute("role","group");em.setAttribute("aria-label","Event details")}heroPaint(e);
  evBarH();
  if(e.sideOnly&&S.kind!=="qr")S.kind="qr";
  const noSides=!e.sideOnly&&!(e.sides||[]).length;if(noSides&&S.kind==="qr")S.kind="all"; // no side events in the catalogue yet: no "Side events" tab
