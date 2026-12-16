@@ -1,0 +1,197 @@
+{
+ "pr": 713,
+ "titulo": "Feedback: 'sign_in_required' reads «Sign in first» in Feedback status and My feedback, never raw (review of #582, C-05)",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T02:25:51Z",
+ "commit": "d36f35fd75cf4e0cb8a25eaaae3676bc686f902a",
+ "ficheros": [
+  "web/fbstatus.js",
+  "web/feedback.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-05",
+  "C-20",
+  "C-23",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Cuando la sesión no vale, «My feedback» y la sección Feedback ya dicen «Couldn't load it · Sign in first» en vez del código crudo «sign_in_required»; el error de enviar feedback usa el mismo texto.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: clic real solo en «My feedback» 390/visitante (captura del jefe con «Couldn't load it · Sign in first»); la sección #feedback con sesión, 1280, el error de Send y la lista de Admin quedan sin clic real, solo por código idéntico y publicado (feedback.js v34 y fbstatus.js v11 en sides-preview contienen emsg; la descripción de la PR dice v36/v13 porque se reconstruyó tras el plazo, pero la caché sí se subió). Ninguna PR posterior tocó fbstatus.js ni feedback.js. Alertas C-70 abiertas: 77 feedback parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); no son de esta PR, pero siguen abiertas.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-328e96f19409/hechos.json",
+  "jefe": [
+   {
+    "que": "Ver 'My feedback' tras un 401 sign_in_required (clic real en la burbuja dorada → enlace 'My feedback and its status')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/390_visitante_myfeedback_sign_in_required.png"
+   },
+   {
+    "que": "Ver 'My feedback' tras un 401 sign_in_required (clic real en la burbuja dorada → enlace 'My feedback and its status')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/1280_visitante_myfeedback_sign_in_required.png"
+   },
+   {
+    "que": "Revisión del código fusionado (d36f35fd): fbstatus.js, feedback.js (My feedback, admin list, error de Send) usan RealUI.emsg/emsg con fallback, y ERR.sign_in_required = 'Sign in first' en real.js",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar que ningún PR posterior tocó web/fbstatus.js ni web/feedback.js (git log sobre esos ficheros en origin/main)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con sesión real de comprador (storage_state) la sección Feedback (#feedback, fbstatus.js): mi login automatizado (realLogin()) no llegó a completar S.user.real dentro del tiempo de mi script, así que esa vista (que exige sesión por diseño) quedó sin clic real mío.",
+   "En 1280 (visitante) el enlace 'My feedback and its status' no cargó a tiempo en un reintento; no tengo clic real en ese tamaño, solo en 390.",
+   "No probé con clic real el tercer sitio tocado por la PR (el error de 'Send' al enviar feedback, con un 401 mockeado en el POST): lo di por bueno solo por lectura de código (usa el mismo helper emsg).",
+   "No probé la lista de Admin › Feedback (también tocada) con clic real; se basa en el mismo emsg y en el diff se ve igual que los otros dos sitios.",
+   "No comprobé el aviso ⚠️ de la sección Feedback (77 parados >24h, 'aplicado' sin PR) porque no es un hecho de esta PR; lo dejo para quien revise el feedback 582 en conjunto.",
+   "Sin clic real con sesión en la sección #feedback (fbstatus.js): el login de prueba del jefe no entró.",
+   "Sin clic real en 1280 de «My feedback», ni del error de Send ni de Admin › Feedback; juzgado por el diff (mismo helper) y por el código publicado.",
+   "El trabajador aportó su Playwright con 401 simulado: FAIL 3/3 en main y PASS 3/3 en la rama (iPhone 13, Pixel 7, 320 px)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/390_visitante_myfeedback_sign_in_required.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/1280_visitante_myfeedback_sign_in_required.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-328e96f19409/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-328e96f19409/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-328e96f19409/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-328e96f19409/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-713/390_visitante_myfeedback_sign_in_required.jpg",
+   "direccion/pruebas/PR-713/1280_visitante_myfeedback_sign_in_required.jpg",
+   "direccion/pruebas/PR-713/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-713/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-713/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-713/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-20",
+   "C-23"
+  ],
+  "linea": "El código crudo 'sign_in_required' ya no se ve: en 'My feedback' (390, visitante, probado con clic real) dice 'Couldn't load it · Sign in first', y el mismo arreglo cubre la sección Feedback y el error de enviar, con el mismo código que sigue vivo hoy en main.",
+  "motivos": [],
+  "ojo": "Solo pude comprobar con clic real 'My feedback' en 390/visitante; la sección #feedback (fbstatus.js) exige sesión y mi sesión de prueba no entró a tiempo, y en 1280 el enlace 'My feedback' no cargó dentro del tiempo de mi script — ambos casos quedan sin clic real mío, aunque el código es el mismo en todos los tamaños y los 3 sitios (revisado en el diff).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Ver 'My feedback' tras un 401 sign_in_required (clic real en la burbuja dorada → enlace 'My feedback and its status')",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/390_visitante_myfeedback_sign_in_required.png"
+   },
+   {
+    "que": "Ver 'My feedback' tras un 401 sign_in_required (clic real en la burbuja dorada → enlace 'My feedback and its status')",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/1280_visitante_myfeedback_sign_in_required.png"
+   },
+   {
+    "que": "Revisión del código fusionado (d36f35fd): fbstatus.js, feedback.js (My feedback, admin list, error de Send) usan RealUI.emsg/emsg con fallback, y ERR.sign_in_required = 'Sign in first' en real.js",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "Confirmar que ningún PR posterior tocó web/fbstatus.js ni web/feedback.js (git log sobre esos ficheros en origin/main)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con sesión real de comprador (storage_state) la sección Feedback (#feedback, fbstatus.js): mi login automatizado (realLogin()) no llegó a completar S.user.real dentro del tiempo de mi script, así que esa vista (que exige sesión por diseño) quedó sin clic real mío.",
+   "En 1280 (visitante) el enlace 'My feedback and its status' no cargó a tiempo en un reintento; no tengo clic real en ese tamaño, solo en 390.",
+   "No probé con clic real el tercer sitio tocado por la PR (el error de 'Send' al enviar feedback, con un 401 mockeado en el POST): lo di por bueno solo por lectura de código (usa el mismo helper emsg).",
+   "No probé la lista de Admin › Feedback (también tocada) con clic real; se basa en el mismo emsg y en el diff se ve igual que los otros dos sitios.",
+   "No comprobé el aviso ⚠️ de la sección Feedback (77 parados >24h, 'aplicado' sin PR) porque no es un hecho de esta PR; lo dejo para quien revise el feedback 582 en conjunto."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-05",
+   "C-20",
+   "C-23",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Cuando la sesión no vale, «My feedback» y la sección Feedback ya dicen «Couldn't load it · Sign in first» en vez del código crudo «sign_in_required»; el error de enviar feedback usa el mismo texto.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: clic real solo en «My feedback» 390/visitante (captura del jefe con «Couldn't load it · Sign in first»); la sección #feedback con sesión, 1280, el error de Send y la lista de Admin quedan sin clic real, solo por código idéntico y publicado (feedback.js v34 y fbstatus.js v11 en sides-preview contienen emsg; la descripción de la PR dice v36/v13 porque se reconstruyó tras el plazo, pero la caché sí se subió). Ninguna PR posterior tocó fbstatus.js ni feedback.js. Alertas C-70 abiertas: 77 feedback parados >24 h, el cálculo de estados lleva >20 min sin correr y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…); no son de esta PR, pero siguen abiertas.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Captura del jefe: «My feedback» tras 401 sign_in_required, vista por el CEO",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/390_visitante_myfeedback_sign_in_required.png"
+   },
+   {
+    "que": "Captura del jefe en 1280: se abrió «Send feedback», no llegó a «My feedback» (fallo del script, no de la app)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-713/jefe/1280_visitante_myfeedback_sign_in_required.png"
+   },
+   {
+    "que": "sides-preview sirve feedback.js?v=34 y fbstatus.js?v=11 (los del commit) y ambos ficheros publicados usan emsg; real.js publicado tiene sign_in_required = «Sign in first»",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "git log: ninguna PR posterior a d36f35fd toca web/fbstatus.js ni web/feedback.js",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "Sin clic real con sesión en la sección #feedback (fbstatus.js): el login de prueba del jefe no entró.",
+   "Sin clic real en 1280 de «My feedback», ni del error de Send ni de Admin › Feedback; juzgado por el diff (mismo helper) y por el código publicado.",
+   "El trabajador aportó su Playwright con 401 simulado: FAIL 3/3 en main y PASS 3/3 en la rama (iPhone 13, Pixel 7, 320 px)."
+  ]
+ },
+ "fecha": "2026-12-16T06:44:45Z",
+ "salida": "✅"
+}
