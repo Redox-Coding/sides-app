@@ -1,0 +1,847 @@
+{
+ "pr": 726,
+ "titulo": "Full phone storage: the app no longer half-loads (welcome, Escape, keyboard, Enter to send) and sign-in still works",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-16T07:12:07Z",
+ "commit": "de9382cde76b009c8c781cd9b932c9b3ddf387d0",
+ "ficheros": [
+  "web/app.js",
+  "web/inbox.js",
+  "web/index.html",
+  "web/real.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-03",
+  "C-04",
+  "C-05",
+  "C-10",
+  "C-50",
+  "C-51",
+  "C-52"
+ ],
+ "linea": "Con el móvil lleno, Dentro ya carga entero: sale la bienvenida, Escape cierra las hojas, el teclado llega a las tarjetas, Enter busca e iniciar/cerrar sesión cambia de modo.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: pay.js:188 (Sell → cambiar moneda, #sCur) sigue siendo el único localStorage.setItem sin proteger en web/*.js de lo publicado (origin/main ade56f33): con el almacenamiento lleno lanza QuotaExceededError y el cálculo de Sell no se actualiza al cambiar de moneda (390 y 1280). La PR lo declaró pendiente para Redox (C-04), así que no la frena, pero pide un seguimiento de 1 línea con try/catch. El login real con Privy y Enter en chat/oferta con el móvil lleno solo están probados por el trabajador (quota1612b.cjs) y con RealUI.enter/leave simulado.",
+ "criterio_nuevo": "💡 Toda escritura a localStorage va protegida (lsSet o try/catch): al revisar una PR que toque almacenamiento, buscar con grep los setItem sin proteger en web/*.js y probar la app con setItem lanzando QuotaExceededError.",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-726",
+  "base": "/home/node/.dentro-direccion/pruebas/base-7159d44facf3/hechos.json",
+  "jefe": [
+   {
+    "que": "simulación: setItem lanza QuotaExceededError",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con almacenamiento lleno y TODAS las tarjetas son alcanzables con teclado (tabindex)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_mercado_almacenamiento-lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[qr] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_tras-escape.png"
+   },
+   {
+    "que": "[qr] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_buy-sin-sesion.png"
+   },
+   {
+    "que": "Enter en la búsqueda aplica el filtro y baja el teclado (antes de la PR no corría con el almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_busqueda_enter.png"
+   },
+   {
+    "que": "Sell: cambiar moneda con almacenamiento lleno no lanza error (pay.js:188, que la PR declaró sin tocar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_sell_cambiar-moneda_lleno.png"
+   },
+   {
+    "que": "RealUI.enter y RealUI.leave simulados con almacenamiento lleno cambian de modo sin lanzar (no es un login real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_enter-leave-simulado_lleno.png"
+   },
+   {
+    "que": "0 errores JS en toda la pasada A (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "visitante nuevo con almacenamiento lleno ve la bienvenida de 3 pasos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_bienvenida_lleno.png"
+   },
+   {
+    "que": "Continue ×2 + Get started cierra la bienvenida y deja el mercado usable",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_bienvenida_cerrada_lleno.png"
+   },
+   {
+    "que": "Escape cierra la bienvenida",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "0 errores JS visitante nuevo lleno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "almacenamiento normal: abrir hoja y Escape siguen igual, 0 errores, visitas se guardan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_normal_regresion.png"
+   },
+   {
+    "que": "simulación: setItem lanza QuotaExceededError",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con almacenamiento lleno y TODAS las tarjetas son alcanzables con teclado (tabindex)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_mercado_almacenamiento-lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[qr] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_tras-escape.png"
+   },
+   {
+    "que": "[qr] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_buy-sin-sesion.png"
+   },
+   {
+    "que": "Enter en la búsqueda aplica el filtro y baja el teclado (antes de la PR no corría con el almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_busqueda_enter.png"
+   },
+   {
+    "que": "Sell: cambiar moneda con almacenamiento lleno no lanza error (pay.js:188, que la PR declaró sin tocar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_sell_cambiar-moneda_lleno.png"
+   },
+   {
+    "que": "RealUI.enter y RealUI.leave simulados con almacenamiento lleno cambian de modo sin lanzar (no es un login real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_enter-leave-simulado_lleno.png"
+   },
+   {
+    "que": "0 errores JS en toda la pasada A (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "visitante nuevo con almacenamiento lleno ve la bienvenida de 3 pasos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_bienvenida_lleno.png"
+   },
+   {
+    "que": "Continue ×2 + Get started cierra la bienvenida y deja el mercado usable",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_bienvenida_cerrada_lleno.png"
+   },
+   {
+    "que": "Escape cierra la bienvenida",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "0 errores JS visitante nuevo lleno",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "almacenamiento normal: abrir hoja y Escape siguen igual, 0 errores, visitas se guardan",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_normal_regresion.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ vacía): todo se probó como visitante. El login real y salir de sesión con el almacenamiento lleno (R.enter/R.leave) solo se probaron SIMULADOS llamando a RealUI.enter/leave: no demuestran el flujo real con Privy; se apoyan en las pruebas del trabajador (quota1612b.cjs, 2/2).",
+   "Enter para enviar en chat (#chatIn) y oferta (#offIn) y la cola de inbox.js (sides_inbox_last) necesitan sesión; Enter en la oferta además envía dinero de prueba, así que no se pulsó. Se probó Enter en la búsqueda (#mQ) y las hojas/Tab/Escape.",
+   "En el mercado publicado hoy no hay anuncios vendidos ni propios (sin sesión): no se pudo comprobar esos estados. Se probaron entrada con colateral, entrada sin colateral y QR de side event, de otro, a la venta.",
+   "El almacenamiento lleno es una simulación (Storage.prototype.setItem lanza QuotaExceededError); no se pudo reproducir un Safari real. No se pudo comparar con main anterior a la PR: se juzga contra lo publicado hoy (app.js v321, real.js v216, SW v26121810), que ya incluye #730, #731 y otras posteriores; ninguna rompió lo de esta PR.",
+   "Sección #feedback no revisada: sin sesión no se ve, y no hay feedback enlazado.",
+   "No se vio fallo de C-54: la PR no añade función nueva visible, pero tampoco toca la guía de pruebas.",
+   "Los dos tamaños se probaron una vez cada uno; en una primera pasada el 1280 tuvo un timeout de carga puntual (red) que se repitió bien.",
+   "Sin sesión de pruebas: el login y la salida reales con Privy con el móvil lleno, Enter en chat/oferta y el sondeo de inbox.js (sides_inbox_last) no se vieron en la app; se aceptan por la prueba del trabajador (quota1612b.cjs 2/2) y por RealUI.enter/leave simulado del jefe.",
+   "El almacenamiento lleno es una simulación (Storage.prototype.setItem lanza QuotaExceededError), no un Safari real lleno.",
+   "No se pudo comparar con main anterior a la PR en la app: lo publicado ya incluye #727-#732; ninguna de ellas rompe lo de esta PR (los setItem siguen protegidos en origin/main).",
+   "Sin anuncios vendidos, propios ni con oferta visibles sin sesión: esos tipos de hoja no se probaron con el móvil lleno.",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje: no hay nada que nombrar por C-70."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_mercado_almacenamiento-lleno.png",
+   "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_bienvenida_lleno.png",
+   "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_lleno.png",
+   "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_tras-escape.png",
+   "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_sell_cambiar-moneda_lleno.png",
+   "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_sell_cambiar-moneda_lleno.png",
+   "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_buy-sin-sesion.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-726/390_visitante_mercado_almacenamiento-lleno.jpg",
+   "direccion/pruebas/PR-726/390_visitante_bienvenida_lleno.jpg",
+   "direccion/pruebas/PR-726/390_visitante_hoja_qr_lleno.jpg",
+   "direccion/pruebas/PR-726/390_visitante_hoja_qr_tras-escape.jpg",
+   "direccion/pruebas/PR-726/390_visitante_sell_cambiar-moneda_lleno.jpg",
+   "direccion/pruebas/PR-726/1280_visitante_sell_cambiar-moneda_lleno.jpg",
+   "direccion/pruebas/PR-726/1280_visitante_hoja_entrada_colateral_buy-sin-sesion.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-05",
+   "C-10",
+   "C-50",
+   "C-51"
+  ],
+  "linea": "Con el móvil lleno, Dentro ya no se queda a medias: sale la bienvenida, Escape cierra las hojas, el teclado llega a las tarjetas y Enter busca.",
+  "motivos": [],
+  "ojo": "pay.js:188 (cambiar la moneda en Sell, #sCur) sigue con setItem sin proteger en lo publicado (verificado en origin/main y en la app): con el almacenamiento lleno lanza «The quota has been exceeded» y sellCalc() no corre, así que el cálculo no se actualiza al cambiar de moneda (390 y 1280). La PR lo declaró como pendiente para Redox, pero conviene un lsSet en un seguimiento. Sin sesión de pruebas no pude ver con sesión el login real ni Enter en chat/oferta.",
+  "criterio_nuevo": "💡 Toda escritura a localStorage va protegida (lsSet o try/catch): al revisar una PR que toque almacenamiento, buscar con grep los setItem sin proteger en web/*.js y simular QuotaExceededError.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "simulación: setItem lanza QuotaExceededError",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con almacenamiento lleno y TODAS las tarjetas son alcanzables con teclado (tabindex)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_mercado_almacenamiento-lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_entrada_sin_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[qr] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] Escape cierra la hoja",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_tras-escape.png"
+   },
+   {
+    "que": "[qr] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_buy-sin-sesion.png"
+   },
+   {
+    "que": "Enter en la búsqueda aplica el filtro y baja el teclado (antes de la PR no corría con el almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_busqueda_enter.png"
+   },
+   {
+    "que": "Sell: cambiar moneda con almacenamiento lleno no lanza error (pay.js:188, que la PR declaró sin tocar)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_sell_cambiar-moneda_lleno.png"
+   },
+   {
+    "que": "RealUI.enter y RealUI.leave simulados con almacenamiento lleno cambian de modo sin lanzar (no es un login real)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_enter-leave-simulado_lleno.png"
+   },
+   {
+    "que": "0 errores JS en toda la pasada A (almacenamiento lleno)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "visitante nuevo con almacenamiento lleno ve la bienvenida de 3 pasos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_bienvenida_lleno.png"
+   },
+   {
+    "que": "Continue ×2 + Get started cierra la bienvenida y deja el mercado usable",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_bienvenida_cerrada_lleno.png"
+   },
+   {
+    "que": "Escape cierra la bienvenida",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "0 errores JS visitante nuevo lleno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "almacenamiento normal: abrir hoja y Escape siguen igual, 0 errores, visitas se guardan",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_normal_regresion.png"
+   },
+   {
+    "que": "simulación: setItem lanza QuotaExceededError",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga con almacenamiento lleno y TODAS las tarjetas son alcanzables con teclado (tabindex)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_mercado_almacenamiento-lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_colateral] Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_lleno.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_tras-escape.png"
+   },
+   {
+    "que": "[entrada_sin_colateral] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_sin_colateral_buy-sin-sesion.png"
+   },
+   {
+    "que": "[qr] tap en tarjeta abre su hoja (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] 8×Tab: el foco no se escapa de la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "[qr] Escape cierra la hoja",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_tras-escape.png"
+   },
+   {
+    "que": "[qr] Buy sin sesión abre «Sign in to…» (parar ahí)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_qr_buy-sin-sesion.png"
+   },
+   {
+    "que": "Enter en la búsqueda aplica el filtro y baja el teclado (antes de la PR no corría con el almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_busqueda_enter.png"
+   },
+   {
+    "que": "Sell: cambiar moneda con almacenamiento lleno no lanza error (pay.js:188, que la PR declaró sin tocar)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_sell_cambiar-moneda_lleno.png"
+   },
+   {
+    "que": "RealUI.enter y RealUI.leave simulados con almacenamiento lleno cambian de modo sin lanzar (no es un login real)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_enter-leave-simulado_lleno.png"
+   },
+   {
+    "que": "0 errores JS en toda la pasada A (almacenamiento lleno)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "visitante nuevo con almacenamiento lleno ve la bienvenida de 3 pasos",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_bienvenida_lleno.png"
+   },
+   {
+    "que": "Continue ×2 + Get started cierra la bienvenida y deja el mercado usable",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_bienvenida_cerrada_lleno.png"
+   },
+   {
+    "que": "Escape cierra la bienvenida",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "0 errores JS visitante nuevo lleno",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "almacenamiento normal: abrir hoja y Escape siguen igual, 0 errores, visitas se guardan",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_normal_regresion.png"
+   }
+  ],
+  "limites": [
+   "No hay sesión de pruebas guardada (/home/node/.dentro-sesion/ vacía): todo se probó como visitante. El login real y salir de sesión con el almacenamiento lleno (R.enter/R.leave) solo se probaron SIMULADOS llamando a RealUI.enter/leave: no demuestran el flujo real con Privy; se apoyan en las pruebas del trabajador (quota1612b.cjs, 2/2).",
+   "Enter para enviar en chat (#chatIn) y oferta (#offIn) y la cola de inbox.js (sides_inbox_last) necesitan sesión; Enter en la oferta además envía dinero de prueba, así que no se pulsó. Se probó Enter en la búsqueda (#mQ) y las hojas/Tab/Escape.",
+   "En el mercado publicado hoy no hay anuncios vendidos ni propios (sin sesión): no se pudo comprobar esos estados. Se probaron entrada con colateral, entrada sin colateral y QR de side event, de otro, a la venta.",
+   "El almacenamiento lleno es una simulación (Storage.prototype.setItem lanza QuotaExceededError); no se pudo reproducir un Safari real. No se pudo comparar con main anterior a la PR: se juzga contra lo publicado hoy (app.js v321, real.js v216, SW v26121810), que ya incluye #730, #731 y otras posteriores; ninguna rompió lo de esta PR.",
+   "Sección #feedback no revisada: sin sesión no se ve, y no hay feedback enlazado.",
+   "No se vio fallo de C-54: la PR no añade función nueva visible, pero tampoco toca la guía de pruebas.",
+   "Los dos tamaños se probaron una vez cada uno; en una primera pasada el 1280 tuvo un timeout de carga puntual (red) que se repitió bien."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-03",
+   "C-04",
+   "C-05",
+   "C-10",
+   "C-50",
+   "C-51",
+   "C-52"
+  ],
+  "linea": "Con el móvil lleno, Dentro ya carga entero: sale la bienvenida, Escape cierra las hojas, el teclado llega a las tarjetas, Enter busca e iniciar/cerrar sesión cambia de modo.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: pay.js:188 (Sell → cambiar moneda, #sCur) sigue siendo el único localStorage.setItem sin proteger en web/*.js de lo publicado (origin/main ade56f33): con el almacenamiento lleno lanza QuotaExceededError y el cálculo de Sell no se actualiza al cambiar de moneda (390 y 1280). La PR lo declaró pendiente para Redox (C-04), así que no la frena, pero pide un seguimiento de 1 línea con try/catch. El login real con Privy y Enter en chat/oferta con el móvil lleno solo están probados por el trabajador (quota1612b.cjs) y con RealUI.enter/leave simulado.",
+  "criterio_nuevo": "💡 Toda escritura a localStorage va protegida (lsSet o try/catch): al revisar una PR que toque almacenamiento, buscar con grep los setItem sin proteger en web/*.js y probar la app con setItem lanzando QuotaExceededError.",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "publicado = origin/main: index.html sirve app.js v321, real.js v216, inbox.js v48 y sw.js sides-shell-v26121820 (incluye la PR y #727-#732)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "grep en web/*.js de origin/main: los setItem de la PR (sides_visits, sides_onb, sides_inst, sides_mode, sides_inbox_last) protegidos; solo queda pay.js:188 sin proteger",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "mercado carga entero con almacenamiento lleno (cabecera, evento, stats, búsqueda, barra inferior)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_mercado_almacenamiento-lleno.png"
+   },
+   {
+    "que": "visitante nuevo con almacenamiento lleno ve la bienvenida (paso 1 de 3, Continue y Skip visibles)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_bienvenida_lleno.png"
+   },
+   {
+    "que": "hoja de QR de side event abierta con almacenamiento lleno: precio, vendedor, Buy y Make offer juntos, nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_lleno.png"
+   },
+   {
+    "que": "Escape cierra la hoja de QR y vuelve a la lista",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_hoja_qr_tras-escape.png"
+   },
+   {
+    "que": "Enter en la búsqueda con almacenamiento lleno",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_busqueda_enter.png"
+   },
+   {
+    "que": "hoja de entrada con colateral con almacenamiento lleno en escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/1280_visitante_hoja_entrada_colateral_lleno.png"
+   },
+   {
+    "que": "Sell: cambiar moneda con almacenamiento lleno (pay.js:188, fuera del alcance declarado de la PR)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-726/jefe/390_visitante_sell_cambiar-moneda_lleno.png"
+   },
+   {
+    "que": "pasada base de lo publicado (sin almacenamiento lleno): 0 errores JS, 0 fallos",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/base-7159d44facf3/hechos.json"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: el login y la salida reales con Privy con el móvil lleno, Enter en chat/oferta y el sondeo de inbox.js (sides_inbox_last) no se vieron en la app; se aceptan por la prueba del trabajador (quota1612b.cjs 2/2) y por RealUI.enter/leave simulado del jefe.",
+   "El almacenamiento lleno es una simulación (Storage.prototype.setItem lanza QuotaExceededError), no un Safari real lleno.",
+   "No se pudo comparar con main anterior a la PR en la app: lo publicado ya incluye #727-#732; ninguna de ellas rompe lo de esta PR (los setItem siguen protegidos en origin/main).",
+   "Sin anuncios vendidos, propios ni con oferta visibles sin sesión: esos tipos de hoja no se probaron con el móvil lleno.",
+   "Sin feedback enlazado ni alertas de #feedback en el mensaje: no hay nada que nombrar por C-70."
+  ]
+ },
+ "fecha": "2026-12-16T09:23:30Z",
+ "salida": "✅"
+}
