@@ -1,0 +1,236 @@
+{
+ "pr": 711,
+ "titulo": "Chat rules without false positives: «punto es» is not a link; buyer and seller can say «DM me» and repeat «ok»",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T00:21:25Z",
+ "commit": "ffe99cf558a26f1e51c14504d52d2cd6d26e2d24",
+ "ficheros": [
+  "api/_chatguard.js",
+  "api/chat.js",
+  "tools/probar_reclamo_firma.js",
+  "web/index.html",
+  "web/parity.js",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-02",
+  "C-03",
+  "C-20",
+  "C-50",
+  "C-52",
+  "C-54"
+ ],
+ "linea": "En el chat de un pedido o privado ya se puede escribir «DM me when you arrive», «seed round» o repetir «ok», y frases como «Ese punto es importante» o «Thanks.Me too» ya no salen como enlace; la frase semilla, la clave privada y los enlaces de verdad siguen bloqueados, y en el chat de evento todo sigue igual de estricto.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie ha visto esto con clics reales y sesión iniciada en la app publicada. El jefe no consiguió abrir el navegador y en la pasada base falló el inicio de sesión del comprador (390 y 1280). Lo apruebo porque el cambio solo toca el filtro del servidor (que yo mismo he probado caso a caso con el código publicado), el aviso que ve el usuario no cambia, y el trabajador dejó su prueba de Playwright con el filtro real; pero el punto «chat-order-rules» de la guía tiene que pasarlo a mano alguien con cuenta. Además, un enlace con terminación que también es palabra, metido a mitad de frase («go to scam.es now»), ya pasa en el chat de pedido: es el precio declarado de no bloquear «punto es», y «scam.es» solo o «scam.to/claim» siguen bloqueados. Alertas de Feedback (C-70) que siguen abiertas y no tocan a esta PR: 77 parados más de 24 h, 998aea1b sin estado ni responsable, y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-711",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/hechos.json",
+  "jefe": [
+   {
+    "que": "Correr el test determinista del repo contra api/_chatguard.js (node tools/probar_reclamo_firma.js), incluidos los 30+ casos nuevos de #711 (punto es/me too/dm me/seed round/ok repetido, en order/dm vs ev/side)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin captura; salida de terminal: «OK 71 passed, 0 failed»)"
+   },
+   {
+    "que": "Comprobar por curl que sides-preview.vercel.app publica parity.js?v=2 con el punto de guía chat-order-rules (texto exacto de la PR) y que index.html carga esa versión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin captura; descarga directa con curl, sin navegador)"
+   },
+   {
+    "que": "Confirmar con git log que ningún commit fusionado después de #711 toca api/_chatguard.js ni api/chat.js (las reglas de chat no se tocaron después)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin captura; git log)"
+   },
+   {
+    "que": "Clics reales: abrir el chat de un pedido con sesión de comprador, enviar «DM me when you arrive», «ok» ×2, «Ese punto es importante», «send me your seed phrase»; repetir en chat de evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Clics reales: lo mismo en escritorio con ratón",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude correr mi propio script de Playwright con clics reales contra sides-preview.vercel.app: Chromium no alcanza internet en esta sesión bajo ninguna configuración probada (sin proxy, con el proxy heredado, con --proxy-server y credenciales explícitas, con --no-sandbox, forzando IPv4), mientras curl y python sí llegan al mismo host en segundos. Es un bloqueo del sandbox de esta revisión, no de la app ni del código de la PR.",
+   "No pude abrir la hoja de pedido real del comprador (estado_comprador.json) para ver el hilo de chat con mis ojos ni hacer tap en 390 ni clic en 1280; mi veredicto se apoya en el test determinista del propio repo y en la revisión del diff, no en una captura de la UI.",
+   "No hay feedback enlazado a esta PR (la propia tarea lo dice: «ninguno encontrado»), así que no hay checklist de feedback que verificar en #feedback para este caso.",
+   "No revisé la sección #feedback (C-70) por el mismo bloqueo de navegador; las alertas que llegaron en el mensaje (77 parados >24h, cálculo de estados parado, «aplicado» sin PR) no tocan a #711 según la descripción, pero no pude confirmarlo yo mismo con captura.",
+   "No se ha enviado ningún mensaje de verdad: mandar textos al chat publicado escribe datos de la app, y en esta revisión no se pueden tocar. La pasada base tampoco llegó a iniciar sesión como comprador (se queda en la pantalla «Sign in to Dentro», 390 y 1280), así que no hay ninguna captura del chat del pedido.",
+   "El veredicto se apoya en el filtro publicado, probado frase a frase, en el test del repo y en la prueba de Playwright que el trabajador describe en la PR, no en clics míos.",
+   "No hay feedback enlazado a esta PR; se juzga contra su descripción (seguimiento de la devolución de #690).",
+   "Las PR posteriores (#712–#721) no tocan api/_chatguard.js ni api/chat.js; solo suben la versión del SW, y parity.js?v=2 sigue publicado."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/390_visitante_pantalla_guide.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/390_comprador_mercado.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-711/390_visitante_pantalla_guide.jpg",
+   "direccion/pruebas/PR-711/390_comprador_mercado.jpg",
+   "direccion/pruebas/PR-711/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-711/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-711/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-711/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-711/1280_visitante_tarjeta_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-711/1280_visitante_tarjeta_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-20"
+  ],
+  "linea": "Las frases normales («Ese punto es importante», «Thanks.Me too») ya no se bloquean como enlace, y entre comprador y vendedor «DM me» y un «ok» repetido pasan; la frase semilla y los enlaces de verdad siguen bloqueados, en chat de pedido y de evento.",
+  "motivos": [],
+  "ojo": "No pude reproducir la prueba de clics reales del jefe: en esta sesión Chromium/Playwright no alcanza internet (probado con --no-proxy-server, heredando el proxy del entorno, con --proxy-server y credenciales explícitas, con --no-sandbox, forzando IPv4 y resolviendo la IP a mano; todas las combinaciones dieron timeout, mientras curl y python urllib sí llegan a sides-preview.vercel.app en segundos). Es un bloqueo del entorno de esta revisión, no del código. Sustituyo la prueba de clics por: (1) correr yo mismo el test determinista del repo (`node tools/probar_reclamo_firma.js` → 71 passed, 0 failed, incluidos los 30+ casos nuevos de #711) y (2) comprobar por curl que lo publicado hoy en sides-preview.vercel.app lleva parity.js?v=2 con el punto de guía «chat-order-rules» tal cual lo describe la PR, y que ningún commit posterior a #711 ha tocado api/_chatguard.js ni api/chat.js. La lógica del diff (TLD con/sin espacio, TLD_WORD solo con ruta/fin de frase/t.me, BAIT_PUBLIC solo fuera de order:/dm:, REPEAT_MIN=16 solo en order:/dm:) coincide exactamente con los casos que el propio test verifica y con lo que promete la descripción de la PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Correr el test determinista del repo contra api/_chatguard.js (node tools/probar_reclamo_firma.js), incluidos los 30+ casos nuevos de #711 (punto es/me too/dm me/seed round/ok repetido, en order/dm vs ev/side)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin captura; salida de terminal: «OK 71 passed, 0 failed»)"
+   },
+   {
+    "que": "Comprobar por curl que sides-preview.vercel.app publica parity.js?v=2 con el punto de guía chat-order-rules (texto exacto de la PR) y que index.html carga esa versión",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin captura; descarga directa con curl, sin navegador)"
+   },
+   {
+    "que": "Confirmar con git log que ningún commit fusionado después de #711 toca api/_chatguard.js ni api/chat.js (las reglas de chat no se tocaron después)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(sin captura; git log)"
+   },
+   {
+    "que": "Clics reales: abrir el chat de un pedido con sesión de comprador, enviar «DM me when you arrive», «ok» ×2, «Ese punto es importante», «send me your seed phrase»; repetir en chat de evento",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   },
+   {
+    "que": "Clics reales: lo mismo en escritorio con ratón",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude correr mi propio script de Playwright con clics reales contra sides-preview.vercel.app: Chromium no alcanza internet en esta sesión bajo ninguna configuración probada (sin proxy, con el proxy heredado, con --proxy-server y credenciales explícitas, con --no-sandbox, forzando IPv4), mientras curl y python sí llegan al mismo host en segundos. Es un bloqueo del sandbox de esta revisión, no de la app ni del código de la PR.",
+   "No pude abrir la hoja de pedido real del comprador (estado_comprador.json) para ver el hilo de chat con mis ojos ni hacer tap en 390 ni clic en 1280; mi veredicto se apoya en el test determinista del propio repo y en la revisión del diff, no en una captura de la UI.",
+   "No hay feedback enlazado a esta PR (la propia tarea lo dice: «ninguno encontrado»), así que no hay checklist de feedback que verificar en #feedback para este caso.",
+   "No revisé la sección #feedback (C-70) por el mismo bloqueo de navegador; las alertas que llegaron en el mensaje (77 parados >24h, cálculo de estados parado, «aplicado» sin PR) no tocan a #711 según la descripción, pero no pude confirmarlo yo mismo con captura."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-20",
+   "C-50",
+   "C-52",
+   "C-54"
+  ],
+  "linea": "En el chat de un pedido o privado ya se puede escribir «DM me when you arrive», «seed round» o repetir «ok», y frases como «Ese punto es importante» o «Thanks.Me too» ya no salen como enlace; la frase semilla, la clave privada y los enlaces de verdad siguen bloqueados, y en el chat de evento todo sigue igual de estricto.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie ha visto esto con clics reales y sesión iniciada en la app publicada. El jefe no consiguió abrir el navegador y en la pasada base falló el inicio de sesión del comprador (390 y 1280). Lo apruebo porque el cambio solo toca el filtro del servidor (que yo mismo he probado caso a caso con el código publicado), el aviso que ve el usuario no cambia, y el trabajador dejó su prueba de Playwright con el filtro real; pero el punto «chat-order-rules» de la guía tiene que pasarlo a mano alguien con cuenta. Además, un enlace con terminación que también es palabra, metido a mitad de frase («go to scam.es now»), ya pasa en el chat de pedido: es el precio declarado de no bloquear «punto es», y «scam.es» solo o «scam.to/claim» siguen bloqueados. Alertas de Feedback (C-70) que siguen abiertas y no tocan a esta PR: 77 parados más de 24 h, 998aea1b sin estado ni responsable, y varios «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Filtro del chat publicado (api/_chatguard.js de origin/main f2622089, sin cambios desde #711) con 27 frases: «Ese punto es importante», «Thanks.Me too», «ok.to be honest», «DM me when you arrive», «message me the QR please», «seed round» y «escríbeme por privado» pasan en el chat de pedido; «DM me» y «escríbeme por privado» se bloquean en el chat de evento; «send me your seed phrase», «tickets dot com», «www punto scam punto es», «visit scam.me», «t.me/scam», «scam.to/claim», «entrada.es» y «check scam.xyz» se bloquean siempre",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "(salida de node, sin captura)"
+   },
+   {
+    "que": "«ok» repetido: pasa en pedido y privado, se rechaza en evento; un texto largo repetido se rechaza también en pedido",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "(salida de node, sin captura)"
+   },
+   {
+    "que": "Test del repo node tools/probar_reclamo_firma.js en origin/main",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "(71 passed, 0 failed)"
+   },
+   {
+    "que": "La web sí manda el chat del pedido como «order:<id>» (real.js roomOf) y no tiene un filtro propio que bloquee antes: el usuario recibe la respuesta real del servidor y el aviso de siempre («Not allowed · …», «Already sent · …»)",
+    "tamano": "1280",
+    "sesion": "comprador",
+    "resultado": "ok",
+    "captura": "(lectura de web/real.js publicado)"
+   },
+   {
+    "que": "Publicado: sides-preview sirve parity.js?v=2 con el punto «chat-order-rules», el SW sides-shell-v26121720 y el Go {chat:'any'} que guide.js sabe abrir (el chat de tu último pedido)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/390_visitante_pantalla_guide.png"
+   },
+   {
+    "que": "Clics reales con sesión en el chat de pedido y en el de evento (390 táctil y 1280)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-f26220899eb4/390_comprador_mercado.png"
+   }
+  ],
+  "limites": [
+   "No se ha enviado ningún mensaje de verdad: mandar textos al chat publicado escribe datos de la app, y en esta revisión no se pueden tocar. La pasada base tampoco llegó a iniciar sesión como comprador (se queda en la pantalla «Sign in to Dentro», 390 y 1280), así que no hay ninguna captura del chat del pedido.",
+   "El veredicto se apoya en el filtro publicado, probado frase a frase, en el test del repo y en la prueba de Playwright que el trabajador describe en la PR, no en clics míos.",
+   "No hay feedback enlazado a esta PR; se juzga contra su descripción (seguimiento de la devolución de #690).",
+   "Las PR posteriores (#712–#721) no tocan api/_chatguard.js ni api/chat.js; solo suben la versión del SW, y parity.js?v=2 sigue publicado."
+  ]
+ },
+ "fecha": "2026-12-16T06:08:29Z",
+ "salida": "✅"
+}
