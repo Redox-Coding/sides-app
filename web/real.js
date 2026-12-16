@@ -58,13 +58,14 @@ document.head.appendChild(css);
 
 // ---------- API ----------
 async function tok() { const P = await loadPrivy(); const t = await P.getAccessToken(); if (!t) throw new Error("no_session"); return t; }
+const SESS_END = /^(token_expired|invalid_token|missing_token|user_not_found|sign_in_required)$/;
 async function call(path, opt) {
   opt = opt || {};
   const h = { "content-type": "application/json" };
   if (opt.auth !== false && S.real && S.user) { try { h.authorization = "Bearer " + await tok(); } catch (e) { if (opt.auth === "need") throw e; } }
   let r; try { r = await fetch(path, { method: opt.method || "GET", headers: h, signal: opt.signal, body: opt.body === undefined ? undefined : JSON.stringify(opt.body) }); } catch (_) { throw new Error("You're offline"); }
   let j = {}; try { j = await r.json(); } catch (_) {}
-  if (!r.ok || j.ok === false) { const je = j.error && typeof j.error === "object" ? (j.error.code || j.error.message) : j.error; const e = new Error(je || (r.status === 429 ? "rate_limited" : "http_" + r.status)); /* 15-dic: platform errors can be {error:{code,message}} -> never "[object Object]" */ e.status = r.status; e.j = j; throw e; }
+  if (!r.ok || j.ok === false) { const je = j.error && typeof j.error === "object" ? (j.error.code || j.error.message) : j.error; const e = new Error(je || (r.status === 429 ? "rate_limited" : "http_" + r.status)); /* 15-dic: platform errors can be {error:{code,message}} -> never "[object Object]" */ e.status = r.status; e.j = j; if (r.status === 401 && opt.auth !== false && S.real && S.user && SESS_END.test(e.message)) setTimeout(() => { if (S.real) R.leave("Session ended · sign in again"); }, 0); /* 16-dic: an action that hits an ended session (vote, chat, save…) signs the app out like R.sync does, so «Sign in» is there again instead of a signed-in screen that keeps failing; not other 401s (daily claim: challenge_expired, bad_nonce) */ throw e; }
   return j;
 }
 R.call = call; R.tok = () => tok(); R.esc = esc; R.emsg = e => emsg(e); R.BETA = BETA; R.ERR = ERR;
