@@ -1,0 +1,711 @@
+{
+ "pr": 707,
+ "titulo": "Web up to date with the Seeker app: event likes + stats, points with signed claim, private chats, chat rules, events A-Z",
+ "autor": "Redox-Coding",
+ "dueno": "R",
+ "area": "experiencia",
+ "revisado_por": "V",
+ "fusionada": "2026-12-15T19:58:07Z",
+ "commit": "f50905cdd996863bbc7db8572f4a10fa5fe91193",
+ "ficheros": [
+  "privy-login/src/main.jsx",
+  "web/index.html",
+  "web/parity.js",
+  "web/real.js",
+  "web/sw.js",
+  "web/tickets.js"
+ ],
+ "feedback_enlazado": [
+  "41c40de9"
+ ],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "devuelto",
+ "revisor": "Jefe de 🧭 Experiencia y QA humana",
+ "criterios": [
+  "C-02",
+  "C-03"
+ ],
+ "linea": "Dentro de cada evento ya salen 👍/👎, Event chat y las estadísticas sin barras, pero siguen las métricas de «últimas 24 h» que Papito pidió no ver y el precio mínimo no cuadra con los anuncios en algunos eventos.",
+ "motivos": [
+  "C-02 · feedback 41c40de9: Papito dijo «Las métricas de los últimos días no nos interesa» y la tarjeta «Market stats» de cada evento (390 y 1280, sin sesión; web/parity.js statsH) sigue enseñando «Last 24 h» (p. ej. Solana Breakpoint 2027: «Last 24 h $347»). Quita «Last 24 h» y deja solo Total volume, Sales (con avg) y Floor price.",
+  "C-02/C-03 · feedback 41c40de9 (primera frase, «En precio mínimo dice nada a la venta, pero sí hay un anuncio»): en Breakpoint ya cuadra ($181 con 2 anuncios), pero en otros eventos el Floor price no coincide con lo que se ve en Listings: Bitcoin 2027 enseña «$50» con 0 anuncios (la pestaña no dice «for sale») y Digital Asset Summit NYC enseña «$1» cuando el anuncio más barato es $64.59 (390 y 1280). Calcula el suelo con los anuncios activos que ya carga el Market (o no lo muestres) para que Floor, «N for sale» y la lista digan lo mismo en TODOS los eventos."
+ ],
+ "ojo": "Con la sesión de pruebas ausente no se pudo ver nada de lo que pide cuenta (votos reales, Points/Claim firmado, chats privados, reglas del chat, Report con pulsación larga, Message). Menor: en 390 la lista A-Z se abre en la parte baja (solo ~2 eventos visibles antes de la barra/teclado) y Escape con texto escrito vacía la caja y vuelve a abrir la lista en vez de cerrarla (market.js lo limpia y dispara «input»); sin sesión, «Event chat» lleva a una puerta genérica «Sign in to see your chats» en vez de volver al evento.",
+ "criterio_nuevo": "",
+ "feedback": [
+  {
+   "id": "41c40de9",
+   "aplicado": false,
+   "nota": "Barras de 14 días quitadas y salen Total volume y Sales (390 y 1280, Breakpoint comprobado); pero sigue «Last 24 h» (métrica de días recientes que se pidió no ver) y el Floor price no cuadra con los anuncios en Bitcoin 2027 ($50 sin anuncios) ni en DAS NYC ($1 vs $64.59). Breakpoint ($181, 2 anuncios) ya no dice «Nothing on sale». Ningún PR posterior toca ese bloque (solo #711 añade un punto de guía en parity.js)."
+  }
+ ],
+ "pruebas": {
+  "local": "/home/node/.dentro-direccion/pruebas/PR-707",
+  "base": "/home/node/.dentro-direccion/pruebas/base-630acf43eb60/hechos.json",
+  "jefe": [
+   {
+    "que": "feedback 41c40de9: en Breakpoint (2 anuncios) el suelo no dice «Nothing on sale»; sin barras de 14 días · eventos con anuncios y 'Nothing on sale': []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tarjeta de stats: Total volume + Sales, sin barras · texto: 1 | 0 | Event chat | Market stats | USDC · sales on Dentro | Total volume | $1,232 | Last 24 h | $347 | Floor price | $181 | Sales | 9 | avg $136.89",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "estadísticas del evento: no hay «Last 24 h» (feedback 41c40de9 «las métricas de los últimos días no nos interesa»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tocar 👍 sin sesión dice «Sign in first», no cambia el contador ni envía nada · antes ['1/false/false', '0/false/false'] después ['1/false/false', '0/false/false'] toast='Sign in first' posts=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_voto_visitante_sign_in_first.png"
+   },
+   {
+    "que": "tocar «Event chat» sin sesión: abre «Sign in to see your chats» (puerta genérica, no vuelve al evento; sala y línea «Never share…» solo con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_chat_evento.png"
+   },
+   {
+    "que": "Chats sin sesión: puerta «Sign in to see your chats», sin desborde (la línea de privacidad y «Private chats» solo con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_lista_chats.png"
+   },
+   {
+    "que": "tocar la caja de Market lista todos los eventos A-Z · {\"n\": 12, \"names\": [\"Bitcoin 2027\", \"BTC Prague 2027\", \"Devcon IX\", \"Digital Asset Summit NYC 2027\", \"EthCC[10]\", \"ETHConf 2027\", \"ETHDenver 2027\", \"ETHPrague 2027\", \"Hong Kong Web3 Festival 2027\", \"Solana Breakpoint 2027\", \"TOKEN2049 Dubai\", \"TOKEN2049 Singapore 2027\"], \"left\": 16, \"right\": 374, \"top\": 696.328125, \"bottom\": 1056.328125, \"iw\": 390, \"ih\": 844}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_abierto.png"
+   },
+   {
+    "que": "escribir «prag» filtra (BTC Prague, ETHPrague) · ['BTC Prague 2027', 'ETHPrague 2027']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_filtrado.png"
+   },
+   {
+    "que": "tocar un resultado abre ese evento (ETHPrague) · ev=ethprague27 q='prag'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_elegido.png"
+   },
+   {
+    "que": "Sell › «Search events A-Z» elige el evento en el selector · ['breakpoint27', '', 390, 390]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_sell_buscador_elegido.png"
+   },
+   {
+    "que": "#u/you sin sesión no rompe ni enseña Puntos · {\"h\": \"#u/you\", \"pts\": false, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nSign in\\nMarket\\nMap\\nSell\\nTickets\\nChats\\nSign i\", \"sw\": 390, \"iw\": 390}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_visitante.png"
+   },
+   {
+    "que": "guía ?t=ev-votes-stats lleva a Market con la tarjeta resaltada · {\"h\": \"\", \"par\": true, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nSign in\\nMarket\\nMap\\nSell\\nTickets\\nChats\\nMAR\\n24\\nETHDenver 2027\\n, Mar 24–25, 2027,\\nDenver · 6 for sale\\nAPR\\n21\\nTOKEN2049 Dubai\\n, \"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_guia_ev_votes_stats.png"
+   },
+   {
+    "que": "los 5 puntos de la guía de la PR existen · [['ev-votes-stats', True], ['pts-claim', True], ['chat-rules', True], ['chat-private', True], ['ev-search-az', True]]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_guia.png"
+   },
+   {
+    "que": "feedback 41c40de9: en Breakpoint (2 anuncios) el suelo no dice «Nothing on sale»; sin barras de 14 días · eventos con anuncios y 'Nothing on sale': []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tarjeta de stats: Total volume + Sales, sin barras · texto: 1 | 0 | Event chat | Market stats | USDC · sales on Dentro | Total volume | $1,232 | Last 24 h | $347 | Floor price | $181 | Sales | 9 | avg $136.89",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "estadísticas del evento: no hay «Last 24 h» (feedback 41c40de9 «las métricas de los últimos días no nos interesa»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tocar 👍 sin sesión dice «Sign in first», no cambia el contador ni envía nada · antes ['1/false/false', '0/false/false'] después ['1/false/false', '0/false/false'] toast='Sign in first' posts=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_voto_visitante_sign_in_first.png"
+   },
+   {
+    "que": "tocar «Event chat» sin sesión: abre «Sign in to see your chats» (puerta genérica, no vuelve al evento; sala y línea «Never share…» solo con sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_chat_evento.png"
+   },
+   {
+    "que": "Chats sin sesión: puerta «Sign in to see your chats», sin desborde (la línea de privacidad y «Private chats» solo con sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_lista_chats.png"
+   },
+   {
+    "que": "tocar la caja de Market lista todos los eventos A-Z · {\"n\": 12, \"names\": [\"Bitcoin 2027\", \"BTC Prague 2027\", \"Devcon IX\", \"Digital Asset Summit NYC 2027\", \"EthCC[10]\", \"ETHConf 2027\", \"ETHDenver 2027\", \"ETHPrague 2027\", \"Hong Kong Web3 Festival 2027\", \"Solana Breakpoint 2027\", \"TOKEN2049 Dubai\", \"TOKEN2049 Singapore 2027\"], \"left\": 120, \"right\": 1160, \"top\": 728.5, \"bottom\": 1088.5, \"iw\": 1280, \"ih\": 800}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_buscador_az_abierto.png"
+   },
+   {
+    "que": "escribir «prag» filtra (BTC Prague, ETHPrague) · ['BTC Prague 2027', 'ETHPrague 2027']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_buscador_az_filtrado.png"
+   },
+   {
+    "que": "tocar un resultado abre ese evento (ETHPrague) · ev=ethprague27 q='prag'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_buscador_az_elegido.png"
+   },
+   {
+    "que": "Sell › «Search events A-Z» elige el evento en el selector · ['breakpoint27', '', 1280, 1280]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_sell_buscador_elegido.png"
+   },
+   {
+    "que": "#u/you sin sesión no rompe ni enseña Puntos · {\"h\": \"#u/you\", \"pts\": false, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nMarket\\nMap\\nSell\\nMy tickets\\nChats\\nSign in\\nSig\", \"sw\": 1280, \"iw\": 1280}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_visitante.png"
+   },
+   {
+    "que": "guía ?t=ev-votes-stats lleva a Market con la tarjeta resaltada · {\"h\": \"\", \"par\": true, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nMarket\\nMap\\nSell\\nMy tickets\\nChats\\nSign in\\nMAR\\n24\\nETHDenver 2027\\n, Mar 24–25, 2027,\\nDenver · 6 for sale\\nAPR\\n21\\nTOKEN2049 Dubai\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_guia_ev_votes_stats.png"
+   },
+   {
+    "que": "los 5 puntos de la guía de la PR existen · [['ev-votes-stats', True], ['pts-claim', True], ['chat-rules', True], ['chat-private', True], ['ev-search-az', True]]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_guia.png"
+   },
+   {
+    "que": "Escape cierra la lista A-Z aunque ya hayas escrito · {\"drop\": true, \"q\": \"\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_escape_con_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"AI Agents Night\", \"sw\": 390, \"iw\": 390, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (qr_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_vendedor_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"General Admission\", \"sw\": 390, \"iw\": 390, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_vendedor_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"VIP\", \"sw\": 390, \"iw\": 390, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_vendedor_entrada_colateral.png"
+   },
+   {
+    "que": "Escape cierra la lista A-Z aunque ya hayas escrito · {\"drop\": true, \"q\": \"\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_escape_con_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"AI Agents Night\", \"sw\": 1280, \"iw\": 1280, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (qr_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_vendedor_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"General Admission\", \"sw\": 1280, \"iw\": 1280, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_vendedor_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"VIP\", \"sw\": 1280, \"iw\": 1280, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_vendedor_entrada_colateral.png"
+   },
+   {
+    "que": "precio mínimo de la tarjeta vs anuncios del Market en los 12 eventos: Bitcoin 2027 enseña «$50» con 0 anuncios y Digital Asset Summit NYC «$1» con el más barato a $64.59 (Breakpoint ya cuadra: $181)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_ethdenver_stats.png"
+   },
+   {
+    "que": "lo mismo en escritorio: floor de Bitcoin 2027 ($50, sin anuncios) y DAS NYC ($1 vs $64.59)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_ethdenver_stats.png"
+   },
+   {
+    "que": "lista A-Z en 390: se abre bajo la caja (y≈696 de 844) y solo se ven ~2 eventos antes de la barra inferior/teclado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_abierto.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se probó como visitante. Sin sesión NO se pudo comprobar: voto 👍/👎 real (persiste, quitar al tocar otra vez), Perfil › Points (saldo, Claim firmado, «Claimed today», See more), chats privados 1:1 y «Private chats», línea «Never share your private info» dentro de salas, rechazos bajo la caja («No links», «Already sent»…), See older messages, pulsación larga = Report, botón Message del perfil, «Refund due», chip «Pending custody» ni la nota de nombre cambiable una vez (C-01).",
+   "No se probaron tarjetas propias, vendidas ni con oferta: sin sesión no hay anuncios propios y los vendidos no se listan. Sí se probaron los 3 tipos publicados (QR sin colateral, entrada sin colateral, entrada con colateral) en tarjeta y hoja, 390 y 1280.",
+   "El firmado de mensaje con la wallet (SidesPrivy.signMsg) y cualquier cosa que mueva dinero no se probó; no hubo ninguna petición POST en mi pasada.",
+   "La sección #feedback (C-70) requiere sesión: no se pudo comprobar cómo sale 41c40de9 allí.",
+   "No se pudo ver el estado de la web en el commit f50905cd: lo probado es lo publicado hoy (parity.js?v=2 tras #711; real.js?v=211; sin errores JS ni de consola en 390 ni 1280)."
+  ],
+  "capturas": [
+   "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_breakpoint27_stats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_voto_visitante_sign_in_first.png",
+   "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_breakpoint27_stats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_escape_con_texto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_escape_con_texto.png",
+   "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_ethdenver_stats.png",
+   "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_ethdenver_stats.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-707/390_visitante_evento_breakpoint27_stats.jpg",
+   "direccion/pruebas/PR-707/390_visitante_voto_visitante_sign_in_first.jpg",
+   "direccion/pruebas/PR-707/1280_visitante_evento_breakpoint27_stats.jpg",
+   "direccion/pruebas/PR-707/390_visitante_escape_con_texto.jpg",
+   "direccion/pruebas/PR-707/1280_visitante_escape_con_texto.jpg",
+   "direccion/pruebas/PR-707/390_visitante_evento_ethdenver_stats.jpg",
+   "direccion/pruebas/PR-707/1280_visitante_evento_ethdenver_stats.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "devuelto",
+  "criterios": [
+   "C-02",
+   "C-03"
+  ],
+  "linea": "Dentro de cada evento ya salen 👍/👎, Event chat y las estadísticas sin barras, pero siguen las métricas de «últimas 24 h» que Papito pidió no ver y el precio mínimo no cuadra con los anuncios en algunos eventos.",
+  "motivos": [
+   "C-02 · feedback 41c40de9: Papito dijo «Las métricas de los últimos días no nos interesa» y la tarjeta «Market stats» de cada evento (390 y 1280, sin sesión; web/parity.js statsH) sigue enseñando «Last 24 h» (p. ej. Solana Breakpoint 2027: «Last 24 h $347»). Quita «Last 24 h» y deja solo Total volume, Sales (con avg) y Floor price.",
+   "C-02/C-03 · feedback 41c40de9 (primera frase, «En precio mínimo dice nada a la venta, pero sí hay un anuncio»): en Breakpoint ya cuadra ($181 con 2 anuncios), pero en otros eventos el Floor price no coincide con lo que se ve en Listings: Bitcoin 2027 enseña «$50» con 0 anuncios (la pestaña no dice «for sale») y Digital Asset Summit NYC enseña «$1» cuando el anuncio más barato es $64.59 (390 y 1280). Calcula el suelo con los anuncios activos que ya carga el Market (o no lo muestres) para que Floor, «N for sale» y la lista digan lo mismo en TODOS los eventos."
+  ],
+  "ojo": "Con la sesión de pruebas ausente no se pudo ver nada de lo que pide cuenta (votos reales, Points/Claim firmado, chats privados, reglas del chat, Report con pulsación larga, Message). Menor: en 390 la lista A-Z se abre en la parte baja (solo ~2 eventos visibles antes de la barra/teclado) y Escape con texto escrito vacía la caja y vuelve a abrir la lista en vez de cerrarla (market.js lo limpia y dispara «input»); sin sesión, «Event chat» lleva a una puerta genérica «Sign in to see your chats» en vez de volver al evento.",
+  "criterio_nuevo": "",
+  "feedback": [
+   {
+    "id": "41c40de9",
+    "aplicado": false,
+    "nota": "Barras de 14 días quitadas y salen Total volume y Sales (390 y 1280, Breakpoint comprobado); pero sigue «Last 24 h» (métrica de días recientes que se pidió no ver) y el Floor price no cuadra con los anuncios en Bitcoin 2027 ($50 sin anuncios) ni en DAS NYC ($1 vs $64.59). Breakpoint ($181, 2 anuncios) ya no dice «Nothing on sale». Ningún PR posterior toca ese bloque (solo #711 añade un punto de guía en parity.js)."
+   }
+  ],
+  "pruebas": [
+   {
+    "que": "feedback 41c40de9: en Breakpoint (2 anuncios) el suelo no dice «Nothing on sale»; sin barras de 14 días · eventos con anuncios y 'Nothing on sale': []",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tarjeta de stats: Total volume + Sales, sin barras · texto: 1 | 0 | Event chat | Market stats | USDC · sales on Dentro | Total volume | $1,232 | Last 24 h | $347 | Floor price | $181 | Sales | 9 | avg $136.89",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "estadísticas del evento: no hay «Last 24 h» (feedback 41c40de9 «las métricas de los últimos días no nos interesa»)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tocar 👍 sin sesión dice «Sign in first», no cambia el contador ni envía nada · antes ['1/false/false', '0/false/false'] después ['1/false/false', '0/false/false'] toast='Sign in first' posts=[]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_voto_visitante_sign_in_first.png"
+   },
+   {
+    "que": "tocar «Event chat» sin sesión: abre «Sign in to see your chats» (puerta genérica, no vuelve al evento; sala y línea «Never share…» solo con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_chat_evento.png"
+   },
+   {
+    "que": "Chats sin sesión: puerta «Sign in to see your chats», sin desborde (la línea de privacidad y «Private chats» solo con sesión)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_lista_chats.png"
+   },
+   {
+    "que": "tocar la caja de Market lista todos los eventos A-Z · {\"n\": 12, \"names\": [\"Bitcoin 2027\", \"BTC Prague 2027\", \"Devcon IX\", \"Digital Asset Summit NYC 2027\", \"EthCC[10]\", \"ETHConf 2027\", \"ETHDenver 2027\", \"ETHPrague 2027\", \"Hong Kong Web3 Festival 2027\", \"Solana Breakpoint 2027\", \"TOKEN2049 Dubai\", \"TOKEN2049 Singapore 2027\"], \"left\": 16, \"right\": 374, \"top\": 696.328125, \"bottom\": 1056.328125, \"iw\": 390, \"ih\": 844}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_abierto.png"
+   },
+   {
+    "que": "escribir «prag» filtra (BTC Prague, ETHPrague) · ['BTC Prague 2027', 'ETHPrague 2027']",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_filtrado.png"
+   },
+   {
+    "que": "tocar un resultado abre ese evento (ETHPrague) · ev=ethprague27 q='prag'",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_elegido.png"
+   },
+   {
+    "que": "Sell › «Search events A-Z» elige el evento en el selector · ['breakpoint27', '', 390, 390]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_sell_buscador_elegido.png"
+   },
+   {
+    "que": "#u/you sin sesión no rompe ni enseña Puntos · {\"h\": \"#u/you\", \"pts\": false, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nSign in\\nMarket\\nMap\\nSell\\nTickets\\nChats\\nSign i\", \"sw\": 390, \"iw\": 390}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_visitante.png"
+   },
+   {
+    "que": "guía ?t=ev-votes-stats lleva a Market con la tarjeta resaltada · {\"h\": \"\", \"par\": true, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nSign in\\nMarket\\nMap\\nSell\\nTickets\\nChats\\nMAR\\n24\\nETHDenver 2027\\n, Mar 24–25, 2027,\\nDenver · 6 for sale\\nAPR\\n21\\nTOKEN2049 Dubai\\n, \"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_guia_ev_votes_stats.png"
+   },
+   {
+    "que": "los 5 puntos de la guía de la PR existen · [['ev-votes-stats', True], ['pts-claim', True], ['chat-rules', True], ['chat-private', True], ['ev-search-az', True]]",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_guia.png"
+   },
+   {
+    "que": "feedback 41c40de9: en Breakpoint (2 anuncios) el suelo no dice «Nothing on sale»; sin barras de 14 días · eventos con anuncios y 'Nothing on sale': []",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tarjeta de stats: Total volume + Sales, sin barras · texto: 1 | 0 | Event chat | Market stats | USDC · sales on Dentro | Total volume | $1,232 | Last 24 h | $347 | Floor price | $181 | Sales | 9 | avg $136.89",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "estadísticas del evento: no hay «Last 24 h» (feedback 41c40de9 «las métricas de los últimos días no nos interesa»)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_breakpoint27_stats.png"
+   },
+   {
+    "que": "tocar 👍 sin sesión dice «Sign in first», no cambia el contador ni envía nada · antes ['1/false/false', '0/false/false'] después ['1/false/false', '0/false/false'] toast='Sign in first' posts=[]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_voto_visitante_sign_in_first.png"
+   },
+   {
+    "que": "tocar «Event chat» sin sesión: abre «Sign in to see your chats» (puerta genérica, no vuelve al evento; sala y línea «Never share…» solo con sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_chat_evento.png"
+   },
+   {
+    "que": "Chats sin sesión: puerta «Sign in to see your chats», sin desborde (la línea de privacidad y «Private chats» solo con sesión)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_lista_chats.png"
+   },
+   {
+    "que": "tocar la caja de Market lista todos los eventos A-Z · {\"n\": 12, \"names\": [\"Bitcoin 2027\", \"BTC Prague 2027\", \"Devcon IX\", \"Digital Asset Summit NYC 2027\", \"EthCC[10]\", \"ETHConf 2027\", \"ETHDenver 2027\", \"ETHPrague 2027\", \"Hong Kong Web3 Festival 2027\", \"Solana Breakpoint 2027\", \"TOKEN2049 Dubai\", \"TOKEN2049 Singapore 2027\"], \"left\": 120, \"right\": 1160, \"top\": 728.5, \"bottom\": 1088.5, \"iw\": 1280, \"ih\": 800}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_buscador_az_abierto.png"
+   },
+   {
+    "que": "escribir «prag» filtra (BTC Prague, ETHPrague) · ['BTC Prague 2027', 'ETHPrague 2027']",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_buscador_az_filtrado.png"
+   },
+   {
+    "que": "tocar un resultado abre ese evento (ETHPrague) · ev=ethprague27 q='prag'",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_buscador_az_elegido.png"
+   },
+   {
+    "que": "Sell › «Search events A-Z» elige el evento en el selector · ['breakpoint27', '', 1280, 1280]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_sell_buscador_elegido.png"
+   },
+   {
+    "que": "#u/you sin sesión no rompe ni enseña Puntos · {\"h\": \"#u/you\", \"pts\": false, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nMarket\\nMap\\nSell\\nMy tickets\\nChats\\nSign in\\nSig\", \"sw\": 1280, \"iw\": 1280}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_visitante.png"
+   },
+   {
+    "que": "guía ?t=ev-votes-stats lleva a Market con la tarjeta resaltada · {\"h\": \"\", \"par\": true, \"txt\": \"Test app · free test money · nothing real is charged\\nSkip to content\\n· home\\nMarket\\nMap\\nSell\\nMy tickets\\nChats\\nSign in\\nMAR\\n24\\nETHDenver 2027\\n, Mar 24–25, 2027,\\nDenver · 6 for sale\\nAPR\\n21\\nTOKEN2049 Dubai\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_guia_ev_votes_stats.png"
+   },
+   {
+    "que": "los 5 puntos de la guía de la PR existen · [['ev-votes-stats', True], ['pts-claim', True], ['chat-rules', True], ['chat-private', True], ['ev-search-az', True]]",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_guia.png"
+   },
+   {
+    "que": "Escape cierra la lista A-Z aunque ya hayas escrito · {\"drop\": true, \"q\": \"\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_escape_con_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"AI Agents Night\", \"sw\": 390, \"iw\": 390, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (qr_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_vendedor_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"General Admission\", \"sw\": 390, \"iw\": 390, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_vendedor_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"VIP\", \"sw\": 390, \"iw\": 390, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_perfil_vendedor_entrada_colateral.png"
+   },
+   {
+    "que": "Escape cierra la lista A-Z aunque ya hayas escrito · {\"drop\": true, \"q\": \"\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_escape_con_texto.png"
+   },
+   {
+    "que": "hoja qr_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"AI Agents Night\", \"sw\": 1280, \"iw\": 1280, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_hoja_qr_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (qr_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_vendedor_qr_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_sin-colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"General Admission\", \"sw\": 1280, \"iw\": 1280, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_hoja_entrada_sin-colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_sin-colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_vendedor_entrada_sin-colateral.png"
+   },
+   {
+    "que": "hoja entrada_colateral: la tarjeta abre su anuncio, sin desborde · {\"sheet\": true, \"h2\": \"VIP\", \"sw\": 1280, \"iw\": 1280, \"hasStats\": false, \"url\": \"#market\"}",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_hoja_entrada_colateral.png"
+   },
+   {
+    "que": "perfil del vendedor (entrada_colateral) : sin sesión el perfil no ofrece Message (solo con sesión; no probado)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_perfil_vendedor_entrada_colateral.png"
+   },
+   {
+    "que": "precio mínimo de la tarjeta vs anuncios del Market en los 12 eventos: Bitcoin 2027 enseña «$50» con 0 anuncios y Digital Asset Summit NYC «$1» con el más barato a $64.59 (Breakpoint ya cuadra: $181)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_evento_ethdenver_stats.png"
+   },
+   {
+    "que": "lo mismo en escritorio: floor de Bitcoin 2027 ($50, sin anuncios) y DAS NYC ($1 vs $64.59)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "falla",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/1280_visitante_evento_ethdenver_stats.png"
+   },
+   {
+    "que": "lista A-Z en 390: se abre bajo la caja (y≈696 de 844) y solo se ven ~2 eventos antes de la barra inferior/teclado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/node/.dentro-direccion/pruebas/PR-707/jefe/390_visitante_buscador_az_abierto.png"
+   }
+  ],
+  "limites": [
+   "Sin sesión de pruebas: /home/node/.dentro-sesion/ está vacío (no existe estado_comprador.json), así que todo se probó como visitante. Sin sesión NO se pudo comprobar: voto 👍/👎 real (persiste, quitar al tocar otra vez), Perfil › Points (saldo, Claim firmado, «Claimed today», See more), chats privados 1:1 y «Private chats», línea «Never share your private info» dentro de salas, rechazos bajo la caja («No links», «Already sent»…), See older messages, pulsación larga = Report, botón Message del perfil, «Refund due», chip «Pending custody» ni la nota de nombre cambiable una vez (C-01).",
+   "No se probaron tarjetas propias, vendidas ni con oferta: sin sesión no hay anuncios propios y los vendidos no se listan. Sí se probaron los 3 tipos publicados (QR sin colateral, entrada sin colateral, entrada con colateral) en tarjeta y hoja, 390 y 1280.",
+   "El firmado de mensaje con la wallet (SidesPrivy.signMsg) y cualquier cosa que mueva dinero no se probó; no hubo ninguna petición POST en mi pasada.",
+   "La sección #feedback (C-70) requiere sesión: no se pudo comprobar cómo sale 41c40de9 allí.",
+   "No se pudo ver el estado de la web en el commit f50905cd: lo probado es lo publicado hoy (parity.js?v=2 tras #711; real.js?v=211; sin errores JS ni de consola en 390 ni 1280)."
+  ]
+ },
+ "ceo": null,
+ "fecha": "2026-12-16T05:13:25Z",
+ "salida": "🔁"
+}
