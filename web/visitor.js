@@ -115,12 +115,25 @@ const GATES = [
 const noDemo = b => b.querySelectorAll('[data-lg="demo"]').forEach(x => { const p = x.previousElementSibling; if (p && /Just exploring/.test(p.textContent)) p.remove(); x.remove(); });
 const _openLogin = openLogin;
 window.openLogin = function (then, step) { const r = _openLogin.apply(this, arguments); const b = $("mBody"); if (ON() && !step && b) noDemo(b); return r; };
+// 16-dic: asked from a ticket's sheet (Buy, Make offer, Save, Chat…), the sign-in gets its own history entry, so Back
+// returns to that ticket instead of closing everything (a second Back used to leave Dentro). ✕ still closes both.
+let GFROM = null;
+const _mPop = window.mPop;
+window.mPop = e => {
+  if (_mPop && _mPop(e)) return true;
+  const id = GFROM; GFROM = null;
+  if (!id || !$("m").classList.contains("on") || !$("mBody").querySelector("[data-lg]") || !(e.state && e.state.sheet)) return false;
+  window.openListing(id); return true;
+};
 function gate(title, why) {
+  const from = $("m").classList.contains("on") ? $("mBody").dataset.lst : null;
   closeM(); openLogin(null);
   const b = $("mBody"); if (!b) return;
   const h2 = b.querySelector("h2"); if (h2) h2.textContent = title;
   if (h2) h2.insertAdjacentHTML("afterend", '<div class="note small" role="note" style="margin:6px 0 4px"><i class=i-lock></i> ' + why + " It's free and takes a minute: your email and a code.</div>");
   const go = b.querySelector('[data-lg="privy"]'); if (go) setTimeout(() => go.focus(), 50);
+  GFROM = null;
+  if (from && $("m").classList.contains("on")) try { history.pushState({ sheet: 1, k: history.state && history.state.k }, "", location.href); GFROM = from; } catch (_) {}
 }
 document.addEventListener("click", e => {
   if (e.target.closest && e.target.closest("[data-e],[data-me]")) PEND = null; // picked an event by hand: respect it
