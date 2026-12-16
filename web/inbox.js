@@ -227,9 +227,11 @@ const ofrErr = t => { const e = $("ofrErr"); if (e) e.textContent = t; else toas
 async function sendOffer(id, btn) {
   const raw = String(($("ofrAmt") || {}).value || "").trim(), l = S.listings.find(x => x.id === id), a = r2(+raw), why = decHint(raw) || (l ? rangeErr(l, a) : (a >= 1 ? "" : "Type your offer")); if (why) return ofrErr(why);
   ofrErr("");
-  const mail = $("ofrEmail"), body = { id, amount: a }; if (mail) body.ticket_email = mail.value.trim();
+  const mail = $("ofrEmail"), body = { id, amount: a }, DF = window.DentroFlows || {};
+  // 16-dic (Vacas): same cleaning and API rule as Buy (flows.js cleanMail/okMail): «mailto:…», «Ana <…>» or a hidden zero-width space no longer reach the server
+  if (mail) { body.ticket_email = DF.cleanMail ? DF.cleanMail(mail.value) : mail.value.trim(); if (body.ticket_email !== mail.value && !mail.readOnly) mail.value = body.ticket_email; }
   // 11-dic (Vacas): "ana@gmail" went to the server and came back as "Add the email…" although there was one -> check it here, like Buy (flows.js okMail)
-  if (mail) { const ok = /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(body.ticket_email); mail.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) { mail.focus(); return ofrErr(body.ticket_email ? "That email doesn't look right" : MSG.ticket_email_needed); } }
+  if (mail) { const ok = DF.okMail ? DF.okMail(body.ticket_email) : /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(body.ticket_email); mail.setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) { mail.focus(); return ofrErr(body.ticket_email ? "That email doesn't look right" : MSG.ticket_email_needed); } }
   // 11-dic (Vacas): amount and email are locked while it runs, so what you see is what gets locked in the escrow
   // 11-dic (Vacas): ✕, a tap outside, Escape and Android Back closed the sheet mid-way as if it cancelled, but the offer was still locked in the
   // escrow, and if it failed the reason was only a toast. Now the sheet stays until it settles (same lock as «Pay the seller?», real.js relLock).
