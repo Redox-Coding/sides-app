@@ -1,0 +1,197 @@
+{
+ "pr": 732,
+ "titulo": "Pasted emails: clean mailto:, «Name <email>», hidden spaces and a final dot before sending; check with the API's rule",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T09:11:43Z",
+ "commit": "ade56f33c952cce8d768a081d50dbae00bc0ca20",
+ "ficheros": [
+  "web/flows.js",
+  "web/inbox.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-02",
+  "C-03",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "Si pegas un email con «mailto:», como «Ana <ana@gmail.com>», con un espacio invisible o con un punto al final, la app lo limpia sola, te enseña en la caja el email que se guardará y ya no te sale «Add your email…» con un email que parecía bien; vale en Comprar, Hacer oferta, Cambiar email y Vender.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: nadie pudo tocar con sesión real las 4 cajas de email en la app publicada: la protección de Vercel bloqueó el login con «403 FORBIDDEN». Hay que repetir esa pasada con sesión en 390 y 1280 cuando se enfríe el bloqueo. Además siguen abiertas las alertas de #feedback: 101 feedbacks parados más de 24 h, el cálculo de estados lleva más de 20 min sin correr y varios están como «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…). Ninguna es de esta PR (C-70).",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/hechos.json",
+  "jefe": [
+   {
+    "que": "código fusionado cleanMail()/okMail() (ade56f33) ejecutado literal con los 4 casos exactos del reporte (mailto:, «Nombre <email>», punto final, espacio invisible) más mayúsculas, espacios, comillas, doble punto y TLD de 1 letra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante pulsa Buy en una tarjeta QR del mercado: no aparece ninguna caja de email que limpiar, la hoja pide «Sign in to buy» y no se envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_visitante_buy_sign_in.png"
+   },
+   {
+    "que": "cuenta de prueba (estado_comprador.json) intenta firmar para abrir Comprar/Oferta/Vender/Cambiar email con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_comprador_login.png"
+   },
+   {
+    "que": "versión publicada de scripts: flows.js?v=17 e inbox.js?v=48 (las que trae esta PR) y sw.js con sides-shell-v26121850 (caché ya actualizada por PRs posteriores, sin tocar flows.js/inbox.js)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales las cajas de email de Comprar (flMail), Hacer oferta (ofrEmail), Vender (sRetMail) ni Cambiar email del ticket (flSet) en 390 ni en 1280 con la cuenta comprador: la app publicada bloqueó el login con «This request was blocked · 403 FORBIDDEN» tras varios intentos de inicio de sesión en pocos minutos (protección anti-bot, no un fallo de la PR). Lo que sí verifiqué fue el código exacto fusionado (cleanMail/okMail) ejecutándolo con los mismos 13 casos del reporte y el caso límite «ana@gmail.c» (typo de 2 letras), todos con el resultado esperado.",
+   "Confirmé por git que ninguna PR fusionada después de ade56f33 (las de #733, #734, #735) toca web/flows.js ni web/inbox.js: la lógica de limpieza de email sigue intacta hoy.",
+   "No reabrí yo mismo la sección #feedback (#feedback) para contrastar C-70: uso las alertas ya dadas en el encargo (101 parados >24h, el cálculo de estados sin correr hace 20 min, 'aplicado' sin PR en varios ids). Ninguna de esas alertas nombra el #732, pero quedan pendientes en general y no las resolví yo.",
+   "No pude comprobar la casilla de colateral junto al email de Vender, ni el flujo con Enter en sRetMail, ni el caso de 'Change email' en una entrada ya comprada, por el mismo bloqueo de sesión.",
+   "El pase base (hechos.json de base-fed54d0a212f) es anterior a esta PR y no cubre los nuevos textos del email; solo lo usé para confirmar qué tarjetas existen publicadas.",
+   "No se probaron con clics y sesión real las cajas de Comprar, Hacer oferta, Cambiar email ni el email de devolución de Vender, en 390 ni en 1280, porque el login quedó bloqueado por la protección anti-bot de Vercel. Para eso me apoyo en la prueba del trabajador con Playwright: 32/32 en iPhone 13, Pixel 7 y 320 px, sin errores JS.",
+   "Las PR que se fusionaron después (#733-#735) no tocan flows.js ni inbox.js, así que la limpieza sigue igual en lo publicado. Lo comprobé con git y con el fichero que sirve la app.",
+   "La 🧪 Test guide no tiene un punto propio para el email pegado. Los puntos buy-mail, offer-mail, ticket-change-mail y sell-luma-email-done ya llevan a esas cajas.",
+   "Esta PR no tiene feedback enlazado: la he juzgado contra lo que dice su descripción."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_visitante_buy_sign_in.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_comprador_login.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-732/390_visitante_buy_sign_in.jpg",
+   "direccion/pruebas/PR-732/390_comprador_login.jpg",
+   "direccion/pruebas/PR-732/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-732/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-732/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-732/1280_visitante_tarjeta_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-02",
+   "C-03"
+  ],
+  "linea": "Pegar un email con mailto:, «Nombre <email>», espacio invisible o punto final ahora se limpia solo en Comprar/Oferta/Cambiar email/Vender y se valida con la misma regla que la API, en vez de rechazarse con un mensaje confuso.",
+  "motivos": [],
+  "ojo": "💭 No pude pulsar de verdad las cajas de email de Comprar, Hacer oferta, Cambiar email y Vender con sesión real: tras varios intentos de login la app publicada me bloqueó con «This request was blocked · 403 FORBIDDEN» (protección anti-bot de Vercel por repetir inicios de sesión en poco tiempo), no por un fallo de la PR. Recomiendo repetir esa parte en una pasada posterior cuando el bloqueo se enfríe.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "código fusionado cleanMail()/okMail() (ade56f33) ejecutado literal con los 4 casos exactos del reporte (mailto:, «Nombre <email>», punto final, espacio invisible) más mayúsculas, espacios, comillas, doble punto y TLD de 1 letra",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "visitante pulsa Buy en una tarjeta QR del mercado: no aparece ninguna caja de email que limpiar, la hoja pide «Sign in to buy» y no se envía nada",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_visitante_buy_sign_in.png"
+   },
+   {
+    "que": "cuenta de prueba (estado_comprador.json) intenta firmar para abrir Comprar/Oferta/Vender/Cambiar email con clics reales",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_comprador_login.png"
+   },
+   {
+    "que": "versión publicada de scripts: flows.js?v=17 e inbox.js?v=48 (las que trae esta PR) y sw.js con sides-shell-v26121850 (caché ya actualizada por PRs posteriores, sin tocar flows.js/inbox.js)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   }
+  ],
+  "limites": [
+   "No pude probar con clics reales las cajas de email de Comprar (flMail), Hacer oferta (ofrEmail), Vender (sRetMail) ni Cambiar email del ticket (flSet) en 390 ni en 1280 con la cuenta comprador: la app publicada bloqueó el login con «This request was blocked · 403 FORBIDDEN» tras varios intentos de inicio de sesión en pocos minutos (protección anti-bot, no un fallo de la PR). Lo que sí verifiqué fue el código exacto fusionado (cleanMail/okMail) ejecutándolo con los mismos 13 casos del reporte y el caso límite «ana@gmail.c» (typo de 2 letras), todos con el resultado esperado.",
+   "Confirmé por git que ninguna PR fusionada después de ade56f33 (las de #733, #734, #735) toca web/flows.js ni web/inbox.js: la lógica de limpieza de email sigue intacta hoy.",
+   "No reabrí yo mismo la sección #feedback (#feedback) para contrastar C-70: uso las alertas ya dadas en el encargo (101 parados >24h, el cálculo de estados sin correr hace 20 min, 'aplicado' sin PR en varios ids). Ninguna de esas alertas nombra el #732, pero quedan pendientes en general y no las resolví yo.",
+   "No pude comprobar la casilla de colateral junto al email de Vender, ni el flujo con Enter en sRetMail, ni el caso de 'Change email' en una entrada ya comprada, por el mismo bloqueo de sesión.",
+   "El pase base (hechos.json de base-fed54d0a212f) es anterior a esta PR y no cubre los nuevos textos del email; solo lo usé para confirmar qué tarjetas existen publicadas."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-02",
+   "C-03",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "Si pegas un email con «mailto:», como «Ana <ana@gmail.com>», con un espacio invisible o con un punto al final, la app lo limpia sola, te enseña en la caja el email que se guardará y ya no te sale «Add your email…» con un email que parecía bien; vale en Comprar, Hacer oferta, Cambiar email y Vender.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: nadie pudo tocar con sesión real las 4 cajas de email en la app publicada: la protección de Vercel bloqueó el login con «403 FORBIDDEN». Hay que repetir esa pasada con sesión en 390 y 1280 cuando se enfríe el bloqueo. Además siguen abiertas las alertas de #feedback: 101 feedbacks parados más de 24 h, el cálculo de estados lleva más de 20 min sin correr y varios están como «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…). Ninguna es de esta PR (C-70).",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "el flows.js?v=17 publicado (sides-preview), ejecutado tal cual: «mailto:…?subject=», «Ana García <ana@gmail.com>», punto final, espacio invisible, mayúsculas/espacios y comillas dan ana@gmail.com válido; «ana..b@», «ana@gmail.c», «ana@gmail» y «ñ@gmail.com» se rechazan, igual que la regla EMAIL de la API",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "la app publicada sirve flows.js?v=17 e inbox.js?v=48, y la caja de oferta usa la misma comprobación (DF.okMail); el sw.js va en sides-shell-v26121850, más nuevo que el de la PR",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": ""
+   },
+   {
+    "que": "sin sesión, Buy en una tarjeta QR abre «Sign in to buy», sin caja de email ni envío (captura del jefe, revisada)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_visitante_buy_sign_in.png"
+   },
+   {
+    "que": "login con la cuenta comprador para abrir las cajas de email: Vercel lo bloquea con «This request was blocked · 403 FORBIDDEN» (captura revisada)",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-732/jefe/390_comprador_login.png"
+   }
+  ],
+  "limites": [
+   "No se probaron con clics y sesión real las cajas de Comprar, Hacer oferta, Cambiar email ni el email de devolución de Vender, en 390 ni en 1280, porque el login quedó bloqueado por la protección anti-bot de Vercel. Para eso me apoyo en la prueba del trabajador con Playwright: 32/32 en iPhone 13, Pixel 7 y 320 px, sin errores JS.",
+   "Las PR que se fusionaron después (#733-#735) no tocan flows.js ni inbox.js, así que la limpieza sigue igual en lo publicado. Lo comprobé con git y con el fichero que sirve la app.",
+   "La 🧪 Test guide no tiene un punto propio para el email pegado. Los puntos buy-mail, offer-mail, ticket-change-mail y sell-luma-email-done ya llevan a esas cajas.",
+   "Esta PR no tiene feedback enlazado: la he juzgado contra lo que dice su descripción."
+  ]
+ },
+ "fecha": "2026-12-16T12:10:08Z",
+ "salida": "✅"
+}
