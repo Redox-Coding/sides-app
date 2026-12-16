@@ -1,0 +1,317 @@
+{
+ "pr": 730,
+ "titulo": "Map «My location»: honest error (blocked → where to allow it; no fix / slow GPS → retry without high accuracy, then «Couldn't find you»); one request at a time",
+ "autor": "Vacas-Coded",
+ "dueno": "V",
+ "area": "experiencia",
+ "revisado_por": "R",
+ "fusionada": "2026-12-16T08:37:06Z",
+ "commit": "0c90fd36ecfc035c318d4351b9af027752e91614",
+ "ficheros": [
+  "web/app.js",
+  "web/index.html",
+  "web/sw.js"
+ ],
+ "feedback_enlazado": [],
+ "modelos": {
+  "jefe": "anthropic/claude-sonnet-5",
+  "ceo": "anthropic/claude-opus-5-5"
+ },
+ "veredicto": "aprobado",
+ "revisor": "CEO",
+ "criterios": [
+  "C-01",
+  "C-05",
+  "C-10",
+  "C-20",
+  "C-40",
+  "C-50",
+  "C-52"
+ ],
+ "linea": "«My location» ya no le pide permiso a quien ya lo dio: si está bloqueado dice dónde activarlo, si el GPS no responde lo reintenta y avisa «Couldn't find you», y tocar dos veces no lanza dos búsquedas.",
+ "motivos": [],
+ "ojo": "🎬 Ojo: la PR no añade un punto en la 🧪 Test guide para probar «My location» con el permiso bloqueado o sin GPS (C-54). Tampoco se vio con sesión, porque la sesión de pruebas caducó; locate() es la misma con y sin sesión, así que el riesgo es bajo. Con GPS lento, el aviso «Finding you…» sigue arriba un momento cuando ya sale «You're 8,066 km from Denver»; se va solo. Alertas de #feedback aún abiertas (C-70): 82 parados más de 24 h, el cálculo de estados lleva más de 20 min sin correr y hay «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…). Ninguna es de esta PR.",
+ "criterio_nuevo": "",
+ "feedback": [],
+ "pruebas": {
+  "local": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730",
+  "base": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/hechos.json",
+  "jefe": [
+   {
+    "que": "Permiso bloqueado (code 1) en el botón My location del mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_blocked.png"
+   },
+   {
+    "que": "Permiso bloqueado (code 1) en el botón My location del mapa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_blocked.png"
+   },
+   {
+    "que": "Sin fix de GPS (code 2, falla también en el reintento sin alta precisión) → 2 peticiones y mensaje Couldn't find you, nunca Allow location",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_nofix.png"
+   },
+   {
+    "que": "Sin fix de GPS (code 2, falla también en el reintento sin alta precisión) → 2 peticiones y mensaje Couldn't find you, nunca Allow location",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_nofix.png"
+   },
+   {
+    "que": "GPS lento (code 3 en alta precisión, responde en baja precisión) → se ubica sin mensaje de error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_slowgps.png"
+   },
+   {
+    "que": "GPS lento (code 3 en alta precisión, responde en baja precisión) → se ubica sin mensaje de error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_slowgps.png"
+   },
+   {
+    "que": "Dos toques reales simultáneos en el botón (dispatchEvent click x2 sin esperas entre medias) → solo 2 llamadas a geolocation (una petición, con su reintento), no 4: el guard LOCING funciona",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_doubletap_sync.png"
+   },
+   {
+    "que": "Dos toques reales simultáneos en el botón (dispatchEvent click x2 sin esperas entre medias) → solo 2 llamadas a geolocation (una petición, con su reintento), no 4: el guard LOCING funciona",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_doubletap_sync.png"
+   },
+   {
+    "que": "Confirmar que la función locate()/LOCING de la PR sigue intacta en origin/main tras las PRs posteriores que tocan los mismos ficheros (no fue pisada)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_blocked.png"
+   },
+   {
+    "que": "Intento de abrir el mapa con sesión de comprador (storage_state) y pulsar My location",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_comprador_estado_sesion.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador guardada (estado_comprador.json) está caducada: al llamar realLogin() se abre el diálogo de login de Privy (pide código/2FA) y no quedó autenticada (S.user.real=false), así que no pude ver el botón My location con sesión real. La lógica de locate() es la misma independientemente de la sesión, pero no hay captura con sesión que lo confirme.",
+   "No se tocó nada que mueva dinero ni se completó ningún login con código: me detuve al ver el diálogo de Privy.",
+   "No hay captura con sesión: la sesión de comprador guardada caducó y el login pide código de Privy.",
+   "La ubicación se simuló en el navegador de pruebas; no se probó en un móvil real con el GPS apagado.",
+   "No hay un punto en la Test guide para este caso (C-54)."
+  ],
+  "capturas": [
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_blocked.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_blocked.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_nofix.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_nofix.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_comprador_estado_sesion.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.png",
+   "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.png"
+  ],
+  "subidas": [
+   "direccion/pruebas/PR-730/390_visitante_blocked.jpg",
+   "direccion/pruebas/PR-730/1280_visitante_blocked.jpg",
+   "direccion/pruebas/PR-730/390_visitante_nofix.jpg",
+   "direccion/pruebas/PR-730/1280_visitante_nofix.jpg",
+   "direccion/pruebas/PR-730/390_comprador_estado_sesion.jpg",
+   "direccion/pruebas/PR-730/1280_visitante_hoja_entrada_colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-730/1280_visitante_hoja_entrada_sin-colateral_de-otro_a-la-venta_ejemplo.jpg",
+   "direccion/pruebas/PR-730/1280_visitante_hoja_qr_sin-colateral_de-otro_a-la-venta_ejemplo.jpg"
+  ]
+ },
+ "jefe": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10"
+  ],
+  "linea": "El botón «My location» ahora dice la verdad: bloqueado manda a ajustes, sin GPS o GPS lento reintenta y avisa «Couldn't find you», y dos toques seguidos no disparan dos peticiones.",
+  "motivos": [],
+  "ojo": "No pude probar la pantalla con sesión de comprador: el fichero de sesión guardado está caducado y al forzar login aparece el diálogo de Privy (código/2FA), que no completo en esta revisión automática. El comportamiento del botón en sí no depende de la sesión (misma función locate() para todos), así que el riesgo es bajo, pero queda sin confirmar visualmente con sesión.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Permiso bloqueado (code 1) en el botón My location del mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_blocked.png"
+   },
+   {
+    "que": "Permiso bloqueado (code 1) en el botón My location del mapa",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_blocked.png"
+   },
+   {
+    "que": "Sin fix de GPS (code 2, falla también en el reintento sin alta precisión) → 2 peticiones y mensaje Couldn't find you, nunca Allow location",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_nofix.png"
+   },
+   {
+    "que": "Sin fix de GPS (code 2, falla también en el reintento sin alta precisión) → 2 peticiones y mensaje Couldn't find you, nunca Allow location",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_nofix.png"
+   },
+   {
+    "que": "GPS lento (code 3 en alta precisión, responde en baja precisión) → se ubica sin mensaje de error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_slowgps.png"
+   },
+   {
+    "que": "GPS lento (code 3 en alta precisión, responde en baja precisión) → se ubica sin mensaje de error",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_slowgps.png"
+   },
+   {
+    "que": "Dos toques reales simultáneos en el botón (dispatchEvent click x2 sin esperas entre medias) → solo 2 llamadas a geolocation (una petición, con su reintento), no 4: el guard LOCING funciona",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_doubletap_sync.png"
+   },
+   {
+    "que": "Dos toques reales simultáneos en el botón (dispatchEvent click x2 sin esperas entre medias) → solo 2 llamadas a geolocation (una petición, con su reintento), no 4: el guard LOCING funciona",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_doubletap_sync.png"
+   },
+   {
+    "que": "Confirmar que la función locate()/LOCING de la PR sigue intacta en origin/main tras las PRs posteriores que tocan los mismos ficheros (no fue pisada)",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_blocked.png"
+   },
+   {
+    "que": "Intento de abrir el mapa con sesión de comprador (storage_state) y pulsar My location",
+    "tamano": "390",
+    "sesion": "comprador",
+    "resultado": "falla",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_comprador_estado_sesion.png"
+   }
+  ],
+  "limites": [
+   "La sesión de comprador guardada (estado_comprador.json) está caducada: al llamar realLogin() se abre el diálogo de login de Privy (pide código/2FA) y no quedó autenticada (S.user.real=false), así que no pude ver el botón My location con sesión real. La lógica de locate() es la misma independientemente de la sesión, pero no hay captura con sesión que lo confirme.",
+   "No se tocó nada que mueva dinero ni se completó ningún login con código: me detuve al ver el diálogo de Privy."
+  ]
+ },
+ "ceo": {
+  "veredicto": "aprobado",
+  "criterios": [
+   "C-01",
+   "C-05",
+   "C-10",
+   "C-20",
+   "C-40",
+   "C-50",
+   "C-52"
+  ],
+  "linea": "«My location» ya no le pide permiso a quien ya lo dio: si está bloqueado dice dónde activarlo, si el GPS no responde lo reintenta y avisa «Couldn't find you», y tocar dos veces no lanza dos búsquedas.",
+  "motivos": [],
+  "ojo": "🎬 Ojo: la PR no añade un punto en la 🧪 Test guide para probar «My location» con el permiso bloqueado o sin GPS (C-54). Tampoco se vio con sesión, porque la sesión de pruebas caducó; locate() es la misma con y sin sesión, así que el riesgo es bajo. Con GPS lento, el aviso «Finding you…» sigue arriba un momento cuando ya sale «You're 8,066 km from Denver»; se va solo. Alertas de #feedback aún abiertas (C-70): 82 parados más de 24 h, el cálculo de estados lleva más de 20 min sin correr y hay «aplicado» sin PR fusionada (18e18e11, 239e1520, 8de88364, 7c814ae0, c50ae7ff, a3ed34fd…). Ninguna es de esta PR.",
+  "criterio_nuevo": "",
+  "feedback": [],
+  "pruebas": [
+   {
+    "que": "Permiso bloqueado → «Location is blocked for Dentro · allow it in your browser's site settings», sin tapar el mapa",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_blocked.png"
+   },
+   {
+    "que": "Permiso bloqueado, escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_blocked.png"
+   },
+   {
+    "que": "Sin GPS → reintento y «Couldn't find you · check that location is on and try again», nunca «Allow location»",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_nofix.png"
+   },
+   {
+    "que": "Sin GPS, escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_nofix.png"
+   },
+   {
+    "que": "GPS lento → te ubica («You're 8,066 km from Denver» + «Preview as if I were there») sin error",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_slowgps.png"
+   },
+   {
+    "que": "GPS lento, escritorio",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_slowgps.png"
+   },
+   {
+    "que": "Dos toques seguidos → una sola búsqueda (con su reintento)",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/390_visitante_doubletap_sync.png"
+   },
+   {
+    "que": "Lo publicado (app.js v324, SW sides-shell-v26121850) mantiene los dos mensajes nuevos y una búsqueda a la vez: las PR posteriores no lo pisaron",
+    "tamano": "1280",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/PR-730/jefe/1280_visitante_blocked.png"
+   },
+   {
+    "que": "Mapa en la pasada base: botón de ubicación visible, nada cortado",
+    "tamano": "390",
+    "sesion": "visitante",
+    "resultado": "ok",
+    "captura": "/home/molt/.openclaw/workspace-onchain/proyectos/sides/qa/direccion/base-fed54d0a212f/390_visitante_pantalla_map.png"
+   }
+  ],
+  "limites": [
+   "No hay captura con sesión: la sesión de comprador guardada caducó y el login pide código de Privy.",
+   "La ubicación se simuló en el navegador de pruebas; no se probó en un móvil real con el GPS apagado.",
+   "No hay un punto en la Test guide para este caso (C-54)."
+  ]
+ },
+ "fecha": "2026-12-16T10:26:26Z",
+ "salida": "✅"
+}
