@@ -63,8 +63,16 @@ async function call(path, opt) {
   opt = opt || {};
   const h = { "content-type": "application/json" };
   if (opt.auth !== false && S.real && S.user) { try { h.authorization = "Bearer " + await tok(); } catch (e) { if (opt.auth === "need") throw e; } }
-  let r; try { r = await fetch(path, { method: opt.method || "GET", headers: h, signal: opt.signal, body: opt.body === undefined ? undefined : JSON.stringify(opt.body) }); } catch (_) { throw new Error("You're offline"); }
+  // 16-dic (Vacas): on a phone with bars but no data (a packed venue, the metro) a request can hang for minutes with no error →
+  // one hung read kept R.sync busy (no more syncs, skeleton for ever) and a hung chat send left «Sending…». Reads (and calls that
+  // pass opt.timeout) give up after 35 s, past the 30 s the API functions may run, so a slow answer is never cut short.
+  const ac = new AbortController(), lim = opt.timeout || ((opt.method || "GET") === "GET" ? 35e3 : 0); let late = false;
+  const tm = lim ? setTimeout(() => { late = true; ac.abort(); }, lim) : 0;
+  if (opt.signal) { if (opt.signal.aborted) ac.abort(); else opt.signal.addEventListener("abort", () => ac.abort(), { once: true }); }
+  const NOANS = "No answer · check your connection";
+  let r; try { r = await fetch(path, { method: opt.method || "GET", headers: h, signal: ac.signal, body: opt.body === undefined ? undefined : JSON.stringify(opt.body) }); } catch (_) { clearTimeout(tm); throw new Error(late ? NOANS : "You're offline"); }
   let j = {}; try { j = await r.json(); } catch (_) {}
+  clearTimeout(tm); if (late) throw new Error(NOANS); // cut off while the body was still coming
   if (!r.ok || j.ok === false) { const je = j.error && typeof j.error === "object" ? (j.error.code || j.error.message) : j.error; const e = new Error(je || (r.status === 429 ? "rate_limited" : "http_" + r.status)); /* 15-dic: platform errors can be {error:{code,message}} -> never "[object Object]" */ e.status = r.status; e.j = j; if (r.status === 401 && opt.auth !== false && S.real && S.user && SESS_END.test(e.message)) setTimeout(() => { if (S.real) R.leave("Session ended · sign in again"); }, 0); /* 16-dic: an action that hits an ended session (vote, chat, save…) signs the app out like R.sync does, so «Sign in» is there again instead of a signed-in screen that keeps failing; not other 401s (daily claim: challenge_expired, bad_nonce) */ throw e; }
   return j;
 }
@@ -589,7 +597,7 @@ async function sendMsg(room) {
   const i = $("rchatIn"); const v = (i.value || "").trim(); if (!v || SENDING) return;
   if (v.length > 1000) return toast(ERR.bad_body);
   SENDING = true; i.readOnly = true; i.setAttribute("aria-busy", "true"); const sb = document.querySelector("[data-rsend]"); if (sb) { sb.setAttribute("aria-disabled", "true"); sb.setAttribute("aria-busy", "true"); sb.textContent = "Sending…"; }
-  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need" }); if (i.value.trim() === v) i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
+  try { const j = await call("/api/chat", { method: "POST", body: { room, body: v }, auth: "need", timeout: 35e3 }); if (i.value.trim() === v) i.value = ""; if (!MSGS.some(m => m.id === j.message.id)) MSGS.push(j.message); LASTID = Math.max(LASTID, j.message.id); drawThread(); const t = $("rthread"); t.scrollTop = t.scrollHeight; }
   catch (e) { const c = String(e && e.message || ""), short = { chat_link: "No links", chat_too_long: "Too long", chat_offensive: "Not allowed", bad_body: "Not allowed", chat_repeat: "Already sent", chat_rate: "Too fast · wait", rate_limited: "Too fast · wait" }[c] || (e && e.status === 429 ? "Too fast · wait" : null); if (short) refuse(short + " · " + emsg(e)); else toast(emsg(e)); } finally { SENDING = false; i.readOnly = false; i.removeAttribute("aria-busy"); if (sb) { sb.removeAttribute("aria-disabled"); sb.removeAttribute("aria-busy"); sb.textContent = "Send"; } i.focus(); }
 }
 function refuse(t) {
