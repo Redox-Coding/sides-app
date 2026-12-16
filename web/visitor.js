@@ -47,10 +47,10 @@ function apply() {
   const db = document.querySelector(".logo .demo-b"); if (db && PUB.length) db.textContent = NET.test ? "Test" : "Beta";
 }
 // 12-dic (Vacas): one failed load (500, a dropped connection) left a visitor on the «Sample» listings until the next 60 s tick → ask again at 5, 15 and 30 s
-let FAILS = 0, RETRY = null;
+let FAILS = 0, RETRY = null, LAST = 0;
 const failed = () => { clearTimeout(RETRY); if (FAILS < 3) RETRY = setTimeout(load, [5e3, 15e3, 30e3][FAILS++]); };
 async function load() {
-  if (!ON() || BUSY || !navigator.onLine) return; BUSY = true;
+  if (!ON() || BUSY || !navigator.onLine) return; BUSY = true; LAST = Date.now();
   try {
     const r = await fetch("/api/listings", { headers: { accept: "application/json" } }); const j = await r.json();
     if (!r.ok || !j.ok) return failed();
@@ -147,6 +147,9 @@ document.addEventListener("click", e => {
 const _leave = window.RealUI && RealUI.leave;
 if (_leave) RealUI.leave = function () { const r = _leave.apply(this, arguments); PUB = null; load(); return r; };
 addEventListener("online", load);
+// 16-dic (Vacas): back from the background (another app, phone locked) a visitor kept the market from before: a ticket sold
+// meanwhile still showed for sale until the next 60 s tick → ask again on return (signed in, real.js already syncs here); not twice in 10 s
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - LAST > 1e4) load(); });
 setInterval(load, 60e3);
 load();
 })();
