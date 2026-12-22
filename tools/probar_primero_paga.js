@@ -168,6 +168,13 @@ T("offer: the unconfirmed checkout DID pay -> the sale is recorded and the offer
   const e = await offer(); if (e !== "listing_unavailable") throw new Error("answer " + e);
   if (row(a.id).state !== "paid" || DB.listings[0].status !== "sold") throw new Error("not recorded " + row(a.id).state + "/" + DB.listings[0].status);
 });
+T("offer: another request records the same payment in between -> still refused, the listing isn't freed", async () => {
+  const { a, offer } = offerCase(-60), sb = A.sb; let hit = false;
+  ONCHAIN["ESC-ana"] = { buyer: { toBase58: () => "ANA" }, order_id: a.order_seq, status: "delivered", release_at: Date.now() / 1000 + 86400 };
+  A.sb = async (p, i) => { const r = await sb(p, i); if (!hit && !(i && i.method) && /^orders\?/.test(p) && p.includes("pending_until=lt.")) { hit = true; row(a.id).state = "paid"; } return r; };
+  try { const e = await offer(); if (!hit || e !== "listing_unavailable") throw new Error("answer " + e); } finally { A.sb = sb; }
+  if (row(a.id).state !== "paid" || DB.listings[0].status === "active") throw new Error("freed " + row(a.id).state + "/" + DB.listings[0].status);
+});
 T("offer: the checkout never paid -> it expires and the listing is free again", async () => {
   const { a, offer } = offerCase(-60);
   const e = await offer(); if (["listing_unavailable", "listing_reserved", "escrow_unavailable"].includes(e)) throw new Error("answer " + e);

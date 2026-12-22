@@ -138,8 +138,8 @@ async function paidOnChain(o) {
 // finds it. true = it was paid (now recorded) · false = it never landed · throws if the chain can't be read.
 async function finishIfLanded(id) {
   const o = await getOrder(id);
-  if (!o || o.state !== "pending" || !(await paidOnChain(o))) return false;
-  await finalize(o, "create", null);
+  if (!o || !(await paidOnChain(o))) return false; // the chain decides, not the state
+  if (o.state === "pending") await finalize(o, "create", null); // otherwise another request has just recorded it
   return true;
 }
 // Fallback for orders without release_at: reference end of what was sold (side event: end of its local day) + 24 h.
@@ -325,8 +325,8 @@ module.exports = async (req, res) => {
       // on-chain (it would otherwise be sold twice, and the first buyer's money would sit in an escrow nobody tracks).
       const stale = (await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=" + OCOLS)) || [];
       for (const so of stale) {
-        let landed; try { landed = await paidOnChain(so); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
-        if (landed) { await finalize(so, "create", null); return send(res, 409, { ok: false, error: "listing_unavailable" }); }
+        let landed; try { landed = await finishIfLanded(so.id); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
+        if (landed) return send(res, 409, { ok: false, error: "listing_unavailable" });
       }
       await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
       // 15-dic (schema_v30): others may be paying for it too; this buyer's own earlier, unsent payment of it is replaced
