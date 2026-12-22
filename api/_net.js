@@ -5,6 +5,7 @@
 //   SIDES_NETWORK          devnet | mainnet
 //   SIDES_PROGRAM_ID       escrow program. devnet default 3cUV… (minimal escrow, 3-dic); mainnet has NO default: while it is empty the main app
 //                          shows "Coming soon" and refuses every escrow call (no route to devnet).
+//                          22-dic: a mainnet id only works if it is also in MAINNET_PROGRAMS below (#103).
 //   SIDES_ESCROW_ENABLED   "0" switches payments off (Coming soon) even with a program id
 //   SIDES_RPC              Solana RPC. devnet default SIDES_DEVNET_RPC or the public devnet RPC; mainnet default Helius
 //   SIDES_USDC_MINT        the token the program was built for (fixed in the binary): mainnet default = Circle USDC,
@@ -29,6 +30,12 @@
 //                          .example, .invalid) is a SAMPLE mailbox: the app shows the address but marks it as a sample.
 const MAINNET_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const DEVNET_PROGRAM = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal escrow (3-dic); the old 5ZN2… is retired
+// 22-dic (#103): the ONLY escrow programs the main app may use with real money. Empty = no real money, whatever the Vercel variables
+// say. Adding one is a pull request both sides approve, after the frozen binary is reviewed and its hash checked on-chain. The
+// wallet guard has the same list (privy-login/src/txguard.js, MAINNET_ESCROWS); tools/probar_guarda_mainnet.js keeps them equal.
+const MAINNET_PROGRAMS = [];
+// Hosts of the test app's Vercel project: SIDES_NETWORK=mainnet set there by mistake can't turn it into a real-money app.
+const TEST_HOSTS = ["sides-preview.vercel.app", "dentro.cloud", "www.dentro.cloud"];
 const DEVNET_USDC = "4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn";
 const DEVNET_TREASURY = "BzuJxxQiaJ9oN1TCPXiKnRovHMP1GnAmP2mo5e6nyEmj"; // USDC token account in the devnet config (3cUV…)
 // Devnet hot keys (public addresses): the main app refuses to sign with them (audit M-6: mainnet keys must be new).
@@ -43,9 +50,11 @@ function net() {
   let rpc = env("SIDES_RPC");
   if (!rpc) rpc = main ? (helius ? "https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(helius) : "") : (env("SIDES_DEVNET_RPC") || "https://api.devnet.solana.com");
   if (main && /devnet|testnet/i.test(rpc)) rpc = ""; // never a devnet RPC behind the main app
+  const mainOk = !main || (MAINNET_PROGRAMS.includes(programId) && !TEST_HOSTS.includes(env("VERCEL_PROJECT_PRODUCTION_URL").toLowerCase()));
+  const escrow = !!programId && !!rpc && mainOk && env("SIDES_ESCROW_ENABLED") !== "0", inbox = env("SIDES_INBOX") === "1";
   return {
     network: main ? "mainnet" : "devnet", main, test: !main,
-    programId, escrow: !!programId && !!rpc && env("SIDES_ESCROW_ENABLED") !== "0",
+    programId, escrow,
     rpc, usdcMint: env("SIDES_USDC_MINT") || (main ? MAINNET_USDC : DEVNET_USDC), treasury: env("SIDES_TREASURY") || (main ? "" : DEVNET_TREASURY),
     networkFee: Math.round(Math.min(1, Math.max(0, num("SIDES_NETWORK_FEE_USDC", 0.05))) * 100) / 100, // whole cents, 0..1 USDC
     faucet: !main, // the main app never mints anything
@@ -72,7 +81,10 @@ function net() {
     feedback: env("SIDES_FEEDBACK") === "1",
     // 6-dic (Redox): in-app notifications (bell) + offers (api/_inbox.js, schema_v20_inbox.sql, test DB only). Opt-in per app:
     // SIDES_INBOX=1 (test app). Off = no bell, no offers, no notification writes (main app untouched).
-    inbox: env("SIDES_INBOX") === "1",
+    inbox,
+    // 22-dic (Redox): offers are in the mainnet contract but the main app starts with them off: SIDES_OFFERS=1 switches them on there.
+    // Test app: on with the inbox, SIDES_OFFERS=0 switches them off. Off = no new offers; the pending ones still settle and refund.
+    offers: escrow && inbox && (main ? env("SIDES_OFFERS") === "1" : env("SIDES_OFFERS") !== "0"),
     guide: !main, // 6-dic: Profile › Test guide (web/guide.js), test app only
   };
 }
@@ -111,6 +123,6 @@ function publicNet() {
     custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr, luma_only: n.lumaOnly,
     collateral: n.collateral && n.escrow, collateral_to_buyer_pct: n.collateralToBuyerBps / 100, collateral_min: n.collateralMin,
     feedback: n.feedback,
-    inbox: n.inbox, guide: n.guide };
+    inbox: n.inbox, offers: n.offers, guide: n.guide };
 }
-module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };
+module.exports = { net, publicNet, custodyEmail, MAINNET_PROGRAMS, TEST_HOSTS, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };

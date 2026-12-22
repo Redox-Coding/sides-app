@@ -48,7 +48,7 @@ X.submitUserTx = async (b64, hash, user) => { const ixs = JSON.parse(Buffer.from
   const sig = "sig" + (++SIG); SENT.push(sig); if (NEXT === "confirmed") for (const i of ixs) if (i.k === "post") BONDS["LB:" + i.s + ":" + i.n] = { address: "LB:" + i.s + ":" + i.n, seller: i.s, order: null, to_buyer_bps: i.bps, rent_payer: "OP", amount: Number(i.units) }; return sig; };
 X.waitSig = async () => NEXT;
 X.readBond = async a => BONDS[a] ? clone(BONDS[a]) : null;
-X.key = () => ({ publicKey: "OP" }); X.ixAta = () => ({ k: "ata" }); X.pk = a => a;
+X.key = () => ({ publicKey: "OP" }); X.ixAta = () => ({ k: "ata" }); X.ixAtas = async () => []; X.pk = a => a;
 X.ixWithdrawBond = (c, caller, bond) => ({ k: "withdraw", bond, caller });
 X.serverTx = async ixs => { const sig = "srv" + (++SIG); for (const i of ixs) if (i.k === "withdraw") { if (!BONDS[i.bond] || BONDS[i.bond].order) throw new Error("tx_failed"); delete BONDS[i.bond]; } return sig; };
 X.ixLockBond = (c, order, lb) => ({ bond: { toBase58: () => "OB:" + order }, ix: { k: "lock", order, lb } });

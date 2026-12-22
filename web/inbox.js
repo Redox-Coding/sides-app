@@ -185,7 +185,7 @@ window.openListing = function (id) {
           const o = myOffer(id), x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofrx = o.id; x.textContent = "Offer " + money(o.amount) + " · Withdraw"; x.setAttribute("aria-label", "Withdraw your " + money(o.amount) + " offer");
           if (row.classList.contains("acts2")) { buy.after(x); row.style.gridTemplateColumns = "1fr 1fr " + "48px ".repeat(Math.max(0, row.children.length - 2)).trim(); }
           row.parentNode.insertBefore(box, row.nextSibling);
-        } else { const x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofr = id; x.textContent = "Make offer"; x.setAttribute("aria-label", "Make an offer");
+        } else if (N.offers !== false) { const x = document.createElement("button"); x.className = "btn sec ofrb"; x.dataset.ofr = id; x.textContent = "Make offer"; x.setAttribute("aria-label", "Make an offer");
           if (row.classList.contains("acts2")) { buy.after(x); row.style.gridTemplateColumns = "1fr 1fr " + "48px ".repeat(Math.max(0, row.children.length - 2)).trim(); }
           else { x.style.cssText = "width:100%;margin-top:8px"; row.parentNode.insertBefore(x, row.nextSibling); } } }
     }

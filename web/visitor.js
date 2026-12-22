@@ -7,7 +7,7 @@
 "use strict";
 if (!window.SIDES_PRIVY_APP_ID || typeof SEED === "undefined") return; // no real sign-in here (local demo): keep the demo as it was
 const ON = () => !S.real;
-const OFFERS = () => { const n = window.SIDES_NET || {}; return !!(n.inbox && n.escrow && window.RealUI); }; // same switch as inbox.js
+const OFFERS = () => { const n = window.SIDES_NET || {}; return !!(n.inbox && n.escrow && n.offers !== false && window.RealUI); }; // same switch as inbox.js
 const SEEDIDS = new Set(SEED.map(l => l.id));
 let PUB = null, BUSY = false, FIRST = true, PEND = null;
 // Market is on screen: #market, or any hash route() doesn't know (#main skip link, old or mistyped links) since it falls back to Market

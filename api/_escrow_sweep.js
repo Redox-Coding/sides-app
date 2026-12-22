@@ -20,6 +20,7 @@ const CHAT = {
 };
 const IX_FOR = { auto_release: "auto_released", refund_stale_dispute: "dispute_timed_out", cancel_offer: "offer_expired" };
 const ORDER_SIZE = X.ORDER_SIZE;
+const EV_HELD = crypto.createHash("sha256").update("event:HeldByTreasury").digest().subarray(0, 8);
 const EV_SETTLED = crypto.createHash("sha256").update("event:Settled").digest().subarray(0, 8);
 
 // Which permissionless exit is due for an on-chain order at chain time `now` (seconds), if any.
@@ -35,19 +36,21 @@ function due(on, now) {
 // Any program can print a "Program data:" line, so a transaction that merely mentions the order address (after it
 // was settled) could otherwise plant a fake OrderSettled and make Supabase record the wrong outcome.
 function decodeSettled(logs, orderAddr) {
-  const stack = [];
+  const stack = [], held = []; let out = null;
   for (const l of logs || []) {
     let inv = /^Program (\w+) invoke \[\d+\]$/.exec(l); if (inv) { stack.push(inv[1]); continue; }
     if (/^Program \w+ (success|failed)/.test(l)) { stack.pop(); continue; }
     const m = /^Program data: ([A-Za-z0-9+/=]+)$/.exec(l); if (!m) continue;
     if (stack[stack.length - 1] !== X.PROGRAM_ID) continue; // (getter: program id of this deployment's network)
     const b = Buffer.from(m[1], "base64");
-    if (b.length < 8 + 32 + 1 + 2 + 24 || !b.subarray(0, 8).equals(EV_SETTLED)) continue;
+    // 22-dic: part of the money went to the treasury because its owner's USDC account can't be used -> Dentro returns it by hand
+    if (b.length >= 80 && b.subarray(0, 8).equals(EV_HELD)) { if (!orderAddr || X.pk(b.subarray(8, 40)).toBase58() === orderAddr) held.push({ owner: X.pk(b.subarray(40, 72)).toBase58(), usdc: Number(b.readBigUInt64LE(72)) / 1e6 }); continue; }
+    if (out || b.length < 8 + 32 + 1 + 2 + 24 || !b.subarray(0, 8).equals(EV_SETTLED)) continue;
     const order = X.pk(b.subarray(8, 40)).toBase58(); if (orderAddr && order !== orderAddr) continue;
     const ri = b[40], share = ri === 1 ? b.readUInt16LE(41) : null;
-    return { order, reason: REASONS[ri] || "unknown", seller_share_bps: share, to_seller: Number(b.readBigUInt64LE(43)), to_buyer: Number(b.readBigUInt64LE(51)), to_treasury: Number(b.readBigUInt64LE(59)) };
+    out = { order, reason: REASONS[ri] || "unknown", seller_share_bps: share, to_seller: Number(b.readBigUInt64LE(43)), to_buyer: Number(b.readBigUInt64LE(51)), to_treasury: Number(b.readBigUInt64LE(59)) };
   }
-  return null;
+  return out && held.length ? Object.assign(out, { held }) : out;
 }
 async function findSettlement(orderAddr) {
   const c = X.conn();
@@ -65,6 +68,7 @@ function outcome(ev) {
   const toSeller = ev.to_seller > 0, toBuyer = ev.to_buyer > 0;
   const pct = ev.seller_share_bps !== null && ev.seller_share_bps !== undefined ? Math.round(ev.seller_share_bps / 100) : toSeller ? 100 : 0;
   const resolution = { to: toSeller && toBuyer ? "split" : toSeller ? "seller" : "buyer", pct, by: BY[ev.reason] || "chain", reason: ev.reason, at: ev.at || nowIso(), sig: ev.sig };
+  if (ev.held) resolution.held = ev.held;
   // Arbiter decisions reconciled here (e.g. the admin's transaction confirmed after the request timed out) keep the
   // complaint outcome that the anti-abuse counter (api/orders.js lostComplaints) reads.
   if (ev.reason === "arbiter_resolved") resolution.complaint = pct === 100 ? "lost" : pct === 0 ? "won" : "split";
@@ -99,7 +103,7 @@ async function execute(name, addr, on) {
   const op = X.key("SIDES_OPERATOR_KEY");
   const o = { escrow_order: addr, mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer, buyer_wallet: on.buyer.toBase58(), seller_wallet: on.seller.toBase58() };
   // Settle needs both token accounts to exist, even for refunds: create them if missing (idempotent, paid by the operator).
-  const ixs = [X.ixAtaFor(op.publicKey, on.mint, o.seller_wallet), X.ixAtaFor(op.publicKey, on.mint, o.buyer_wallet), X.ixSettle(null, name, op.publicKey, o)];
+  const ixs = [...await X.ixAtas(op.publicKey, on.mint, [o.seller_wallet, o.buyer_wallet]), X.ixSettle(null, name, op.publicKey, o)];
   const sig = await X.serverTx(ixs);
   return { sig, st: await X.waitSig(sig, 12000) };
 }
@@ -115,7 +119,7 @@ async function sweep(opts) {
   const onchain = new Map(accs.map(a => [a.pubkey.toBase58(), X.parseOrder(a.account.data)]));
   const rows = (await A.sb("orders?state=in.(paid,issue,dispute,refund_due)&escrow_order=not.is.null&select=id,state,escrow_order,sigs,pending_kind,updated_at,listing_id&order=paid_at.asc.nullsfirst&limit=500")) || [];
   const byAddr = new Map(rows.map(r => [r.escrow_order, r]));
-  const rep = { ok: true, dry: !!opts.dry, chain_time: new Date(now * 1000).toISOString(), onchain_open: onchain.size, db_open: rows.length, done: [], reconciled: [], held: [], skipped: [], errors: [] };
+  const rep = { ok: true, dry: !!opts.dry, chain_time: new Date(now * 1000).toISOString(), onchain_open: onchain.size, db_open: rows.length, done: [], reconciled: [], held: [], held_by_treasury: [], skipped: [], errors: [] };
   const inFlight = r => r && r.pending_kind && (r.sigs || []).some(x => x.st === "sent") && Date.parse(r.updated_at) > Date.now() - 600e3;
 
   // 1. Supabase says open but the escrow account is gone: settled outside this run -> read the OrderSettled event.
@@ -139,6 +143,7 @@ async function sweep(opts) {
       }
       const ev = await findSettlement(row.escrow_order);
       if (!ev) { rep.errors.push({ id: row.id, error: "closed_without_event" }); continue; }
+      if (ev.held) rep.held_by_treasury.push({ id: row.id, order: row.escrow_order, sig: ev.sig, held: ev.held });
       rep.reconciled.push({ id: row.id, reason: ev.reason, sig: ev.sig, url: X.explorer(ev.sig), db: opts.dry ? "dry" : await syncRow(row, ev) });
     } catch (e) { rep.errors.push({ id: row.id, error: String(e.message || e).slice(0, 120) }); }
   }
@@ -165,7 +170,8 @@ async function sweep(opts) {
       Object.assign(item, { sig, url: X.explorer(sig), st });
       if (st === "confirmed" && row) {
         const toSeller = name === "auto_release" ? on.price - on.seller_fee : 0;
-        item.db = await syncRow(row, { reason: IX_FOR[name], seller_share_bps: null, to_seller: toSeller, to_buyer: name === "auto_release" ? 0 : on.price + on.buyer_fee, to_treasury: name === "auto_release" ? on.buyer_fee + on.seller_fee : 0, sig, at: nowIso() });
+        const ev = await findSettlement(addr).catch(() => null), held = ev && ev.held; if (held) rep.held_by_treasury.push({ id: row.id, order: addr, sig, held });
+        item.db = await syncRow(row, { held: held || undefined, reason: IX_FOR[name], seller_share_bps: null, to_seller: toSeller, to_buyer: name === "auto_release" ? 0 : on.price + on.buyer_fee, to_treasury: name === "auto_release" ? on.buyer_fee + on.seller_fee : 0, sig, at: nowIso() });
       }
       rep.done.push(item);
     } catch (e) { rep.errors.push(Object.assign(item, { error: String(e.message || e).slice(0, 160), detail: e.detail ? String(e.detail).slice(0, 200) : undefined })); }

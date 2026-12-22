@@ -64,7 +64,7 @@ function ixCreateOrder(c, buyer, seq, seller, priceUnits, eventEnd) {
     M(ata(c.mint, buyer), false, true), M(order, false, true), M(vaultPda(order), false, true),
     M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
 }
-// 8-dic offers (DEVNET build of the program only, api/_offers.js): create_offer = create_order + expires_at (the buyer signs, the
+// 8-dic offers (api/_offers.js; 22-dic: also in the mainnet build): create_offer = create_order + expires_at (the buyer signs, the
 // operator co-signs); accept_offer (operator) turns it into a normal order; cancel_offer = a Settle exit (ixSettle) to the buyer.
 function ixCreateOffer(c, buyer, seq, seller, priceUnits, eventEnd, expiresAt) {
   const order = orderPda(buyer, seq), d = Buffer.alloc(8 + 32 + 8 + 8 + 8);
@@ -108,6 +108,12 @@ function ixSettle(c, name, caller, o, extra) {
 }
 const bpsArg = n => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
 const ixAtaFor = (payer, mint, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(pk(payer), ata(mint, owner), pk(owner), pk(mint));
+// 22-dic: the accounts a payout may need, only those that don't exist yet. "Create if missing" on an account whose owner gave it away
+// fails and would take the whole payout down with it; the contract handles that account by itself (programa/, payee()).
+async function ixAtas(payer, mint, owners) {
+  let infos; try { infos = await conn().getMultipleAccountsInfo(owners.map(o => ata(mint, o)), "confirmed"); } catch (_) { infos = []; }
+  return owners.filter((o, i) => !infos[i]).map(o => ixAtaFor(payer, mint, o));
+}
 const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
 
 // ---------------------------------------------------------------- 5-dic (Redox) optional seller collateral ("bond")
@@ -240,6 +246,6 @@ async function faucet(owner, amount) {
   return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
-module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixOfferHold, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
+module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixOfferHold, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtas, ixAtaFor, ORDER_SIZE, accDisc,
   listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, readBond, BOND_SIZE,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };
