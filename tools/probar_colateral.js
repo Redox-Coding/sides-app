@@ -107,7 +107,7 @@ T("REVISION 6-dic: chain unreadable while buying (RPC error) -> lockFor throws, 
   return threw && row(l.id).collateral.state === "locked" && row(l.id).collateral_usdc === 15; });
 T("REVISION 6-dic: api/orders.js refuses the purchase (503 escrow_unavailable) when lockFor throws, instead of selling without the collateral", async () => {
   const src = require("fs").readFileSync(require.resolve("../api/orders.js"), "utf8");
-  return !/lockFor\([^)]*\); \} catch \(_\) \{ lk = null; \}/.test(src) && /catch \(_\) \{ lkErr = true; \}/.test(src) && /lkErr \? send\(res, 503, \{ ok: false, error: "escrow_unavailable" \}\)/.test(src) && /lockFor\(lid, cfg, order, sellerW\)/.test(src); });
+  return !/lockFor\([^)]*\); \} catch \(_\) \{ lk = null; \}/.test(src) && /catch \(_\) \{ lkErr = true; \}/.test(src) && /lkErr \? send\(res, 503, \{ ok: false, error: "escrow_unavailable" \}\)/.test(src) && /lockFor\(lid, cfg, order, sellerW, price\)/.test(src); });
 T("REVISION 6-dic: bond posted from another wallet than the order's payout wallet -> returned to its owner, purchase refused", async () => { const l = listing(); await postAndLock(l, 15); const bond = row(l.id).collateral.bond;
   const k = await Co.lockFor(l.id, {}, "ORDER5", "NewWallet111"); return k && k.gone && !BONDS[bond] && row(l.id).collateral.state === "returned" && row(l.id).collateral.ret_why === "wallet_changed" && row(l.id).collateral_usdc === null; });
 T("same wallet -> normal lock", async () => { const l = listing(); await postAndLock(l, 6); const k = await Co.lockFor(l.id, {}, "ORDER6", WALLET); return k && k.ix && k.ix.k === "lock"; });

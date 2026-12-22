@@ -5,7 +5,7 @@
 // devnet. Pure JS (no dependencies): parses the Solana wire format (legacy and v0 messages).
 const ESCROW = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal devnet escrow (3-dic)
 const ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", CB = "ComputeBudget111111111111111111111111111111";
-// 22-dic (#103): escrow programs this wallet may sign for on mainnet. Same list as MAINNET_PROGRAMS in api/_net.js, but compiled into
+// 22-dic (#103): escrow programs this wallet may sign for on mainnet. Same list as APPROVED_MAINNET_PROGRAMS in api/_net.js, but compiled into
 // the page: a hacked API or a changed variable can't make the wallet pay into another program. Empty = none.
 export const MAINNET_ESCROWS = [];
 export const ALLOW = {
