@@ -48,3 +48,15 @@ ahí. Los que están en un anuncio hay que devolverlos ANTES de actualizar. En m
 
 programa/bateria: node bateria.cjs --so <binario> --red mainnet|devnet --azar 300. Usa el binario real en una máquina local (LiteSVM). Ataques
 dirigidos y secuencias al azar contra un modelo escrito aparte; al final de cada una, todo pedido y colateral se tiene que poder cerrar.
+
+## Binario congelado
+
+CI 51192132007, commit 74ee37cf. Coste medido en mainnet el 22-dic (getMinimumBalanceForRentExemption).
+
+| | mainnet | devnet |
+|---|---|---|
+| bytes | 401.648 | 369.528 |
+| sha256 | 8b2392e3f2512551029d22cc2ff2ef7d22f06837ad82569063733fdf9fa8b322 | bd7e5e76d895a1d9d2d1c753ad4f217ea5b923703bce494c3dcb9f2c3640b413 |
+
+Depósitos en mainnet: ProgramData 1,034689 + programa 0,000422 + config 0,000651 + ATA de tesorería 0,000754 = **1,0365 SOL**, más las
+comisiones de unas 450 escrituras. Cualquier cambio en programa/programs invalida esta tabla.
