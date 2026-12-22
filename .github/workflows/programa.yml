@@ -77,6 +77,18 @@ jobs:
           sha256sum out/*.so | tee out/sha256.txt
           cat out/sizes.txt
 
+      # 22-dic (#119): attacks and random sequences against the two binaries just built (LiteSVM: no network, no keys). Blocks the merge.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Attack battery
+        working-directory: programa/bateria
+        run: |
+          set -eo pipefail
+          npm ci --no-audit --no-fund
+          node bateria.cjs --so ../out/sides_escrow_mainnet.so --red mainnet --azar 300 --semilla "$GITHUB_RUN_NUMBER" | tee ../out/bateria_mainnet.txt
+          node bateria.cjs --so ../out/sides_escrow_devnet.so --red devnet --azar 150 --semilla "$GITHUB_RUN_NUMBER" | tee ../out/bateria_devnet.txt
+
       # 6-dic (review before mainnet): static checks, reported in the artifact (they don't fail the build on their own)
       - name: Clippy (report)
         run: |

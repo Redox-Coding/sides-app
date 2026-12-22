@@ -36,11 +36,13 @@ function readCfg(d) { d = d.subarray(8); const P = o => new PublicKey(d.subarray
   return { operator: P(0), arbiter: P(32), treasury: P(64), buyer_fee_bps: d.readUInt16LE(96), seller_fee_bps: d.readUInt16LE(98), release_delay: Number(d.readBigInt64LE(100)), dispute_timeout: Number(d.readBigInt64LE(108)), paused: d[116] === 1 }; }
 const ixConfigure = k => new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("configure"), k.operator.toBuffer(), k.arbiter.toBuffer(), k.treasury.toBuffer(), u16(k.buyer_fee_bps), u16(k.seller_fee_bps), i64(k.release_delay), i64(k.dispute_timeout), Buffer.from([k.paused ? 1 : 0])]),
   keys: [M(admin.publicKey, true, true), M(configPda, false, true), M(k.treasury, false, false), M(PID, false, false), M(programData, false, false), M(SystemProgram.programId, false, false)] });
-const ixPost = (sellerPk, opPk, id, amount, bps, sellerTok) => { const b = bondL(sellerPk, id); return new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("post_bond"), u64(id), u64(amount), u16(bps)]),
+const ixPost = (sellerPk, opPk, id, amount, bps, sellerTok) => { const b = bondL(sellerPk, id); return new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("post_bond"), u64(id), u64(amount), u16(bps), u64(Math.floor(Date.now() / 1000) + 30 * 86400)]), // 22-dic: + latest release time
+ 
   keys: [M(sellerPk, true, false), M(opPk, true, true), M(configPda, false, false), M(MINT, false, false), M(sellerTok || ata(sellerPk), false, true), M(b, false, true), M(bvault(b), false, true), M(TOKEN, false, false), M(SystemProgram.programId, false, false)] }); };
 const ixWithdraw = (caller, bond, sellerTok, rentPayer) => new TransactionInstruction({ programId: PID, data: disc("withdraw_bond"),
   keys: [M(caller, true, false), M(configPda, false, false), M(bond, false, true), M(bvault(bond), false, true), M(sellerTok, false, true), M(rentPayer || op.publicKey, false, true), M(TOKEN, false, false)] });
-const ixLock = (opPk, order, bond, newBond) => { const nb = newBond || bondO(order); return new TransactionInstruction({ programId: PID, data: disc("lock_bond"),
+const ixLock = (opPk, order, bond, newBond) => { const nb = newBond || bondO(order); return new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("lock_bond"), u64(0)]), // 22-dic: + minimum amount
+ 
   keys: [M(opPk, true, true), M(configPda, false, false), M(order, false, false), M(bond, false, true), M(bvault(bond), false, true), M(nb, false, true), M(bvault(nb), false, true), M(op.publicKey, false, true), M(MINT, false, false), M(TOKEN, false, false), M(SystemProgram.programId, false, false)] }); };
 const ixCreate = (b, id, s, price, end) => { const o = orderPda(b.publicKey, id); return { o, ix: new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("create_order"), u64(id), new PublicKey(s).toBuffer(), u64(price), i64(end)]),
   keys: [M(b.publicKey, true, false), M(op.publicKey, true, true), M(configPda, false, false), M(MINT, false, false), M(ata(b.publicKey), false, true), M(o, false, true), M(vaultPda(o), false, true), M(TOKEN, false, false), M(SystemProgram.programId, false, false)] }) }; };
@@ -167,7 +169,8 @@ const cuOf = async (id, r) => { try { const t = r && r.sig && await c.getTransac
     const E = await mk("S5", 6, 300);    // buyer withdraws the complaint
     const F = await mk("S6", 5, 300);    // dispute timed out
     const G3 = await mk("G3", 5, 300);   // 6-dic: refund_stale_dispute by a third party into a non-ATA account of the buyer
-    const H = await mk("S12", 10, 300, 6); // TOPE: collateral above the price (bypassing the app) -> buyer's part on the price
+    // 22-dic: collateral above the price can't be locked any more; it can still grow over it with a donation -> buyer's part on the price
+    const H = await mk("S12", 6, 300, 6, async lb => { await test("S12-don", "a third party donates 4 USDC into the listing's collateral vault (10 on a 6 USDC sale)", [spl.createTransferCheckedInstruction(ata(att.publicKey), MINT, bvault(lb), att.publicKey, BigInt(U(4)), 6)], [att], "SUCCESS"); });
     const I = await mk("S13", 10, 300);  // donation into the ORDER's collateral vault
     const J = await mk("S14", 5, 300, 10, async lb => { await test("S14-don", "a third party donates 1 USDC into the LISTING's collateral vault", [spl.createTransferCheckedInstruction(ata(att.publicKey), MINT, bvault(lb), att.publicKey, BigInt(U(1)), 6)], [att], "SUCCESS"); });
     await test("S13-don", "a third party donates 3 USDC into order S13's collateral vault", [spl.createTransferCheckedInstruction(ata(att.publicKey), MINT, bvault(I.ob), att.publicKey, BigInt(U(3)), 6)], [att], "SUCCESS");
@@ -189,7 +192,7 @@ const cuOf = async (id, r) => { try { const t = r && r.sig && await c.getTransac
     await run("S4", "REPARTO 50 %: seller 4.875 + 6 of the collateral, buyer 5.125 + 2 (50 % x 50 % of 8)", D, [ixSettle("resolve_dispute", arb.publicKey, D.o, T, u16(5000))], [arb], [U(4.875) + U(6), U(5.125) + U(2)]);
     await run("S4b", "REPARTO 70 % to the seller: seller 6.825 + 8.5, buyer 3.075 + 1.5 (50 % x 30 % of 10)", D2, [ixSettle("resolve_dispute", arb.publicKey, D2.o, T, u16(7000))], [arb], [U(6.825) + U(8.5), U(3.075) + U(1.5)]);
     await run("S5", "buyer withdraws the complaint ('it works now'): seller 9.75 + collateral 6 back", E, [ixSettle("resolve_dispute", buyer.publicKey, E.o, T, u16(10000))], [buyer], [U(9.75) + U(6), 0]);
-    await run("S12", "TOPE: 10 USDC collateral on a 6 USDC order, buyer wins -> refund 6.15 + 3 (50 % of the PRICE), seller 7 back", H, [ixSettle("resolve_dispute", arb.publicKey, H.o, T, u16(0))], [arb], [U(7), U(6.15) + U(3)]);
+    await run("S12", "TOPE: 10 USDC (6 + 4 donated) on a 6 USDC order, buyer wins -> refund 6.15 + 3 (50 % of the PRICE), seller 7 back", H, [ixSettle("resolve_dispute", arb.publicKey, H.o, T, u16(0))], [arb], [U(7), U(6.15) + U(3)]);
     await run("S13", "DONACION: 13 USDC in the vault (10 + 3 donated), buyer wins -> buyer 10.25 + 5 (50 % of the price), seller 8", I, [ixSettle("resolve_dispute", arb.publicKey, I.o, T, u16(0))], [arb], [U(8), U(10.25) + U(5)]);
     await run("S14", "donated listing vault (6), seller wins -> seller 9.75 + 6", J, [ixSettle("resolve_dispute", arb.publicKey, J.o, T, u16(10000))], [arb], [U(9.75) + U(6), 0]);
     await test("S8", "DOBLE EJECUCION: arbiter settles S2 again", [ixSettle("resolve_dispute", arb.publicKey, B.o, T, u16(0))], [arb], "AccountNotInitialized");
