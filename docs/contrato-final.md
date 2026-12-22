@@ -7,19 +7,20 @@ Issues #119 y #351, dos revisiones propias independientes y una batería de ataq
 | Antes | Ahora |
 |---|---|
 | Para pagar a uno hacían falta las cuentas de USDC de los dos. Quien vendía podía regalar la suya y bloquear para siempre la devolución (probado contra el contrato que estaba en devnet) | Solo cuenta la cuenta de quien cobra |
-| Cuenta de quien cobra congelada o regalada: el pedido no se podía cerrar | Su parte va a la tesorería y queda registrado (HeldByTreasury); Dentro la devuelve a mano |
-| Tesorería cerrada o congelada: nadie cobraba | Se cobra igual, sin comisión; cualquiera apunta el pedido a la tesorería actual (replace_treasury) |
+| Cuenta de quien cobra congelada o regalada: el dinero no podía salir (tampoco el colateral de un anuncio sin vender) | Su parte va a la tesorería y queda registrado (HeldByTreasury); Dentro la devuelve a mano |
+| Tesorería cerrada o congelada: nadie cobraba | Se cobra igual, sin comisión; cualquiera apunta el pedido a la tesorería actual (replace_treasury). Si la dañada es la actual, antes el dueño pone otra |
 | Un problema con el colateral paraba el pedido entero | El pedido se cierra; el colateral se paga después (pay_bond, cualquiera) |
 | El servidor podía bloquear el colateral de un vendedor bajo cualquier venta | El vendedor firma la venta mínima (el importe del colateral) y la fecha máxima |
 | El vendedor podía cambiar el colateral por uno menor antes de que entrara la compra | El comprador firma el mínimo |
-| El árbitro podía llevarse medio colateral al momento | A favor del comprador, solo 72 h después de la queja (lo que la app ya promete al vendedor). Sin colateral, sin espera |
+| El árbitro podía llevarse medio colateral al momento | A favor del comprador, solo 72 h después de la queja, aunque luego cambien los plazos (lo que la app ya promete al vendedor). Sin colateral, sin espera |
 | Pausar exigía al dueño del contrato | operator o árbitro paran; solo el dueño reanuda, y configure ya no reanuda por accidente |
 | Plazos sin mínimo | Mainnet: 24 h para quejarse, 7 días para decidir |
 | Se podía aceptar una oferta en pausa, o hasta 24 h después del evento | Ni en pausa ni pasado el evento |
 | Ofertas solo en devnet | En los dos binarios; en la app principal las enciende SIDES_OFFERS=1 |
 
 Order no cambia de tamaño: los pedidos abiertos de devnet siguen valiendo. Bond crece de 116 a 172 bytes; los colaterales antiguos que ya
-están en un pedido se liquidan igual. Los que están en un anuncio hay que devolverlos ANTES de actualizar.
+están en un pedido se liquidan igual; si uno no se pudiera pagar en ese momento, el pedido se cierra y ese colateral de prueba se queda
+ahí. Los que están en un anuncio hay que devolverlos ANTES de actualizar. En mainnet no hay ninguno.
 
 ## Orden de despliegue
 
@@ -33,12 +34,15 @@ están en un pedido se liquidan igual. Los que están en un anuncio hay que devo
   aceptación del vendedor queda en la base de datos (offers.decided_at), no firmada en cadena. No puede mandarse dinero a sí misma.
 - **arbiter robada:** decide las quejas abiertas entre comprador y vendedor de ese pedido. Se corta cambiando el árbitro (dos firmas). Debe vivir
   en otra máquina que operator; el contrato exige que sean claves distintas.
-- **Subir la comisión entre la firma y la ejecución:** solo el dueño, máximo 10 %, y la transacción caduca en un minuto.
+- **Servidor tomado:** podría presentar a un comprador una compra con otro vendedor para que la firme. Le queda la queja.
+- **Una oferta sobre un anuncio con colateral:** que no se acepte sin él lo comprueba la app, no el contrato.
+- **Subir la comisión entre la firma y la ejecución:** solo el dueño, máximo 10 %, y la transacción caduca en un minuto o dos.
 - **Rechazar una queja antes del evento paga al vendedor al momento.** Norma para el equipo: no rechazar quejas antes del evento.
-- **Una queja abierta más de 30 días antes del evento** se devuelve sola si nadie decide.
+- **Una queja que nadie decide** devuelve todo al comprador a los 30 días (el plazo configurado), aunque el evento no haya llegado.
 - **Circle congela la bóveda del pedido:** no hay salida hasta que la descongele.
 - **Registro de la transacción cortado adrede:** el dinero va bien; la app lee el resultado de la instrucción y de los saldos.
-- **Perder una de las dos llaves del dueño:** no se puede actualizar, configurar ni reanudar. Los pedidos abiertos se cobran y devuelven solos.
+- **Perder una de las dos llaves del dueño:** no se puede actualizar, configurar ni reanudar. Los pedidos abiertos se cobran y devuelven solos,
+  salvo que la tesorería esté dañada y además lo esté la cuenta de quien cobra.
 
 ## Pruebas
 

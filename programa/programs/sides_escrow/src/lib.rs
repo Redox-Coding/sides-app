@@ -192,6 +192,7 @@ pub mod sides_escrow {
         require!(order.refund_at == 0, SidesError::Disputed);
         require!(now < order.release_at, SidesError::TooLate);
         order.refund_at = now + ctx.accounts.config.dispute_timeout;
+        order.release_at = now; // not used any more on a disputed order: from here on, when the complaint was opened
         Ok(())
     }
 
@@ -211,8 +212,7 @@ pub mod sides_escrow {
             return err!(SidesError::Unauthorized);
         };
         if reason == BY_ARBITER && seller_share_bps < ALL && !a.bond.data_is_empty() {
-            let opened = a.order.refund_at - a.config.dispute_timeout;
-            require!(Clock::get()?.unix_timestamp >= opened + BOND_RULING_DELAY, SidesError::TooEarly);
+            require!(Clock::get()?.unix_timestamp >= a.order.release_at + BOND_RULING_DELAY, SidesError::TooEarly);
         }
         settle(a, seller_share_bps, reason)
     }
@@ -272,7 +272,8 @@ pub mod sides_escrow {
         Ok(())
     }
 
-    /// Unsold listing: the seller (or the operator, e.g. when the listing is cancelled) returns the collateral to the seller.
+    /// Unsold listing: the seller (or the operator, e.g. when the listing is cancelled) returns the collateral to the seller
+    /// (to the treasury if the seller's account is frozen or was given away, like any other payout).
     pub fn withdraw_bond(ctx: Context<WithdrawBond>) -> Result<()> {
         let a = &ctx.accounts;
         let caller = a.caller.key();
@@ -283,8 +284,11 @@ pub mod sides_escrow {
         let seeds: &[&[&[u8]]] = &[&[b"bond", b.seller.as_ref(), &id, &bump]];
         let program = a.token_program.to_account_info();
         if a.vault.amount > 0 {
-            let accounts = Transfer { from: a.vault.to_account_info(), to: a.seller_token.to_account_info(), authority: b.to_account_info() };
-            token::transfer(CpiContext::new_with_signer(program.clone(), accounts, seeds), a.vault.amount)?;
+            let (to, held) = destination(&a.seller_token, &b.seller, &a.treasury).ok_or(SidesError::MissingTokenAccount)?;
+            pay(&program, &a.vault.to_account_info(), &to, &b.to_account_info(), seeds, a.vault.amount)?;
+            if held {
+                emit!(HeldByTreasury { order: b.key(), owner: b.seller, amount: a.vault.amount });
+            }
         }
         let accounts = CloseAccount { account: a.vault.to_account_info(), destination: a.rent_payer.to_account_info(), authority: b.to_account_info() };
         token::close_account(CpiContext::new_with_signer(program, accounts, seeds))
@@ -490,7 +494,7 @@ fn settle_bond(a: &Settle, share: u16, reason: u8) -> Result<()> {
         rent_payer: a.rent_payer.to_account_info(),
         token_program: a.token_program.to_account_info(),
     })?;
-    if !paid {
+    if !paid && info.data_len() == BOND_SIZE { // (a shorter one, devnet only, has no room: it stays, the order goes on)
         bond.buyer = a.order.buyer;
         bond.to_buyer = to_buyer;
         bond.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
@@ -722,12 +726,16 @@ pub struct WithdrawBond<'info> {
     pub bond: Account<'info, Bond>,
     #[account(mut, seeds = [b"bond_vault", bond.key().as_ref()], bump = bond.vault_bump)]
     pub vault: Account<'info, TokenAccount>,
-    #[account(mut, constraint = seller_token.owner == bond.seller && seller_token.key() == usdc_ata(&bond.seller) @ SidesError::WrongOwner)]
-    pub seller_token: Account<'info, TokenAccount>,
+    /// CHECK: the seller's USDC ATA, by address: destination().
+    #[account(mut, address = usdc_ata(&bond.seller) @ SidesError::WrongOwner)]
+    pub seller_token: UncheckedAccount<'info>,
     /// CHECK: only receives the rent back; must be the bond's rent payer (has_one).
     #[account(mut)]
     pub rent_payer: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
+    /// CHECK: the current treasury, only used if the seller's account can't be: destination().
+    #[account(mut, address = config.treasury @ SidesError::WrongAccount)]
+    pub treasury: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -791,6 +799,7 @@ pub struct Order {
     pub price: u64,
     pub buyer_fee: u64,
     pub seller_fee: u64,
+    /// From when anyone can pay the seller. Once disputed: when the complaint was opened (that exit is closed by then).
     pub release_at: i64,
     /// 0 = paid, no dispute. > 0 = disputed: the time from which anyone can refund the buyer. < 0 = offer waiting for the
     /// seller: minus its expiry (offers.rs).
@@ -838,6 +847,7 @@ pub struct BondSettled {
 }
 
 /// owner's part went to the treasury because owner's USDC account can't be used: Dentro has to return it by hand.
+/// order: the order, or the bond of an unsold listing.
 #[event]
 pub struct HeldByTreasury {
     pub order: Pubkey,

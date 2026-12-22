@@ -39,8 +39,9 @@ const ixConfigure = k => new TransactionInstruction({ programId: PID, data: Buff
 const ixPost = (sellerPk, opPk, id, amount, bps, sellerTok) => { const b = bondL(sellerPk, id); return new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("post_bond"), u64(id), u64(amount), u16(bps), u64(Math.floor(Date.now() / 1000) + 30 * 86400)]), // 22-dic: + latest release time
  
   keys: [M(sellerPk, true, false), M(opPk, true, true), M(configPda, false, false), M(MINT, false, false), M(sellerTok || ata(sellerPk), false, true), M(b, false, true), M(bvault(b), false, true), M(TOKEN, false, false), M(SystemProgram.programId, false, false)] }); };
+let TRE = null; // config treasury, read at the start
 const ixWithdraw = (caller, bond, sellerTok, rentPayer) => new TransactionInstruction({ programId: PID, data: disc("withdraw_bond"),
-  keys: [M(caller, true, false), M(configPda, false, false), M(bond, false, true), M(bvault(bond), false, true), M(sellerTok, false, true), M(rentPayer || op.publicKey, false, true), M(TOKEN, false, false)] });
+  keys: [M(caller, true, false), M(configPda, false, false), M(bond, false, true), M(bvault(bond), false, true), M(sellerTok, false, true), M(rentPayer || op.publicKey, false, true), M(TOKEN, false, false), M(TRE, false, true)] }); // 22-dic: + treasury
 const ixLock = (opPk, order, bond, newBond) => { const nb = newBond || bondO(order); return new TransactionInstruction({ programId: PID, data: Buffer.concat([disc("lock_bond"), u64(0)]), // 22-dic: + minimum amount
  
   keys: [M(opPk, true, true), M(configPda, false, false), M(order, false, false), M(bond, false, true), M(bvault(bond), false, true), M(nb, false, true), M(bvault(nb), false, true), M(op.publicKey, false, true), M(MINT, false, false), M(TOKEN, false, false), M(SystemProgram.programId, false, false)] }); };
@@ -87,7 +88,7 @@ const cuOf = async (id, r) => { try { const t = r && r.sig && await c.getTransac
 
 (async () => {
   const cfgAcc = await c.getAccountInfo(configPda); const orig = readCfg(cfgAcc.data); out.configBefore = Object.fromEntries(Object.entries(orig).map(([k, v]) => [k, v && v.toBase58 ? v.toBase58() : v]));
-  const T = orig.treasury;
+  const T = orig.treasury; TRE = T;
   // setup: USDC for seller + buyer, ATAs, SOL for the attacker
   const mint = (o, n) => spl.createMintToCheckedInstruction(MINT, ata(o), faucet.publicKey, BigInt(U(n)), 6);
   await test("setup", "faucet 300 test USDC to seller and buyer, 10 to the attacker (donations) + attacker ATA + 0.02 SOL", [
