@@ -48,17 +48,17 @@ async function make(profile, id, amount, ticketEmailIn) {
   // The market still shows it, but an offer required status active and died. A purchase already frees it
   // after an on-chain check (api/orders.js). Do the same here. Never free a payment that did land.
   if (l.status === "reserved" && !(l.reserved_until && Date.parse(l.reserved_until) > Date.now())) {
-    const stale = (await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=id,escrow_order,buyer_wallet,order_seq")) || [];
+    const stale = (await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=id")) || [];
     for (const so of stale) {
-      let on = null;
-      try { on = so.escrow_order ? await X.readOrder(so.escrow_order) : null; }
-      catch (_) { throw A.err("escrow_unavailable", 503); }
-      if (on && on.buyer.toBase58() === so.buyer_wallet && String(on.order_id) === String(so.order_seq)) throw A.err("listing_unavailable", 409);
+      let landed; // 22-dic: same check as a purchase, and it records the sale (it stayed pending with nobody to finish it)
+      try { landed = await require("./orders").finishIfLanded(so.id); } catch (_) { throw A.err("escrow_unavailable", 503); }
+      if (landed) throw A.err("listing_unavailable", 409);
     }
     if (stale.length) await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
     await A.sb("listings?id=eq." + id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null, updated_at: nowIso() } });
     l.status = "active"; l.reserved_until = null;
   }
+  if (l.status === "reserved") throw A.err("listing_reserved", 409); // someone is paying right now: it isn't gone, try again later
   if (l.status !== "active") throw A.err("listing_unavailable", 409);
   if (l.seller_id === profile.id) throw A.err("own_listing", 409);
   if (l.kind === "transfer" && l.custody !== "held") throw A.err("listing_unavailable", 409);

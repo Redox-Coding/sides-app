@@ -1,7 +1,7 @@
 /* Dentro web · same features as the Seeker app (15-dic-2026, Redox: «la web al día con la app»).
    Reference: Vacas-Coded/dentro-seeker mobile/src (PR #30-#96). Same API as the app, nothing new on the server:
    - Inside each event: like / dislike (GET/POST /api/social votes, dentro-seeker#35) and the event stats (GET /api/stats:
-     total volume, last 24 h, floor, sales + average; per event only, no per-day bars and no green/red lines, as the app).
+     total volume, floor, sales + average; per event only, no per-day bars and no green/red lines, as the app).
    - Profile › Points: balance, «Claim +N» once per UTC day signed by your wallet (POST /api/me claim_challenge → wallet
      signs the text → claim_points), history 20 at a time with «See more» (GET /api/me?points=1&before=).
    - Search box of Market and Sell: tapping it lists every event A-Z (dentro-seeker#93).
@@ -55,13 +55,12 @@ function box() {
   return b;
 }
 function statsH(eid) {
-  if (!STATS) return '<div class="card pstats" aria-busy="true"><div class="pshd"><span>Market stats</span></div><div><span>Total volume</span><b>…</b></div><div><span>Last 24 h</span><b>…</b></div></div>';
+  if (!STATS) return '<div class="card pstats" aria-busy="true"><div class="pshd"><span>Market stats</span></div><div><span>Total volume</span><b>…</b></div></div>';
   if (STATS.err) return "";
   const s = (STATS.events || {})[eid];
   if (!s) return "";
   return '<div class="card pstats" role="group" aria-label="Market stats for this event"><div class="pshd"><span>Market stats</span><span>USDC · sales on Dentro</span></div>'
     + "<div><span>Total volume</span><b>" + money(s.volume_usdc) + "</b></div>"
-    + "<div><span>Last 24 h</span><b>" + money(s.volume_24h) + "</b></div>"
     + "<div><span>Floor price</span><b>" + (s.floor_usdc == null ? "Nothing on sale" : money(s.floor_usdc)) + "</b></div>"
     + "<div><span>Sales</span><b>" + (+s.sales || 0) + "</b>" + (s.sales ? "<small>avg " + money(s.avg_usdc) + "</small>" : "") + "</div></div>";
 }
@@ -287,7 +286,7 @@ function init() {
   // signing in or out changes «mine» and the points: ask again
   window.addEventListener("sides-privy", () => { VAT = 0; PTS = null; setTimeout(() => loadVotes(true), 1500); });
   if (window.SidesGuide && SidesGuide.add) {
-    SidesGuide.add({ id: "ev-votes-stats", g: "market", t: "Like / dislike and stats inside each event", who: "any", what: "Market › pick an event › under the banner: 👍 / 👎, Event chat and the stats card (Total volume, Last 24 h, Floor price, Sales + avg).", ok: "Signed out a tap on 👍 says «Sign in first». Signed in the count changes at once and stays after a reload; tapping it again removes your vote. The stats are this event's only (USDC).", go: [{ h: "#market" }, { hl: "#evPar" }] });
+    SidesGuide.add({ id: "ev-votes-stats", g: "market", t: "Like / dislike and stats inside each event", who: "any", what: "Market › pick an event › under the banner: 👍 / 👎, Event chat and the stats card (Total volume, Floor price, Sales + avg).", ok: "Signed out a tap on 👍 says «Sign in first». Signed in the count changes at once and stays after a reload; tapping it again removes your vote. The stats are this event's only (USDC).", go: [{ h: "#market" }, { hl: "#evPar" }] });
     SidesGuide.add({ id: "ev-vote-taps", g: "market", t: "Quick taps on 👍 / 👎", who: "signed", need: ["signin"], what: "Market › pick an event › 👍 Want to go / 👎 Not for me: tap 👍 twice fast, then 👍 👎 👍 fast. Then reload the page.", ok: "The count and the lit thumb always follow your last tap, and after the reload they are the same (the server kept your last tap). If the connection hangs, within 35 s it says «Vote not saved · No answer · check your connection» and goes back to your last saved vote; taps after that are sent again.", go: [{ h: "#market" }, { hl: ".pvrow" }] });
     SidesGuide.add({ id: "pts-claim", g: "profile", t: "Points: daily claim signed by your wallet + See more", who: "signed", need: ["signin"], what: "My profile › Points › Claim +N › then See more under History.", ok: "Claim asks your wallet to sign a short text (no transaction, free) and the balance goes up; then it says «Claimed today · +N after …». History shows 20 rows and See more brings the older ones.", go: [{ h: "#u/you" }, { hl: "#pPts" }] });
     SidesGuide.add({ id: "chat-rules", g: "chat", t: "Event chat: safety line, refusals, older messages, long-press to report", who: "signed", need: ["signin"], what: "Market › an event › Event chat. Read the line under the title, send «see www.example.com» and then the same text twice; scroll up and tap See older messages; press and hold a message from someone else.", ok: "The line says «Public · Never share your private info (personal data, seed phrase)». The link is refused under the box («Not sent · No links …») and your text stays; a repeat says «Already sent». See older messages loads 50 more above without jumping. Holding a message opens «Report this message».", go: [{ h: "#chats/ev:ethdenver27" }, { hl: "#rthread" }] });

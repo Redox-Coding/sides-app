@@ -134,6 +134,14 @@ async function paidOnChain(o) {
   const on = await X.readOrder(o.escrow_order);
   return !!(on && on.buyer.toBase58() === o.buyer_wallet && String(on.order_id) === String(o.order_seq));
 }
+// 22-dic (review of #634): a checkout whose time ran out but whose payment DID land is finished here, for a purchase or an offer that
+// finds it. true = it was paid (now recorded) · false = it never landed · throws if the chain can't be read.
+async function finishIfLanded(id) {
+  const o = await getOrder(id);
+  if (!o || !(await paidOnChain(o))) return false; // the chain decides, not the state
+  if (o.state === "pending") await finalize(o, "create", null); // otherwise another request has just recorded it
+  return true;
+}
 // Fallback for orders without release_at: reference end of what was sold (side event: end of its local day) + 24 h.
 const releaseAt = (o, l) => { if (o.release_at) return o.release_at; const e = C.refEnd(o.event_id, l && l.kind, l && l.side_id); return e ? new Date(e + 24 * H).toISOString() : null; };
 // Finishes a transaction that was still confirming when the user left.
@@ -317,8 +325,8 @@ module.exports = async (req, res) => {
       // on-chain (it would otherwise be sold twice, and the first buyer's money would sit in an escrow nobody tracks).
       const stale = (await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=" + OCOLS)) || [];
       for (const so of stale) {
-        let landed; try { landed = await paidOnChain(so); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
-        if (landed) { await finalize(so, "create", null); return send(res, 409, { ok: false, error: "listing_unavailable" }); }
+        let landed; try { landed = await finishIfLanded(so.id); } catch (_) { return send(res, 503, { ok: false, error: "escrow_unavailable" }); }
+        if (landed) return send(res, 409, { ok: false, error: "listing_unavailable" });
       }
       await A.sb("orders?listing_id=eq." + lid + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
       // 15-dic (schema_v30): others may be paying for it too; this buyer's own earlier, unsent payment of it is replaced
@@ -536,3 +544,4 @@ module.exports.REPORT_REASONS = REPORT_REASONS;
 module.exports.lostComplaints = lostComplaints;
 module.exports.chatSys = chatSys;
 module.exports.settleInFlight = settleInFlight;
+module.exports.finishIfLanded = finishIfLanded;
