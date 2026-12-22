@@ -30,4 +30,9 @@ r = f("resolve_dispute", buyer, 10000, [0, 9750000, 500000]); t("log cut · the 
 r = f("auto_release", op, undefined, [0, 0, 10250000]); t("log cut · the seller received nothing -> reported to look at", r.held.length === 1 && S.outcome(r).state === "released");
 r = f("auto_release", op, undefined, [0, 9750000, 500000], true); t("log cut · payout called from inside another program", r && r.reason === "auto_released");
 t("a transaction of another order says nothing about this one", S.settledFromIx(tx("auto_release", op, undefined, [0, 1, 0]), k().toBase58()) === null);
-console.log(fail ? fail + " FAILED" : "all OK"); process.exit(fail ? 1 : 0);
+(async () => { // which accounts a payout creates first (api/_chain.js ixAtas)
+  const TOK = X.pk("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), SYS = W.SystemProgram.programId, G = W.Connection.prototype.getMultipleAccountsInfo, n = async infos => { W.Connection.prototype.getMultipleAccountsInfo = async () => { if (!infos) throw new Error("rpc"); return infos; }; return (await X.ixAtas(op, mint, [seller, buyer])).length; };
+  t("accounts: missing -> created; open or given away (token program) -> not touched", await n([null, { owner: TOK }]) === 1 && await n([{ owner: TOK }, { owner: TOK }]) === 0);
+  t("accounts: SOL sent by a stranger to an address not open yet -> still created", await n([{ owner: SYS, lamports: 890880 }, { owner: TOK }]) === 1);
+  t("accounts: the chain can't be read -> both, as before", await n(null) === 2); W.Connection.prototype.getMultipleAccountsInfo = G;
+console.log(fail ? fail + " FAILED" : "all OK"); process.exit(fail ? 1 : 0); })();

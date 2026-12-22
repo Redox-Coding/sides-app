@@ -49,17 +49,17 @@ async function make(profile, id, amount, ticketEmailIn) {
   // The market still shows it, but an offer required status active and died. A purchase already frees it
   // after an on-chain check (api/orders.js). Do the same here. Never free a payment that did land.
   if (l.status === "reserved" && !(l.reserved_until && Date.parse(l.reserved_until) > Date.now())) {
-    const stale = (await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=id,escrow_order,buyer_wallet,order_seq")) || [];
+    const stale = (await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=id")) || [];
     for (const so of stale) {
-      let on = null;
-      try { on = so.escrow_order ? await X.readOrder(so.escrow_order) : null; }
-      catch (_) { throw A.err("escrow_unavailable", 503); }
-      if (on && on.buyer.toBase58() === so.buyer_wallet && String(on.order_id) === String(so.order_seq)) throw A.err("listing_unavailable", 409);
+      let landed; // 22-dic: same check as a purchase, and it records the sale (it stayed pending with nobody to finish it)
+      try { landed = await require("./orders").finishIfLanded(so.id); } catch (_) { throw A.err("escrow_unavailable", 503); }
+      if (landed) throw A.err("listing_unavailable", 409);
     }
     if (stale.length) await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
     await A.sb("listings?id=eq." + id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null, updated_at: nowIso() } });
     l.status = "active"; l.reserved_until = null;
   }
+  if (l.status === "reserved") throw A.err("listing_reserved", 409); // someone is paying right now: it isn't gone, try again later
   if (l.status !== "active") throw A.err("listing_unavailable", 409);
   if (l.seller_id === profile.id) throw A.err("own_listing", 409);
   if (l.kind === "transfer" && l.custody !== "held") throw A.err("listing_unavailable", 409);
@@ -161,9 +161,9 @@ async function refund(off, status, why) {
   const l = await listing(off.listing_id), item = l ? C.itemName(l) : "the listing", sh = l ? shortItem(l) : "Listing", back = o ? usd(total(o)) : usd(off.amount_usdc);
   const seller = await one("profiles?id=eq." + off.seller_id + "&select=display_name");
   const sname = (seller && seller.display_name) || "The seller";
-  if (status === "declined") await I().notify(off.buyer_id, "offer_declined", "Offer declined · " + back + " back · " + sh, sname + " declined your " + usd(off.amount_usdc) + " offer on " + item + ". Everything is back in your wallet (test USDC).", l ? "l:" + l.id : null, off.id);
-  else if (status === "expired") await I().notify(off.buyer_id, "offer_expired", "Offer expired · " + back + " back · " + sh, "No answer in 24 h on " + item + ". Everything is back in your wallet (test USDC).", l ? "l:" + l.id : null, off.id);
-  else if (status === "closed") await I().notify(off.buyer_id, "offer_expired", (why === "sold" ? "Sold to someone else" : "No longer for sale") + " · " + back + " back", "Your " + usd(off.amount_usdc) + " offer on " + item + " is cancelled. Everything is back in your wallet (test USDC).", null, off.id);
+  if (status === "declined") await I().notify(off.buyer_id, "offer_declined", "Offer declined · " + back + " back · " + sh, sname + " declined your " + usd(off.amount_usdc) + " offer on " + item + ". Everything is back in your wallet" + (X.net().test ? " (test USDC)" : "") + ".", l ? "l:" + l.id : null, off.id);
+  else if (status === "expired") await I().notify(off.buyer_id, "offer_expired", "Offer expired · " + back + " back · " + sh, "No answer in 24 h on " + item + ". Everything is back in your wallet" + (X.net().test ? " (test USDC)" : "") + ".", l ? "l:" + l.id : null, off.id);
+  else if (status === "closed") await I().notify(off.buyer_id, "offer_expired", (why === "sold" ? "Sold to someone else" : why === "collateral_gone" ? "The seller took the collateral back" : "No longer for sale") + " · " + back + " back", "Your " + usd(off.amount_usdc) + " offer on " + item + " is cancelled. Everything is back in your wallet" + (X.net().test ? " (test USDC)" : "") + ".", null, off.id);
   return r;
 }
 // Every pending offer on a listing that is no longer for sale (sold / removed): refunded. At most max now; the sweep does the rest.
@@ -231,7 +231,7 @@ async function acceptOffer(profile, off) {
   const unhold = () => A.sb("listings?id=eq." + l.id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } }).catch(() => null);
   let cfg; try { cfg = await X.config(); if (cfg.paused) throw A.err("payments_paused", 503); } catch (e) { await unhold(); throw e; }
   let lk = null, lkErr = false;
-  try { lk = await require("./_collateral").lockFor(l.id, cfg, X.pk(o.escrow_order), o.seller_wallet, +o.price_usdc); } catch (_) { lkErr = true; }
+  try { lk = await require("./_collateral").lockFor(l.id, cfg, X.pk(o.escrow_order), o.seller_wallet, +o.price_usdc, onc.release_at); } catch (_) { lkErr = true; }
   if (lkErr) { await unhold(); throw A.err("escrow_unavailable", 503); }
   if (lk && lk.gone) { await unhold(); throw A.err("collateral_changed", 409); }
   // 22-dic: the offer was made on a listing WITH collateral: never accepted without it, or with less

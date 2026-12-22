@@ -112,7 +112,8 @@ const ixAtaFor = (payer, mint, owner) => spl().createAssociatedTokenAccountIdemp
 // fails and would take the whole payout down with it; the contract handles that account by itself (programa/, payee()).
 async function ixAtas(payer, mint, owners) {
   let infos; try { infos = await conn().getMultipleAccountsInfo(owners.map(o => ata(mint, o)), "confirmed"); } catch (_) { infos = []; }
-  return owners.filter((o, i) => !infos[i]).map(o => ixAtaFor(payer, mint, o));
+  // SOL sent to the address of an account that isn't open yet makes it "exist" (System Program): it still has to be created
+  return owners.filter((o, i) => !infos[i] || !infos[i].owner.equals(spl().TOKEN_PROGRAM_ID)).map(o => ixAtaFor(payer, mint, o));
 }
 const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
 
@@ -167,7 +168,7 @@ async function readBond(addr) {
   const amount = Number((await conn().getTokenAccountBalance(bondVaultPda(addr))).value.amount);
   const order = P(40);
   return { address: pk(addr).toBase58(), seller: P(0).toBase58(), listing_id: d.readBigUInt64LE(32).toString(), order: order.equals(w3().PublicKey.default) ? null : order.toBase58(),
-    to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount, posted: a.data.length === BOND_SIZE ? Number(d.readBigUInt64LE(108)) : 0, buyer: bondBuyer(a.data) };
+    to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount, posted: a.data.length === BOND_SIZE ? Number(d.readBigUInt64LE(108)) : 0, max_release_at: a.data.length === BOND_SIZE ? Number(d.readBigInt64LE(116)) : 0, buyer: bondBuyer(a.data) };
 }
 
 // Reads the on-chain order (treasury / rent payer / fees / release time are fixed per order at creation).

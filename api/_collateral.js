@@ -132,7 +132,8 @@ async function withdrawMine(profile, id) {
 // sellerW: the payout wallet of the order. 6-dic review: a bond posted from another wallet (the seller changed wallet) can't be
 // locked by the program (WrongOwner) and would make every purchase fail -> it goes back to its owner and the purchase is refused.
 // price (USDC): 22-dic · the contract only locks a collateral up to the price of the sale; a listing in another currency can drop below it.
-async function lockFor(lid, cfg, orderPda, sellerW, price) {
+// releaseAt (seconds): 22-dic · an event postponed beyond what the seller signed; the collateral goes back once and the listing goes on without it.
+async function lockFor(lid, cfg, orderPda, sellerW, price, releaseAt) {
   if (!enabled()) return null;
   const l = await listingRow(lid); const c = l && l.collateral;
   if (!c || c.state !== "locked" || !c.bond) return null;
@@ -140,6 +141,7 @@ async function lockFor(lid, cfg, orderPda, sellerW, price) {
   if (b && !b.order && sellerW && String(b.seller) !== String(sellerW)) { await withdraw(l, "wallet_changed"); return { gone: true }; }
   if (!b || b.order || !(b.amount > 0)) { await patchListing(l.id, { collateral: Object.assign({}, c, { state: "gone", at: nowIso() }), collateral_usdc: null }); return { gone: true }; }
   if (price > 0 && b.posted > Number(units(price))) { await withdraw(l, "price_under_collateral"); return { gone: true }; }
+  if (releaseAt > 0 && b.max_release_at > 0 && releaseAt > b.max_release_at) { await withdraw(l, "event_postponed"); return { gone: true }; }
   if (b.amount / 1e6 + 1e-9 < +l.collateral_usdc) { await patchListing(l.id, { collateral: Object.assign({}, c, { usdc: b.amount / 1e6, units: String(b.amount), at: nowIso() }), collateral_usdc: b.amount / 1e6 }); return { gone: true }; } // 22-dic: smaller than what buyers see
   const { bond, ix } = X.ixLockBond(cfg, orderPda, X.pk(b.address), X.pk(b.rent_payer), b.amount);
   return { ix, info: { usdc: b.amount / 1e6, units: String(b.amount), to_buyer_bps: b.to_buyer_bps, bond: bond.toBase58(), from: b.address, state: "pending" } };
