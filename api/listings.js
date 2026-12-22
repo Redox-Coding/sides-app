@@ -32,6 +32,8 @@
 // POST ?collateral=submit {id, tx} | ?collateral=withdraw {id}  -> send it / take it back while unsold (api/_collateral.js)
 // POST ?offer=1 {id, amount, ticket_email?} -> tx to sign (money locked) | ?offer=decide {offer_id, accept} | ?offer=withdraw {offer_id}
 //                          -> 8-dic offers with the money in the escrow (api/_offers.js; SIDES_INBOX=1, test app / devnet program)
+// POST ?bid=1 {event_id, tier, amount, days?} | ?bid=cancel {bid_id} | ?bid=accept {bid_id, listing_id}
+// GET ?bids=1&event=<id>[&tier=] (public) | ?bids=mine | ?bids=seller -> 13-dic collection bids, Luma-transfer events only (api/_bids.js)
 // POST ?sample_qr=1 {event_id, side_id} -> TEST APP ONLY (net().sampleQr): a valid sample Luma check-in QR (PNG data URL)
 //      for that side event, with a fresh key "dentro-sample-…" so it passes the reviewer once and is never a duplicate.
 //      The main app answers 404 and its reviewer rejects any QR whose key starts with "dentro-sample-".
@@ -248,6 +250,19 @@ module.exports = async (req, res) => {
       if (A.q(req, "offer") === "decide") return send(res, 200, Object.assign({ ok: true }, await I.decide(profile, b.offer_id, b.accept === true)));
       if (A.q(req, "offer") === "withdraw") return send(res, 200, Object.assign({ ok: true }, await I.withdraw(profile, b.offer_id)));
       return send(res, 201, Object.assign({ ok: true }, await I.makeOffer(profile, b.id, b.amount, b.ticket_email)));
+    }
+    if (A.q(req, "bid") || A.q(req, "bids")) { // 13-dic (Redox, dentro-seeker#18) collection bids (api/_bids.js, test app)
+      const Bd = require("./_bids"), act = A.q(req, "bid") || A.q(req, "bids");
+      await A.guard(req, "bids", 120, 60);
+      if (req.method === "GET" && act === "1") { const ev = A.q(req, "event"), tier = A.q(req, "tier"); return send(res, 200, Object.assign({ ok: true }, await Bd.list(ev, tier || null)), "public, s-maxage=10, stale-while-revalidate=30"); }
+      const { profile } = await A.requireUser(req);
+      if (req.method === "GET" && act === "mine") return send(res, 200, Object.assign({ ok: true }, await Bd.mine(profile)));
+      if (req.method === "GET" && act === "seller") return send(res, 200, Object.assign({ ok: true }, await Bd.forSeller(profile)));
+      const b = A.body(req);
+      if (req.method === "POST" && act === "1") return send(res, 201, Object.assign({ ok: true }, await Bd.place(profile, b)));
+      if (req.method === "POST" && act === "cancel") return send(res, 200, Object.assign({ ok: true }, await Bd.cancel(profile, b.bid_id)));
+      if (req.method === "POST" && act === "accept") return send(res, 200, Object.assign({ ok: true }, await Bd.accept(profile, b.bid_id, b.listing_id)));
+      return send(res, 400, { ok: false, error: "bad_action" });
     }
     if (req.method === "POST" && A.q(req, "collateral")) { // 5-dic (Redox) optional seller collateral (api/_collateral.js)
       const Co = require("./_collateral");

@@ -94,3 +94,20 @@ como oferta).
 - Simulador: las personas simuladas firman sus ofertas (tools/simular_mercado.js).
 - Pruebas del backend con dinero de prueba real: tools/probar_ofertas_devnet.js.
 - App principal: nada (sin SIDES_INBOX y el programa de mainnet no tiene estas instrucciones).
+
+## 13-dic · Pujas de colección (dentro-seeker#18, Redox)
+
+«Pujar» = «pago $X por cualquier entrada General Admission de Breakpoint», como las *collection offers* de OpenSea.
+
+- **Solo** en eventos cuya entrada principal está en Luma con transferencia activada (catálogo LUMA_MAIN transfer:true: hoy
+  Breakpoint y DAS NYC), y solo casan con anuncios cuya entrada **ya tiene Dentro** por esa transferencia (custody held, flujo
+  platform, mismo evento de Luma). QR de side events, eventos fuera de Luma o sin transferencia: solo ofertas a un anuncio (arriba).
+- **Sin dinero bloqueado** (api/_bids.js): el escrow escribe el vendedor en el pedido cuando el comprador paga, y una puja de
+  colección aún no tiene vendedor; bloquearlo exigiría cambiar el programa. Así que la puja es una intención: al pujar se comprueba
+  que la wallet tiene precio + comisión + cargo de red; cuando un vendedor acepta, su anuncio queda reservado **30 min** para ese
+  comprador al precio de la puja (nadie más puede comprarlo: api/orders.js) y el comprador paga una compra normal con escrow.
+- Si no paga a tiempo (o retira la puja ya aceptada) la puja queda «lapsed», el anuncio vuelve a la venta y se avisa a los dos;
+  2 en 30 días bloquean sus pujas. Caducan a los 7 días (1/3/7/30 a elegir), nunca después del evento.
+- Riesgo asumido: un vendedor puede aceptar y quedarse 30 min sin vender si el comprador no paga. Alternativa con dinero bloqueado =
+  instrucción nueva en el programa (p. ej. create_bid sin vendedor + fill_bid que lo fija), solo devnet y con revisión externa.
+- BD (solo pruebas): supabase/schema_v28_bids.sql. Sin la tabla todo responde bids_unavailable. Prueba: tools/probar_pujas.js (sin red).
