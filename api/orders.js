@@ -340,7 +340,7 @@ module.exports = async (req, res) => {
       // 5-dic (Redox) seller collateral: lock_bond in the SAME transaction (atomic). If the bond the buyer saw is gone, refuse.
       // 6-dic review: fail CLOSED. Before, an RPC error while reading the bond sold the ticket WITHOUT lock_bond although the
       // buyer had been shown the collateral (and the bond then went back to the seller as "sold without lock").
-      let lk = null, lkErr = false; try { lk = await COLL().lockFor(lid, cfg, order, sellerW); } catch (_) { lkErr = true; }
+      let lk = null, lkErr = false; try { lk = await COLL().lockFor(lid, cfg, order, sellerW, price); } catch (_) { lkErr = true; }
       if (lkErr || (lk && lk.gone)) {
         await patchOrder(o.id, "pending", { state: "expired", pending_kind: null, pending_until: null });
         await A.sb("listings?id=eq." + lid + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });

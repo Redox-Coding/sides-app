@@ -52,13 +52,35 @@ function decodeSettled(logs, orderAddr) {
   }
   return out && held.length ? Object.assign(out, { held }) : out;
 }
+// 22-dic (contract review): Solana cuts a transaction's log at 10 KB, and anyone may send the final payout with enough junk before it
+// to lose the event. The instruction itself is always there: read the outcome from it and from the token balances.
+const SETTLE_IX = { resolve_dispute: 1, auto_release: 2, refund_stale_dispute: 5, cancel_offer: 6 };
+const DISC = Object.fromEntries(Object.keys(SETTLE_IX).map(n => [crypto.createHash("sha256").update("global:" + n).digest().subarray(0, 8).toString("hex"), n]));
+function settledFromIx(tx, orderAddr) {
+  const m = tx.transaction.message, meta = tx.meta, ks = m.getAccountKeys ? m.getAccountKeys({ accountKeysFromLookups: meta.loadedAddresses }) : null; if (!ks) return null;
+  const key = i => { const k = ks.get(i); return k ? k.toBase58() : null; };
+  const ixs = (m.compiledInstructions || []).map(x => ({ p: x.programIdIndex, a: [...x.accountKeyIndexes], d: Buffer.from(x.data) }));
+  for (const g of meta.innerInstructions || []) for (const x of g.instructions) ixs.push({ p: x.programIdIndex, a: [...x.accounts], d: Buffer.from(require("bs58").decode(x.data)) });
+  for (const x of ixs) {
+    if (key(x.p) !== X.PROGRAM_ID || x.a.length < 9 || key(x.a[2]) !== orderAddr) continue;
+    const name = DISC[x.d.subarray(0, 8).toString("hex")]; if (!name) continue;
+    const bal = (l, i) => { const b = (l || []).find(z => z.accountIndex === i); return b ? Number(b.uiTokenAmount.amount) : 0; }, got = i => Math.max(0, bal(meta.postTokenBalances, i) - bal(meta.preTokenBalances, i));
+    const byBuyer = name === "resolve_dispute" && x.d.readUInt16LE(8) === 10000 && !!spl_ata(key(x.a[0]), key(x.a[4])), share = name === "resolve_dispute" ? x.d.readUInt16LE(8) : name === "auto_release" ? 10000 : 0;
+    const out = { order: orderAddr, reason: REASONS[byBuyer ? 0 : SETTLE_IX[name]], seller_share_bps: name === "resolve_dispute" && !byBuyer ? share : null, to_seller: share > 0 ? Math.max(1, got(x.a[5])) : 0, to_buyer: share < 10000 ? Math.max(1, got(x.a[4])) : 0, to_treasury: got(x.a[6]), log_lost: true };
+    // somebody who had to be paid received nothing: it is in the treasury
+    if ((share > 0 && !got(x.a[5])) || (share < 10000 && !got(x.a[4]))) out.held = [{ owner: null, usdc: null, check: "log lost: compare the treasury in this transaction" }];
+    return out;
+  }
+  return null;
+}
+const spl_ata = (owner, acc) => { try { return X.ata(X.pk(X.net().usdcMint), X.pk(owner)).toBase58() === acc; } catch (_) { return false; } };
 async function findSettlement(orderAddr) {
   const c = X.conn();
   const sigs = await c.getSignaturesForAddress(X.pk(orderAddr), { limit: 40 }, "confirmed"); // deeper: spam after the settlement can't hide it
   for (const s of sigs) {
     if (s.err) continue;
     const tx = await c.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
-    const ev = tx && tx.meta && decodeSettled(tx.meta.logMessages, orderAddr);
+    const ev = tx && tx.meta && (decodeSettled(tx.meta.logMessages, orderAddr) || settledFromIx(tx, orderAddr));
     if (ev) return Object.assign(ev, { sig: s.signature, at: s.blockTime ? new Date(s.blockTime * 1000).toISOString() : nowIso() });
   }
   return null;
@@ -176,6 +198,18 @@ async function sweep(opts) {
       rep.done.push(item);
     } catch (e) { rep.errors.push(Object.assign(item, { error: String(e.message || e).slice(0, 160), detail: e.detail ? String(e.detail).slice(0, 200) : undefined })); }
   }
+  // 3. 22-dic: collateral of settled orders that couldn't be paid then (contract: pay_bond). Missing accounts are created.
+  if (X.net().collateral && !opts.dry) {
+    try {
+      const bs = (await c.getProgramAccounts(pid, { commitment: "confirmed", filters: [{ dataSize: X.BOND_SIZE }] })).filter(a => X.bondBuyer(a.account.data));
+      const cfg = bs.length ? await X.config() : null; rep.bonds_pending = [];
+      for (const a of bs) {
+        const addr = a.pubkey.toBase58(); if (sent >= max || Date.now() - t0 > budget) { rep.bonds_pending.push({ bond: addr, why: "next_run" }); continue; }
+        try { sent++; const b = await X.readBond(addr); if (!b) continue; const sig = await X.serverTx([...await X.ixAtas(cfg.operator, cfg.mint, [b.seller, b.buyer]), X.ixPayBond(cfg, b)]); rep.done.push({ bond: addr, action: "pay_bond", sig, st: await X.waitSig(sig, 12000) }); }
+        catch (e) { rep.bonds_pending.push({ bond: addr, why: String(e.message || e).slice(0, 120) }); }
+      }
+    } catch (e) { rep.errors.push({ bonds: String(e.message || e).slice(0, 120) }); }
+  }
   rep.ms = Date.now() - t0;
   return rep;
 }
@@ -186,4 +220,4 @@ function authorized(req) {
   const a = Buffer.from(h), b = Buffer.from("Bearer " + s);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-module.exports = { sweep, due, decodeSettled, outcome, authorized, findSettlement };
+module.exports = { sweep, due, decodeSettled, settledFromIx, outcome, authorized, findSettlement };

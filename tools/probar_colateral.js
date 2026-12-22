@@ -51,7 +51,7 @@ X.readBond = async a => BONDS[a] ? clone(BONDS[a]) : null;
 X.key = () => ({ publicKey: "OP" }); X.ixAta = () => ({ k: "ata" }); X.ixAtas = async () => []; X.pk = a => a;
 X.ixWithdrawBond = (c, caller, bond) => ({ k: "withdraw", bond, caller });
 X.serverTx = async ixs => { const sig = "srv" + (++SIG); for (const i of ixs) if (i.k === "withdraw") { if (!BONDS[i.bond] || BONDS[i.bond].order) throw new Error("tx_failed"); delete BONDS[i.bond]; } return sig; };
-X.ixLockBond = (c, order, lb) => ({ bond: { toBase58: () => "OB:" + order }, ix: { k: "lock", order, lb } });
+X.ixLockBond = (c, order, lb, rp, min) => ({ bond: { toBase58: () => "OB:" + order }, ix: { k: "lock", order, lb, min } });
 X.explorer = s => "https://explorer.solana.com/tx/" + s + "?cluster=devnet";
 const Co = require("../api/_collateral");
 
@@ -64,6 +64,12 @@ const cases = []; const T = (n, f) => cases.push([n, f]);
 async function postAndLock(l, amount) { const p = await call("POST", { collateral: "prepare" }, { id: l.id, amount }); if (p.s !== 200) throw new Error("prepare " + JSON.stringify(p.j));
   const s = await call("POST", { collateral: "submit" }, { id: l.id, tx: p.j.tx }); if (s.s !== 200) throw new Error("submit " + JSON.stringify(s.j)); return { p, s }; }
 
+// 22-dic (contract review)
+T("22-dic lock: the buyer signs the amount shown; a smaller bond, or a price under it, refuses the purchase", async () => {
+  const cfg = await X.config(), a = listing(); await postAndLock(a, 20); const ok = await Co.lockFor(a.id, cfg, "O1", WALLET, 40); if (!(ok && ok.ix.min === 20e6)) return false;
+  BONDS[row(a.id).collateral.bond].amount = 5e6; const less = await Co.lockFor(a.id, cfg, "O2", WALLET, 40); if (!(less.gone && row(a.id).collateral_usdc === 5)) return false;
+  const b = listing(); await postAndLock(b, 20); BONDS[row(b.id).collateral.bond].posted = 20e6; const low = await Co.lockFor(b.id, cfg, "O3", WALLET, 19.99); return low.gone === true && row(b.id).collateral_usdc === null; });
+T("22-dic price: can't go under the collateral -> 409; at the collateral or above it can", async () => { const l = listing(); await postAndLock(l, 20); const x = await call("PATCH", { id: l.id }, { price: 19 }), y = await call("PATCH", { id: l.id }, { price: 20 }); return x.s === 409 && x.j.error === "price_under_collateral" && x.j.collateral === 20 && y.s === 200; });
 T("LIMITS (Redox 5-dic 22:00): < 5 USDC or > the listing price (40) -> 400 bad_collateral with min/max; 4.99, 40.01, 10001 refused", async () => { const l = listing();
   const r = []; for (const amount of [0.5, 4.99, 40.01, 10001]) r.push(await call("POST", { collateral: "prepare" }, { id: l.id, amount }));
   return r.every(x => x.s === 400 && x.j.error === "bad_collateral" && x.j.min === 5 && x.j.max === 40) && row(l.id).collateral === null; });

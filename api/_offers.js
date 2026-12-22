@@ -95,7 +95,7 @@ async function make(profile, id, amount, ticketEmailIn) {
   const releaseIso = new Date((end + cfg.releaseDelay) * 1000).toISOString();
   const o = (await A.sb("orders?select=" + OCOLS, { method: "POST", headers: { prefer: "return=representation" }, body: Object.assign({ listing_id: id, buyer_id: profile.id, seller_id: l.seller_id,
     price_usdc: a, currency: null, price_fiat: null, fee_buyer_usdc: feeB, fee_network_usdc: feeN, fee_seller_usdc: feeS, state: "offer", event_id: l.event_id, network: n.network,
-    buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "offer", pending_until: new Date(Date.now() + 150e3).toISOString(), release_at: releaseIso }, ticketEmail ? { ticket_email: ticketEmail } : {}) }))[0];
+    buyer_wallet: buyerW, seller_wallet: sellerW, pending_kind: "offer", pending_until: new Date(Date.now() + 150e3).toISOString(), release_at: releaseIso }, ticketEmail ? { ticket_email: ticketEmail } : {}, n.collateral && +l.collateral_usdc > 0 ? { collateral: { state: "expected", usdc: +l.collateral_usdc } } : {}) }))[0]; // 22-dic: what the buyer was shown
   const { order, ix } = X.ixCreateOffer(cfg, buyerW, o.order_seq, sellerW, X.units(a), end, expires);
   const t = await X.userTx([ix].concat(feeN > 0 ? [X.ixOfferHold(cfg, buyerW, order, X.units(feeN))] : []), buyerW);
   await patch("orders?id=eq." + o.id + "&select=id", { escrow_order: order.toBase58(), pending_msg_hash: t.hash, updated_at: nowIso() });
@@ -231,9 +231,12 @@ async function acceptOffer(profile, off) {
   const unhold = () => A.sb("listings?id=eq." + l.id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } }).catch(() => null);
   let cfg; try { cfg = await X.config(); if (cfg.paused) throw A.err("payments_paused", 503); } catch (e) { await unhold(); throw e; }
   let lk = null, lkErr = false;
-  try { lk = await require("./_collateral").lockFor(l.id, cfg, X.pk(o.escrow_order), o.seller_wallet); } catch (_) { lkErr = true; }
+  try { lk = await require("./_collateral").lockFor(l.id, cfg, X.pk(o.escrow_order), o.seller_wallet, +o.price_usdc); } catch (_) { lkErr = true; }
   if (lkErr) { await unhold(); throw A.err("escrow_unavailable", 503); }
   if (lk && lk.gone) { await unhold(); throw A.err("collateral_changed", 409); }
+  // 22-dic: the offer was made on a listing WITH collateral: never accepted without it, or with less
+  const want = o.collateral && o.collateral.state === "expected" ? +o.collateral.usdc : 0;
+  if (want > 0 && (!lk || +lk.info.usdc + 1e-9 < want)) { await unhold(); await refund(off, "closed", "collateral_gone").catch(() => null); throw A.err("collateral_changed", 409); }
   let sig, st;
   try {
     sig = await X.serverTx([X.ixAcceptOffer(cfg, X.pk(o.escrow_order), onc.treasury)].concat(lk ? [lk.ix] : []));

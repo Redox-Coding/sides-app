@@ -42,7 +42,7 @@ function split(units, bps, reason, shareBps, priceUnits) {
   return { to_buyer: Number(toBuyer), to_seller: Number(u - toBuyer) };
 }
 async function listingRow(id, sellerId) {
-  const q = "listings?id=eq." + id + (sellerId ? "&seller_id=eq." + sellerId : "") + "&select=id,seller_id,status,price_usdc,payout_wallet,collateral,collateral_usdc,kind,event_id,luma_transfer&limit=1";
+  const q = "listings?id=eq." + id + (sellerId ? "&seller_id=eq." + sellerId : "") + "&select=id,seller_id,status,price_usdc,payout_wallet,collateral,collateral_usdc,kind,event_id,side_id,luma_transfer&limit=1";
   return ((await A.sb(q)) || [])[0] || null;
 }
 async function patchListing(id, body, cond) {
@@ -70,7 +70,9 @@ async function prepare(profile, id, amount) {
   const lseq = X.listingSeq(l.id), bps = toBuyerBps();
   const exist = await X.readBond(X.bondListingPda(seller, lseq));
   if (exist) { await patchListing(l.id, { collateral: { state: "locked", usdc: exist.amount / 1e6, units: String(exist.amount), to_buyer_bps: exist.to_buyer_bps, bond: exist.address, at: nowIso() }, collateral_usdc: exist.amount / 1e6 }); throw A.err("collateral_exists", 409); }
-  const { bond, ix } = X.ixPostBond(cfg, seller, lseq, units(usdc), bps);
+  // the seller signs until when a sale may keep it: when this event's money is released + 2 days of margin
+  const end = Math.floor(require("./_catalog").refEnd(l.event_id, l.kind, l.side_id) / 1000); if (!(end > Date.now() / 1000)) throw A.err("listing_not_live", 409);
+  const { bond, ix } = X.ixPostBond(cfg, seller, lseq, units(usdc), bps, end + (cfg.releaseDelay || 86400) + 2 * 86400);
   const t = await X.userTx([ix], seller);
   await patchListing(l.id, { collateral: { state: "signing", usdc, units: String(units(usdc)), to_buyer_bps: bps, bond: bond.toBase58(), hash: t.hash, until: new Date(Date.now() + 150e3).toISOString() }, collateral_usdc: null });
   return { tx: t.tx, sign_with: seller, usdc, to_buyer_pct: bps / 100 };
@@ -129,14 +131,17 @@ async function withdrawMine(profile, id) {
 // Throws if the chain can't be read: the caller must then refuse the purchase (never sell "with collateral" without lock_bond).
 // sellerW: the payout wallet of the order. 6-dic review: a bond posted from another wallet (the seller changed wallet) can't be
 // locked by the program (WrongOwner) and would make every purchase fail -> it goes back to its owner and the purchase is refused.
-async function lockFor(lid, cfg, orderPda, sellerW) {
+// price (USDC): 22-dic · the contract only locks a collateral up to the price of the sale; a listing in another currency can drop below it.
+async function lockFor(lid, cfg, orderPda, sellerW, price) {
   if (!enabled()) return null;
   const l = await listingRow(lid); const c = l && l.collateral;
   if (!c || c.state !== "locked" || !c.bond) return null;
   const b = await X.readBond(c.bond);
   if (b && !b.order && sellerW && String(b.seller) !== String(sellerW)) { await withdraw(l, "wallet_changed"); return { gone: true }; }
   if (!b || b.order || !(b.amount > 0)) { await patchListing(l.id, { collateral: Object.assign({}, c, { state: "gone", at: nowIso() }), collateral_usdc: null }); return { gone: true }; }
-  const { bond, ix } = X.ixLockBond(cfg, orderPda, X.pk(b.address), X.pk(b.rent_payer));
+  if (price > 0 && b.posted > Number(units(price))) { await withdraw(l, "price_under_collateral"); return { gone: true }; }
+  if (b.amount / 1e6 + 1e-9 < +l.collateral_usdc) { await patchListing(l.id, { collateral: Object.assign({}, c, { usdc: b.amount / 1e6, units: String(b.amount), at: nowIso() }), collateral_usdc: b.amount / 1e6 }); return { gone: true }; } // 22-dic: smaller than what buyers see
+  const { bond, ix } = X.ixLockBond(cfg, orderPda, X.pk(b.address), X.pk(b.rent_payer), b.amount);
   return { ix, info: { usdc: b.amount / 1e6, units: String(b.amount), to_buyer_bps: b.to_buyer_bps, bond: bond.toBase58(), from: b.address, state: "pending" } };
 }
 // Payment confirmed: the collateral now sits under the order (checked on-chain).

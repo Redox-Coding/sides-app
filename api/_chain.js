@@ -126,9 +126,11 @@ const bondListingPda = (seller, lseq) => w3().PublicKey.findProgramAddressSync([
 const bondOrderPda = order => w3().PublicKey.findProgramAddressSync([Buffer.from("bond"), pk(order).toBuffer()], pid())[0];
 const bondVaultPda = bond => w3().PublicKey.findProgramAddressSync([Buffer.from("bond_vault"), pk(bond).toBuffer()], pid())[0];
 // post_bond(listing_id, amount, to_buyer_bps): the seller signs (USDC out of their wallet), the operator co-signs and pays the rent.
-function ixPostBond(c, seller, lseq, units, toBuyerBps) {
-  const bond = bondListingPda(seller, lseq), d = Buffer.alloc(8 + 8 + 2);
-  u64le(lseq).copy(d, 0); d.writeBigUInt64LE(BigInt(units), 8); d.writeUInt16LE(toBuyerBps, 16);
+// 22-dic: maxReleaseAt (seconds) = latest release time of the sale that may lock it, signed by the seller. The escrow before 22-dic
+// ignores extra data at the end, so this works with both.
+function ixPostBond(c, seller, lseq, units, toBuyerBps, maxReleaseAt) {
+  const bond = bondListingPda(seller, lseq), d = Buffer.alloc(8 + 8 + 2 + 8);
+  u64le(lseq).copy(d, 0); d.writeBigUInt64LE(BigInt(units), 8); d.writeUInt16LE(toBuyerBps, 16); d.writeBigInt64LE(BigInt(maxReleaseAt), 18);
   return { bond, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("post_bond"), d]), keys: [
     M(seller, true, false), M(c.operator, true, true), M(configPda(), false, false), M(c.mint, false, false), M(ata(c.mint, seller), false, true),
     M(bond, false, true), M(bondVaultPda(bond), false, true), M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
@@ -138,26 +140,33 @@ const ixWithdrawBond = (c, caller, bond, seller, rentPayer) => new (w3().Transac
   M(caller, true, false), M(configPda(), false, false), M(bond, false, true), M(bondVaultPda(bond), false, true), M(ata(c.mint, seller), false, true),
   M(rentPayer, false, true), M(spl().TOKEN_PROGRAM_ID, false, false)] });
 // lock_bond: operator, right after create_order in the same transaction.
-function ixLockBond(c, order, listingBond, rentPayer) {
+// 22-dic: minUnits = the collateral the buyer is shown; if the seller changed it for a smaller one meanwhile, the purchase fails.
+function ixLockBond(c, order, listingBond, rentPayer, minUnits) {
+  const min = Buffer.alloc(8); min.writeBigUInt64LE(BigInt(minUnits || 0));
   const nb = bondOrderPda(order);
-  return { bond: nb, ix: new (w3().TransactionInstruction)({ programId: pid(), data: disc("lock_bond"), keys: [
+  return { bond: nb, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("lock_bond"), min]), keys: [
     M(c.operator, true, true), M(configPda(), false, false), M(order, false, false), M(listingBond, false, true), M(bondVaultPda(listingBond), false, true),
     M(nb, false, true), M(bondVaultPda(nb), false, true), M(rentPayer, false, true), M(c.mint, false, false),
     M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
 }
-// Bond layout (after the discriminator, 116 B in total): seller, listing_id u64, order (default = listing phase), to_buyer_bps u16,
+// 22-dic: collateral of an order already settled that couldn't be paid at that moment (contract: pay_bond). Anyone can send it.
+const ixPayBond = (c, b) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("pay_bond"), keys: [
+  M(configPda(), false, false), M(pk(b.address), false, true), M(bondVaultPda(b.address), false, true), M(ata(c.mint, b.buyer), false, true), M(ata(c.mint, b.seller), false, true),
+  M(c.treasury, false, true), M(pk(b.rent_payer), false, true), M(spl().TOKEN_PROGRAM_ID, false, false)] });
+// Bond layout (after the discriminator, 172 B in total; 116 B if posted before 22-dic, without the last four fields): seller, listing_id u64, order (default = listing phase), to_buyer_bps u16,
 // rent_payer, bump, vault_bump. amount = balance of its vault (base units). -> null if it doesn't exist.
-const BOND_SIZE = 116;
+const BOND_SIZE = 172, BOND_SIZE_OLD = 116;
+const bondBuyer = data => { if (data.length !== BOND_SIZE) return null; const p = pk(data.subarray(132, 164)); return p.equals(w3().PublicKey.default) ? null : p.toBase58(); }; // set = settled, waiting for pay_bond
 async function readBond(addr) {
   const a = await conn().getAccountInfo(pk(addr));
-  if (!a || !a.owner.equals(pid()) || a.data.length !== BOND_SIZE || !a.data.subarray(0, 8).equals(accDisc("Bond"))) return null;
+  if (!a || !a.owner.equals(pid()) || ![BOND_SIZE, BOND_SIZE_OLD].includes(a.data.length) || !a.data.subarray(0, 8).equals(accDisc("Bond"))) return null;
   const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
   // 6-dic review: an RPC error here used to read as "0 USDC" (the purchase then marked the collateral "gone"); now it throws.
   // The bond's vault always exists while the bond exists (created and closed together by the program).
   const amount = Number((await conn().getTokenAccountBalance(bondVaultPda(addr))).value.amount);
   const order = P(40);
   return { address: pk(addr).toBase58(), seller: P(0).toBase58(), listing_id: d.readBigUInt64LE(32).toString(), order: order.equals(w3().PublicKey.default) ? null : order.toBase58(),
-    to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount };
+    to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount, posted: a.data.length === BOND_SIZE ? Number(d.readBigUInt64LE(108)) : 0, buyer: bondBuyer(a.data) };
 }
 
 // Reads the on-chain order (treasury / rent payer / fees / release time are fixed per order at creation).
@@ -247,5 +256,5 @@ async function faucet(owner, amount) {
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
 module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixOfferHold, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtas, ixAtaFor, ORDER_SIZE, accDisc,
-  listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, readBond, BOND_SIZE,
+  listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, ixPayBond, readBond, bondBuyer, BOND_SIZE,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };
