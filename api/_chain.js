@@ -138,7 +138,8 @@ function ixPostBond(c, seller, lseq, units, toBuyerBps, maxReleaseAt) {
 // withdraw_bond: the seller or the operator; the money always goes to the seller's USDC account.
 const ixWithdrawBond = (c, caller, bond, seller, rentPayer) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("withdraw_bond"), keys: [
   M(caller, true, false), M(configPda(), false, false), M(bond, false, true), M(bondVaultPda(bond), false, true), M(ata(c.mint, seller), false, true),
-  M(rentPayer, false, true), M(spl().TOKEN_PROGRAM_ID, false, false)] });
+  M(rentPayer, false, true), M(spl().TOKEN_PROGRAM_ID, false, false),
+  M(c.treasury, false, true)] }); // 22-dic: used by the contract only if the seller's account can't be; the escrow before 22-dic ignores it
 // lock_bond: operator, right after create_order in the same transaction.
 // 22-dic: minUnits = the collateral the buyer is shown; if the seller changed it for a smaller one meanwhile, the purchase fails.
 function ixLockBond(c, order, listingBond, rentPayer, minUnits) {
@@ -172,7 +173,7 @@ async function readBond(addr) {
 // Reads the on-chain order (treasury / rent payer / fees / release time are fixed per order at creation).
 // Layout (after the 8-byte discriminator, 186 bytes in total): order_id, buyer, seller, treasury, rent_payer, price, buyer_fee,
 // seller_fee, release_at, refund_at (0 = no dispute), bump, vault_bump. The ticket is delivered at payment, so an open
-// order is either "delivered" (no dispute) or "disputed". mint = the token of this deployment (fixed in the program).
+// order is either "delivered" (no dispute) or "disputed" (22-dic: then release_at is when the complaint was opened). mint = the token of this deployment (fixed in the program).
 const ORDER_SIZE = 186;
 function parseOrder(data) {
   const d = data.subarray(8), P = o => pk(d.subarray(o, o + 32)), I = o => Number(d.readBigInt64LE(o)), U = o => Number(d.readBigUInt64LE(o));

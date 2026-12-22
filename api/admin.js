@@ -184,7 +184,7 @@ module.exports = async (req, res) => {
       if (!on || on.status !== "disputed") return send(res, 409, { ok: false, error: "escrow_not_disputed" });
       const cfg = await X.config(), arb = X.key("SIDES_ARBITER_KEY");
       // 22-dic: with collateral, the seller has 72 h to answer before a decision can take part of it (the mainnet contract enforces it)
-      const until = on.dispute_refund_at - cfg.disputeTimeout + 3 * 86400;
+      const until = on.release_at + 3 * 86400; // disputed: release_at = when the complaint was opened
       if (X.net().main && pct < 100 && Date.now() / 1000 < until && await X.readBond(X.bondOrderPda(o.escrow_order))) return send(res, 409, { ok: false, error: "seller_can_still_answer", until: new Date(until * 1000).toISOString() });
       const bps = Buffer.alloc(2); bps.writeUInt16LE(pct * 100);
       const full = Object.assign({}, o, { mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer });

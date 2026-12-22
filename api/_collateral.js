@@ -112,7 +112,7 @@ async function withdraw(l, why) {
   if (!b) return patchListing(l.id, { collateral: Object.assign({}, c, { state: c.state === "returned" ? "returned" : "gone", at: nowIso() }), collateral_usdc: null });
   if (b.order) return null;
   const cfg = await X.config(), op = X.key("SIDES_OPERATOR_KEY");
-  const sig = await X.serverTx([X.ixAta(cfg, b.seller), X.ixWithdrawBond(cfg, op.publicKey, X.pk(b.address), b.seller, X.pk(b.rent_payer))]);
+  const sig = await X.serverTx([...await X.ixAtas(cfg.operator, cfg.mint, [b.seller]), X.ixWithdrawBond(cfg, op.publicKey, X.pk(b.address), b.seller, X.pk(b.rent_payer))]);
   const st = await X.waitSig(sig, 15000);
   if (st === "failed") throw A.err("tx_failed", 502);
   return patchListing(l.id, { collateral: Object.assign({}, c, { state: st === "confirmed" ? "returned" : "returning", ret_sig: sig, ret_why: why, at: nowIso() }), collateral_usdc: null });
