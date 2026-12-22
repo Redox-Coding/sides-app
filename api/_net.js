@@ -5,6 +5,7 @@
 //   SIDES_NETWORK          devnet | mainnet
 //   SIDES_PROGRAM_ID       escrow program. devnet default 3cUV… (minimal escrow, 3-dic); mainnet has NO default: while it is empty the main app
 //                          shows "Coming soon" and refuses every escrow call (no route to devnet).
+//                          Main app: the id must also be in APPROVED_MAINNET_PROGRAMS below (a PR), or it stays "Coming soon".
 //   SIDES_ESCROW_ENABLED   "0" switches payments off (Coming soon) even with a program id
 //   SIDES_RPC              Solana RPC. devnet default SIDES_DEVNET_RPC or the public devnet RPC; mainnet default Helius
 //   SIDES_USDC_MINT        the token the program was built for (fixed in the binary): mainnet default = Circle USDC,
@@ -28,6 +29,9 @@
 //   SIDES_CUSTODY_MAILBOX  4-dic · the mailbox of the "plus" mode (local@domain, no "+"). A reserved domain (example.com, .test,
 //                          .example, .invalid) is a SAMPLE mailbox: the app shows the address but marks it as a sample.
 const MAINNET_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+// Programs the main app may move real money with (issue #103). EMPTY on purpose: while it is, the main app says "Coming soon" even if
+// SIDES_PROGRAM_ID is set in Vercel. Adding an id takes a PR approved by both sides, after Redox and Vacas agree on the review/audit.
+const APPROVED_MAINNET_PROGRAMS = Object.freeze([]);
 const DEVNET_PROGRAM = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal escrow (3-dic); the old 5ZN2… is retired
 const DEVNET_USDC = "4fWtuA3Cu2GCezvQXS8ec7BK2VQUs5ikfB638BquRtTn";
 const DEVNET_TREASURY = "BzuJxxQiaJ9oN1TCPXiKnRovHMP1GnAmP2mo5e6nyEmj"; // USDC token account in the devnet config (3cUV…)
@@ -45,7 +49,7 @@ function net() {
   if (main && /devnet|testnet/i.test(rpc)) rpc = ""; // never a devnet RPC behind the main app
   return {
     network: main ? "mainnet" : "devnet", main, test: !main,
-    programId, escrow: !!programId && !!rpc && env("SIDES_ESCROW_ENABLED") !== "0",
+    programId, escrow: !!programId && !!rpc && env("SIDES_ESCROW_ENABLED") !== "0" && (!main || module.exports.APPROVED_MAINNET_PROGRAMS.includes(programId)),
     rpc, usdcMint: env("SIDES_USDC_MINT") || (main ? MAINNET_USDC : DEVNET_USDC), treasury: env("SIDES_TREASURY") || (main ? "" : DEVNET_TREASURY),
     networkFee: Math.round(Math.min(1, Math.max(0, num("SIDES_NETWORK_FEE_USDC", 0.05))) * 100) / 100, // whole cents, 0..1 USDC
     faucet: !main, // the main app never mints anything
@@ -113,4 +117,4 @@ function publicNet() {
     feedback: n.feedback,
     inbox: n.inbox, guide: n.guide };
 }
-module.exports = { net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };
+module.exports = { APPROVED_MAINNET_PROGRAMS, net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };
