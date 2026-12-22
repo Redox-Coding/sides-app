@@ -74,8 +74,8 @@ pub fn handle_create_offer(
 /// The seller accepted: only before the offer expires and before the release time.
 /// 9 Dec 2026 (Redox): the $0.05 network charge of an offer is charged ONLY if it is accepted. The app locks it in the order's
 /// vault next to price + buyer fee (a plain token transfer into the vault in the create_offer transaction). Here, on acceptance,
-/// anything in the vault above price + buyer fee (at most MAX_OFFER_NET_FEE) goes to the treasury; the vault then holds exactly
-/// price + buyer fee, like a normal purchase. Declined / withdrawn / expired: cancel_offer settles at 0 % and settle() gives the
+/// anything in the vault above price + buyer fee (at most MAX_OFFER_NET_FEE) goes to the treasury; the vault then holds
+/// price + buyer fee, like a normal purchase (plus whatever somebody sent on top of that: settle() pays it out). Declined / withdrawn / expired: cancel_offer settles at 0 % and settle() gives the
 /// buyer the WHOLE vault (charge included). Offers made before this change have nothing extra: nothing moves.
 pub fn handle_accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;

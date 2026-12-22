@@ -21,15 +21,20 @@
 //! refund_stale_dispute, a third party could open a token account in the seller's (or buyer's) name and send the money
 //! there, where Dentro and most wallets don't show it.
 //!
-//! 22 Dec 2026 (final version, issues #119 and #351): nobody can block somebody else's money.
-//! - A payout only needs the account of whoever is paid: a sale never needs the buyer's account, a full refund without
-//!   collateral never needs the seller's. Before, both had to exist and still belong to their owner, so a seller could give
-//!   away the ownership of their own USDC account and block the buyer's refund for ever (and the other way round).
+//! 22 Dec 2026 (final version, issues #119 and #351 + two reviews): nobody can block somebody else's money.
+//! - A payout only needs the account of whoever is paid: a sale never needs the buyer's account, a refund never needs the
+//!   seller's. Before, both had to exist and still belong to their owner, so a seller could give away the ownership of their
+//!   own USDC account and block the buyer's refund for ever (and the other way round).
 //! - If the account of whoever is paid exists but can't be used (frozen by Circle, or its ownership was given away), its part
 //!   goes to the order's treasury and HeldByTreasury is logged: Dentro returns it by hand. If it doesn't exist, the
 //!   instruction fails and anyone can create it.
-//! - A closed or frozen treasury never blocks a payout: the fees stay with whoever gets the rest of the vault.
-//! - pause: operator or arbiter, only to stop. Starting again needs the upgrade authority (configure).
+//! - A closed or frozen treasury never takes the fees with it: they stay with whoever gets the rest of the vault. And anyone can
+//!   point the order to the current treasury (replace_treasury).
+//! - Collateral that can't be paid at that moment never stops the order: who gets what is written down and anyone pays it
+//!   later (pay_bond).
+//! - The seller signs until when and for what minimum sale their collateral may be locked; the buyer signs its minimum amount.
+//! - The arbiter can't give the buyer part of a collateral before the seller has had 3 days to answer.
+//! - pause: operator or arbiter, only to stop. Starting again: unpause, upgrade authority. configure never starts it again.
 //!
 //! Money only ever leaves a vault to the buyer, the seller or the treasury recorded in that order. The token is fixed
 //! at compile time (USDC; the "mainnet" feature picks mainnet USDC and the mainnet program id). The admin is the
@@ -69,6 +74,7 @@ const MAX_FEE_BPS: u16 = 1_000; // 10 % per side
 // so the tests on the real network don't take days.
 const MIN_RELEASE_DELAY: i64 = if cfg!(feature = "mainnet") { 86_400 } else { 0 };
 const MIN_DISPUTE_TIMEOUT: i64 = if cfg!(feature = "mainnet") { 7 * 86_400 } else { 1 };
+const BOND_RULING_DELAY: i64 = if cfg!(feature = "mainnet") { 3 * 86_400 } else { 0 }; // the seller's 72 h to add evidence
 const MAX_RELEASE_DELAY: i64 = 30 * 86_400;
 const MAX_DISPUTE_TIMEOUT: i64 = 90 * 86_400;
 const MAX_HORIZON: i64 = 400 * 86_400; // event end at most ~400 days ahead
@@ -87,28 +93,45 @@ pub mod sides_escrow {
     use super::*;
 
     /// Creates or replaces the config. Only the program upgrade authority may call it.
-    /// Open orders keep the price, fees, treasury, rent payer and release time they were created with.
+    /// Open orders keep the price, fees, treasury, rent payer and release time they were created with. The arbiter and the
+    /// dispute timeout of complaints opened from now on do change.
     pub fn configure(ctx: Context<Configure>, args: Config) -> Result<()> {
         require!(
             args.operator != Pubkey::default()
                 && args.arbiter != Pubkey::default()
+                && args.operator != args.arbiter // one stolen key must not be able to create an order and rule on it
                 && args.buyer_fee_bps <= MAX_FEE_BPS
                 && args.seller_fee_bps <= MAX_FEE_BPS
                 && (MIN_RELEASE_DELAY..=MAX_RELEASE_DELAY).contains(&args.release_delay)
                 && (MIN_DISPUTE_TIMEOUT..=MAX_DISPUTE_TIMEOUT).contains(&args.dispute_timeout),
             SidesError::InvalidArgs
         );
-        ctx.accounts.config.set_inner(args);
+        let paused = args.paused || ctx.accounts.config.paused; // never starts again by accident: unpause
+        ctx.accounts.config.set_inner(Config { paused, ..args });
         Ok(())
     }
 
     /// Emergency stop of new orders, new offers, accepting offers and new collateral. The operator or the arbiter, alone.
-    /// It can't be undone with those keys: only configure (upgrade authority) starts again. Open orders keep working.
+    /// It can't be undone with those keys: only unpause (upgrade authority) starts again. Open orders keep working.
     pub fn pause(ctx: Context<Pause>) -> Result<()> {
         let caller = ctx.accounts.caller.key();
         let cfg = &mut ctx.accounts.config;
         require!(caller == cfg.operator || caller == cfg.arbiter, SidesError::Unauthorized);
         cfg.paused = true;
+        Ok(())
+    }
+
+    /// Start again after a pause. Only the program upgrade authority.
+    pub fn unpause(ctx: Context<Unpause>) -> Result<()> {
+        ctx.accounts.config.paused = false;
+        Ok(())
+    }
+
+    /// Anyone, when the treasury an open order was created with is closed or frozen: the order now uses the current one.
+    pub fn replace_treasury(ctx: Context<ReplaceTreasury>) -> Result<()> {
+        let a = &ctx.accounts;
+        require!(open_usdc(&a.old_treasury).is_none() && open_usdc(&a.new_treasury).is_some(), SidesError::WrongAccount);
+        ctx.accounts.order.treasury = ctx.accounts.config.treasury;
         Ok(())
     }
 
@@ -187,6 +210,10 @@ pub mod sides_escrow {
         } else {
             return err!(SidesError::Unauthorized);
         };
+        if reason == BY_ARBITER && seller_share_bps < ALL && !a.bond.data_is_empty() {
+            let opened = a.order.refund_at - a.config.dispute_timeout;
+            require!(Clock::get()?.unix_timestamp >= opened + BOND_RULING_DELAY, SidesError::TooEarly);
+        }
         settle(a, seller_share_bps, reason)
     }
 
@@ -206,9 +233,18 @@ pub mod sides_escrow {
 
     /// Seller locks optional collateral for one listing (the operator co-signs and pays the rent, which it gets back).
     /// to_buyer_bps: share of the collateral the buyer gets if the arbiter refunds them in full (fixed now, shown to both).
-    pub fn post_bond(ctx: Context<PostBond>, listing_id: u64, amount: u64, to_buyer_bps: u16) -> Result<()> {
+    /// The seller's signature also limits what the operator can do with it: only a sale of at least amount, released by
+    /// max_release_at at the latest.
+    pub fn post_bond(ctx: Context<PostBond>, listing_id: u64, amount: u64, to_buyer_bps: u16, max_release_at: i64) -> Result<()> {
         require!(!ctx.accounts.config.paused, SidesError::Paused);
-        require!((MIN_BOND..=MAX_PRICE).contains(&amount) && to_buyer_bps == BOND_TO_BUYER_BPS, SidesError::InvalidArgs);
+        let now = Clock::get()?.unix_timestamp;
+        require!(
+            (MIN_BOND..=MAX_PRICE).contains(&amount)
+                && to_buyer_bps == BOND_TO_BUYER_BPS
+                && max_release_at > now
+                && max_release_at <= now + MAX_HORIZON + MAX_RELEASE_DELAY,
+            SidesError::InvalidArgs
+        );
         token::transfer(
             CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
@@ -228,6 +264,10 @@ pub mod sides_escrow {
             rent_payer: ctx.accounts.operator.key(),
             bump: ctx.bumps.bond,
             vault_bump: ctx.bumps.vault,
+            amount,
+            max_release_at,
+            buyer: Pubkey::default(),
+            to_buyer: 0,
         });
         Ok(())
     }
@@ -251,10 +291,16 @@ pub mod sides_escrow {
     }
 
     /// Operator, in the same transaction as create_order: the listing's collateral now belongs to that order (the seller
-    /// can no longer withdraw it). Fails if the seller already withdrew it, so a purchase "with collateral" is atomic.
-    pub fn lock_bond(ctx: Context<LockBond>) -> Result<()> {
+    /// can no longer withdraw it). Fails if the seller already withdrew it or changed it for less than min_amount (the amount
+    /// the buyer saw: they sign this transaction too), so a purchase "with collateral" is atomic.
+    pub fn lock_bond(ctx: Context<LockBond>, min_amount: u64) -> Result<()> {
         let a = &ctx.accounts;
         let b = &a.bond;
+        require!(!a.config.paused, SidesError::Paused);
+        require!(
+            a.vault.amount >= min_amount && a.order.price >= b.amount && a.order.release_at <= b.max_release_at,
+            SidesError::InvalidArgs
+        );
         let id = b.listing_id.to_le_bytes();
         let bump = [b.bump];
         let seeds: &[&[&[u8]]] = &[&[b"bond", b.seller.as_ref(), &id, &bump]];
@@ -271,8 +317,35 @@ pub mod sides_escrow {
             rent_payer: a.operator.key(),
             bump: ctx.bumps.new_bond,
             vault_bump: ctx.bumps.new_vault,
+            amount: b.amount,
+            max_release_at: b.max_release_at,
+            buyer: Pubkey::default(),
+            to_buyer: 0,
         };
         ctx.accounts.new_bond.set_inner(locked);
+        Ok(())
+    }
+
+    /// Anyone: pays the collateral of an order that is already settled but whose collateral couldn't be paid then (an account
+    /// missing, frozen or given away, or its vault frozen). Who gets what was fixed when the order was settled.
+    pub fn pay_bond(ctx: Context<PayBond>) -> Result<()> {
+        let a = &ctx.accounts;
+        let paid = try_pay_bond(&BondPayout {
+            order: a.bond.order,
+            bond: a.bond.to_account_info(),
+            bump: a.bond.bump,
+            vault: a.vault.to_account_info(),
+            total: a.vault.amount,
+            to_buyer: a.bond.to_buyer,
+            buyer: a.bond.buyer,
+            buyer_token: a.buyer_token.to_account_info(),
+            seller: a.bond.seller,
+            seller_token: a.seller_token.to_account_info(),
+            treasury: a.treasury.to_account_info(),
+            rent_payer: a.rent_payer.to_account_info(),
+            token_program: a.token_program.to_account_info(),
+        })?;
+        require!(paid, SidesError::MissingTokenAccount);
         Ok(())
     }
 
@@ -317,14 +390,28 @@ fn open_usdc(acc: &AccountInfo) -> Option<TokenAccount> {
 }
 
 /// Where owner's money goes: their USDC ATA (acc; its address is already checked) or, if it exists but can't be used (frozen,
-/// or its ownership was given away), the order's treasury. A missing ATA is an error: anyone can create it and try again.
-fn payee<'info>(a: &Settle<'info>, acc: &UncheckedAccount<'info>, owner: &Pubkey, amount: u64) -> Result<AccountInfo<'info>> {
-    require!(acc.owner == &token::ID, SidesError::MissingTokenAccount);
-    if open_usdc(acc).is_some_and(|t| t.owner == *owner) {
-        return Ok(acc.to_account_info());
+/// or its ownership was given away), the treasury (true = held by the treasury). None: acc doesn't exist (anyone can create it)
+/// or the treasury can't be used either.
+fn destination<'info>(acc: &AccountInfo<'info>, owner: &Pubkey, treasury: &AccountInfo<'info>) -> Option<(AccountInfo<'info>, bool)> {
+    if acc.owner != &token::ID {
+        return None;
     }
-    emit!(HeldByTreasury { order: a.order.key(), owner: *owner, amount });
-    Ok(a.treasury.to_account_info())
+    if open_usdc(acc).is_some_and(|t| t.owner == *owner) {
+        return Some((acc.clone(), false));
+    }
+    open_usdc(treasury).map(|_| (treasury.clone(), true))
+}
+
+fn pay<'info>(
+    token_program: &AccountInfo<'info>,
+    from: &AccountInfo<'info>,
+    to: &AccountInfo<'info>,
+    authority: &AccountInfo<'info>,
+    seeds: &[&[&[u8]]],
+    amount: u64,
+) -> Result<()> {
+    let accounts = Transfer { from: from.clone(), to: to.clone(), authority: authority.clone() };
+    token::transfer(CpiContext::new_with_signer(token_program.clone(), accounts, seeds), amount)
 }
 
 /// Pays share of the price to the seller and the fees (pro rata to that share) to the treasury. Everything else in the vault,
@@ -345,75 +432,124 @@ fn settle(a: &Settle, share: u16, reason: u8) -> Result<()> {
     let id = o.order_id.to_le_bytes();
     let bump = [o.bump];
     let seeds: &[&[&[u8]]] = &[&[b"order", o.buyer.as_ref(), &id, &bump]];
-    let authority = o.to_account_info();
-    if to_seller > 0 {
-        pay(a, &a.vault.to_account_info(), payee(a, &a.seller_token, &o.seller, to_seller)?, &authority, seeds, to_seller)?;
-    }
-    if to_buyer > 0 {
-        pay(a, &a.vault.to_account_info(), payee(a, &a.buyer_token, &o.buyer, to_buyer)?, &authority, seeds, to_buyer)?;
+    let (authority, vault, program) = (o.to_account_info(), a.vault.to_account_info(), a.token_program.to_account_info());
+    for (acc, owner, amount) in [(&a.seller_token, o.seller, to_seller), (&a.buyer_token, o.buyer, to_buyer)] {
+        if amount > 0 {
+            let (to, held) = destination(acc, &owner, &a.treasury).ok_or(SidesError::MissingTokenAccount)?;
+            pay(&program, &vault, &to, &authority, seeds, amount)?;
+            if held {
+                emit!(HeldByTreasury { order: o.key(), owner, amount });
+            }
+        }
     }
     if to_treasury > 0 {
-        pay(a, &a.vault.to_account_info(), a.treasury.to_account_info(), &authority, seeds, to_treasury)?;
+        pay(&program, &vault, &a.treasury, &authority, seeds, to_treasury)?;
     }
-    close_vault(a, &a.vault.to_account_info(), &authority, seeds)?;
+    let accounts = CloseAccount { account: vault, destination: a.rent_payer.to_account_info(), authority };
+    token::close_account(CpiContext::new_with_signer(program, accounts, seeds))?;
     emit!(Settled { order: o.key(), reason, share_bps: share, to_seller, to_buyer, to_treasury });
     settle_bond(a, share, reason)
-}
-
-fn pay<'info>(
-    a: &Settle<'info>,
-    from: &AccountInfo<'info>,
-    to: AccountInfo<'info>,
-    authority: &AccountInfo<'info>,
-    seeds: &[&[&[u8]]],
-    amount: u64,
-) -> Result<()> {
-    let accounts = Transfer { from: from.clone(), to, authority: authority.clone() };
-    token::transfer(CpiContext::new_with_signer(a.token_program.to_account_info(), accounts, seeds), amount)
-}
-
-fn close_vault<'info>(a: &Settle<'info>, vault: &AccountInfo<'info>, authority: &AccountInfo<'info>, seeds: &[&[&[u8]]]) -> Result<()> {
-    let accounts = CloseAccount { account: vault.clone(), destination: a.rent_payer.to_account_info(), authority: authority.clone() };
-    token::close_account(CpiContext::new_with_signer(a.token_program.to_account_info(), accounts, seeds))
 }
 
 /// The order's collateral, if any (PDA "bond" + order, created by lock_bond): back to the seller, except when the arbiter
 /// decided for the buyer: then the buyer gets to_buyer_bps (50 %) of it, at most of the price, pro rata to the refund (share 0 = all of that part).
 /// Anyone-callable exits (auto release, dispute timed out) and the buyer withdrawing the complaint always return it.
+/// If it can't be paid now, the decision is written in the bond and the order closes anyway (pay_bond pays it later).
 fn settle_bond(a: &Settle, share: u16, reason: u8) -> Result<()> {
     let info = a.bond.to_account_info();
     if info.owner != &crate::ID || info.data_is_empty() {
         return Ok(()); // no collateral on this order
     }
-    let bond = Bond::try_deserialize(&mut &info.data.borrow()[..])?;
+    // Collateral posted before 22 Dec 2026 (devnet only) is shorter: the fields added since then read as 0.
+    let mut data = [0u8; BOND_SIZE];
+    let len = info.data_len().min(BOND_SIZE);
+    data[..len].copy_from_slice(&info.try_borrow_data()?[..len]);
+    let mut bond = Bond::try_deserialize(&mut &data[..])?;
     require_keys_eq!(bond.order, a.order.key(), SidesError::WrongAccount);
+    if bond.buyer != Pubkey::default() {
+        return Ok(()); // of an older order with the same address, already decided: pay_bond
+    }
     require_keys_eq!(bond.rent_payer, a.order.rent_payer, SidesError::WrongAccount);
     require!(a.bond_vault.owner == &token::ID, SidesError::WrongAccount);
-    let total = TokenAccount::try_deserialize(&mut &a.bond_vault.data.borrow()[..])?.amount;
+    let total = TokenAccount::try_deserialize(&mut &a.bond_vault.try_borrow_data()?[..])?.amount;
     // the buyer's part is computed on at most the order's price (anything above it, e.g. tokens donated to the vault, is the seller's)
     let at_stake = total.min(a.order.price);
     let to_buyer = if reason == BY_ARBITER { bps(bps(at_stake, bond.to_buyer_bps), ALL - share) } else { 0 };
-    let to_seller = total - to_buyer;
-
-    let order_key = a.order.key();
-    let bump = [bond.bump];
-    let seeds: &[&[&[u8]]] = &[&[b"bond", order_key.as_ref(), &bump]];
-    let vault = a.bond_vault.to_account_info();
-    if to_seller > 0 {
-        pay(a, &vault, payee(a, &a.seller_token, &a.order.seller, to_seller)?, &info, seeds, to_seller)?;
+    let paid = try_pay_bond(&BondPayout {
+        order: a.order.key(),
+        bond: info.clone(),
+        bump: bond.bump,
+        vault: a.bond_vault.to_account_info(),
+        total,
+        to_buyer,
+        buyer: a.order.buyer,
+        buyer_token: a.buyer_token.to_account_info(),
+        seller: bond.seller,
+        seller_token: a.seller_token.to_account_info(),
+        treasury: a.treasury.to_account_info(),
+        rent_payer: a.rent_payer.to_account_info(),
+        token_program: a.token_program.to_account_info(),
+    })?;
+    if !paid {
+        bond.buyer = a.order.buyer;
+        bond.to_buyer = to_buyer;
+        bond.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
+        emit!(BondPending { order: a.order.key(), to_seller: total - to_buyer, to_buyer });
     }
-    if to_buyer > 0 {
-        pay(a, &vault, payee(a, &a.buyer_token, &a.order.buyer, to_buyer)?, &info, seeds, to_buyer)?;
-    }
-    close_vault(a, &vault, &info, seeds)?;
-    // close the Bond account itself (rent back to the operator that paid it)
-    let dest = a.rent_payer.to_account_info();
-    **dest.lamports.borrow_mut() = dest.lamports().checked_add(info.lamports()).ok_or(SidesError::InvalidArgs)?;
-    **info.lamports.borrow_mut() = 0;
-    info.assign(&anchor_lang::system_program::ID);
-    info.resize(0)?;
-    emit!(BondSettled { order: order_key, to_seller, to_buyer });
     Ok(())
+}
+
+struct BondPayout<'info> {
+    order: Pubkey,
+    bond: AccountInfo<'info>,
+    bump: u8,
+    vault: AccountInfo<'info>,
+    total: u64,
+    to_buyer: u64,
+    buyer: Pubkey,
+    buyer_token: AccountInfo<'info>,
+    seller: Pubkey,
+    seller_token: AccountInfo<'info>,
+    treasury: AccountInfo<'info>,
+    rent_payer: AccountInfo<'info>,
+    token_program: AccountInfo<'info>,
+}
+
+/// Pays both parts of a decided collateral and closes its accounts, or touches nothing and returns false.
+fn try_pay_bond(p: &BondPayout) -> Result<bool> {
+    let to_seller = p.total - p.to_buyer;
+    if open_usdc(&p.vault).is_none() {
+        return Ok(false); // frozen
+    }
+    let mut parts = [None, None];
+    for (n, (acc, owner, amount)) in
+        [(&p.seller_token, p.seller, to_seller), (&p.buyer_token, p.buyer, p.to_buyer)].into_iter().enumerate()
+    {
+        if amount > 0 {
+            match destination(acc, &owner, &p.treasury) {
+                Some((to, held)) => parts[n] = Some((to, held, owner, amount)),
+                None => return Ok(false),
+            }
+        }
+    }
+    let bump = [p.bump];
+    let seeds: &[&[&[u8]]] = &[&[b"bond", p.order.as_ref(), &bump]];
+    for (to, held, owner, amount) in parts.into_iter().flatten() {
+        pay(&p.token_program, &p.vault, &to, &p.bond, seeds, amount)?;
+        if held {
+            emit!(HeldByTreasury { order: p.order, owner, amount });
+        }
+    }
+    let accounts = CloseAccount { account: p.vault.clone(), destination: p.rent_payer.clone(), authority: p.bond.clone() };
+    token::close_account(CpiContext::new_with_signer(p.token_program.clone(), accounts, seeds))?;
+    // close the Bond account itself (rent back to the operator that paid it)
+    let dest = &p.rent_payer;
+    **dest.try_borrow_mut_lamports()? = dest.lamports().checked_add(p.bond.lamports()).ok_or(SidesError::InvalidArgs)?;
+    **p.bond.try_borrow_mut_lamports()? = 0;
+    p.bond.assign(&anchor_lang::system_program::ID);
+    p.bond.resize(0)?;
+    emit!(BondSettled { order: p.order, to_seller, to_buyer: p.to_buyer });
+    Ok(true)
 }
 
 // --------------------------------------------------------------------------------------------------------- accounts
@@ -426,7 +562,9 @@ pub struct Configure<'info> {
     // A single config can exist (PDA "config"); the other instructions read it by type (owner + discriminator).
     #[account(init_if_needed, payer = authority, space = 8 + Config::INIT_SPACE, seeds = [b"config"], bump)]
     pub config: Account<'info, Config>,
-    #[account(address = args.treasury @ SidesError::InvalidArgs, constraint = treasury.mint == usdc::ID @ SidesError::WrongMint)]
+    /// The USDC ATA of whoever keeps the fees (a closed ATA can always be created again; another account can't).
+    #[account(address = args.treasury @ SidesError::InvalidArgs, constraint = treasury.mint == usdc::ID @ SidesError::WrongMint,
+        constraint = !treasury.is_frozen() && treasury.key() == usdc_ata(&treasury.owner) @ SidesError::WrongAccount)]
     pub treasury: Account<'info, TokenAccount>,
     #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ SidesError::Unauthorized)]
     pub program: Program<'info, SidesEscrow>,
@@ -440,6 +578,54 @@ pub struct Pause<'info> {
     pub caller: Signer<'info>,
     #[account(mut, seeds = [b"config"], bump)]
     pub config: Account<'info, Config>,
+}
+
+#[derive(Accounts)]
+pub struct Unpause<'info> {
+    pub authority: Signer<'info>,
+    #[account(mut, seeds = [b"config"], bump)]
+    pub config: Account<'info, Config>,
+    #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ SidesError::Unauthorized)]
+    pub program: Program<'info, SidesEscrow>,
+    #[account(constraint = program_data.upgrade_authority_address == Some(authority.key()) @ SidesError::Unauthorized)]
+    pub program_data: Account<'info, ProgramData>,
+}
+
+#[derive(Accounts)]
+pub struct ReplaceTreasury<'info> {
+    pub config: Account<'info, Config>,
+    #[account(mut)]
+    pub order: Account<'info, Order>,
+    /// CHECK: the treasury recorded in the order; it must be unusable (open_usdc).
+    #[account(address = order.treasury @ SidesError::WrongAccount)]
+    pub old_treasury: UncheckedAccount<'info>,
+    /// CHECK: the current treasury; it must be usable (open_usdc).
+    #[account(address = config.treasury @ SidesError::WrongAccount)]
+    pub new_treasury: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct PayBond<'info> {
+    pub config: Account<'info, Config>,
+    #[account(mut, has_one = rent_payer @ SidesError::WrongAccount,
+        constraint = bond.buyer != Pubkey::default() @ SidesError::Locked,
+        seeds = [b"bond", bond.order.as_ref()], bump = bond.bump)]
+    pub bond: Account<'info, Bond>,
+    #[account(mut, seeds = [b"bond_vault", bond.key().as_ref()], bump = bond.vault_bump)]
+    pub vault: Account<'info, TokenAccount>,
+    /// CHECK: the buyer's USDC ATA, by address: destination().
+    #[account(mut, address = usdc_ata(&bond.buyer) @ SidesError::WrongOwner)]
+    pub buyer_token: UncheckedAccount<'info>,
+    /// CHECK: the seller's USDC ATA, by address: destination().
+    #[account(mut, address = usdc_ata(&bond.seller) @ SidesError::WrongOwner)]
+    pub seller_token: UncheckedAccount<'info>,
+    /// CHECK: the current treasury (the order and its own are gone).
+    #[account(mut, address = config.treasury @ SidesError::WrongAccount)]
+    pub treasury: UncheckedAccount<'info>,
+    /// CHECK: only receives the rent back; must be the bond's rent payer (has_one).
+    #[account(mut)]
+    pub rent_payer: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
 }
 
 #[derive(Accounts)]
@@ -483,10 +669,10 @@ pub struct Settle<'info> {
     pub order: Account<'info, Order>,
     #[account(mut, seeds = [b"vault", order.key().as_ref()], bump = order.vault_bump)]
     pub vault: Account<'info, TokenAccount>,
-    /// CHECK: the buyer's USDC ATA, by address (anyone can run the refund exits). It may be missing or unusable: payee().
+    /// CHECK: the buyer's USDC ATA, by address (anyone can run the refund exits). It may be missing or unusable: destination().
     #[account(mut, address = usdc_ata(&order.buyer) @ SidesError::WrongOwner)]
     pub buyer_token: UncheckedAccount<'info>,
-    /// CHECK: the seller's USDC ATA, by address (anyone can run auto_release). It may be missing or unusable: payee().
+    /// CHECK: the seller's USDC ATA, by address (anyone can run auto_release). It may be missing or unusable: destination().
     #[account(mut, address = usdc_ata(&order.seller) @ SidesError::WrongOwner)]
     pub seller_token: UncheckedAccount<'info>,
     /// CHECK: must be the order's treasury (has_one). It may be closed or frozen: open_usdc().
@@ -625,6 +811,23 @@ pub struct Bond {
     pub rent_payer: Pubkey,
     pub bump: u8,
     pub vault_bump: u8,
+    /// What the seller posted: the sale that locks it must cost at least this.
+    pub amount: u64,
+    /// Latest release time of the sale that locks it (signed by the seller).
+    pub max_release_at: i64,
+    /// Only when the order is settled and the collateral couldn't be paid yet (pay_bond): the order's buyer and their part.
+    pub buyer: Pubkey,
+    pub to_buyer: u64,
+}
+
+const BOND_SIZE: usize = 8 + Bond::INIT_SPACE;
+
+/// The order is settled but its collateral couldn't be paid: pay_bond.
+#[event]
+pub struct BondPending {
+    pub order: Pubkey,
+    pub to_seller: u64,
+    pub to_buyer: u64,
 }
 
 #[event]
