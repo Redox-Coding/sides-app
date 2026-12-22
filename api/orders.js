@@ -134,6 +134,14 @@ async function paidOnChain(o) {
   const on = await X.readOrder(o.escrow_order);
   return !!(on && on.buyer.toBase58() === o.buyer_wallet && String(on.order_id) === String(o.order_seq));
 }
+// 22-dic (review of #634): a checkout whose time ran out but whose payment DID land is finished here, for a purchase or an offer that
+// finds it. true = it was paid (now recorded) · false = it never landed · throws if the chain can't be read.
+async function finishIfLanded(id) {
+  const o = await getOrder(id);
+  if (!o || o.state !== "pending" || !(await paidOnChain(o))) return false;
+  await finalize(o, "create", null);
+  return true;
+}
 // Fallback for orders without release_at: reference end of what was sold (side event: end of its local day) + 24 h.
 const releaseAt = (o, l) => { if (o.release_at) return o.release_at; const e = C.refEnd(o.event_id, l && l.kind, l && l.side_id); return e ? new Date(e + 24 * H).toISOString() : null; };
 // Finishes a transaction that was still confirming when the user left.
@@ -536,3 +544,4 @@ module.exports.REPORT_REASONS = REPORT_REASONS;
 module.exports.lostComplaints = lostComplaints;
 module.exports.chatSys = chatSys;
 module.exports.settleInFlight = settleInFlight;
+module.exports.finishIfLanded = finishIfLanded;

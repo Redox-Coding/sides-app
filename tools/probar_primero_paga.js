@@ -154,6 +154,35 @@ T("no custody, no listing: the public market only asks for held tickets or check
   if (!PATHS.some(p => /^listings\?status=in\.\(active,reserved,sold\)&or=\(kind\.eq\.qr,custody\.eq\.held\)/.test(p))) throw new Error("activity shows listings without custody");
 });
 
+// 22-dic (review of #634): an offer on a listing whose checkout ran out of time
+function offerCase(until) {
+  const { l, a } = setup(); DB.orders.pop(); // only Ana was checking out
+  Object.assign(DB.listings[0], { reserved_until: later(until), payout_wallet: "SELL", seller: { id: "seller", display_name: "S", blocked_at: null } });
+  Object.assign(row(a.id), { pending_until: later(until) });
+  process.env.SIDES_INBOX = "1";
+  return { a, offer: () => require("../api/_offers").make(DB.profiles.find(p => p.id === "bob"), l.id, 8).then(() => "made", e => e.message) };
+}
+T("offer: the unconfirmed checkout DID pay -> the sale is recorded and the offer is refused", async () => {
+  const { a, offer } = offerCase(-60);
+  ONCHAIN["ESC-ana"] = { buyer: { toBase58: () => "ANA" }, order_id: a.order_seq, status: "delivered", release_at: Date.now() / 1000 + 86400 };
+  const e = await offer(); if (e !== "listing_unavailable") throw new Error("answer " + e);
+  if (row(a.id).state !== "paid" || DB.listings[0].status !== "sold") throw new Error("not recorded " + row(a.id).state + "/" + DB.listings[0].status);
+});
+T("offer: the checkout never paid -> it expires and the listing is free again", async () => {
+  const { a, offer } = offerCase(-60);
+  const e = await offer(); if (["listing_unavailable", "listing_reserved", "escrow_unavailable"].includes(e)) throw new Error("answer " + e);
+  if (row(a.id).state !== "expired" || DB.listings[0].status !== "active") throw new Error("not freed " + row(a.id).state + "/" + DB.listings[0].status);
+});
+T("offer: the chain can't be read -> nothing is freed", async () => {
+  const { a, offer } = offerCase(-60), rd = X.readOrder; X.readOrder = async () => { throw new Error("rpc down"); };
+  try { const e = await offer(); if (e !== "escrow_unavailable") throw new Error("answer " + e); } finally { X.readOrder = rd; }
+  if (row(a.id).state !== "pending" || DB.listings[0].status !== "reserved") throw new Error("freed on a guess");
+});
+T("offer: someone is still paying -> says so, not «isn't for sale anymore»", async () => {
+  const { a, offer } = offerCase(120);
+  const e = await offer(); if (e !== "listing_reserved" || row(a.id).state !== "pending") throw new Error("answer " + e);
+});
+
 (async () => {
   let fail = 0;
   for (const [n, f] of cases) { try { await f(); console.log("PASS " + n); } catch (e) { fail++; console.log("FAIL " + n + " · " + (e && e.stack || e).toString().split("\n").slice(0, 3).join(" | ")); } }
