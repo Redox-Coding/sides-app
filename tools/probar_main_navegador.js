@@ -29,11 +29,12 @@ const srv = http.createServer((q, r) => {
       for (h of ["#market", "#map", "#sell", "#orders", "#chats"]) {
         await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(600);
         const r = await p.evaluate(names => { const html = document.body.innerHTML, t = document.body.innerText, w = /.{0,40}(\bsample\b|demo side|devnet|test USDC|test network|test money|test app).{0,40}/i.exec(t);
-          return { fake: names.filter(n => html.includes(n.replace("&", "&amp;")) || t.includes(n)), word: w && w[0], arts: document.querySelectorAll("article[data-lst]").length, over: document.documentElement.scrollWidth - innerWidth, len: t.trim().length, badge: (document.querySelector(".logo .demo-b") || {}).textContent }; }, FAKE);
+          return { logo: ((document.querySelector(".logo .demo-b") || {}).textContent || "").trim(), fake: names.filter(n => html.includes(n.replace("&", "&amp;")) || t.includes(n)), word: w && w[0], arts: document.querySelectorAll("article[data-lst]").length, over: document.documentElement.scrollWidth - innerWidth, len: t.trim().length, badge: (document.querySelector(".logo .demo-b") || {}).textContent }; }, FAKE);
         seen++; console.log(at(h), JSON.stringify(r));
         if (SHOTS) await p.screenshot({ path: path.join(SHOTS, width + (link ? "-link" : "") + "-" + h.slice(1) + ".png") });
         if (r.fake.length) bad.push(at(h) + " · made-up: " + r.fake.join(", "));
         if (r.word) bad.push(at(h) + " · test wording: " + r.word);
+        if (r.logo !== "Beta") bad.push(at(h) + " · the logo says " + r.logo);
         if (r.arts) bad.push(at(h) + " · " + r.arts + " demo listings");
         if (r.over > 0) bad.push(at(h) + " · " + r.over + " px wider than the screen");
         if (r.len < 60) bad.push(at(h) + " · empty screen");
