@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => {
       await p.goto(base + "/" + link, { waitUntil: "domcontentloaded" }); await p.waitForTimeout(1500);
       for (h of ["#market", "#map", "#sell", "#orders", "#chats"]) {
         await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(600);
-        const r = await p.evaluate(names => { const html = document.body.innerHTML, t = document.body.innerText, w = /.{0,40}(\bsample\b|devnet|test USDC|test network|test money|test app).{0,40}/i.exec(t);
+        const r = await p.evaluate(names => { const html = document.body.innerHTML, t = document.body.innerText, w = /.{0,40}(\bsample\b|demo side|devnet|test USDC|test network|test money|test app).{0,40}/i.exec(t);
           return { fake: names.filter(n => html.includes(n.replace("&", "&amp;")) || t.includes(n)), word: w && w[0], arts: document.querySelectorAll("article[data-lst]").length, over: document.documentElement.scrollWidth - innerWidth, len: t.trim().length, badge: (document.querySelector(".logo .demo-b") || {}).textContent }; }, FAKE);
         seen++; console.log(at(h), JSON.stringify(r));
         if (SHOTS) await p.screenshot({ path: path.join(SHOTS, width + (link ? "-link" : "") + "-" + h.slice(1) + ".png") });
