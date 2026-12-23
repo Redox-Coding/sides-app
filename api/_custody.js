@@ -211,15 +211,15 @@ async function processInbound(m, opts) {
   if (verdict === "claim") await require("./_flows").addTask(Object.assign({}, l, { custody: "claim", custody_check: check }), "claim", null, null);
   return done(verdict, reason, { fp: pf ? pf.fp : null, detail: check });
 }
-// Shared secret of the webhook: header x-dentro-secret, Authorization Bearer/Basic (password) or ?key= (providers that only
-// take a URL). Constant-time compare. No secret configured -> the endpoint doesn't exist (404).
+// Shared secret of the webhook: header x-dentro-secret or Authorization Bearer/Basic (password). Never in the URL (#353): the
+// query string ends up in the logs of Vercel and of the provider. Constant-time compare. No secret configured -> the
+// endpoint doesn't exist (404).
 function authorized(req) {
   const want = String(process.env.SIDES_CUSTODY_INBOUND_SECRET || "").trim(); if (want.length < 24) return null;
   const h = req.headers || {}, a = String(h.authorization || "");
   let got = String(h["x-dentro-secret"] || "");
   if (!got && /^Bearer\s+/i.test(a)) got = a.replace(/^Bearer\s+/i, "");
   if (!got && /^Basic\s+/i.test(a)) { const d = Buffer.from(a.replace(/^Basic\s+/i, ""), "base64").toString("utf8"); got = d.slice(d.indexOf(":") + 1); }
-  if (!got) got = A.q(req, "key");
   const x = crypto.createHash("sha256").update(got.trim()).digest(), y = crypto.createHash("sha256").update(want).digest();
   return crypto.timingSafeEqual(x, y);
 }

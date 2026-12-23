@@ -82,8 +82,8 @@ Motivos de «review»: `sender_not_allowed`, `dkim_failed`, `dkim_missing`, `dki
 o función apagada (404), para que el proveedor no reintente.
 
 Autenticación del webhook: `SIDES_CUSTODY_INBOUND_SECRET` (≥ 24 caracteres) por cabecera `x-dentro-secret`, `Authorization:
-Bearer`, Basic (contraseña; Postmark) o `?key=` (SendGrid/Mailgun solo admiten URL). Comparación en tiempo constante. Sin
-secreto, el endpoint no existe (404).
+Bearer` o Basic (contraseña; Postmark). Nunca en la URL: `?key=` ya no se acepta (#353), porque las URL quedan en los registros
+de Vercel y del proveedor. Comparación en tiempo constante. Sin secreto, el endpoint no existe (404).
 
 Seguridad del DKIM: con el mensaje crudo (Cloudflare, Postmark con RawEmail, SendGrid «raw», Mailgun body-mime) **ignoramos lo
 que diga el proveedor** y verificamos nosotros; una cabecera Authentication-Results falsa dentro del correo no sirve (probado).
