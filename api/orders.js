@@ -230,7 +230,9 @@ module.exports = async (req, res) => {
       await A.guard(req, "orders_sweep", 20, 60);
       const S = require("./_escrow_sweep");
       if (!S.authorized(req)) return send(res, 401, { ok: false, error: "unauthorized" });
-      return send(res, 200, await S.sweep({ dry: A.q(req, "dry") === "1" }));
+      const dry = A.q(req, "dry") === "1", clean = dry ? null : require("./_link").purge(); // expired email codes. Together: payouts don't wait for it
+      let rep; try { rep = await S.sweep({ dry }); } finally { await clean; }
+      return send(res, 200, rep);
     }
     if (req.method === "GET" && A.q(req, "stats") === "1") {
       await A.guard(req, "orders_stats", 60, 60);

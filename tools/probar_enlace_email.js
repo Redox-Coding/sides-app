@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Offline (23-dic, Redox review of #585): an email / Luma account is linked only with the 6-digit code sent to it (api/_link.js).
 // Runs api/me.js against an in-memory database and a fake mailbox. No network, no secrets, no Supabase, no email leaves.
-process.env.SUPABASE_URL = "http://localhost"; process.env.SUPABASE_SERVICE_ROLE_KEY = "test"; process.env.SIDES_RATE_LIMIT = "off";
+process.env.SUPABASE_URL = "http://localhost"; process.env.SUPABASE_SERVICE_ROLE_KEY = "test"; process.env.SIDES_RATE_LIMIT = "off"; const CRON = process.env.CRON_SECRET = "c".repeat(16);
 delete process.env.SIDES_LINK_CODES;
 const assert = require("assert");
 const fs = require("fs"), path = require("path");
@@ -12,7 +12,7 @@ const ANA = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", BOB = "bbbbbbbb-bbbb-bbbb-bb
 const DB = { profiles: [], link_codes: [], notifications: [] };
 let V31 = true, WHO = ANA, SENT = [], MAILFAIL = false;
 const clone = x => JSON.parse(JSON.stringify(x));
-const filt = (rows, qs) => { for (const [k, v] of qs) { if (["select", "limit", "on_conflict"].includes(k)) continue; const m = /^eq\.(.*)$/.exec(v); if (!m) throw new Error("op " + v); rows = rows.filter(r => String(r[k]) === m[1]); } return rows; };
+const filt = (rows, qs) => { for (const [k, v] of qs) { if (["select", "limit", "on_conflict"].includes(k)) continue; const m = /^(eq|lt)\.(.*)$/.exec(v); if (!m) throw new Error("op " + v); rows = rows.filter(r => m[1] === "eq" ? String(r[k]) === m[2] : Date.parse(r[k]) < Date.parse(m[2])); } return rows; };
 const wallet = p => /^wallet:/.test(p.privy_did);
 A.sb = async (q0, init) => {
   init = init || {}; const [t, q] = q0.split("?"), qs = [...new URLSearchParams(q || "")], m = init.method || "GET";
@@ -40,12 +40,19 @@ async function call(method, body, who) {
   await handler({ method, body: body || {}, query: {}, headers: { authorization: "Bearer test" } }, res);
   return { status: res.statusCode, body: res.body, headers: res.headers };
 }
+let SWEEP; require("../api/_escrow_sweep").sweep = o => SWEEP(o); // the payouts have their own tests (probar_primero_paga)
+const orders = require("../api/orders");
+async function sweep(key, dry) {
+  const res = { setHeader() {}, end(s) { this.body = JSON.parse(s); } };
+  await orders({ method: "GET", query: Object.assign({ action: "sweep" }, dry ? { dry } : {}), headers: { authorization: "Bearer " + key } }, res);
+  return { status: res.statusCode, body: res.body };
+}
 const link = (v, who) => call("POST", Object.assign({ action: "link" }, v), who), confirm = (code, who) => call("POST", { action: "link_confirm", code }, who);
 const lastCode = () => /is (\d{6})\./.exec(SENT[SENT.length - 1].text)[1], wrong = c => String((+c + 1) % 1e6).padStart(6, "0");
 const is = (r, status, error) => { assert.strictEqual(r.status, status, JSON.stringify(r.body)); if (error) assert.strictEqual(r.body.error, error); };
 function reset() {
   DB.profiles = [{ id: ANA, privy_did: "wallet:Ana", email: null, luma_email: null }, { id: BOB, privy_did: "wallet:Bob", email: null, luma_email: null }, { id: EVE, privy_did: "did:privy:eve", email: "eve@login.com", luma_email: null }];
-  DB.link_codes = []; DB.notifications = []; SENT = []; MAILFAIL = false; V31 = true; process.env.SIDES_LINK_CODES = "1";
+  DB.link_codes = []; DB.notifications = []; SENT = []; MAILFAIL = false; V31 = true; process.env.SIDES_LINK_CODES = "1"; SWEEP = async () => ({ ok: true });
   M.use(async m => { if (MAILFAIL) throw new Error("smtp"); SENT.push(m); });
 }
 const age = ms => { for (const c of DB.link_codes) { c.sent_at = new Date(Date.parse(c.sent_at) - ms).toISOString(); c.expires_at = new Date(Date.parse(c.expires_at) - ms).toISOString(); } };
@@ -105,6 +112,16 @@ t("unlinking needs no code and drops the one waiting", async () => { await link(
 t("the email didn't leave -> 502 and you can ask again at once", async () => { MAILFAIL = true; is(await link(both("me@example.com")), 502, "code_not_sent"); MAILFAIL = false; is(await link(both("me@example.com")), 200); });
 t("bad input", async () => { is(await link({}), 400, "nothing_to_link"); for (const v of ["bad", 5, {}, ["a@example.com"], "t-1@custody.dentro.test"]) is(await link({ luma_email: v }), 400, "bad_email"); assert.strictEqual(SENT.length, 0); });
 t("database without schema_v31: 503 on link, GET /api/me as before", async () => { V31 = false; is(await link(both("me@example.com")), 503, "luma_link_unavailable"); is(await confirm("123456"), 503, "luma_link_unavailable"); const g = await call("GET"); is(g, 200); assert.deepStrictEqual(g.body.linked, { email: null, luma_email: null }); });
+t("a code nobody used: the sweep deletes it, address included, once it expires; one still alive is kept and works", async () => {
+  await link(both("me@example.com"), ANA); age(L.TTL_MS + 1000); await link({ luma_email: "eve.luma@example.com" }, EVE); const c = lastCode();
+  is(await sweep("wrong"), 401); is(await sweep(CRON, "1"), 200); assert.strictEqual(DB.link_codes.length, 2, "without the key, or in a dry run, nothing is deleted");
+  is(await sweep(CRON), 200); assert.deepStrictEqual(DB.link_codes.map(x => x.profile_id), [EVE]); assert(!JSON.stringify(DB).includes("me@example.com"), "the address is still stored");
+  is(await confirm(c, EVE), 200); assert.strictEqual(prof().luma_email, "eve.luma@example.com"); is(await confirm("123456", ANA), 410, "code_expired");
+});
+t("the clean-up and the payouts don't depend on each other", async () => {
+  V31 = false; is(await sweep(CRON), 200); V31 = true;
+  await link(both("me@example.com")); age(L.TTL_MS + 1000); SWEEP = async () => { throw A.err("rpc_down", 502); }; is(await sweep(CRON), 502, "rpc_down"); assert.strictEqual(DB.link_codes.length, 0);
+});
 t("the migration number is free and unique", async () => { const n = fs.readdirSync(path.join(__dirname, "../supabase")).filter(f => /^schema_v31_/.test(f)); assert.deepStrictEqual(n, ["schema_v31_profile_link.sql"]); });
 
 (async () => {

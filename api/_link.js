@@ -5,6 +5,7 @@
 //   {action:"link_confirm", code}         the right code -> saved: {profile, linked}
 // Rules: 10 min per code, 5 attempts, one code waiting per profile, 60 s between codes, one address per profile and one profile
 // per address. That an address is already linked to someone else is said only to who proved it is theirs (never on "link").
+// A code nobody used is deleted once it expires (purge), so its address isn't kept.
 // email: wallet (SIWS) accounts only; a Privy account's email is the one it signs in with.
 // Needs supabase/schema_v31_profile_link.sql. Sending is OFF until api/_codemail.js has a mailbox: "link" answers 503 then.
 const crypto = require("crypto");
@@ -79,4 +80,8 @@ async function confirm(profile, claims, b) {
   try { return await save(profile, body); }
   catch (e) { throw e && e.message === "conflict" ? A.err("email_taken", 409) : e; } // unique indexes of schema_v31
 }
-module.exports = { linked, start, confirm, TTL_MS, RESEND_MS, MAX_TRIES };
+// Codes that expired unused (GET /api/orders?action=sweep, every 5 min). Never throws: without schema_v31 there is nothing to delete.
+async function purge() {
+  await A.sb("link_codes?expires_at=lt." + new Date().toISOString(), { method: "DELETE" }).catch(() => null);
+}
+module.exports = { linked, start, confirm, purge, TTL_MS, RESEND_MS, MAX_TRIES };
