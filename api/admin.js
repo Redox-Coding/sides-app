@@ -13,6 +13,12 @@ const C = require("./_catalog");
 const nowIso = () => new Date().toISOString();
 async function needAdmin(req) { const u = await A.requireUser(req, { allowBlocked: true }); if (!u.admin) throw A.err("forbidden", 403); return u; }
 async function names(ids) { ids = [...new Set(ids.filter(x => A.UUID.test(String(x))))]; if (!ids.length) return {}; const r = await A.sb("profiles?id=in.(" + ids.join(",") + ")&select=id,display_name,email,blocked_at"); return Object.fromEntries((r || []).map(p => [p.id, p])); }
+// Money that ended in Dentro's treasury because its owner's USDC account can't receive it: Dentro owes it until it's returned by hand
+async function heldDebts() {
+  const os = (await A.sb("orders?resolution->held=not.is.null&resolution->held_paid=is.null&select=id,resolution,closed_at&order=closed_at.asc&limit=50").catch(() => [])) || [];
+  const cs = require("./_net").net().collateral ? (await A.sb("listings?collateral->held=not.is.null&collateral->held_paid=is.null&select=id,collateral&limit=50").catch(() => [])) || [] : [];
+  return os.map(o => ({ kind: "order", id: o.id, held: o.resolution.held, sig: o.resolution.sig || null, at: o.closed_at })).concat(cs.map(l => ({ kind: "listing", id: l.id, held: l.collateral.held, sig: l.collateral.ret_sig || null, at: l.collateral.at || null })));
+}
 module.exports = async (req, res) => {
   try {
     await A.guard(req, "admin", 120, 60);
@@ -33,7 +39,7 @@ module.exports = async (req, res) => {
         for (const x of r || []) { x.item = x.listing ? C.itemName(x.listing) : "Order"; x.buyer = (N[x.buyer_id] || {}).display_name; x.seller = (N[x.seller_id] || {}).display_name;
           x.chat = ((await A.sb("chat_messages?room=eq.order:" + x.id + "&deleted_at=is.null&select=id,kind,body,author_id,created_at&order=id.asc&limit=100")) || []).map(m => ({ id: m.id, kind: m.kind, body: m.body, who: m.kind !== "user" ? m.kind : m.author_id === x.buyer_id ? "b" : m.author_id === x.seller_id ? "s" : "x", at: m.created_at })); }
         const hist = await A.sb("orders?resolution=not.is.null&select=id,price_usdc,resolution,dispute_at,closed_at,listing:listings(event_id,kind,side_id,tier)&order=closed_at.desc&limit=30");
-        return send(res, 200, { ok: true, disputes: r || [], history: (hist || []).map(h => ({ id: h.id, price: +h.price_usdc, item: h.listing ? C.itemName(h.listing) : "", res: h.resolution, opened: h.dispute_at, closed: h.closed_at })) });
+        return send(res, 200, { ok: true, disputes: r || [], history: (hist || []).map(h => ({ id: h.id, price: +h.price_usdc, item: h.listing ? C.itemName(h.listing) : "", res: h.resolution, opened: h.dispute_at, closed: h.closed_at })), held: await heldDebts() });
       }
       if (v === "case") { // v13: everything Sides needs to decide one dispute
         const id = A.q(req, "id"); if (!A.UUID.test(String(id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
@@ -50,7 +56,8 @@ module.exports = async (req, res) => {
         const st = await A.statsFor([o.buyer_id, o.seller_id]);
         const outc = h => h.resolution ? (h.resolution.complaint || (h.resolution.to === "seller" && h.resolution.by !== "buyer" ? "lost" : h.resolution.to === "buyer" ? "won" : h.resolution.by === "buyer" ? "withdrawn" : "split")) : "open";
         return send(res, 200, { ok: true, case: { id: o.id, state: o.state, paid_at: o.paid_at, dispute_at: o.dispute_at, release_at: o.release_at, review_due: o.review_due, evidence_due: o.evidence_due, claim_flag: o.claim_flag,
-          event_end: (t => t ? new Date(t).toISOString() : null)(C.refEnd(o.event_id, o.listing && o.listing.kind, o.listing && o.listing.side_id)), // side event: end of its day qr: await img(o.listing && o.listing.qr_path), qr_crop: o.listing && o.listing.qr_path ? await require("./_qr").cropFor(o.listing.id, o.listing.qr_orig_path).catch(() => null) : null, note: o.listing && o.listing.note, listed_at: o.listing && o.listing.created_at,
+          event_end: (t => t ? new Date(t).toISOString() : null)(C.refEnd(o.event_id, o.listing && o.listing.kind, o.listing && o.listing.side_id)), // side event: end of its day
+          qr: await img(o.listing && o.listing.qr_path), qr_crop: o.listing && o.listing.qr_path ? await require("./_qr").cropFor(o.listing.id, o.listing.qr_orig_path).catch(() => null) : null, note: o.listing && o.listing.note, listed_at: o.listing && o.listing.created_at,
           claims, opens,
           buyer: { complaints: bh.map(h => ({ id: h.id, at: h.dispute_at, reason: h.dispute_reason, outcome: outc(h) })), lost: bh.filter(h => outc(h) === "lost").length, stats: st[o.buyer_id] || null },
           seller: { sales: sh.filter(h => h.state === "released").length, disputes: sh.filter(h => h.dispute_at).length, lost: sh.filter(h => h.dispute_at && h.resolution && h.resolution.to === "buyer").length, stats: st[o.seller_id] || null } } });
@@ -131,8 +138,11 @@ module.exports = async (req, res) => {
     }
     if (act === "remove_listing") {
       if (!A.UUID.test(String(b.listing_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
-      const r = await A.sb("listings?id=eq." + b.listing_id + "&status=in.(active,reserved)&select=id", { method: "PATCH", body: { status: "removed", removed_reason: "moderation", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
-      return r && r.length ? send(res, 200, { ok: true }) : send(res, 404, { ok: false, error: "not_found" });
+      const r = await A.sb("listings?id=eq." + b.listing_id + "&status=in.(active,reserved)&select=id,seller_id,status,kind,qr_path,qr_orig_path", { method: "PATCH", body: { status: "removed", removed_reason: "moderation", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      if (!r || !r.length) return send(res, 404, { ok: false, error: "not_found" });
+      const td = await require("./listings").takeDown(r[0], "moderation", true); // the seller's ticket and collateral, and the offers' money, go back
+      await require("./_inbox").notify(r[0].seller_id, "info", "Dentro took your listing down", (td.collateral ? "Your collateral is on its way back to your wallet. " : "") + (td.returned ? "Your ticket is back with you. " : "") + "Write to Dentro if you think it's a mistake.", "#orders", "mod:" + r[0].id);
+      return send(res, 200, { ok: true, returned: td.returned, collateral: td.collateral });
     }
     if (act === "delete_message") {
       if (!/^\d{1,15}$/.test(String(b.message_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
@@ -167,6 +177,14 @@ module.exports = async (req, res) => {
       await require("./_feedback").adminStatus(b);
       return send(res, 200, { ok: true });
     }
+    if (act === "held_paid") { // the money Dentro was holding for somebody has been returned by hand (sig = that transaction)
+      const order = b.kind !== "listing", id = String(b.id || ""), sig = String(b.sig || "").trim();
+      if (!A.UUID.test(id) || !/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(sig)) return send(res, 400, { ok: false, error: "bad_request" });
+      const t = order ? "orders" : "listings", col = order ? "resolution" : "collateral", r = ((await A.sb(t + "?id=eq." + id + "&select=id," + col)) || [])[0];
+      if (!r || !r[col] || !r[col].held) return send(res, 404, { ok: false, error: "not_found" });
+      await A.sb(t + "?id=eq." + id, { method: "PATCH", body: { [col]: Object.assign({}, r[col], { held_paid: { sig, by: u.profile.display_name, at: nowIso() } }) } });
+      return send(res, 200, { ok: true });
+    }
     if (act === "say") {
       if (!A.UUID.test(String(b.order_id || ""))) return send(res, 400, { ok: false, error: "bad_id" });
       const t = A.text(b.body, 1, 1000); if (t === null) return send(res, 400, { ok: false, error: "bad_body" });
@@ -179,9 +197,10 @@ module.exports = async (req, res) => {
       const pct = Number(b.seller_pct);
       if (!Number.isInteger(pct) || pct < 0 || pct > 100 || pct % 5) return send(res, 400, { ok: false, error: "bad_pct" });
       const o = (await A.sb("orders?id=eq." + b.order_id + "&select=id,state,escrow_order,buyer_wallet,seller_wallet,dispute_at,sigs,listing_id"))[0];
-      if (!o || !["dispute", "issue"].includes(o.state)) return send(res, 409, { ok: false, error: "not_in_dispute" }); // "issue" is frozen on-chain too
+      if (!o || !["dispute", "issue", "paid"].includes(o.state)) return send(res, 409, { ok: false, error: "not_in_dispute" }); // "issue" is frozen on-chain too
       const on = await X.readOrder(o.escrow_order);
-      if (!on || on.status !== "disputed") return send(res, 409, { ok: false, error: "escrow_not_disputed" });
+      if (!on || on.status !== "disputed") return send(res, 409, { ok: false, error: o.state === "paid" ? "not_in_dispute" : "escrow_not_disputed" });
+      if (o.state === "paid") { await O.adoptDispute(o.id); return send(res, 409, { ok: false, error: "complaint_just_opened" }); } // frozen outside Dentro: the seller has to be able to answer first
       const cfg = await X.config(), arb = X.key("SIDES_ARBITER_KEY");
       // 22-dic: with collateral, the seller has 72 h to answer before a decision can take part of it (the mainnet contract enforces it)
       const until = on.release_at + 3 * 86400; // disputed: release_at = when the complaint was opened
@@ -202,7 +221,8 @@ module.exports = async (req, res) => {
       await require("./_collateral").onSettled(o.id, "arbiter_resolved", pct * 100, sig).catch(() => null); // 5-dic: seller's collateral (if any)
       await O.chatSys("order:" + o.id, "Dentro decision: " + (to === "split" ? pct + "% to the seller, the rest back to the buyer." : to === "buyer" ? "full refund to the buyer (no fees)." : "the seller is paid."), "sides");
       await O.chatSys("order:" + o.id, "Dispute resolved");
-      return send(res, 200, { ok: true, state: pct === 0 ? "refunded" : "released", sig, url: X.explorer(sig), confirming: false });
+      const held = await require("./_escrow_sweep").noteHeld(o, sig); // part of it may be with Dentro instead of with its owner
+      return send(res, 200, { ok: true, state: pct === 0 ? "refunded" : "released", sig, url: X.explorer(sig), confirming: false, held: held || undefined });
     }
     send(res, 400, { ok: false, error: "bad_action" });
   } catch (e) { A.fail(res, e); }

@@ -232,7 +232,8 @@ function signDkim(rawInput, o) {
 function fromParsed(provider, p, raw, extraTo) {
   const H = p.headers, from = parseAddr(hget(H, "from"));
   const to = [...new Set([...addrList(hget(H, "to")), ...addrList(hget(H, "cc")), ...addrList(hget(H, "delivered-to")), ...addrList(hget(H, "x-original-to")), ...(extraTo || [])])];
-  return { provider, id: hget(H, "message-id").replace(/[<>\s]/g, "").slice(0, 300), from, mailFrom: parseAddr(hget(H, "return-path")).addr,
+  const dup = ["from", "subject", "to", "message-id"].filter(k => hall(H, k).length > 1); // a normal email has one of each
+  return { provider, dup, id: hget(H, "message-id").replace(/[<>\s]/g, "").slice(0, 300), from, mailFrom: parseAddr(hget(H, "return-path")).addr,
     to, subject: words(hget(H, "subject")).slice(0, 500), text: p.text || "", html: p.html || "", headers: H, date: hget(H, "date"),
     attachments: (p.attachments || []).filter(a => a.buf && a.buf.length).slice(0, 10), auth: Object.assign(authResults(H), { own: false }), raw: raw || null };
 }

@@ -61,7 +61,8 @@ function net() {
     custodySample: custodySample(main), // the receiving address is a sample (reserved domain): nothing really arrives
     // 5-dic (Redox): only events that work with Luma (catalog LUMA_MAIN / LUMA, or a Luma link the seller pastes). Opt-in per
     // app: SIDES_LUMA_ONLY=1 (test app). Off = the behaviour before (main app untouched).
-    lumaOnly: env("SIDES_LUMA_ONLY") === "1",
+    // 23-dic: always on the main app: without it a newsletter or any picture with a QR passed as a ticket.
+    lumaOnly: main || env("SIDES_LUMA_ONLY") === "1",
     custodySim: !main, // test app only: "I've sent it" -> sample transfer email through the real custody pipeline
     custodyAuto: !!custodyDomain(main) && (!main || env("SIDES_CUSTODY_INBOUND_SECRET").length >= 24), // automatic custody check
     sampleQr: !main,   // test app only: "Use a sample QR" for side events (api/listings.js ?sample_qr=1)

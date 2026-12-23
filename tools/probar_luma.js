@@ -13,7 +13,7 @@ function filt(rows, qs) {
   for (const [k, v] of qs) {
     if (["select", "order", "limit"].includes(k)) continue;
     if (k === "and") { rows = rows.filter(r => r.status === "active" && (r.kind === "qr" || r.custody === "held")); continue; } // 15-dic public list: live + held (#665)
-    if (k === "or") { rows = rows.filter(r => r.status === "active"); continue; }
+    if (k === "or") { rows = rows.filter(r => /^\(status\.eq\.active,/.test(v) ? r.status === "active" : require("./_mock_or").orMatch(r, v)); continue; }
     const [op, ...rest] = v.split("."), val = rest.join(".");
     rows = rows.filter(r => { const x = getPath(r, k);
       if (op === "eq") return x === val; if (op === "neq") return x !== val; if (op === "gte") return x !== null && x >= val; if (op === "lte") return x !== null && x <= val; if (op === "gt") return x !== null && x > val; if (op === "lt") return x !== null && x < val;
