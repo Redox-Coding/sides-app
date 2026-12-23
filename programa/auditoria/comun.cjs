@@ -57,4 +57,4 @@ class Net {
   thaw(a) { this.ok([spl.createThawAccountInstruction(a, MINT, this.circle.publicKey)], [this.circle]); }
 }
 const events = (r, name) => r.logs.filter(l => l.startsWith("Program data: ")).map(l => Buffer.from(l.slice(14), "base64")).filter(b => b.subarray(0, 8).equals(evd(name))).map(b => b.subarray(8));
-module.exports = { arg, MAIN, SO, PID, MINT, LOADER, TOK, SYS, D, U, ZERO, START, n16, n64, CONF, PDATA, ata, ordA, vauA, lisA, obA, bvA, bumpOf, k, ix, IX, Net, events, acd, PK, Keypair, TI, W, spl, SystemProgram, ComputeBudgetProgram };
+module.exports = { LiteSVM, arg, MAIN, SO, PID, MINT, LOADER, TOK, SYS, D, U, ZERO, START, n16, n64, CONF, PDATA, ata, ordA, vauA, lisA, obA, bvA, bumpOf, k, ix, IX, Net, events, acd, PK, Keypair, TI, W, spl, SystemProgram, ComputeBudgetProgram };

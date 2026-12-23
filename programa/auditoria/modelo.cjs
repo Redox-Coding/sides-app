@@ -3,7 +3,7 @@
 //   node modelo.cjs --so X.so --red mainnet --n 1000 --desde 1 --pasos 60
 const C = require("./comun.cjs"), { MAIN, D, U, ZERO, START, CONF, ata, ordA, vauA, lisA, obA, bvA, bumpOf, IX, Net, events, acd, PK, Keypair, spl, arg, n64 } = C;
 const RULE = MAIN ? 3 * D : 0, MIND = MAIN ? D : 0, MINT_TO = MAIN ? 7 * D : 1;
-const RENT = n => BigInt((128 + n) * 6960), R_ORD = RENT(186), R_BOND = RENT(172), R_TOK = RENT(165);
+const RENT = n => BigInt(new (require("./comun.cjs").LiteSVM)().minimumBalanceForRentExemption(BigInt(n))), R_ORD = RENT(186), R_BOND = RENT(172), R_TOK = RENT(165);
 const cuenta = {}, suma = t => { cuenta[t] = (cuenta[t] || 0) + 1; };
 function azar(seed) { let a = seed >>> 0, b = 0x9E3779B9; const f = () => { a = (Math.imul(a ^ (a >>> 13), 0x5bd1e995) + b) >>> 0; b = (b + 0x6D2B79F5) >>> 0; let t = a ^ (a >>> 15); t = Math.imul(t, 0x2c1b3c6d); t ^= t >>> 12; t = Math.imul(t, 0x297a2d39); return (t ^ (t >>> 15)) >>> 0; }; for (let i = 0; i < 5; i++) f(); return n => f() % n; }
 function partida(seed, pasos) {
