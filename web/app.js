@@ -69,12 +69,14 @@ const SEED=[
  {id:"L7",ev:"token27",kind:"qr",side:"t1",price:80,seller:"ana",ago:3},
  {id:"L13",ev:"token27",kind:"qr",side:"t3",price:40,seller:"mia",ago:1}
 ];
+// 23-dic · main app: no demo listings and no made-up sales either. Before the first real listing a visitor saw the demo ones (visitor.js) next to real money.
+if(NET.main){SEED.length=0;for(const k of Object.keys(SALES))delete SALES[k]}
 const ME="you", VER=10;
 const freshS=real=>({v:VER,real:real?1:0,users:{},listings:real?[]:SEED,orders:[],ev:"ethdenver27",kind:"all",role:"buyer",user:null,rep:{},want:{},fav:{},alerts:[],f:{q:"",sort:"deal",tier:"all",day:"all",max:"any",trusted:false,saved:false,view:"list"}});
 const SKEY=r=>r?"sides_real":"sides";
 // demo: drop orders whose listing is gone (a sold listing could be removed, which broke Orders › Sales for good)
 // an event can leave the list in an update (consensus27 did): a saved pick of it threw on every visit → fall back to the first event; demo listings of it go too
-function loadS(real){let x=null;try{x=JSON.parse(localStorage.getItem(SKEY(real))||"null")}catch(_){}const s=x&&x.v===VER&&!!x.real===!!real?x:freshS(real);const known=id=>EVENTS.some(e=>e.id===id);if(!known(s.ev)){s.ev=EVENTS[0].id;s.kind="all";s.focus=null;if(s.f){s.f.tier="all";s.f.day="all"}}if(!s.real){s.listings=s.listings.filter(l=>known(l.ev));s.orders=s.orders.filter(o=>s.listings.some(l=>l.id===o.listing))}return s}
+function loadS(real){let x=null;try{x=JSON.parse(localStorage.getItem(SKEY(real))||"null")}catch(_){}const s=x&&x.v===VER&&!!x.real===!!real?x:freshS(real);const known=id=>EVENTS.some(e=>e.id===id);if(!known(s.ev)){s.ev=EVENTS[0].id;s.kind="all";s.focus=null;if(s.f){s.f.tier="all";s.f.day="all"}}if(!s.real){s.listings=s.listings.filter(l=>known(l.ev)&&(l.pub||!NET.main));s.orders=s.orders.filter(o=>s.listings.some(l=>l.id===o.listing))}return s}
 let S=loadS(localStorage.getItem("sides_mode")==="real");
 if(S.f)S.f.q=""; // typed search is for this visit only: coming back (or a reload) must not open the market on a stale query showing "No matches" (sort and filters stay saved)
 // QR images are never cached on the device in real mode (k==="qr")
