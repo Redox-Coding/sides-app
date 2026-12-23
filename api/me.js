@@ -9,6 +9,8 @@
 // POST {action:"claim_points", message, signature} -> once per UTC day (dentro-seeker#32)
 //   POST {action:"claim_challenge"} -> {message, day, nonce, expires_at, claimed_today}: text the wallet signs for claim_points (5 min)
 // GET ?inbox=1 -> your notifications (bell) · POST {action:"inbox_read", upto} -> mark them read (api/_inbox.js, SIDES_INBOX=1)
+// POST {action:"link", email?, luma_email?} -> sends a 6-digit code to that address ("" or null unlinks at once) · POST {action:"link_confirm",
+//   code} -> saves it. Rules and errors: api/_link.js (Seeker app, dentro-seeker#15/#17). GET/POST carry linked: {email, luma_email}.
 const { send } = require("./_helius");
 const A = require("./_auth");
 module.exports = async (req, res) => {
@@ -61,12 +63,17 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
       return send(res, 200, await require("./_inbox").markRead(profile, A.body(req).upto));
     }
+    if (act === "link" || act === "link_confirm") {
+      const { profile } = await A.requireUser(req), L = require("./_link");
+      await A.limit("u:" + profile.id + ":link", 20, 3600);
+      return send(res, 200, Object.assign({ ok: true }, act === "link" ? await L.start(profile, claims, A.body(req), A.ip(req)) : await L.confirm(profile, claims, A.body(req))));
+    }
     if (claims.wallet) {
       const { profile } = await A.requireUser(req, { allowBlocked: true });
-      return send(res, 200, { ok: true, profile, wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
+      return send(res, 200, { ok: true, profile, linked: await require("./_link").linked(profile), wallet_kind: "external", auth: "wallet", admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
     }
     const info = A.summarize(await A.privyUser(claims.sub));
     const profile = await A.upsertProfile(claims.sub, info);
-    send(res, 200, { ok: true, profile, wallet_kind: info.wallet_kind, admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
+    send(res, 200, { ok: true, profile, linked: await require("./_link").linked(profile), wallet_kind: info.wallet_kind, admin: A.isAdmin(claims.sub), blocked: !!(profile && profile.blocked_at), name_changes_left: await require("./_names").left(profile) });
   } catch (e) { A.fail(res, e); }
 };
