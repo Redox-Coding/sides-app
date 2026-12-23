@@ -19,7 +19,7 @@ const W = require("@solana/web3.js"), SPL = require("@solana/spl-token"), path =
     ["devnet purchase + charge with wrong decimals", legacy([ix(ESC, 64), fee(50000n, null, 9)]), "solana:devnet", false],
     ["devnet: the charge alone (no escrow)", legacy([fee(50000n)]), "solana:devnet", false],
     ["mainnet purchase + transfer out of the wallet", legacy([ix(ESC, 64), fee(5000000n, kp())]), "solana:mainnet", false],
-    ["mainnet purchase + exact network charge", legacy([ix(ESC, 64), fee(50000n)]), "solana:mainnet", true],
+    ["mainnet: the devnet escrow is refused", legacy([ix(ESC, 64), fee(50000n)]), "solana:mainnet", false],
   ];
   // 9-dic (Redox) offers: the $0.05 is locked in the order's own vault (index 6 of create_offer), charged only if accepted
   const crypto = require("crypto"), dsc = n => crypto.createHash("sha256").update("global:" + n).digest().subarray(0, 8);

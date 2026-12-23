@@ -139,7 +139,7 @@ async function paidOnChain(o) {
 async function finishIfLanded(id) {
   const o = await getOrder(id);
   if (!o || !(await paidOnChain(o))) return false; // the chain decides, not the state
-  if (o.state === "pending") await finalize(o, "create", null); // otherwise another request has just recorded it
+  if (["pending", "expired"].includes(o.state)) await finalize(o, "create", null); // otherwise another request has just recorded it
   return true;
 }
 // Fallback for orders without release_at: reference end of what was sold (side event: end of its local day) + 24 h.
@@ -166,7 +166,7 @@ function view(o, me, l, other, st, extra) {
     release_at: releaseAt(o, l), review_due: o.review_due || null, evidence_due: o.evidence_due || null, confirming: !!(o.pending_kind && (o.sigs || []).some(x => x.st === "sent")),
     sigs: (o.sigs || []).filter(x => x.st === "confirmed").map(x => ({ k: x.k, sig: x.sig, url: X.explorer(x.sig) })),
     listing: l ? { id: l.id, event_id: l.event_id, kind: l.kind, side_id: l.side_id, tier: l.tier, note: l.note, custody: l.custody } : null,
-    collateral: o.collateral ? { usdc: +o.collateral.usdc, to_buyer_pct: Math.round((o.collateral.to_buyer_bps === undefined ? 10000 : o.collateral.to_buyer_bps) / 100), state: o.collateral.state, result: o.collateral.result ? { to_buyer_usdc: o.collateral.result.to_buyer_usdc, to_seller_usdc: o.collateral.result.to_seller_usdc, reason: o.collateral.result.reason } : null } : null,
+    collateral: o.collateral && o.collateral.state !== "expected" ? { usdc: +o.collateral.usdc, to_buyer_pct: Math.round((o.collateral.to_buyer_bps === undefined ? 10000 : o.collateral.to_buyer_bps) / 100), state: o.collateral.state, result: o.collateral.result ? { to_buyer_usdc: o.collateral.result.to_buyer_usdc, to_seller_usdc: o.collateral.result.to_seller_usdc, reason: o.collateral.result.reason } : null } : null,
     other: other ? Object.assign(A.pubUser(other), st || {}) : null };
   return Object.assign(v, extra || {});
 }
@@ -348,7 +348,7 @@ module.exports = async (req, res) => {
       // 5-dic (Redox) seller collateral: lock_bond in the SAME transaction (atomic). If the bond the buyer saw is gone, refuse.
       // 6-dic review: fail CLOSED. Before, an RPC error while reading the bond sold the ticket WITHOUT lock_bond although the
       // buyer had been shown the collateral (and the bond then went back to the seller as "sold without lock").
-      let lk = null, lkErr = false; try { lk = await COLL().lockFor(lid, cfg, order, sellerW); } catch (_) { lkErr = true; }
+      let lk = null, lkErr = false; try { lk = await COLL().lockFor(lid, cfg, order, sellerW, price, end + cfg.releaseDelay); } catch (_) { lkErr = true; }
       if (lkErr || (lk && lk.gone)) {
         await patchOrder(o.id, "pending", { state: "expired", pending_kind: null, pending_until: null });
         await A.sb("listings?id=eq." + lid + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } });
@@ -398,7 +398,7 @@ module.exports = async (req, res) => {
       if (op === "confirm") { // "Solved, it works now": the buyer withdraws the complaint -> resolve_dispute at 100 % to the seller
         if (!["issue", "dispute"].includes(o.state) || on.status !== "disputed") return send(res, 409, { ok: false, error: "bad_state" });
         if (Date.now() / 1000 >= on.dispute_refund_at - 60) return send(res, 409, { ok: false, error: "bad_state" });
-        ixs = [X.ixAta(cfg, o.seller_wallet), X.ixAta(cfg, o.buyer_wallet), X.ixSettle(cfg, "resolve_dispute", o.buyer_wallet, full, X.bpsArg(10000))]; // 6-dic: both USDC ATAs must exist (the program only pays to ATAs)
+        ixs = [...await X.ixAtas(cfg.operator, on.mint, [o.seller_wallet, o.buyer_wallet]), X.ixSettle(cfg, "resolve_dispute", o.buyer_wallet, full, X.bpsArg(10000))]; // 6-dic: both USDC ATAs must exist (the program only pays to ATAs)
       } else if (op === "dispute") {
         if (!["paid", "issue"].includes(o.state)) return send(res, 409, { ok: false, error: "bad_state" });
         const reason = REASONS.includes(b.reason) ? b.reason : null; if (!reason) return send(res, 400, { ok: false, error: "bad_reason" });

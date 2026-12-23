@@ -3,13 +3,16 @@
 // arrives: every top-level instruction has to call a program on the allowlist of its chain. A bug or a compromised API
 // can then at most build an escrow / swap transaction, never e.g. a plain token transfer out of the user's wallet on
 // devnet. Pure JS (no dependencies): parses the Solana wire format (legacy and v0 messages).
-const ESCROW = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal devnet escrow (3-dic); mainnet id comes from /api/config
+const ESCROW = "3cUVpJ7ArvAA6EuaLeT3mbeZcbrxecopTNFwykHZXrZH"; // minimal devnet escrow (3-dic)
 const ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", CB = "ComputeBudget111111111111111111111111111111";
+// 22-dic (#103): escrow programs this wallet may sign for on mainnet. Same list as APPROVED_MAINNET_PROGRAMS in api/_net.js, but compiled into
+// the page: a hacked API or a changed variable can't make the wallet pay into another program. Empty = none.
+export const MAINNET_ESCROWS = [];
 export const ALLOW = {
   // escrow payment, report, "it works now": create_order, open_dispute, ATA (idempotent) + resolve_dispute
   "solana:devnet": [ESCROW, ATA, CB],
   // "Pay with any token" (Jupiter swap, same list as api/pay.js ALLOWED_PROGRAMS) + the escrow once it runs on mainnet
-  "solana:mainnet": [ESCROW, ATA, CB, "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "solana:mainnet": [ATA, CB, "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
     "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "11111111111111111111111111111111"],
 };
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -64,15 +67,17 @@ function isNetworkFee(ix, rule, vaults) {
 }
 // Throws "tx_not_allowed" unless every instruction calls an allowed program for that chain. In a transaction that calls the
 // escrow, SPL token instructions are refused except exactly one network charge to the treasury (devnet: no other use).
-// 3-dic: a deployment may run its escrow under another program id (main app on mainnet): /api/config publishes it.
+// 3-dic: a deployment may run its escrow under another program id: /api/config publishes it. 22-dic: on mainnet it must also be in
+// MAINNET_ESCROWS.
 function extraEscrow(chain) {
   const n = typeof window !== "undefined" && window.SIDES_NET; const id = n && n.escrow && n.program_id;
   if (!id || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(id)) return [];
-  return (n.network === "mainnet" ? chain === "solana:mainnet" : chain === "solana:devnet") ? [id] : [];
+  if (n.network === "mainnet") return chain === "solana:mainnet" && MAINNET_ESCROWS.includes(id) ? [id] : [];
+  return chain === "solana:devnet" ? [id] : [];
 }
 export function assertAllowed(bytes, chain, rule) {
   const base = ALLOW[chain]; if (!base) throw new Error("bad_chain");
-  const escrows = [ESCROW].concat(extraEscrow(chain)), allow = base.concat(escrows);
+  const escrows = (chain === "solana:devnet" ? [ESCROW] : []).concat(extraEscrow(chain)), allow = base.concat(escrows);
   const ixs = instructionsOf(bytes), progs = ixs.map(x => x.program);
   if (!progs.length || progs.some(p => !allow.includes(p) && p !== TOKEN)) throw new Error("tx_not_allowed");
   const tok = ixs.filter(x => x.program === TOKEN);

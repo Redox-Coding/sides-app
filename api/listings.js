@@ -516,6 +516,8 @@ module.exports = async (req, res) => {
         if (!Number.isFinite(pr) || !(fiat >= 1) || !(price >= 1 && price <= 10000)) return send(res, 400, { ok: false, error: "bad_price" });
         const maxOrder = require("./_net").net().maxOrder;
         if (maxOrder > 0 && price > maxOrder) return send(res, 409, { ok: false, error: "over_order_limit", max: maxOrder });
+        const Co = require("./_collateral"), col = Co.enabled() ? +(((await A.sb("listings?id=eq." + id + "&select=collateral_usdc")) || [])[0] || {}).collateral_usdc || 0 : 0; // 22-dic: the contract doesn't lock a collateral above the price
+        if (col > 0 && price < col) return send(res, 409, { ok: false, error: "price_under_collateral", collateral: col });
         const offs = (await A.sb("offers?listing_id=eq." + id + "&status=eq.pending&select=amount_usdc").catch(() => [])) || [];
         const best = offs.reduce((m, o) => Math.max(m, +o.amount_usdc || 0), 0);
         if (best > 0 && best >= price) return send(res, 409, { ok: false, error: "offer_at_or_above", offer: best });
