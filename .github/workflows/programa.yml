@@ -4,9 +4,10 @@ name: programa
 # The program is deployed with programa/scripts/deploy_mainnet.cjs (devnet rehearsal or mainnet), never from CI.
 on:
   push:
-    paths:
-      - "programa/**"
-      - ".github/workflows/programa.yml"
+    branches: [main]
+    paths: ["programa/**", ".github/workflows/programa.yml"]
+  pull_request: # 22-dic: the attack battery shows on the pull request
+    paths: ["programa/**", ".github/workflows/programa.yml"]
   workflow_dispatch:
     inputs:
       baseline_ref:
@@ -76,6 +77,18 @@ jobs:
           echo "mainnet=$(stat -c %s out/sides_escrow_mainnet.so)" >> out/sizes.txt
           sha256sum out/*.so | tee out/sha256.txt
           cat out/sizes.txt
+
+      # 22-dic (#119): attacks and random sequences against the two binaries just built (LiteSVM: no network, no keys). Blocks the merge.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Attack battery
+        working-directory: programa/bateria
+        run: |
+          set -eo pipefail
+          npm ci --no-audit --no-fund
+          node bateria.cjs --so ../out/sides_escrow_mainnet.so --red mainnet --azar 300 --semilla "$GITHUB_RUN_NUMBER" | tee ../out/bateria_mainnet.txt
+          node bateria.cjs --so ../out/sides_escrow_devnet.so --red devnet --azar 150 --semilla "$GITHUB_RUN_NUMBER" | tee ../out/bateria_devnet.txt
 
       # 6-dic (review before mainnet): static checks, reported in the artifact (they don't fail the build on their own)
       - name: Clippy (report)

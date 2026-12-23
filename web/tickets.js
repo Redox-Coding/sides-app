@@ -250,7 +250,7 @@ async function reportGo(oid) {
   try {
     const j = await call("/api/orders?action=report", { method: "POST", body: { id: oid, reason: REASONS[RP.r], detail: ($("tkTxt").value || "").trim().slice(0, 1000), photo: RP.photo || undefined }, auth: "need" });
     let st = j.state;
-    if (j.tx) { toast("Approve in your Dentro wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
+    if (j.tx) { toast("Approve in your Dentro wallet…"); st = await R.submit(oid, await R.signTx(j.tx, j.sign_with, { op: "complaint" })); if (st === "failed") throw new Error("tx_failed"); }
     // 12-dic (Vacas): if you left the order while it synced after the sheet closed (another tab, Back), openOrder() pulled you back to it → only redraw if you're still on the order
     repLock(false); closeM(); delete DET[oid]; await R.sync(); toast(st === "dispute" ? "<i class=i-pause></i> Payment frozen · Dentro will check it" : "Sent · confirming…"); if (location.hash === "#orders/" + oid) openOrder(oid);
   } catch (e) { repLock(false); if (btn) btn.textContent = "Freeze payment and report"; repErr(emsg(e)); }

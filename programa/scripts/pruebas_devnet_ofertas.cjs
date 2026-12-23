@@ -75,8 +75,8 @@ async function reasonFromSig(sig) { const t = await c.getTransaction(sig, { comm
   await expectFail("O1 auto_release blocked", [ixSettle("auto_release", o1, stranger.publicKey)], [stranger], "Disputed");
   await expectFail("O1 open_dispute blocked", [ixDispute(o1)], [buyer], "Disputed");
   await expectFail("O1 refund_stale_dispute blocked", [ixSettle("refund_stale_dispute", o1, stranger.publicKey)], [stranger], "NotDisputed");
-  await expectFail("O1 resolve_dispute 100% by buyer blocked", [ixSettle("resolve_dispute", o1, buyer.publicKey, bps(10000))], [buyer], "TooLate");
-  await expectFail("O1 resolve_dispute by arbiter blocked", [ixSettle("resolve_dispute", o1, arb.publicKey, bps(0))], [arb], "TooLate");
+  await expectFail("O1 resolve_dispute 100% by buyer blocked", [ixSettle("resolve_dispute", o1, buyer.publicKey, bps(10000))], [buyer], "NotDisputed");
+  await expectFail("O1 resolve_dispute by arbiter blocked", [ixSettle("resolve_dispute", o1, arb.publicKey, bps(0))], [arb], "NotDisputed");
   await expectFail("O1 cancel_offer by a stranger before expiry", [ixSettle("cancel_offer", o1, stranger.publicKey)], [stranger], "Unauthorized");
   await expectFail("O1 accept_offer by a stranger", [ixAccept(o1, stranger.publicKey)], [stranger], "Unauthorized");
   await expectFail("O1 accept_offer by the buyer", [ixAccept(o1, buyer.publicKey)], [buyer], "Unauthorized");

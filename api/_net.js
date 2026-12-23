@@ -47,9 +47,10 @@ function net() {
   let rpc = env("SIDES_RPC");
   if (!rpc) rpc = main ? (helius ? "https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(helius) : "") : (env("SIDES_DEVNET_RPC") || "https://api.devnet.solana.com");
   if (main && /devnet|testnet/i.test(rpc)) rpc = ""; // never a devnet RPC behind the main app
+  const escrow = !!programId && !!rpc && (!main || module.exports.APPROVED_MAINNET_PROGRAMS.includes(programId)) && env("SIDES_ESCROW_ENABLED") !== "0", inbox = env("SIDES_INBOX") === "1";
   return {
     network: main ? "mainnet" : "devnet", main, test: !main,
-    programId, escrow: !!programId && !!rpc && env("SIDES_ESCROW_ENABLED") !== "0" && (!main || module.exports.APPROVED_MAINNET_PROGRAMS.includes(programId)),
+    programId, escrow,
     rpc, usdcMint: env("SIDES_USDC_MINT") || (main ? MAINNET_USDC : DEVNET_USDC), treasury: env("SIDES_TREASURY") || (main ? "" : DEVNET_TREASURY),
     networkFee: Math.round(Math.min(1, Math.max(0, num("SIDES_NETWORK_FEE_USDC", 0.05))) * 100) / 100, // whole cents, 0..1 USDC
     faucet: !main, // the main app never mints anything
@@ -60,7 +61,8 @@ function net() {
     custodySample: custodySample(main), // the receiving address is a sample (reserved domain): nothing really arrives
     // 5-dic (Redox): only events that work with Luma (catalog LUMA_MAIN / LUMA, or a Luma link the seller pastes). Opt-in per
     // app: SIDES_LUMA_ONLY=1 (test app). Off = the behaviour before (main app untouched).
-    lumaOnly: env("SIDES_LUMA_ONLY") === "1",
+    // 23-dic: always on the main app: without it a newsletter or any picture with a QR passed as a ticket.
+    lumaOnly: main || env("SIDES_LUMA_ONLY") === "1",
     custodySim: !main, // test app only: "I've sent it" -> sample transfer email through the real custody pipeline
     custodyAuto: !!custodyDomain(main) && (!main || env("SIDES_CUSTODY_INBOUND_SECRET").length >= 24), // automatic custody check
     sampleQr: !main,   // test app only: "Use a sample QR" for side events (api/listings.js ?sample_qr=1)
@@ -76,7 +78,10 @@ function net() {
     feedback: env("SIDES_FEEDBACK") === "1",
     // 6-dic (Redox): in-app notifications (bell) + offers (api/_inbox.js, schema_v20_inbox.sql, test DB only). Opt-in per app:
     // SIDES_INBOX=1 (test app). Off = no bell, no offers, no notification writes (main app untouched).
-    inbox: env("SIDES_INBOX") === "1",
+    inbox,
+    // 22-dic (Redox): offers are in the mainnet contract but the main app starts with them off: SIDES_OFFERS=1 switches them on there.
+    // Test app: on with the inbox, SIDES_OFFERS=0 switches them off. Off = no new offers; the pending ones still settle and refund.
+    offers: escrow && inbox && (main ? env("SIDES_OFFERS") === "1" : env("SIDES_OFFERS") !== "0"),
     guide: !main, // 6-dic: Profile › Test guide (web/guide.js), test app only
   };
 }
@@ -115,6 +120,6 @@ function publicNet() {
     custody_domain: n.custodyDomain || null, custody_mode: n.custodyMode, custody_mailbox: n.custodyMailbox || null, custody_sample: n.custodySample, custody_sim: n.custodySim, custody_auto: n.custodyAuto, sample_qr: n.sampleQr, luma_only: n.lumaOnly,
     collateral: n.collateral && n.escrow, collateral_to_buyer_pct: n.collateralToBuyerBps / 100, collateral_min: n.collateralMin,
     feedback: n.feedback,
-    inbox: n.inbox, guide: n.guide };
+    inbox: n.inbox, offers: n.offers, guide: n.guide };
 }
 module.exports = { APPROVED_MAINNET_PROGRAMS, net, publicNet, custodyEmail, MAINNET_USDC, DEVNET_PROGRAM, DEVNET_USDC, DEVNET_TREASURY, DEVNET_KEYS };

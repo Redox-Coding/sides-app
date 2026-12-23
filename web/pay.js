@@ -304,7 +304,7 @@ async function swap(mint) {
     if (!b.simulation.ok) { qstat("Not sent: " + esc(b.simulation.error || "the swap would fail") + ' <br><button class="btn sec" style="margin-top:8px" data-anytk="' + esc(mint) + '">Try again</button>', "bad"); return; }
     qstat('<i class="i-spin"></i> Approve the swap in your wallet (' + esc(amt(b.quote.in_amount) + " " + b.quote.symbol) + " → " + esc(usdc(b.quote.usdc_out)) + ")…");
     const Pv = await loadPrivy(); if (!Pv.signTx) throw new Error("wallet_not_connected");
-    const signed = await Pv.signTx(b.tx, b.sign_with, "solana:mainnet");
+    const signed = await Pv.signTx(b.tx, b.sign_with, "solana:mainnet", { op: "swap" });
     qstat('<i class="i-spin"></i> Sending to Solana…');
     const s = await call("/api/pay", { method: "POST", body: { action: "send", mode: "real", tx: signed, ticket: b.ticket }, auth: "need" });
     for (let i = 0; i < 30; i++) {

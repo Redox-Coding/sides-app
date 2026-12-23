@@ -49,14 +49,14 @@ A.requireUser = async req => ({ profile: DB.profiles.find(p => p.id === req.head
 const SENT = [], FATE = {}, ONCHAIN = {};
 let SERVER_TXS = 0;
 Object.assign(X, {
-  submitUserTx: async (b64) => { const sig = "sig" + SENT.length + "-" + b64; SENT.push(sig); return sig; },
+  submitUserTx: async (b64, hash, user, check, before) => { const sig = "sig" + SENT.length + "-" + b64; if (before) await before(sig); SENT.push(sig); return sig; }, // as api/_chain.js: written down first, then sent
   waitSig: async sig => { const f = FATE[sig.split("-").pop()] || "confirmed"; await new Promise(r => setTimeout(r, f === "slow" ? 300 : 20)); return f === "slow" ? "confirmed" : f; },
   sigStatus: async sig => FATE[sig.split("-").pop()] || "confirmed",
   readOrder: async addr => ONCHAIN[addr] || null,
   config: async () => ({ releaseDelay: 86400 }),
   key: () => ({ publicKey: "ARB" }),
   serverTx: async () => { SERVER_TXS++; return "refundsig"; },
-  ixAta: () => ({}), ixSettle: () => ({}), bpsArg: () => Buffer.alloc(2), ixOpenDispute: () => ({ open_dispute: true }),
+  ixAta: () => ({}), ixAtas: async () => [], ixSettle: () => ({}), bpsArg: () => Buffer.alloc(2), ixOpenDispute: () => ({ open_dispute: true }),
   userTx: async () => ({ tx: "opendispute", hash: "h-dispute" }),
   explorer: s => "https://explorer/" + s,
 });
@@ -131,6 +131,51 @@ T("refund when the arbiter can't sign: stays refund_due, pending for the arbiter
   const k = X.key; X.key = () => { throw A.err("payments_not_configured", 503); };
   try { const r = await call("orders.js", "POST", { action: "prepare" }, { id: b.id, op: "refund" }, "bob"); if (!(r.status === 200 && r.j.tx === null && r.j.state === "refund_due" && row(b.id).race.refund === "arbiter")) throw new Error(JSON.stringify([r.j, row(b.id).race])); }
   finally { X.key = k; }
+});
+// ---- 23-dic: the chain and the database never tell different stories, and nobody pays twice
+const open = (who, l, x) => call("orders.js", "POST", {}, Object.assign({ listing_id: l.id }, x), who);
+T("no answer after sending: 'confirming', never 'nothing was charged'; paying again is refused, and later it shows as paid", async () => {
+  const { l, a } = setup(); FATE.txa = "pending"; const r = await submit(a, "ana", "txa");
+  if (!(r.status === 202 && r.j.state === "confirming")) throw new Error(JSON.stringify(r));
+  let again = await open("ana", l); if (!(again.status === 409 && again.j.error === "payment_confirming" && again.j.order_id === a.id)) throw new Error(JSON.stringify(again));
+  FATE.txa = "confirmed"; again = await open("ana", l); if (!(again.status === 409 && again.j.error === "already_paid" && again.j.order_id === a.id)) throw new Error(JSON.stringify(again));
+  if (SENT.length !== 1 || row(a.id).state !== "paid") throw new Error("sent " + SENT.length + " " + row(a.id).state);
+});
+T("the database dies right after sending: the signature was already written, the order is recorded later", async () => {
+  const { a } = setup(); const sb = A.sb; A.sb = async (p, i) => { if (SENT.length && i && i.method === "PATCH") throw A.err("db_unreachable", 502); return sb(p, i); };
+  let r; try { r = await submit(a, "ana", "txa"); } finally { A.sb = sb; }
+  if (!(r.status === 202 && r.j.state === "confirming" && row(a.id).sigs.length === 1)) throw new Error(JSON.stringify([r, row(a.id).sigs]));
+  const g = await call("orders.js", "GET", { id: a.id }, {}, "ana"); if (g.j.order.state !== "paid") throw new Error(g.j.order.state);
+});
+T("the database dies before sending: nothing is sent", async () => {
+  const { a } = setup(); const sb = A.sb; A.sb = async (p, i) => { if (i && i.body && i.body.sigs) throw A.err("db_unreachable", 502); return sb(p, i); };
+  let r; try { r = await submit(a, "ana", "txa"); } finally { A.sb = sb; }
+  if (r.status !== 502 || SENT.length) throw new Error(JSON.stringify([r, SENT]));
+});
+T("a checkout that ran out but did pay is recorded when its buyer comes back, not charged again", async () => {
+  const { l, a } = setup(); row(a.id).pending_until = later(-60); ONCHAIN["ESC-ana"] = { buyer: { toBase58: () => "ANA" }, order_id: a.order_seq, status: "delivered", release_at: Date.now() / 1000 + 86400 };
+  const r = await open("ana", l); if (!(r.status === 409 && r.j.error === "already_paid" && row(a.id).state === "paid")) throw new Error(JSON.stringify([r, row(a.id).state]));
+});
+T("the seller raises the price with the checkout open: refused with the new total", async () => {
+  const { l } = setup(); DB.orders.length = 0; Object.assign(DB.listings[0], { status: "active", reserved_until: null, price_usdc: 500, payout_wallet: "So11111111111111111111111111111111111111112" });
+  DB.profiles.find(p => p.id === "seller").display_name = "s"; DB.listings[0].seller = { id: "seller" }; DB.profiles.find(p => p.id === "ana").solana_address = "SysvarC1ock11111111111111111111111111111111";
+  const cfg = X.config; X.config = async () => ({ releaseDelay: 86400, buyerFeeBps: 250, sellerFeeBps: 250 });
+  let r; try { r = await open("ana", l, { total: 10.3 }); } finally { X.config = cfg; }
+  if (!(r.status === 409 && r.j.error === "price_changed" && r.j.total === 512.55 && !DB.orders.length)) throw new Error(JSON.stringify(r));
+});
+T("the listing is taken down while the payment is on its way: refund_due, never 'paid' without a ticket", async () => {
+  const { a } = setup(); FATE.txa = "slow"; const p = submit(a, "ana", "txa"); await new Promise(r => setTimeout(r, 100)); DB.listings[0].status = "removed"; await p;
+  if (row(a.id).state !== "refund_due" || row(a.id).race.why !== "gone") throw new Error(JSON.stringify([row(a.id).state, row(a.id).race]));
+});
+T("a leftover 'sent' signature of the payment never blocks a complaint", async () => {
+  const { a } = setup(); Object.assign(row(a.id), { state: "paid", pending_kind: null, sigs: [{ k: "create", sig: "s1", st: "sent" }] });
+  ONCHAIN["ESC-ana"] = { buyer: { toBase58: () => "ANA" }, status: "delivered", release_at: Date.now() / 1000 + 86400, mint: "M", treasury: "T", rent_payer: "OP" };
+  const r = await call("orders.js", "POST", { action: "issue" }, { id: a.id }, "ana"); if (r.status !== 200 || !r.j.tx) throw new Error(JSON.stringify(r));
+});
+T("a complaint opened directly on Solana becomes a complaint here too", async () => {
+  const { a } = setup(); Object.assign(row(a.id), { state: "paid", pending_kind: null });
+  ONCHAIN["ESC-ana"] = { buyer: { toBase58: () => "ANA" }, status: "disputed", release_at: Date.now() / 1000, mint: "M", treasury: "T", rent_payer: "OP" };
+  await require("../api/orders").adoptDispute(a.id); if (row(a.id).state !== "dispute" || !row(a.id).evidence_due) throw new Error(JSON.stringify(row(a.id)));
 });
 T("without schema_v30: no lock, same as before", async () => {
   V30 = false; try {

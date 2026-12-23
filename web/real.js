@@ -27,8 +27,10 @@ const ERR = {
   qr_mismatch: "The QR changed while uploading · pick the screenshot again", bad_side: "Pick a side event", too_many_listings: "You have 50 live listings · remove some first", payments_paused: "Payments are paused for maintenance", escrow_closed: "This order is already settled on-chain", dispute_window_closed: "Too late to freeze the payment · the window ends 24 h after the event", already_submitted: "Still confirming the last step · wait a few seconds",
   no_session: "Session ended · sign in again", token_expired: "Session ended · sign in again", invalid_token: "Session ended · sign in again", missing_token: "Session ended · sign in again", ticket_not_in_custody: "This ticket isn't in Dentro custody yet", ticket_duplicate: "This ticket is already listed on Dentro", ticket_file_type: "Use a QR image (PNG/JPG), a PDF or a Wallet pass", ticket_file_too_big: "That file is too big · max 1.5 MB", bad_ticket_file: "Couldn't read that file", ticket_unreadable: "We couldn't find a QR in that image · upload a clearer one or the PDF", bad_return_email: "Add your email on the ticket site", bad_platform: "Pick where the ticket is", ticket_email_needed: "Add the email where you want the ticket", bad_email: "That email doesn't look right", ticket_already_transferred: "The ticket was already sent to your email", transfer_in_progress: "Dentro is sending it right now · try again in a minute", task_changed: "Someone already handled this transfer", chat_link: "Links aren't allowed in Dentro chats", chat_too_long: "Too long · 500 characters max", chat_offensive: "Not allowed · it looks like a scam or an insult", chat_repeat: "Already sent · say something new", chat_rate: "Too fast · wait a minute", someone_paying: "Someone is paying for this one right now · try again in a minute", listing_sold: "Sold to someone else · you were not charged", signature_required: "Your wallet must sign to claim", already_rated: "You already rated this order", enough_test_funds: "You already have plenty of test USDC",
   tickets_not_sold_for_this_event: "ETHDenver admission is free · sell side event QRs", bad_note: "Note: 280 characters max", bad_body: "Message: 1 to 1000 characters", not_found: "Not found", forbidden: "Not allowed",
-  payments_not_configured: "Payments aren't configured", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
+  payments_not_configured: "Payments aren't configured", seller_can_still_answer: "The seller has 72 h from the complaint to answer. Until then you can only pay the seller in full.", escrow_unavailable: "Escrow unavailable · try again later", "user rejected": "Cancelled"
 };
+Object.assign(ERR, { price_changed: "The seller changed the price while you were looking · nothing was charged · check the new one", already_paid: "You already paid for this ticket · here it is", payment_confirming: "Your payment is still confirming · don't pay again", someone_paying: "Someone is paying for it right now · try again in a moment",
+  complaint_just_opened: "The buyer froze this payment on their own. The complaint is open now and the seller can answer · decide it from the list" });
 // main app (3-dic): real USDC, no faucet
 if (NET.main) Object.assign(ERR, { insufficient_funds: "Not enough USDC in your Dentro wallet", enough_test_funds: "Not available here" });
 Object.assign(ERR, { escrow_coming_soon: "Payments are coming soon", faucet_unavailable: "Not available here", payments_misconfigured: "Payments are paused for maintenance", over_order_limit: "This is above the maximum per purchase during the beta", escrow_cap_reached: "Dentro is at its payment limit right now · try again later" });
@@ -233,7 +235,7 @@ window.openBuy = function (id, step) {
   // signing is payBox's single "Pay $X · you'll get the ticket instantly" button.
   h += '<div style="margin-top:6px"><div class="row"><span>Price</span><span class="m">' + usd(l.price) + '</span></div><div class="row"><span>Dentro fee · 2.5%</span><span class="m">' + usdxH(bc.fee) + "</span></div>" + (bc.net > 0 ? '<div class="row"><span>Network charge</span><span class="m">' + usdxH(bc.net) + "</span></div>" : "") + '<div class="row t"><span>Total</span><span class="m">' + usdxH(tot) + "</span></div></div>";
   if (!step) {
-    h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "You get the ticket the moment you pay." : "You get the QR the moment you pay.") + " <b>Dentro holds your money, not the seller: if the ticket doesn't work, you get it back.</b> The seller is paid once you confirm it worked, or automatically a day after the event if you don't report a problem.</span></div>";
+    h += '<div class="lock" style="margin:12px 0"><i class=i-lock></i> <span>' + (l.kind === "transfer" ? "You get the ticket the moment you pay." : "You get the QR the moment you pay.") + " <b>Dentro holds your money, not the seller: if the ticket doesn't work, you get it back.</b> The seller is paid automatically a day after the event, unless you report a problem before.</span></div>";
     h += SOON ? '<button class="btn" style="width:100%" disabled aria-disabled="true" id="soonBtn">Coming soon</button><div class="small mut" style="margin-top:8px">Payments are not open yet. Nothing can be bought here for now.</div>'
       : '<button class="btn" style="width:100%" data-rbuy="' + esc(id) + '">Continue</button>';
     h += '<details class="small mut" style="margin-top:10px"><summary>Details</summary>' + feeLine(l) + ' Your payment is held in an on-chain escrow until the event is over. ' + (NET.test ? "Right now this runs on a test network (Solana devnet, test USDC) while the escrow is being audited — no real money moves yet." : "It runs on Solana with real USDC.") + "</details>";
@@ -253,39 +255,49 @@ async function payBox(l, tot) {
     S.user.bal = w.usdc; save(); renderTop();
     if (!box()) return;
     let h = "";
+    PAYT[l.id] = tot;
     if (w.usdc + 1e-9 >= tot) h = '<button class="btn" style="width:100%" data-rpay="' + esc(l.id) + '">' + (IOS ? "<i class=i-face></i>" : "<i class=i-finger></i>") + "Pay " + usdxH(tot) + " · you'll get the ticket instantly</button>" + details;
     else if (!NET.faucet) h = '<button class="btn" style="width:100%" disabled aria-disabled="true">Add ' + usdx(Math.max(0, tot - w.usdc)) + ' USDC to pay</button><div class="small mut" style="margin-top:6px;overflow-wrap:anywhere">Send USDC on Solana to your Dentro wallet <span class="m">' + esc(w.address || "") + "</span>, or pay with another token below.</div>" + details;
     else h = '<button class="btn" style="width:100%" data-faucet="buy:' + esc(l.id) + '">Get 100 test USDC to pay ' + usdxH(tot) + '</button><div class="small mut" style="margin-top:6px">Your wallet has ' + usd(w.usdc) + " · free test money, nothing real</div>" + details;
     box().innerHTML = h;
   } catch (e) { if (box()) box().innerHTML = '<div class="small" style="color:var(--neg)">' + esc(emsg(e)) + '</div><button class="btn sec" data-rbuy="' + esc(l.id) + '">Try again</button>'; }
 }
-async function signTx(b64, addr) { const P = await loadPrivy(); if (!P.signTx) throw new Error("wallet_not_connected"); return P.signTx(b64, addr, NET.chain); }
+// want: what the person has been told they are approving ({ op, price, collateral }); the wallet guard refuses anything else (privy-login/src/txguard.js)
+async function signTx(b64, addr, want) { const P = await loadPrivy(); if (!P.signTx) throw new Error("wallet_not_connected"); return P.signTx(b64, addr, NET.chain, want); }
 function status(t) { const b = $("payBox"); if (b) b.innerHTML = '<div class="lock"><i class="i-spin"></i> <span>' + t + "</span></div>"; }
 async function submit(oid, signed) {
-  const r = await call("/api/orders?action=submit", { method: "POST", body: { id: oid, tx: signed }, auth: "need" });
+  let r;
+  // no clear answer (connection, server error, already sent): the payment may be on its way -> ask the order, never say "nothing was charged"
+  try { r = await call("/api/orders?action=submit", { method: "POST", body: { id: oid, tx: signed }, auth: "need" }); }
+  catch (e) { if (e.status && e.status < 500 && e.message !== "already_submitted") throw e; r = { state: "confirming" }; }
   if (r.state !== "confirming") return r.state;
-  for (let i = 0; i < 24; i++) { await sleep(2500); const g = await call("/api/orders?id=" + oid, { auth: "need" }); if (!g.order.confirming) return g.order.state === "pending" ? "failed" : g.order.state; }
+  for (let i = 0; i < 24; i++) { await sleep(2500); let g; try { g = await call("/api/orders?id=" + oid, { auth: "need" }); } catch (_) { continue; } if (!g.order.confirming) return g.order.state === "pending" ? "failed" : g.order.state; }
   return "confirming";
 }
+const PAYT = {}; // listing id -> the total written on its Pay button
 async function pay(id) {
   if (BUSY) return; BUSY = true;
   let oid = null;
   try {
+    // what this screen shows is what gets paid: the server refuses if the seller changed the price or took the collateral back meanwhile
+    const l0 = S.listings.find(x => x.id === id), seen = l0 ? { total: PAYT[id] || buyCost(l0.price).tot, collateral: l0.coll && +l0.coll.usdc > 0 ? +l0.coll.usdc : 0 } : {};
     status("Reserving the listing…");
-    const j = await call("/api/orders", { method: "POST", body: Object.assign({ listing_id: id }, window.DentroFlows ? DentroFlows.orderExtra(id) : {}), auth: "need" }); // 5-dic flow A: buyer's email
+    const j = await call("/api/orders", { method: "POST", body: Object.assign({ listing_id: id }, seen, window.DentroFlows ? DentroFlows.orderExtra(id) : {}), auth: "need" }); // 5-dic flow A: buyer's email
     oid = j.order.id;
     status("Approve the payment in your Dentro wallet…");
     let signed;
-    try { signed = await signTx(j.tx, j.sign_with); }
+    try { signed = await signTx(j.tx, j.sign_with, { op: "pay", price: j.order.price, total: j.order.total, shown: seen.total, collateral: seen.collateral }); }
     catch (e) { await call("/api/orders?action=cancel", { method: "POST", body: { id: oid }, auth: "need" }).catch(() => {}); throw e; }
     status(NET.test ? "Locking the test USDC in the escrow (Solana devnet)…" : "Locking the USDC in the escrow…");
     const st = await submit(oid, signed);
-    if (st === "failed") throw new Error("tx_failed");
-    closeM(); toast(st === "confirming" ? (NET.test ? "Payment sent · confirming on devnet" : "Payment sent · confirming") : "<i class=i-ok></i> Paid · QR unlocked");
+    if (st === "failed" || st === "expired") throw new Error("tx_failed");
+    closeM(); toast(st === "confirming" ? (NET.test ? "Payment sent · confirming on devnet" : "Payment sent · confirming") + ". Don't pay again: it will show up in your tickets" : st === "refund_due" ? "Someone else paid first · your money is safe · tap «Get my money back»" : st === "paid" ? "<i class=i-ok></i> Paid · it's in your tickets" : "Your order is updated");
     S.role = "buyer"; document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === "buyer"));
     await R.sync(); R.balSoon(); location.hash = "#orders/" + oid;
   } catch (e) {
+    if ((e.message === "already_paid" || e.message === "payment_confirming") && e.j && e.j.order_id) { closeM(); toast(emsg(e)); await R.sync(); location.hash = "#orders/" + e.j.order_id; return; }
     toast(emsg(e));
+    if (e.message === "price_changed" || e.message === "collateral_changed") { await R.sync(); if (S.listings.find(x => x.id === id) && $("payBox")) openBuy(id); return; } // the sheet again, with the new price
     const l = S.listings.find(x => x.id === id);
     if (l && $("payBox")) payBox(l, buyCost(l.price).tot);
     if (e.status === 404 || e.message === "listing_unavailable") R.sync();
@@ -367,7 +379,21 @@ window.renderOrders = function () {
   if (!box.querySelector(".betab")) box.insertAdjacentHTML("afterbegin", BETA);
   box.querySelectorAll("[data-lc]").forEach(c => { const l = S.listings.find(x => x.id === c.dataset.lc); const st = c.querySelector(".st"); if (l && st && l.reserved) st.textContent = "Someone is paying…"; if (l && st && l.kind === "transfer" && l.custody !== "held") st.textContent = l.custody === "claim" ? "Dentro is accepting it" : l.custody === "check" ? "Dentro is checking" : l.custody === "review" ? "Needs review" : l.cmail ? (NET.custodyAuto ? "Waiting for the ticket" : "Send ticket") : "Custody not open yet"; });
 };
-R.signTx = (b64, addr) => signTx(b64, addr); R.submit = (oid, signed) => submit(oid, signed); R.busy = v => { if (v === undefined) return BUSY; BUSY = v; };
+R.signTx = (b64, addr, want) => signTx(b64, addr, want); R.submit = (oid, signed) => submit(oid, signed); R.busy = v => { if (v === undefined) return BUSY; BUSY = v; };
+// Admin: money that ended with Dentro because its owner's USDC account can't receive it. It is owed until somebody returns it by hand.
+function heldH(hs) {
+  if (!hs.length) return "";
+  return '<div class="lock" style="margin:0 0 12px;border-color:var(--warn)"><i class=i-info></i> <span><b>Dentro owes money · ' + hs.length + "</b><br><span class=\"small\">Their USDC account can't receive it. Agree a new wallet with them, send it from the treasury and note the transaction here.</span></span></div>"
+    + hs.map(h => '<div class="card aq" style="cursor:default"><i class="sem r"></i><div class="inf"><b>' + (h.held || []).map(x => (x.usdc ? usdx(+x.usdc) : "Amount to check") + (x.owner ? " · " + esc(short(x.owner)) : "")).join(", ") + '</b><div class="small mut">' + (h.kind === "order" ? "Order " : "Collateral of listing ") + esc(h.id.slice(0, 8)) + (h.sig ? ' · <a href="' + exTx(h.sig) + '" target="_blank" rel="noopener">transaction <i class=i-ext></i></a>' : "") + '</div></div><div class="rt"><button class="btn sec" data-heldpaid="' + esc(h.kind + ":" + h.id) + '">Returned</button></div></div>').join("");
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest && e.target.closest("[data-heldpaid]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  const sig = (prompt("Signature of the transaction that returned the money") || "").trim(); if (!sig) return;
+  const i = t.dataset.heldpaid.indexOf(":"); t.disabled = true;
+  try { await call("/api/admin", { method: "POST", body: { action: "held_paid", kind: t.dataset.heldpaid.slice(0, i), id: t.dataset.heldpaid.slice(i + 1), sig }, auth: "need" }); t.closest(".card").remove(); toast("Noted"); }
+  catch (er) { t.disabled = false; toast(er.message === "bad_request" ? "That doesn't look like a transaction signature" : emsg(er)); }
+}, true);
 // 12-dic (Vacas): if you left the order while the release ran (another tab, Back), the end pulled you back to it → only redraw if you're still on it
 async function confirmFlow(o) {
   if (BUSY) return; BUSY = true;
@@ -375,7 +401,7 @@ async function confirmFlow(o) {
     toast("Preparing the release…");
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "confirm" }, auth: "need" });
     toast("Approve in your Dentro wallet…");
-    const st = await submit(o.id, await signTx(j.tx, j.sign_with));
+    const st = await submit(o.id, await signTx(j.tx, j.sign_with, { op: "confirm" }));
     toast(st === "released" ? "<i class=i-ok></i> Done · seller paid from the escrow" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else if (location.hash === "#orders/" + o.id) openOrder(o.id);
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
@@ -403,7 +429,7 @@ async function doRelease(oid, btn) {
   try {
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "confirm" }, auth: "need" });
     btn.innerHTML = '<i class="i-spin"></i> Approve in your Dentro wallet…';
-    const st = await submit(o.id, await signTx(j.tx, j.sign_with));
+    const st = await submit(o.id, await signTx(j.tx, j.sign_with, { op: "confirm" }));
     if (st === "failed") throw new Error("tx_failed");
     relLock(false); closeM(); toast(st === "released" ? "<i class=i-ok></i> Complaint withdrawn · the seller was paid" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); if (location.hash.startsWith("#chats/")) renderChats(location.hash.split("/")[1]); else if (location.hash === "#orders/" + o.id) openOrder(o.id);
@@ -427,7 +453,7 @@ async function issueFlow(o) {
   try {
     toast("Preparing the freeze…");
     const j = await call("/api/orders?action=issue", { method: "POST", body: { id: o.id }, auth: "need" });
-    if (j.tx) { toast("Approve in your Dentro wallet (freezes the payment on-chain)…"); const st = await submit(o.id, await signTx(j.tx, j.sign_with)); if (st === "failed") throw new Error("tx_failed"); }
+    if (j.tx) { toast("Approve in your Dentro wallet (freezes the payment on-chain)…"); const st = await submit(o.id, await signTx(j.tx, j.sign_with, { op: "complaint" })); if (st === "failed") throw new Error("tx_failed"); }
     await R.sync(); closeM(); location.hash = "#chats/" + o.id; toast("<i class=i-pause></i> Payment frozen on-chain · chat with the seller opened");
   } catch (e) { toast(emsg(e)); } finally { BUSY = false; }
 }
@@ -439,7 +465,7 @@ async function disputeFlow(o, reason, detail) {
     toast("Preparing the dispute…");
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id: o.id, op: "dispute", reason, detail }, auth: "need" });
     let st = j.state; // already frozen on-chain by "QR didn't work": nothing to sign
-    if (j.tx) { toast("Approve in your Dentro wallet (freezes the escrow)…"); st = await submit(o.id, await signTx(j.tx, j.sign_with)); }
+    if (j.tx) { toast("Approve in your Dentro wallet (freezes the escrow)…"); st = await submit(o.id, await signTx(j.tx, j.sign_with, { op: "complaint" })); }
     dspLock(sb, false); closeM(); toast(st === "dispute" ? "Dentro joined the chat · money frozen" : (NET.test ? "Sent · confirming on devnet" : "Sent · confirming"));
     await R.sync(); renderChats(o.id);
   } catch (e) { dspLock(sb, false); if (sb && sb.isConnected) { sb.textContent = "Send request"; dspErr(sb, emsg(e)); } else toast(emsg(e)); } finally { BUSY = false; if (DSPB) dspLock(sb, false); }
@@ -982,7 +1008,7 @@ async function adminTab() {
   try {
     if (AD.tab === "disputes") {
       const j = await call("/api/admin?view=disputes", { auth: "need" }); if (stale()) return; AD.data.disputes = j.disputes;
-      L.innerHTML = (j.disputes.length ? '<div class="lst">' + j.disputes.map(x => { const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), sm = semOf(at); return '<div class="card aq" role="button" tabindex="0" data-radm="' + esc(x.id) + '"><i class="sem ' + (x.state === "dispute" ? sm[0] : "g") + '" aria-hidden="true"></i><div class="inf"><b>' + esc(x.item) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + (x.state === "dispute" ? esc(x.dispute_reason || "Dispute") : "Talking · no dispute yet") + "</div>" + (x.claim_flag ? ' <span class="st" style="color:var(--warn)">Repeat complainer</span>' : "") + (x.state === "dispute" ? '<div class="cd" data-cd="' + (Date.parse(x.review_due || "") || at + 7 * 864e5) + '">' + cdTxt(Date.parse(x.review_due || "") || at + 7 * 864e5) + "</div>" : "") + '</div><div class="rt">' + esc(x.buyer || "?") + " → " + esc(x.seller || "?") + "</div></div>"; }).join("") + "</div>" : emptyH("ok", "No open disputes", "Nothing waiting for Dentro."))
+      L.innerHTML = heldH(j.held || []) + (j.disputes.length ? '<div class="lst">' + j.disputes.map(x => { const at = Date.parse(x.dispute_at || x.issue_at) || Date.now(), sm = semOf(at); return '<div class="card aq" role="button" tabindex="0" data-radm="' + esc(x.id) + '"><i class="sem ' + (x.state === "dispute" ? sm[0] : "g") + '" aria-hidden="true"></i><div class="inf"><b>' + esc(x.item) + '</b><div class="small mut">' + usd(+x.price_usdc) + " · " + (x.state === "dispute" ? esc(x.dispute_reason || "Dispute") : "Talking · no dispute yet") + "</div>" + (x.claim_flag ? ' <span class="st" style="color:var(--warn)">Repeat complainer</span>' : "") + (x.state === "dispute" ? '<div class="cd" data-cd="' + (Date.parse(x.review_due || "") || at + 7 * 864e5) + '">' + cdTxt(Date.parse(x.review_due || "") || at + 7 * 864e5) + "</div>" : "") + '</div><div class="rt">' + esc(x.buyer || "?") + " → " + esc(x.seller || "?") + "</div></div>"; }).join("") + "</div>" : emptyH("ok", "No open disputes", "Nothing waiting for Dentro."))
         + '<h2 style="margin:18px 0 8px">History</h2>' + (j.history.length ? '<div class="lst">' + j.history.map(h => '<div class="card aq" style="cursor:default"><i class="sem g"></i><div class="inf"><b>' + esc(h.item) + '</b><div class="small mut">' + usd(h.price) + " · " + (h.res.to === "split" ? "Split " + h.res.pct + "% to seller" : RESL[h.res.to] || esc(h.res.to)) + '</div></div><div class="rt">' + esc(({ Sides: "Dentro" })[h.res.by] || h.res.by || "") + "<br>" + (h.closed ? fdt(Date.parse(h.closed)) : "") + "</div></div>").join("") + "</div>" : '<div class="small mut">No decisions yet</div>');
       tickCd();
     } else if (AD.tab === "qr_review") {

@@ -121,7 +121,7 @@ R.publish = async function () {
 async function lock(lid, amt) {
   toast("Locking " + money(amt) + " " + UNIT + " of collateral · approve in your Dentro wallet…");
   const j = await call("/api/listings?collateral=prepare", { method: "POST", body: { id: lid, amount: amt }, auth: "need" });
-  const signed = await R.signTx(j.tx, j.sign_with);
+  const signed = await R.signTx(j.tx, j.sign_with, { op: "collateral", amount: amt });
   return call("/api/listings?collateral=submit", { method: "POST", body: { id: lid, tx: signed }, auth: "need" });
 }
 const collErr = e => e && e.message === "insufficient_funds" && e.j ? "Not enough " + UNIT + " for the collateral (you have " + money(e.j.have || 0) + ")" : R.emsg(e);
@@ -209,7 +209,8 @@ function ownH(l) {
   return h + "</div>";
 }
 const ST_TXT = { signing: "waiting for your approval", confirming: "confirming on-chain", locked: "locked · back to you if it doesn't sell", in_order: "locked in this sale · back to you if the buyer has no problem",
-  returning: "returning to your wallet", returned: "returned to your wallet", returned_after_sale: "returned to you after the sale", to_buyer: "paid to the buyer (Dentro's decision)", gone: "taken back outside Dentro", return_failed: "return pending · Dentro will retry" };
+  returning: "returning to your wallet", returned: "returned to your wallet", returned_after_sale: "returned to you after the sale", to_buyer: "paid to the buyer (Dentro's decision)", gone: "taken back outside Dentro", return_failed: "return pending · Dentro will retry",
+  paying: "decided · on its way", held: "with Dentro · your USDC account can't receive it, we'll contact you" };
 const stTxt = c => ST_TXT[c.state] || c.state;
 function inject(l, mine) {
   const B = $("mBody"); if (!B || $("collInfo") || !l) return;
@@ -256,6 +257,7 @@ function oTxt(o) {
   const c = o.coll, me = o.seller === ME, res = c.result;
   if (c.state === "to_buyer" && res) return me ? money(res.to_buyer_usdc) + " " + UNIT + " of your collateral went to the buyer" + (res.to_seller_usdc ? " · " + money(res.to_seller_usdc) + " back to you" : "") : "You got " + money(res.to_buyer_usdc) + " " + UNIT + " of the seller's collateral";
   if (c.state === "returned") return "Collateral " + money(c.usdc) + " " + UNIT + (me ? " returned to you" : " returned to the seller");
+  if (c.state === "paying") return "Collateral " + money(c.usdc) + " " + UNIT + " · decided, on its way";
   if (c.state === "missing") return "Collateral not found on-chain · Dentro is checking";
   return "Collateral " + money(c.usdc) + " " + UNIT + " locked in this sale" + (me ? " · back to you if the buyer has no problem" : " · yours if Dentro rules the ticket fake");
 }

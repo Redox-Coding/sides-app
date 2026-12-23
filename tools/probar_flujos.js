@@ -14,7 +14,7 @@ function getPath(r, k) { const parts = k.split(/->>?/); let x = r[parts[0]]; for
 function filt(rows, qs) {
   for (const [k, v] of qs) {
     if (["select", "order", "limit"].includes(k)) continue;
-    if (k === "or") { rows = rows.filter(r => r.status === "active"); continue; }
+    if (k === "or") { rows = rows.filter(r => /^\(status\.eq\.active,/.test(v) ? r.status === "active" : require("./_mock_or").orMatch(r, v)); continue; }
     const [op, ...rest] = v.split("."), val = rest.join(".");
     rows = rows.filter(r => { const x = getPath(r, k);
       if (op === "eq") return x === val; if (op === "neq") return x !== val; if (op === "gte") return x !== null && x >= val; if (op === "lte") return x !== null && x <= val; if (op === "gt") return x !== null && x > val; if (op === "lt") return x !== null && x < val;
@@ -144,7 +144,7 @@ function heldPlatform(extra) { const l = Object.assign({ id: crypto.randomUUID()
 T("A sold -> a deliver task to the buyer's email; the buyer gets NO file and NO link (never the original email)", async () => {
   const l = heldPlatform(), o = order(l, "buyer@example.org"); l.status = "sold";
   await K.deliverToBuyer(l.id, o.id); const d = tasks(l.id, "deliver"), v = await K.ticketView(row(l.id), { role: "buyer", order: o.id });
-  return d.length === 1 && d[0].to_email === "buyer@example.org" && d[0].status === "pending" && v.flow === "platform" && v.status === "delivered" && v.transfer.state === "pending" && v.files.length === 0 && v.link === null && K.handFiles(row(l.id)).length === 0 && DB.chat_messages.some(m => m.room === "order:" + o.id && /transferring your ticket on Luma to buyer@example.org/.test(m.body)); });
+  return d.length === 1 && d[0].to_email === "buyer@example.org" && d[0].status === "pending" && v.flow === "platform" && v.status === "delivered" && v.transfer.state === "pending" && v.files.length === 0 && v.link === null && K.handFiles(row(l.id)).length === 0 && DB.chat_messages.some(m => m.room === "order:" + o.id && /transferring your ticket on Luma to bu\*\*\*@example.org/.test(m.body)); });
 T("A buyer without an email yet -> task waits ('need_email'); giving it starts the transfer; changing it later re-targets; after done -> 409", async () => {
   const l = heldPlatform(), o = order(l, null); l.status = "sold"; await K.deliverToBuyer(l.id, o.id);
   const v0 = await K.ticketView(row(l.id), { role: "buyer", order: o.id });

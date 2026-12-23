@@ -1,3 +1,5 @@
+> ⛔ SUSTITUIDO el 22-dic-2026 por docs/contrato-final.md: binario, hash y coste de este documento ya no valen.
+
 # Mainnet prep · colateral + reglas 5-dic 22:00 (Chain Detective, 6-dic-2026) · NADA EJECUTADO EN MAINNET
 
 > **Actualizado 6-dic tras la revisión de seguridad** (`docs/revision-contrato-colateral.md`): 2 fallos medios y 3 bajos

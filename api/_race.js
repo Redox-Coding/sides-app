@@ -26,14 +26,30 @@ async function lost(o, why) {
   if (r && r[0]) await chat(o.id, why === "sold" ? "Someone else paid first · this ticket is sold · nothing was charged" : "This listing is no longer for sale · nothing was charged");
   return { status: 409, body: { ok: false, error: why === "sold" ? "listing_sold" : "listing_unavailable", charged: false } };
 }
+// An accept_offer sent for this listing whose result nobody saw (the node didn't answer): it may have sold it already.
+// -> "sold" | "maybe" | null ; throws if the chain can't be read (then nobody pays)
+async function acceptedOffer(listingId, exceptId) {
+  const os = (await A.sb("orders?listing_id=eq." + listingId + "&state=eq.offer&id=neq." + exceptId + "&select=id,sigs,escrow_order")) || [];
+  for (const x of os) {
+    const s = (x.sigs || []).find(z => z.k === "offer_accept" && z.st === "sent"); if (!s) continue;
+    const on = await X.readOrder(x.escrow_order);
+    if (on && on.status !== "offer") { await require("./_offers").finishById(x.id).catch(() => null); return "sold"; }
+    if (on && Date.now() - Date.parse(s.at) < 150e3) return "maybe";
+  }
+  return null;
+}
 // -> { ok: true } (this order may send its payment now) | { status, body } to answer the buyer
-async function lock(o) {
+// Also taken to accept an offer (o = the offer's order): a purchase and an acceptance can never be on their way at once.
+async function lock(o, minMs) {
   const L = ((await A.sb("listings?id=eq." + o.listing_id + "&select=id,status,paying_order,paying_until")) || [])[0];
   if (!L || L.status === "sold") return lost(o, "sold");
   if (!["active", "reserved"].includes(L.status)) return lost(o, "gone");
   const won = ((await A.sb("orders?listing_id=eq." + o.listing_id + "&state=in.(paid,issue,dispute,released)&select=id&limit=1")) || [])[0];
   if (won) return lost(o, "sold");
-  const until = new Date(Math.max(Date.now() + 60e3, Date.parse(o.pending_until || 0) + SAFETY_MS)).toISOString();
+  const acc = await acceptedOffer(o.listing_id, o.id);
+  if (acc === "sold") return lost(o, "sold");
+  if (acc) return { status: 409, body: { ok: false, error: "someone_paying", retry_after: 10 } };
+  const until = new Date(Math.max(Date.now() + (minMs || 60e3), Date.parse(o.pending_until || 0) + SAFETY_MS)).toISOString();
   const got = await A.sb("listings?id=eq." + o.listing_id + "&status=in.(active,reserved)&or=(paying_order.is.null,paying_until.lt." + nowIso() + ",paying_order.eq." + o.id + ")&select=id",
     { method: "PATCH", headers: { prefer: "return=representation" }, body: { paying_order: o.id, paying_until: until } });
   if (got && got.length) return { ok: true };
@@ -47,16 +63,17 @@ async function lock(o) {
 async function release(o) {
   try { await A.sb("listings?id=eq." + o.listing_id + "&paying_order=eq." + o.id, { method: "PATCH", body: { paying_order: null, paying_until: null } }); } catch (_) {}
 }
-// the payment landed but another order of the listing is already paid: keep the money safe, no ticket, refund to the buyer
-async function paidSecond(o, sig, base) {
+// the payment landed but another order of the listing is already paid (or why = "gone": the listing was taken down): keep the money
+// safe, no ticket, refund to the buyer
+async function paidSecond(o, sig, base, why) {
   const sigs = (base && base.sigs) || o.sigs || [];
-  const r = await A.sb("orders?id=eq." + o.id + "&state=in.(pending,expired)&select=*", { method: "PATCH", headers: { prefer: "return=representation" },
+  const r = await A.sb("orders?id=eq." + o.id + "&state=in.(pending,expired,offer)&select=*", { method: "PATCH", headers: { prefer: "return=representation" },
     body: { state: "refund_due", pending_kind: null, pending_msg_hash: null, pending_until: null, sigs, tx_sig: sig || o.tx_sig || null, paid_at: nowIso(), updated_at: nowIso(),
-      race: { lost: true, charged: true, refund: "buyer", at: nowIso() } } });
+      race: { lost: true, charged: true, refund: "buyer", why: why || "sold", at: nowIso() } } });
   const u = r && r[0];
   if (u) {
-    await chat(o.id, "Someone else paid first · your money is safe in the escrow and comes back to you in full · open the order and tap \"Get my money back\"");
-    await require("./_inbox").notify(o.buyer_id, "info", "Paid after someone else · get your money back", "Your payment is safe in the escrow. Open the order and tap \"Get my money back\".", "#orders/" + o.id, "race:" + o.id).catch(() => null);
+    await chat(o.id, (why === "gone" ? "The seller took the listing down" : "Someone else paid first") + " · your money is safe in the escrow and comes back to you in full · open the order and tap \"Get my money back\"");
+    await require("./_inbox").notify(o.buyer_id, "info", why === "gone" ? "Listing taken down · get your money back" : "Paid after someone else · get your money back", "Your payment is safe in the escrow. Open the order and tap \"Get my money back\".", "#orders/" + o.id, "race:" + o.id).catch(() => null);
   }
   return u || null;
 }
@@ -70,14 +87,15 @@ async function refund(o, base) {
     else {
       const cfg = await X.config(), arb = X.key("SIDES_ARBITER_KEY");
       const full = Object.assign({}, o, { mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer });
-      sig = await X.serverTx([X.ixAta(cfg, o.seller_wallet), X.ixAta(cfg, o.buyer_wallet), X.ixSettle(cfg, "resolve_dispute", arb.publicKey, full, X.bpsArg(0))], [arb]);
+      sig = await X.serverTx([...await X.ixAtas(cfg.operator, on.mint, [o.seller_wallet, o.buyer_wallet]), X.ixSettle(cfg, "resolve_dispute", arb.publicKey, full, X.bpsArg(0))], [arb]);
       st = await X.waitSig(sig, 15000);
     }
   } catch (e) { err = e.message || "arbiter_failed"; }
   if (st === "confirmed") {
     const sigs = ((base && base.sigs) || o.sigs || []).concat([{ k: "refund", sig, st: "confirmed", at: nowIso() }]);
     const u = await done({ state: "refunded", closed_at: nowIso(), sigs, resolution: { to: "buyer", pct: 0, by: "Dentro", reason: "paid_second", at: nowIso(), sig } });
-    if (u) await chat(o.id, "Refunded · 100 % back to your wallet, no fees");
+    const held = u && await require("./_escrow_sweep").noteHeld(u, sig);
+    if (u && !held) await chat(o.id, "Refunded · 100 % back to your wallet, no fees");
     return u;
   }
   const u = await done({ race: Object.assign({}, o.race || {}, { refund: "arbiter", error: err || st || "pending", at: nowIso() }) });

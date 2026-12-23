@@ -15,7 +15,7 @@ function filt(rows, qs) {
   for (const [k, v] of qs) {
     if (["select", "order", "limit"].includes(k)) continue;
     if (k === "and") { rows = rows.filter(r => r.status === "active" && (r.kind === "qr" || r.custody === "held")); continue; } // 15-dic public list: live + held (#665)
-    if (k === "or") { if (!/^\(status\.eq\.active,/.test(v)) throw new Error("or not supported in this mock"); rows = rows.filter(r => r.status === "active"); continue; } // public list: live = active
+    if (k === "or") { rows = rows.filter(r => /^\(status\.eq\.active,/.test(v) ? r.status === "active" : require("./_mock_or").orMatch(r, v)); continue; } // public list: live = active
     const [op, ...rest] = v.split("."), val = rest.join(".");
     rows = rows.filter(r => { const x = getPath(r, k); if (op === "eq") return x === val; if (op === "neq") return x !== val;
       if (op === "in") return val.replace(/^\(|\)$/g, "").split(",").includes(x); if (op === "is") return val === "null" ? x === null : true; throw new Error("op " + op); });
