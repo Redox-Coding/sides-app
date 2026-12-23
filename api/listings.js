@@ -201,6 +201,30 @@ async function activity(evq) {
   for (const l of lsts || []) if (l.seller && !l.seller.blocked_at) out.push(item("list", l.created_at, l, l, l.seller, null));
   return out.filter(x => C.ev(x.ev)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 200);
 }
+// Everything a listing holds goes back when it leaves the market, whoever takes it down (its seller, or Dentro's moderation):
+// collateral, pending offers and the ticket. keepFiles: moderation keeps the QR files, they are the evidence.
+async function takeDown(x, why, keepFiles) {
+  const out = { collateral: null, returned: false, deleted: 0 };
+  // 5-dic (Redox) collateral: an unsold listing that is cancelled gives the seller their collateral back (operator signs)
+  if (require("./_collateral").enabled()) { const Co = require("./_collateral"), lc = ((await A.sb("listings?id=eq." + x.id + "&select=id,seller_id,status,collateral,collateral_usdc").catch(() => [])) || [])[0];
+    if (lc && lc.collateral && lc.collateral.bond) out.collateral = await Co.withdraw(lc, why === "moderation" ? "moderation" : "listing_removed").then(c => c ? Co.sellerView(c.collateral, c.collateral_usdc) : null).catch(() => ({ state: "return_failed" })); }
+  // 8-dic: pending offers on it give the buyers their money back (on-chain cancel_offer; the sweep finishes any left)
+  await require("./_offers").closeForListing(x.id, null, "gone", 3).catch(() => null);
+  if (x.kind === "qr") {
+    if (keepFiles) return out;
+    // 5-dic (Redox) flow B for side-event QRs too: unsold and cancelled -> the seller still has it, Dentro deletes its copies
+    out.deleted = await require("./_flows").del([x.qr_path, x.qr_path ? x.id + "-crop.png" : null, x.qr_orig_path]);
+    if (out.deleted) await A.sb("listings?id=eq." + x.id, { method: "PATCH", body: { qr_path: null, qr_orig_path: null } }).catch(() => null);
+    return out;
+  }
+  // 4-dic (Redox): unsold and Dentro held the ticket -> it goes back to the seller ("Returned to you", downloadable)
+  out.returned = !!(await require("./_custody").returnToSeller(x.id, "cancelled", null).catch(() => null));
+  return out;
+}
+// A payment for this listing is on its way to Solana right now (api/_race.js lock)
+const paying = async id => { if (!(await require("./_race").on())) return false; const l = ((await A.sb("listings?id=eq." + id + "&select=paying_order,paying_until")) || [])[0]; return !!(l && l.paying_order && Date.parse(l.paying_until || 0) > Date.now()); };
+// "active", or "reserved" by a checkout that ran out (nobody finished it), and nobody paying at this instant: the seller's to change
+const freeNow = async () => "&status=in.(active,reserved)&or=(reserved_until.is.null,reserved_until.lt." + nowIso() + ")" + (await require("./_race").on() ? "&or=(paying_order.is.null,paying_until.lt." + nowIso() + ")" : "");
 module.exports = async (req, res) => {
   try {
     // 5-dic flow A automation worker (tools/custodio_luma.py on the server; only with SIDES_LUMA_AUTOMATION=1, OFF today).
@@ -442,7 +466,7 @@ module.exports = async (req, res) => {
           if (tf.error) return send(res, tf.error === "ticket_file_too_big" ? 413 : 400, { ok: false, error: tf.error, max: F.MAX_UPLOAD });
           const pf = F.proofOfUpload(tf, plan ? { luma: plan.luma, profile: plan.luma ? null : plan.profile && require("./_profiles").get(row.event_id) } : null);
           if (pf.error) return send(res, 422, { ok: false, error: pf.error, evt: pf.evt || undefined, platform: pf.platform || undefined });
-          if (await F.duplicateOf(pf.fp)) return send(res, 409, { ok: false, error: "ticket_duplicate" });
+          if (await F.duplicateOf(pf.fp, null, pf.alt)) return send(res, 409, { ok: false, error: "ticket_duplicate" });
           row.custody_flow = "upload"; up = { tf, pf };
         } else if (b.flow !== undefined && b.flow !== null && b.flow !== "") return send(res, 400, { ok: false, error: "bad_flow" });
         if (DRAFT) { if (row.custody_flow !== "platform") return send(res, 409, { ok: false, error: "draft_only_transfer" }); row.draft = true; }
@@ -507,20 +531,23 @@ module.exports = async (req, res) => {
         return send(res, 200, { ok: true, listing: out[0], published: true });
       }
       if (b.price !== undefined && b.custody === undefined) {
-        const own = (await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,currency,price_usdc,price_fiat,reserved_until")) || [];
+        const own = (await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=in.(active,reserved)&select=id,status,currency,price_usdc,price_fiat,reserved_until")) || [];
         const l0 = own[0]; if (!l0) return send(res, 404, { ok: false, error: "not_found" });
-        if (l0.reserved_until && Date.parse(l0.reserved_until) > Date.now()) return send(res, 409, { ok: false, error: "reserved" });
+        if ((l0.reserved_until && Date.parse(l0.reserved_until) > Date.now()) || await paying(id)) return send(res, 409, { ok: false, error: "reserved" });
+        if (l0.status === "reserved" && await require("./orders").freeStale(id)) return send(res, 409, { ok: false, error: "reserved" }); // that checkout did pay
         const pr = Number(b.price), fiat = Math.round(pr * 100) / 100, cur = l0.currency && +l0.price_fiat > 0 ? l0.currency : null;
         let price = fiat;
         if (cur && Number.isFinite(pr) && fiat >= 1 && fiat <= 40000) price = Math.round(fiat / (await G.usdcRates())[cur.toLowerCase()] * 100) / 100;
         if (!Number.isFinite(pr) || !(fiat >= 1) || !(price >= 1 && price <= 10000)) return send(res, 400, { ok: false, error: "bad_price" });
         const maxOrder = require("./_net").net().maxOrder;
         if (maxOrder > 0 && price > maxOrder) return send(res, 409, { ok: false, error: "over_order_limit", max: maxOrder });
+        const Co = require("./_collateral"), col = Co.enabled() ? +(((await A.sb("listings?id=eq." + id + "&select=collateral_usdc")) || [])[0] || {}).collateral_usdc || 0 : 0; // 22-dic: the contract doesn't lock a collateral above the price
+        if (col > 0 && price < col) return send(res, 409, { ok: false, error: "price_under_collateral", collateral: col });
         const offs = (await A.sb("offers?listing_id=eq." + id + "&status=eq.pending&select=amount_usdc").catch(() => [])) || [];
         const best = offs.reduce((m, o) => Math.max(m, +o.amount_usdc || 0), 0);
         if (best > 0 && best >= price) return send(res, 409, { ok: false, error: "offer_at_or_above", offer: best });
-        const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&or=(reserved_until.is.null,reserved_until.lt.%22" + nowIso() + "%22)&select=" + COLS,
-          { method: "PATCH", body: { price_usdc: price, price_fiat: cur ? fiat : null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+        const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + await freeNow() + "&select=" + COLS,
+          { method: "PATCH", body: { status: "active", reserved_until: null, price_usdc: price, price_fiat: cur ? fiat : null, updated_at: nowIso() }, headers: { prefer: "return=representation" } });
         if (!out || !out.length) return send(res, 409, { ok: false, error: "reserved" });
         return send(res, 200, { ok: true, listing: out[0], was: +l0.price_usdc });
       }
@@ -538,28 +565,22 @@ module.exports = async (req, res) => {
       const { profile } = await A.requireUser(req);
       const id = A.q(req, "id");
       if (!A.UUID.test(id)) return send(res, 400, { ok: false, error: "bad_id" });
-      const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&status=eq.active&select=id,status,kind,qr_path,qr_orig_path", { method: "PATCH", body: { status: "removed", removed_reason: "seller", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
-      if (!out || !out.length) return send(res, 404, { ok: false, error: "not_found_or_sold" });
-      // 5-dic (Redox) collateral: an unsold listing that is cancelled gives the seller their collateral back (operator signs)
-      let collBack = null;
-      if (require("./_collateral").enabled()) { const Co = require("./_collateral"), lc = ((await A.sb("listings?id=eq." + id + "&select=id,status,collateral,collateral_usdc").catch(() => [])) || [])[0];
-        if (lc && lc.collateral && lc.collateral.bond) collBack = await Co.withdraw(lc, "listing_removed").then(x => x ? Co.sellerView(x.collateral, x.collateral_usdc) : null).catch(() => ({ state: "return_failed" })); }
-      // 8-dic: pending offers on it give the buyers their money back (on-chain cancel_offer; the sweep finishes any left)
-      await require("./_offers").closeForListing(id, null, "gone", 3).catch(() => null);
-      // 5-dic (Redox) flow B for side-event QRs too: unsold and cancelled -> the seller still has it, Dentro deletes its copies
-      if (out[0].kind === "qr") {
-        const x = out[0], n = await require("./_flows").del([x.qr_path, x.qr_path ? x.id + "-crop.png" : null, x.qr_orig_path]);
-        if (n) await A.sb("listings?id=eq." + id, { method: "PATCH", body: { qr_path: null, qr_orig_path: null } }).catch(() => null);
-        return send(res, 200, { ok: true, listing: { id: x.id, status: x.status }, returned: false, deleted: n, collateral: collBack });
+      const cur = ((await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + "&select=status,reserved_until")) || [])[0];
+      if (cur && ["active", "reserved"].includes(cur.status)) {
+        // somebody is paying for it: taking the ticket away now would leave them paid and without it
+        if (await paying(id) || (cur.status === "reserved" && cur.reserved_until && Date.parse(cur.reserved_until) > Date.now())) return send(res, 409, { ok: false, error: "reserved" });
+        if (cur.status === "reserved" && await require("./orders").freeStale(id)) return send(res, 409, { ok: false, error: "not_found_or_sold" });
       }
-      delete out[0].qr_path; delete out[0].qr_orig_path;
-      // 4-dic (Redox): unsold and Dentro held the ticket -> it goes back to the seller ("Returned to you", downloadable)
-      const back = await require("./_custody").returnToSeller(id, "cancelled", null).catch(() => null);
-      return send(res, 200, { ok: true, listing: out[0], returned: !!back, collateral: collBack });
+      const out = await A.sb("listings?id=eq." + id + "&seller_id=eq." + profile.id + await freeNow() + "&select=id,status,kind,qr_path,qr_orig_path", { method: "PATCH", body: { status: "removed", removed_reason: "seller", updated_at: nowIso() }, headers: { prefer: "return=representation" } });
+      if (!out || !out.length) return send(res, 404, { ok: false, error: "not_found_or_sold" });
+      const x = out[0], td = await takeDown(x, "seller");
+      if (x.kind === "qr") return send(res, 200, { ok: true, listing: { id: x.id, status: x.status }, returned: false, deleted: td.deleted, collateral: td.collateral });
+      return send(res, 200, { ok: true, listing: { id: x.id, status: x.status, kind: x.kind }, returned: td.returned, collateral: td.collateral });
     }
     send(res, 405, { ok: false, error: "method_not_allowed" });
   } catch (e) { A.fail(res, e); }
 };
+module.exports.takeDown = takeDown;
 module.exports.custodyState = custodyState;
 module.exports.parseImage = parseImage;
 module.exports.reviewQr = reviewQr;

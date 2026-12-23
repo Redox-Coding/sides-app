@@ -48,10 +48,10 @@ X.submitUserTx = async (b64, hash, user) => { const ixs = JSON.parse(Buffer.from
   const sig = "sig" + (++SIG); SENT.push(sig); if (NEXT === "confirmed") for (const i of ixs) if (i.k === "post") BONDS["LB:" + i.s + ":" + i.n] = { address: "LB:" + i.s + ":" + i.n, seller: i.s, order: null, to_buyer_bps: i.bps, rent_payer: "OP", amount: Number(i.units) }; return sig; };
 X.waitSig = async () => NEXT;
 X.readBond = async a => BONDS[a] ? clone(BONDS[a]) : null;
-X.key = () => ({ publicKey: "OP" }); X.ixAta = () => ({ k: "ata" }); X.pk = a => a;
+X.key = () => ({ publicKey: "OP" }); X.ixAta = () => ({ k: "ata" }); X.ixAtas = async () => []; X.pk = a => a;
 X.ixWithdrawBond = (c, caller, bond) => ({ k: "withdraw", bond, caller });
 X.serverTx = async ixs => { const sig = "srv" + (++SIG); for (const i of ixs) if (i.k === "withdraw") { if (!BONDS[i.bond] || BONDS[i.bond].order) throw new Error("tx_failed"); delete BONDS[i.bond]; } return sig; };
-X.ixLockBond = (c, order, lb) => ({ bond: { toBase58: () => "OB:" + order }, ix: { k: "lock", order, lb } });
+X.ixLockBond = (c, order, lb, rp, min) => ({ bond: { toBase58: () => "OB:" + order }, ix: { k: "lock", order, lb, min } });
 X.explorer = s => "https://explorer.solana.com/tx/" + s + "?cluster=devnet";
 const Co = require("../api/_collateral");
 
@@ -64,6 +64,14 @@ const cases = []; const T = (n, f) => cases.push([n, f]);
 async function postAndLock(l, amount) { const p = await call("POST", { collateral: "prepare" }, { id: l.id, amount }); if (p.s !== 200) throw new Error("prepare " + JSON.stringify(p.j));
   const s = await call("POST", { collateral: "submit" }, { id: l.id, tx: p.j.tx }); if (s.s !== 200) throw new Error("submit " + JSON.stringify(s.j)); return { p, s }; }
 
+// 22-dic (contract review)
+T("22-dic lock: the buyer signs the amount shown; a smaller bond, or a price under it, refuses the purchase", async () => {
+  const cfg = await X.config(), a = listing(); await postAndLock(a, 20); const ok = await Co.lockFor(a.id, cfg, "O1", WALLET, 40); if (!(ok && ok.ix.min === 20e6)) return false;
+  BONDS[row(a.id).collateral.bond].amount = 5e6; const less = await Co.lockFor(a.id, cfg, "O2", WALLET, 40); if (!(less.gone && row(a.id).collateral_usdc === 5)) return false;
+  const b = listing(); await postAndLock(b, 20); BONDS[row(b.id).collateral.bond].posted = 20e6; const low = await Co.lockFor(b.id, cfg, "O3", WALLET, 19.99); return low.gone === true && row(b.id).collateral_usdc === null; });
+T("22-dic postponed event: beyond what the seller signed the collateral goes back once, then the listing sells without it", async () => { const cfg = await X.config(), l = listing(); await postAndLock(l, 20); BONDS[row(l.id).collateral.bond].max_release_at = 1000;
+  if (!(await Co.lockFor(l.id, cfg, "O5", WALLET, 40, 1000)).ix) return false; const late = await Co.lockFor(l.id, cfg, "O6", WALLET, 40, 1001); return late.gone === true && row(l.id).collateral.ret_why === "event_postponed" && (await Co.lockFor(l.id, cfg, "O7", WALLET, 40, 1001)) === null; });
+T("22-dic price: can't go under the collateral -> 409; at the collateral or above it can", async () => { const l = listing(); await postAndLock(l, 20); const x = await call("PATCH", { id: l.id }, { price: 19 }), y = await call("PATCH", { id: l.id }, { price: 20 }); return x.s === 409 && x.j.error === "price_under_collateral" && x.j.collateral === 20 && y.s === 200; });
 T("LIMITS (Redox 5-dic 22:00): < 5 USDC or > the listing price (40) -> 400 bad_collateral with min/max; 4.99, 40.01, 10001 refused", async () => { const l = listing();
   const r = []; for (const amount of [0.5, 4.99, 40.01, 10001]) r.push(await call("POST", { collateral: "prepare" }, { id: l.id, amount }));
   return r.every(x => x.s === 400 && x.j.error === "bad_collateral" && x.j.min === 5 && x.j.max === 40) && row(l.id).collateral === null; });
@@ -91,7 +99,7 @@ T("RETIRADO: seller takes it back while unsold -> returned, badge gone; DOUBLE t
   return a.s === 200 && a.j.collateral.state === "returned" && row(l.id).collateral_usdc === null && !BONDS[row(l.id).collateral.bond] && b.s === 409 && b.j.error === "no_collateral"; });
 T("RETIRADO: removing the listing returns the collateral on-chain (operator signs)", async () => { const l = listing(); await postAndLock(l, 8);
   const r = await call("DELETE", { id: l.id }, {}); return r.s === 200 && r.j.collateral && r.j.collateral.state === "returned" && row(l.id).collateral.ret_why === "listing_removed" && !BONDS[row(l.id).collateral.bond]; });
-T("take back while a buyer is paying (reserved) -> 409 listing_reserved", async () => { const l = listing(); await postAndLock(l, 8); row(l.id).status = "reserved"; const r = await call("POST", { collateral: "withdraw" }, { id: l.id }); return r.j.error === "listing_reserved"; });
+T("take back while a buyer is paying (reserved) -> 409 listing_reserved", async () => { const l = listing(); await postAndLock(l, 8); Object.assign(row(l.id), { status: "reserved", reserved_until: new Date(Date.now() + 60e3).toISOString() }); const r = await call("POST", { collateral: "withdraw" }, { id: l.id }); return r.j.error === "listing_reserved"; });
 T("purchase: lock_bond instruction with the listing's bond (atomic with the payment)", async () => { const l = listing(); await postAndLock(l, 15); const k = await Co.lockFor(l.id, {}, "ORDER1");
   return k && k.ix.k === "lock" && k.ix.lb === row(l.id).collateral.bond && k.info.usdc === 15 && k.info.to_buyer_bps === 5000 && k.info.bond === "OB:ORDER1"; });
 T("purchase: the seller pulled the collateral out outside Dentro -> refused (gone), badge removed", async () => { const l = listing(); await postAndLock(l, 15); delete BONDS[row(l.id).collateral.bond];
@@ -101,7 +109,7 @@ T("REVISION 6-dic: chain unreadable while buying (RPC error) -> lockFor throws, 
   return threw && row(l.id).collateral.state === "locked" && row(l.id).collateral_usdc === 15; });
 T("REVISION 6-dic: api/orders.js refuses the purchase (503 escrow_unavailable) when lockFor throws, instead of selling without the collateral", async () => {
   const src = require("fs").readFileSync(require.resolve("../api/orders.js"), "utf8");
-  return !/lockFor\([^)]*\); \} catch \(_\) \{ lk = null; \}/.test(src) && /catch \(_\) \{ lkErr = true; \}/.test(src) && /lkErr \? send\(res, 503, \{ ok: false, error: "escrow_unavailable" \}\)/.test(src) && /lockFor\(lid, cfg, order, sellerW\)/.test(src); });
+  return !/lockFor\([^)]*\); \} catch \(_\) \{ lk = null; \}/.test(src) && /catch \(_\) \{ lkErr = true; \}/.test(src) && /lkErr \? send\(res, 503, \{ ok: false, error: "escrow_unavailable" \}\)/.test(src) && /lockFor\(lid, cfg, order, sellerW, price, end \+ cfg\.releaseDelay\)/.test(src); });
 T("REVISION 6-dic: bond posted from another wallet than the order's payout wallet -> returned to its owner, purchase refused", async () => { const l = listing(); await postAndLock(l, 15); const bond = row(l.id).collateral.bond;
   const k = await Co.lockFor(l.id, {}, "ORDER5", "NewWallet111"); return k && k.gone && !BONDS[bond] && row(l.id).collateral.state === "returned" && row(l.id).collateral.ret_why === "wallet_changed" && row(l.id).collateral_usdc === null; });
 T("same wallet -> normal lock", async () => { const l = listing(); await postAndLock(l, 6); const k = await Co.lockFor(l.id, {}, "ORDER6", WALLET); return k && k.ix && k.ix.k === "lock"; });

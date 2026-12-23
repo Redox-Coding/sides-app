@@ -26,7 +26,7 @@ y el navegador lo recibe en `/api/config` → `window.SIDES_NET` → `NET.test` 
 | **Dos flujos de custodia** (5-dic, [custodia-dos-flujos.md](custodia-dos-flujos.md)) | A «In my account»: «I've sent it» crea un correo de transferencia de ejemplo (enlace de reclamación) y el **simulador** acepta, transfiere al comprador y devuelve al vendedor al instante (solo tickets de ejemplo). Tickets reales → cola Admin › Transfers. B «As a file»: igual en las dos | Sin simulador: toda tarea del flujo A va a Admin › Transfers (o al trabajador si `SIDES_LUMA_AUTOMATION=1`). Necesita schema_v17 |
 | **QR de side event** | botón **«Use a sample QR (test app)»**: el servidor genera un QR de check-in de Luma de ejemplo con clave `dentro-sample-…` nueva cada vez, que pasa el revisor normal (publicar, comprar, My tickets, Show original QR) | no hay botón; `POST /api/listings?sample_qr=1` responde 404 y el revisor rechaza cualquier QR con clave `dentro-sample-` (`qr_sample_not_allowed`) |
 | Side events y sus ids de Luma | de ejemplo (`evt-SidesSample…`, solo s1, s2, t1, t3) | los mismos de ejemplo hasta que salgan las listas oficiales |
-| Ejecutor del escrow (sweep) | Vercel Cron diario + cron del servidor | Vercel Cron diario; no hace nada mientras no haya programa |
+| Ejecutor del escrow (sweep) | Vercel Cron diario + cron del servidor cada 5 min | igual; el cron del servidor cada 5 min es **obligatorio** antes de abrir (con el diario solo, los cobros tardarían hasta un día) |
 
 ## Dónde mirar en el código
 - Servidor: `api/_net.js` (`net()`, `publicNet()`, `custodyEmail()`), `api/wallet.js` (faucet), `api/rpc.js` (403 a devnet en la

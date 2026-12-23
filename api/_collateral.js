@@ -42,7 +42,7 @@ function split(units, bps, reason, shareBps, priceUnits) {
   return { to_buyer: Number(toBuyer), to_seller: Number(u - toBuyer) };
 }
 async function listingRow(id, sellerId) {
-  const q = "listings?id=eq." + id + (sellerId ? "&seller_id=eq." + sellerId : "") + "&select=id,seller_id,status,price_usdc,payout_wallet,collateral,collateral_usdc,kind,event_id,luma_transfer&limit=1";
+  const q = "listings?id=eq." + id + (sellerId ? "&seller_id=eq." + sellerId : "") + "&select=id,seller_id,status,price_usdc,payout_wallet,collateral,collateral_usdc,kind,event_id,side_id,luma_transfer&limit=1";
   return ((await A.sb(q)) || [])[0] || null;
 }
 async function patchListing(id, body, cond) {
@@ -70,7 +70,9 @@ async function prepare(profile, id, amount) {
   const lseq = X.listingSeq(l.id), bps = toBuyerBps();
   const exist = await X.readBond(X.bondListingPda(seller, lseq));
   if (exist) { await patchListing(l.id, { collateral: { state: "locked", usdc: exist.amount / 1e6, units: String(exist.amount), to_buyer_bps: exist.to_buyer_bps, bond: exist.address, at: nowIso() }, collateral_usdc: exist.amount / 1e6 }); throw A.err("collateral_exists", 409); }
-  const { bond, ix } = X.ixPostBond(cfg, seller, lseq, units(usdc), bps);
+  // the seller signs until when a sale may keep it: when this event's money is released + 2 days of margin
+  const end = Math.floor(require("./_catalog").refEnd(l.event_id, l.kind, l.side_id) / 1000); if (!(end > Date.now() / 1000)) throw A.err("listing_not_live", 409);
+  const { bond, ix } = X.ixPostBond(cfg, seller, lseq, units(usdc), bps, end + (cfg.releaseDelay || 86400) + 2 * 86400);
   const t = await X.userTx([ix], seller);
   await patchListing(l.id, { collateral: { state: "signing", usdc, units: String(units(usdc)), to_buyer_bps: bps, bond: bond.toBase58(), hash: t.hash, until: new Date(Date.now() + 150e3).toISOString() }, collateral_usdc: null });
   return { tx: t.tx, sign_with: seller, usdc, to_buyer_pct: bps / 100 };
@@ -110,17 +112,26 @@ async function withdraw(l, why) {
   if (!b) return patchListing(l.id, { collateral: Object.assign({}, c, { state: c.state === "returned" ? "returned" : "gone", at: nowIso() }), collateral_usdc: null });
   if (b.order) return null;
   const cfg = await X.config(), op = X.key("SIDES_OPERATOR_KEY");
-  const sig = await X.serverTx([X.ixAta(cfg, b.seller), X.ixWithdrawBond(cfg, op.publicKey, X.pk(b.address), b.seller, X.pk(b.rent_payer))]);
+  const open = await X.ixAtas(cfg.operator, cfg.mint, [b.seller]);
+  if (open.length) { await A.limit("ata:" + b.seller, 2, 86400); await A.limit("ata:all", 300, 86400); } // Dentro pays to open it: not again and again
+  const sig = await X.serverTx([...open, X.ixWithdrawBond(cfg, op.publicKey, X.pk(b.address), b.seller, X.pk(b.rent_payer))]);
   const st = await X.waitSig(sig, 15000);
   if (st === "failed") throw A.err("tx_failed", 502);
-  return patchListing(l.id, { collateral: Object.assign({}, c, { state: st === "confirmed" ? "returned" : "returning", ret_sig: sig, ret_why: why, at: nowIso() }), collateral_usdc: null });
+  // the seller's USDC account can't be used: the contract sent it to Dentro's treasury. Say so; Dentro returns it by hand.
+  const held = st === "confirmed" ? await require("./_escrow_sweep").heldIn(sig, b.address) : null;
+  if (held) await require("./_inbox").notify(l.seller_id, "info", "Your collateral is with Dentro", "Your USDC account can't receive money (closed to you or frozen), so Dentro is holding " + b.amount / 1e6 + " USDC for you. We'll contact you to return it.", "#orders", "held:" + l.id).catch(() => null);
+  return patchListing(l.id, { collateral: Object.assign({}, c, { state: held ? "held" : st === "confirmed" ? "returned" : "returning", ret_sig: sig, ret_why: why, at: nowIso() }, held ? { held } : {}), collateral_usdc: null });
 }
 // POST ?collateral=withdraw {id} (seller): take it back while unsold
 async function withdrawMine(profile, id) {
   if (!enabled()) throw A.err("not_found", 404);
   const l = await listingRow(id, profile.id); if (!l) throw A.err("not_found", 404);
-  if (l.status === "reserved") throw A.err("listing_reserved", 409); // a buyer is paying right now
-  if (!l.collateral || !["locked", "gone", "returning"].includes(l.collateral.state)) throw A.err("no_collateral", 409);
+  if (l.status === "reserved") { // a buyer is paying right now, unless that checkout ran out
+    const ru = (((await A.sb("listings?id=eq." + id + "&select=reserved_until")) || [])[0] || {}).reserved_until; if (ru && Date.parse(ru) > Date.now()) throw A.err("listing_reserved", 409);
+    let landed; try { landed = await require("./orders").freeStale(id); } catch (_) { throw A.err("escrow_unavailable", 503); }
+    if (landed) throw A.err("listing_reserved", 409);
+  }
+  if (!l.collateral || !["locked", "gone", "returning", "held"].includes(l.collateral.state)) throw A.err("no_collateral", 409);
   const out = await withdraw(l, "seller");
   return { collateral: out ? sellerView(out.collateral, out.collateral_usdc) : null };
 }
@@ -129,14 +140,19 @@ async function withdrawMine(profile, id) {
 // Throws if the chain can't be read: the caller must then refuse the purchase (never sell "with collateral" without lock_bond).
 // sellerW: the payout wallet of the order. 6-dic review: a bond posted from another wallet (the seller changed wallet) can't be
 // locked by the program (WrongOwner) and would make every purchase fail -> it goes back to its owner and the purchase is refused.
-async function lockFor(lid, cfg, orderPda, sellerW) {
+// price (USDC): 22-dic · the contract only locks a collateral up to the price of the sale; a listing in another currency can drop below it.
+// releaseAt (seconds): 22-dic · an event postponed beyond what the seller signed; the collateral goes back once and the listing goes on without it.
+async function lockFor(lid, cfg, orderPda, sellerW, price, releaseAt) {
   if (!enabled()) return null;
   const l = await listingRow(lid); const c = l && l.collateral;
   if (!c || c.state !== "locked" || !c.bond) return null;
   const b = await X.readBond(c.bond);
   if (b && !b.order && sellerW && String(b.seller) !== String(sellerW)) { await withdraw(l, "wallet_changed"); return { gone: true }; }
   if (!b || b.order || !(b.amount > 0)) { await patchListing(l.id, { collateral: Object.assign({}, c, { state: "gone", at: nowIso() }), collateral_usdc: null }); return { gone: true }; }
-  const { bond, ix } = X.ixLockBond(cfg, orderPda, X.pk(b.address), X.pk(b.rent_payer));
+  if (price > 0 && b.posted > Number(units(price))) { await withdraw(l, "price_under_collateral"); return { gone: true }; }
+  if (releaseAt > 0 && b.max_release_at > 0 && releaseAt > b.max_release_at) { await withdraw(l, "event_postponed"); return { gone: true }; }
+  if (b.amount / 1e6 + 1e-9 < +l.collateral_usdc) { await patchListing(l.id, { collateral: Object.assign({}, c, { usdc: b.amount / 1e6, units: String(b.amount), at: nowIso() }), collateral_usdc: b.amount / 1e6 }); return { gone: true }; } // 22-dic: smaller than what buyers see
+  const { bond, ix } = X.ixLockBond(cfg, orderPda, X.pk(b.address), X.pk(b.rent_payer), b.amount);
   return { ix, info: { usdc: b.amount / 1e6, units: String(b.amount), to_buyer_bps: b.to_buyer_bps, bond: bond.toBase58(), from: b.address, state: "pending" } };
 }
 // Payment confirmed: the collateral now sits under the order (checked on-chain).
@@ -156,13 +172,25 @@ async function onSettled(orderId, reason, shareBps, sig) {
   const c = o && o.collateral; if (!c || !["locked", "pending", "missing"].includes(c.state) || !c.units) return null;
   const sp = split(c.units, c.to_buyer_bps, reason, shareBps === null || shareBps === undefined ? (reason === "dispute_timed_out" ? 0 : 10000) : shareBps, +o.price_usdc > 0 ? units(+o.price_usdc) : null);
   const result = { to_buyer_usdc: sp.to_buyer / 1e6, to_seller_usdc: sp.to_seller / 1e6, reason, share_bps: shareBps, sig: sig || null, at: nowIso() };
-  const nc = Object.assign({}, c, { state: sp.to_buyer > 0 ? "to_buyer" : "returned", result });
+  // the contract couldn't pay it in that same transaction: it waits on-chain and the sweep pays it (pay_bond). Don't say "returned" yet.
+  const wait = c.bond ? await X.readBond(c.bond).catch(() => null) : null, left = wait && wait.buyer ? wait : null; // buyer set = settled, not paid
+  const nc = Object.assign({}, c, { state: left ? "paying" : sp.to_buyer > 0 ? "to_buyer" : "returned", result });
   await A.sb("orders?id=eq." + o.id, { method: "PATCH", body: { collateral: nc } }).catch(() => null);
   const l = await listingRow(o.listing_id);
-  if (l && l.collateral) await patchListing(l.id, { collateral: Object.assign({}, l.collateral, { state: nc.state === "to_buyer" ? "to_buyer" : "returned_after_sale", result }) }).catch(() => null);
-  try { await A.sb("chat_messages", { method: "POST", body: { room: "order:" + o.id, kind: "sys", body: sp.to_buyer > 0
+  if (l && l.collateral) await patchListing(l.id, { collateral: Object.assign({}, l.collateral, { state: nc.state === "to_buyer" ? "to_buyer" : nc.state === "paying" ? "paying" : "returned_after_sale", result }) }).catch(() => null);
+  try { await A.sb("chat_messages", { method: "POST", body: { room: "order:" + o.id, kind: "sys", body: left ? "Seller's collateral: decided, but it couldn't be paid yet. It stays safe in the escrow and goes out automatically." : sp.to_buyer > 0
     ? "Seller's collateral: " + result.to_buyer_usdc + " USDC to the buyer" + (sp.to_seller > 0 ? ", " + result.to_seller_usdc + " back to the seller" : "") + " (Dentro's decision)."
     : "Seller's collateral: " + result.to_seller_usdc + " USDC back to the seller." } }); } catch (_) {}
   return nc;
 }
-module.exports = { enabled, toBuyerBps, prepare, submit, reconcile, withdraw, withdrawMine, lockFor, onPaid, onSettled, split, pubView, sellerView, MIN, MAX };
+// pay_bond confirmed (sweep): the collateral that was waiting has been paid
+async function onBondPaid(bond, sig) {
+  const o = ((await A.sb("orders?collateral->>bond=eq." + bond + "&select=id,listing_id,escrow_order,collateral&limit=1").catch(() => [])) || [])[0]; const c = o && o.collateral;
+  if (!c || c.state !== "paying") return;
+  const r = c.result || {}, st = +r.to_buyer_usdc > 0 ? "to_buyer" : "returned";
+  const held = await require("./_escrow_sweep").heldIn(sig, o.escrow_order);
+  await A.sb("orders?id=eq." + o.id, { method: "PATCH", body: { collateral: Object.assign({}, c, { state: st, paid_sig: sig }, held ? { held } : {}) } });
+  const l = await listingRow(o.listing_id); if (l && l.collateral && l.collateral.state === "paying") await patchListing(l.id, { collateral: Object.assign({}, l.collateral, { state: st === "returned" ? "returned_after_sale" : st }) });
+  try { await A.sb("chat_messages", { method: "POST", body: { room: "order:" + o.id, kind: "sys", body: held ? "Seller's collateral: paid out, but one of the accounts can't receive USDC. Dentro holds that part and will return it by hand." : "Seller's collateral: paid out." } }); } catch (_) {}
+}
+module.exports = { onBondPaid, enabled, toBuyerBps, prepare, submit, reconcile, withdraw, withdrawMine, lockFor, onPaid, onSettled, split, pubView, sellerView, MIN, MAX };

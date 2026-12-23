@@ -103,7 +103,7 @@ function proofOfUpload(f, opts) {
     const pm = Q.passMessage(f.buf); if (pm.error) return { error: pm.error };
     const p = Q.parseLuma(pm.message); if (!p.ok) return { error: p.error };
     if (p.evt !== want) return { error: "qr_wrong_event", evt: p.evt };
-    return { kind: "qr", fp: sha("custody-v1|qr|" + pm.message), clean: Q.regenPng(pm.message), review: p.odd || p.suspect || null, luma: { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "pkpass", pass: { manifest_ok: pm.manifest_ok, signed: pm.signed, pass_type: pm.pass_type, web_service_host: pm.web_service_host } } };
+    return { kind: "qr", ...qrFp(pm.message), clean: Q.regenPng(pm.message), review: p.odd || p.suspect || null, luma: { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "pkpass", pass: { manifest_ok: pm.manifest_ok, signed: pm.signed, pass_type: pm.pass_type, web_service_host: pm.web_service_host } } };
   }
   if (f.ext === "png" || f.ext === "jpg") {
     const d = Q.decode({ mime: f.mime, buf: f.buf });
@@ -111,14 +111,22 @@ function proofOfUpload(f, opts) {
     let luma = null;
     let review = null;
     if (want) { const p = Q.parseLuma(d.text); if (!p.ok) return { error: p.error }; if (p.evt !== want) return { error: "qr_wrong_event", evt: p.evt }; luma = { evt: p.evt, key_type: p.key_type, odd: p.odd || null, via: "image" }; review = p.odd || p.suspect || null; }
-    return Object.assign({ kind: "qr", fp: sha("custody-v1|qr|" + d.text), clean: Q.regenPng(d.bytes && d.bytes.length ? d.bytes : d.text), d, review }, luma ? { luma } : {});
+    return Object.assign({ kind: "qr", ...qrFp(d.text), clean: Q.regenPng(d.bytes && d.bytes.length ? d.bytes : d.text), d, review }, luma ? { luma } : {});
   }
   return { kind: f.ext, fp: sha("custody-v1|file|" + sha256hex(f.buf)) };
 }
+// Fingerprint of a ticket's QR. The same Luma ticket can be written in many ways (lu.ma, www., a slash, "#x"): what counts is its event
+// and key, never the text. alt = how the same ticket may already be stored (text fingerprints before 23-dic, side-event QRs).
+function qrFp(text) {
+  const p = Q.parseLuma(text), old = sha("custody-v1|qr|" + text); if (!p.ok) return { fp: old };
+  let key = null; try { key = new URL(String(text).trim()).searchParams.get("pk"); } catch (_) {}
+  return { fp: sha("custody-v1|luma|" + p.evt + "|" + (key || p.canonical)), alt: { fp: old, qr_hash: p.hash } };
+}
 const sha256hex = b => crypto.createHash("sha256").update(b).digest("hex");
-async function duplicateOf(fp, exceptId) {
-  const r = await A.sb("listings?custody_fp=eq." + fp + (exceptId ? "&id=neq." + exceptId : "") + "&status=in.(active,reserved,sold,review)&select=id,seller_id&limit=1");
-  return r && r[0] || null;
+async function duplicateOf(fp, exceptId, alt) {
+  const rest = (exceptId ? "&id=neq." + exceptId : "") + "&status=in.(active,reserved,sold,review)&select=id,seller_id&limit=1";
+  const r = await A.sb("listings?custody_fp=" + (alt ? "in.(" + fp + "," + alt.fp + ")" : "eq." + fp) + rest);
+  return r && r[0] || (alt && ((await A.sb("listings?qr_hash=eq." + alt.qr_hash + rest)) || [])[0]) || null;
 }
 // store the upload of a just-created listing and put it live (custody held). Returns the listing patch or throws.
 async function storeUpload(listingId, f, pf) {
@@ -162,7 +170,7 @@ async function addTask(l, action, orderId, toEmail, opts) {
   try { const r = await A.sb("custody_tasks?select=" + TCOLS, { method: "POST", body: row, headers: { prefer: "return=representation" } }); t = r && r[0]; }
   catch (e) { if (e.message !== "conflict") throw e; return findTask(l.id, action, orderId); }
   if (!t) return null;
-  if (action === "deliver") await chat(orderId, toEmail ? "Dentro is transferring your ticket on " + pname(t.platform) + " to " + toEmail + ". You'll get an email from " + pname(t.platform) + " to claim it." : "Dentro needs the email where you want this ticket: open the ticket in My tickets and add it.");
+  if (action === "deliver") await chat(orderId, toEmail ? "Dentro is transferring your ticket on " + pname(t.platform) + " to " + mask(toEmail) + ". You'll get an email from " + pname(t.platform) + " to claim it." : "Dentro needs the email where you want this ticket: open the ticket in My tickets and add it.");
   if (t.status === "pending" && (t.action !== "deliver" || t.to_email) && simulated(l)) t = await completeTask(t.id, "simulator") || t;
   return t;
 }
@@ -182,7 +190,7 @@ async function completeTask(id, by) {
       await addTask(l, "return", null, l.return_email || null, l.return_email ? null : { status: "failed", error: "no_return_email" });
     }
   }
-  if (t.action === "deliver") await chat(t.order_id, "Done: " + pname(t.platform) + " has sent the ticket to " + t.to_email + ". Open the email from " + pname(t.platform) + " and claim it (\"Claim your tickets\", sign in with any account). Until you claim it, it isn't in your name.");
+  if (t.action === "deliver") await chat(t.order_id, "Done: " + pname(t.platform) + " has sent the ticket to " + mask(t.to_email) + ". Open the email from " + pname(t.platform) + " and claim it (\"Claim your tickets\", sign in with any account). Until you claim it, it isn't in your name.");
   return t;
 }
 async function failTask(id, by, error) {
@@ -226,5 +234,5 @@ async function platformView(l, viewer) {
 }
 
 const claimGate = () => env("SIDES_LUMA_CLAIM_GATE") === "1";
-module.exports = { claimGate, PLATFORMS, automation, normEmail, mask, put, del, parseTicketFile, proofOfUpload, duplicateOf, storeUpload, deleteUpload,
+module.exports = { qrFp, claimGate, PLATFORMS, automation, normEmail, mask, put, del, parseTicketFile, proofOfUpload, duplicateOf, storeUpload, deleteUpload,
   addTask, findTask, completeTask, failTask, retryTask, cancelTasks, setBuyerEmail, platformView, simulated, pname, TCOLS, MAX_UPLOAD };

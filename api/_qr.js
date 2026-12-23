@@ -81,7 +81,7 @@ function parseLuma(text) {
   const keyType = !pk ? null : /^dentro-sample-/.test(pk) ? "sample" : /^g-[A-Za-z0-9]{6,40}$/.test(pk) ? "guest" : /^[A-Za-z0-9]{4,40}$/.test(pk) ? "ticket" : "other";
   const extra = [...u.searchParams.keys()].filter(k => k !== "pk");
   let odd = false;
-  if (!pk || !/^[A-Za-z0-9_-]{4,80}$/.test(pk)) odd = "odd_key";
+  if (!pk || !/^[A-Za-z0-9_-]{4,80}$/.test(pk) || u.searchParams.getAll("pk").length > 1) odd = "odd_key"; // two keys in one QR: which one is the ticket?
   else if (u.protocol !== "https:") odd = "not_https";
   else if (extra.length) odd = "extra_params";
   const canonical = odd ? String(text).trim() : "https://luma.com/check-in/" + evt + "?pk=" + pk;
