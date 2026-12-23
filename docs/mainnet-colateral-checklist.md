@@ -110,12 +110,46 @@ nuevo binario después. El servidor nunca tiene esa llave.
 ## 6. Release de la app principal (sides-app / sides-main), aparte del programa
 
 Para que la app principal use este programa y estas reglas hace falta, ADEMÁS del deploy del programa (§4):
-1. `supabase/schema_v19_collateral.sql` aplicada en la BD `sides-main` (hoy solo está en la BD de pruebas).
+1. **Base de datos `sides-main` al día** (§6.1). No basta con `schema_v19_collateral.sql`: `release` se quedó en la v13 y el
+   código de `main` lee, por ejemplo, `orders.fee_network_usdc` (v14) en cada pedido.
 2. Variables en el proyecto Vercel `sides-app`: `SIDES_PROGRAM_ID=D6xp…`, `SIDES_TREASURY`, `SIDES_OPERATOR_KEY`,
    `SIDES_ARBITER_KEY` (igual que el resto del escrow mínimo, documentado ya en `M1` de CEREBRO.md) y
    `SIDES_COLLATERAL=1` (nueva; sin ella el colateral queda apagado en producción aunque el programa lo soporte).
 3. Mover la rama de release de sides-main al commit probado de esta rama (igual mecanismo que `desplegar_sides_main.py --marcar-probado`).
 4. Nada de esto se ha tocado hoy: la app principal (sides-app) sigue en "Coming soon" sin programa configurado.
+
+### 6.1 Qué esquemas le faltan a `sides-main` (23-dic, lado de Vacas)
+
+`release` (3-dic) solo trae los esquemas hasta la v13. De ahí a `main` hay **17 ficheros: v14 a v30, en orden de número**. Lo que tenga
+ya aplicado `sides-main` lo dice esta consulta, que solo lee:
+
+```sql
+with c(v, t, col) as (values
+  ('v13','orders','release_at'), ('v14','orders','fee_network_usdc'), ('v16','custody_inbound','msg_key'), ('v17','custody_tasks','action'),
+  ('v18','listings','luma_evt'), ('v19','listings','collateral_usdc'), ('v20','offers','amount_usdc'), ('v21','feedback','body'),
+  ('v22','offers','order_id'), ('v23','feedback','point'), ('v24','feedback','track'), ('v25','listings','draft'),
+  ('v26','event_votes','vote'), ('v27','points_ledger','points'), ('v30','listings','paying_order'))
+select v, exists (select 1 from information_schema.columns i where i.table_schema = 'public' and i.table_name = c.t and i.column_name = c.col) as aplicada from c
+union all select 'v15', coalesce((select numeric_scale = 6 from information_schema.columns where table_schema = 'public' and table_name = 'orders' and column_name = 'fee_buyer_usdc'), false)
+union all select 'v28', exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'points_attend_once')
+union all select 'v29', exists (select 1 from pg_constraint where conname = 'chat_messages_room_check' and pg_get_constraintdef(oid) like '%dm%')
+order by 1;
+```
+
+Ensayado en una base local (PGlite, no en Supabase) que parte de los esquemas de `release` con anuncios y un pedido pagado:
+
+| Caso | Resultado |
+|---|---|
+| v14 a v30 en orden | Sin errores. El pedido antiguo queda con cargo de red 0 |
+| Los 17 otra vez, sin uso entre medias | Sin errores y sin cambios |
+| Los 17 otra vez, **con la app ya en uso** | Fallan v16 (anuncio en `claim`) y v22 (pedido en `refund_due`). Aplicar solo los que falten, nunca toda la lista otra vez |
+| Sin v21, v23 y v24 (feedback, solo app de pruebas) | El resto entra sin errores |
+| Sin v20, v22 y v30 tampoco | El resto entra sin errores. La app se queda sin avisos ni ofertas, y la compra vuelve a «reserva quien abre el pago» |
+
+Cada fichero, en una sola transacción: v16 y v22 quitan una regla y la vuelven a poner, y si fallan a medias la tabla se queda sin ella.
+
+**Por decidir (Redox):** las cabeceras de v20, v22 y v30 dicen «nunca en sides-main», pero el contrato final lleva las ofertas y la app
+principal las enciende con `SIDES_INBOX=1` y `SIDES_OFFERS=1` (#743). Para encenderlas hacen falta v20 y v22.
 
 ## 7. Pruebas con dinero real (tope 20 $, solo tras la firma de Redox)
 
