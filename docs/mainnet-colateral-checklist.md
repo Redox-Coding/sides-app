@@ -146,12 +146,19 @@ Ensayado en una base local (PGlite, no en Supabase) que parte de los esquemas de
 | Los 17 otra vez, sin uso entre medias | Sin errores y sin cambios |
 | Los 17 otra vez, **con la app ya en uso** | Fallan v16 (anuncio en `claim`) y v22 (pedido en `refund_due`). Aplicar solo los que falten, nunca toda la lista otra vez |
 | Sin v21, v23 y v24 (feedback, solo app de pruebas) | El resto entra sin errores |
-| Sin v20, v22 y v30 tampoco | El resto entra sin errores. La app se queda sin avisos ni ofertas, y la compra vuelve a «reserva quien abre el pago» |
+| Sin v20, v22 y v30 tampoco | El resto entra sin errores, pero **no vale para abrir**: ver la v30, debajo |
 
 Cada fichero, en una sola transacción: v16 y v22 quitan una regla y la vuelven a poner, y si fallan a medias la tabla se queda sin ella.
 
-**Por decidir (Redox):** las cabeceras de v20, v22 y v30 dicen «nunca en sides-main», pero el contrato final lleva las ofertas y la app
-principal las enciende con `SIDES_INBOX=1` y `SIDES_OFFERS=1` (#743). Para encenderlas hacen falta v20 y v22.
+**La v30 es obligatoria antes de abrir con dinero real**, aunque su cabecera diga «nunca en sides-main». Las protecciones de #759 la
+necesitan: sin ella, un pago que llega cuando el pedido ya ha caducado deja el pedido en `expired` y el anuncio en `sold`, así que el
+comprador ha pagado y no tiene entrada. Con ella, el pedido queda en `paid`. Probado con el código real de `api/orders.js`.
+
+**La v32** (`schema_v32_daily_limits.sql`, #761) va en las dos bases cuando se una esa PR: hoy los límites «por día» se borran a las 2 horas.
+La v31 es del correo enlazado (#585).
+
+**Por decidir (Redox):** las cabeceras de v20 y v22 también dicen «nunca en sides-main», pero el contrato final lleva las ofertas y la app
+principal las enciende con `SIDES_INBOX=1` y `SIDES_OFFERS=1` (#743). Para encenderlas hacen falta las dos.
 
 ## 7. Pruebas con dinero real (tope 20 $, solo tras la firma de Redox)
 
