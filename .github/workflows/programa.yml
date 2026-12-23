@@ -68,9 +68,11 @@ jobs:
       - name: Frozen binaries
         env:
           GH_TOKEN: ${{ github.token }}
+          MODO: ${{ inputs.baseline_ref }}
         run: |
           gh run download 51197531300 -n sides-escrow-build -D /tmp/bin -R "$GITHUB_REPOSITORY"
           sha256sum /tmp/bin/*.so
+          if [ "$MODO" = vivos ]; then gh run download 51210080442 -p 'cambios-*' -D /tmp/mm -R "$GITHUB_REPOSITORY"; mkdir -p /tmp/m; cp /tmp/mm/*/so/*.so /tmp/m/; ls /tmp/m | wc -l; fi
       - name: Run
         env:
           MODO: ${{ inputs.baseline_ref }}
