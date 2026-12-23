@@ -47,7 +47,7 @@ cualquiera. Pruebas devnet: scripts/pruebas_devnet_ofertas.cjs (34/34). Detalle 
 
 | Papel | Puede | No puede |
 |---|---|---|
-| Admin = upgrade authority (mainnet: multifirma 2 de 2, Redox y Vacas) | `configure`, `unpause`; actualizar o cerrar el programa | — (es el poder máximo: por eso es una wallet fría) |
+| Admin = upgrade authority (mainnet: vault de una multifirma Squads v4, 2 de 3: Redox, Vacas y una llave de reserva) | `configure`, `unpause`; actualizar o cerrar el programa | — (es el poder máximo: por eso es una wallet fría) |
 | Operator (backend) | Co-firmar compras y pagar su renta; aceptar ofertas por el vendedor; `pause` | Mover dinero a una cuenta suya |
 | Árbitro | Repartir un pedido **en disputa** antes de su red de seguridad (con colateral, a favor del comprador, tras 72 h); `pause` | Tocar pedidos sin disputa |
 | Comprador | Pagar, quejarse, retirar su queja (100 % al vendedor) | Cobrar nada del vendedor sin el árbitro |

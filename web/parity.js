@@ -238,7 +238,7 @@ async function refund(id) {
   const b = document.querySelector('[data-prefund="' + CSS.escape(id) + '"]'); if (b) { b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Signing…"; }
   try {
     const j = await call("/api/orders?action=prepare", { method: "POST", body: { id, op: "refund" }, auth: "need" });
-    if (j.tx) { const signed = await R().signTx(j.tx, j.sign_with); await R().submit(id, signed); }
+    if (j.tx) { const signed = await R().signTx(j.tx, j.sign_with, { op: "complaint" }); await R().submit(id, signed); }
     say("<i class=i-ok></i> Refund on its way · Dentro sends it back to your balance");
   } catch (e) { const m = String(e && e.message || e); say(/reject|cancel|denied|closed|exited/i.test(m) ? "Cancelled · nothing changed" : emsg(e)); }
   REFB = false; if (R().sync) R().sync();

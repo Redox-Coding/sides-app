@@ -119,7 +119,7 @@ function proofOf(m, r) {
     else if (/pkpass/.test(mime) || /\.pkpass$/i.test(a.filename)) files.push({ ext: "pkpass", mime: "application/vnd.apple.pkpass", buf: a.buf, kind: "pkpass" });
   }
   const ls = links(m, r.links);
-  if (qr) return { kind: "qr", fp: sha("custody-v1|qr|" + qr), files, qr_text: qr, link: ls[0] || null };
+  if (qr) return { kind: "qr", ...require("./_flows").qrFp(qr), files, qr_text: qr, link: ls[0] || null };
   const f = files.find(x => x.kind);
   if (f) return { kind: f.kind, fp: sha("custody-v1|file|" + crypto.createHash("sha256").update(f.buf).digest("hex")), files, link: ls[0] || null };
   if (ls.length) return { kind: "link", fp: sha("custody-v1|link|" + ls[0]), files, link: ls[0] };
@@ -176,15 +176,19 @@ async function processInbound(m, opts) {
   if (reason && /^dkim_(missing|failed|not_aligned)$/.test(reason) && process.env.SIDES_LUMA_CLAIM_GATE === "1" && l.custody_flow === "platform" && l.custody_platform === "luma") {
     detail.auth_secondary = reason; detail.gate = "luma_claim"; reason = null;
   }
+  // 23-dic: a signed email can be re-sent with a second Subject/From/To on top: the signature covers the original, we would read the new one
+  if (m.dup && m.dup.length) reason = "duplicated_headers";
   if (!reason && mbox && mbox.dmarcFail) reason = "mailbox_auth_failed";
   const hay = (m.subject + " " + m.text + " " + strip(m.html)).toLowerCase();
   if (!reason && r.words.length && !r.words.some(w => hay.includes(w))) reason = "wrong_event";
   const pf = proofOf(m, r);
   if (!reason && !pf) reason = "no_ticket_found";
+  // real money: a link in an email is not a ticket (a newsletter has "Buy tickets" too). Only a Luma transfer Dentro accepts itself, or a file.
+  if (!reason && n.main && pf.kind === "link" && l.custody_flow !== "platform") reason = "link_unverified";
   if (!reason && detail.gate === "luma_claim" && pf.kind !== "link") reason = detail.auth_secondary; // unverified email + a file: no gate
   if (!reason) {
-    const dup = await A.sb("listings?custody_fp=eq." + pf.fp + "&id=neq." + l.id + "&status=in.(active,reserved,sold,review)&select=id&limit=1");
-    if (dup && dup.length) { reason = "duplicate_ticket"; detail.duplicate_of = dup[0].id; }
+    const dup = await require("./_flows").duplicateOf(pf.fp, l.id, pf.alt);
+    if (dup) { reason = "duplicate_ticket"; detail.duplicate_of = dup.id; }
   }
   // ---- private evidence: proof files, claim link (private file), raw message
   const dir = "custody/" + l.id + "/" + key.slice(0, 10), saved = [];

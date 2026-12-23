@@ -202,7 +202,9 @@ async function userTx(ixs, userPk) {
 }
 // Verifies the user returned exactly the transaction we built (same message) with valid signatures, then sends it.
 // check(tx) (optional): extra content check of the decoded transaction (purchase: the network charge to the treasury).
-async function submitUserTx(b64, expectedHash, userPk, check) {
+// before(sig) (optional): runs right before sending. The signature is known as soon as the transaction is signed, so the caller writes it
+// down first: if anything dies afterwards, the payment can still be found. If before() throws, nothing is sent.
+async function submitUserTx(b64, expectedHash, userPk, check, before) {
   const W = w3();
   if (typeof b64 !== "string" || b64.length > 3000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) throw err("bad_tx", 400);
   let tx; try { tx = W.Transaction.from(Buffer.from(b64, "base64")); } catch (_) { throw err("bad_tx", 400); }
@@ -214,33 +216,52 @@ async function submitUserTx(b64, expectedHash, userPk, check) {
   if (!us || !us.signature) throw err("not_signed", 400);
   if (!tx.verifySignatures(true)) throw err("bad_signature", 400);
   if (check && !(await check(tx))) throw err("tx_mismatch", 400);
-  return sendRaw(tx.serialize());
+  const sig = sigOf(tx); if (before) await before(sig);
+  return sendRaw(tx.serialize(), sig);
 }
-async function sendRaw(raw) {
-  let sig;
-  try { sig = await conn().sendRawTransaction(raw, { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 3 }); }
-  catch (e) { const m = String(e && e.message || e); const er = err(/blockhash/i.test(m) ? "tx_expired" : /insufficient|0x1\b/i.test(m) ? "insufficient_funds" : "tx_failed", 400); er.detail = m.slice(0, 300); throw er; }
-  return sig;
+const sigOf = tx => { const b = require("bs58"); return (b.default || b).encode(tx.signature); }; // = the fee payer's signature
+// Throws only when the node REFUSED the transaction before broadcasting it (its simulation failed). A timeout, a 5xx or "already
+// processed" say nothing about that: it may be on its way, so the signature is returned and the caller waits for it.
+const REFUSED = /simulation failed|blockhash not found|custom program error|insufficient (funds|lamports)|signature verification fail/i;
+async function sendRaw(raw, sig) {
+  try { return await conn().sendRawTransaction(raw, { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 3 }); }
+  catch (e) {
+    const m = String(e && e.message || e);
+    if (!REFUSED.test(m) || /already (been )?processed/i.test(m)) { console.error("send_unknown", sig, m.slice(0, 160)); return sig; }
+    const er = err(/blockhash/i.test(m) ? "tx_expired" : /insufficient|0x1\b/i.test(m) ? "insufficient_funds" : "tx_failed", 400); er.detail = m.slice(0, 300); throw er;
+  }
 }
 // Waits up to ms for confirmation. Returns "confirmed" | "failed" | "pending".
 async function waitSig(sig, ms) {
   const t0 = Date.now();
   while (Date.now() - t0 < (ms || 15000)) {
-    const st = (await conn().getSignatureStatuses([sig])).value[0];
+    let st = null; try { st = (await conn().getSignatureStatuses([sig])).value[0]; } catch (_) {} // the node didn't answer: unknown, ask again
     if (st && st.err) return "failed";
     if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return "confirmed";
     await new Promise(r => setTimeout(r, 700));
   }
   return "pending";
 }
+// The same for many at once (the sweep). -> { sig: "confirmed" | "failed" | "pending" }
+async function waitMany(sigs, ms) {
+  const out = Object.fromEntries(sigs.map(s => [s, "pending"])), t0 = Date.now();
+  while (sigs.length) {
+    const left = sigs.filter(s => out[s] === "pending"); if (!left.length) break;
+    try { const v = (await conn().getSignatureStatuses(left)).value; left.forEach((s, i) => { const x = v[i]; if (x && x.err) out[s] = "failed"; else if (x && ["confirmed", "finalized"].includes(x.confirmationStatus)) out[s] = "confirmed"; }); } catch (_) {}
+    if (Date.now() - t0 >= (ms || 12000)) break;
+    await new Promise(r => setTimeout(r, 700));
+  }
+  return out;
+}
 async function sigStatus(sig) { const st = (await conn().getSignatureStatuses([sig], { searchTransactionHistory: true })).value[0]; if (!st) return "pending"; if (st.err) return "failed"; return st.confirmationStatus === "processed" ? "pending" : "confirmed"; }
 // Server-only transactions (Sides signs everything: arbiter decisions, faucet).
-async function serverTx(ixs, extraSigners) {
+async function serverTx(ixs, extraSigners, before) {
   const W = w3(), op = key("SIDES_OPERATOR_KEY");
   const bh = await conn().getLatestBlockhash("confirmed");
   const tx = new W.Transaction({ feePayer: op.publicKey, blockhash: bh.blockhash, lastValidBlockHeight: bh.lastValidBlockHeight });
   tx.add(...ixs); tx.sign(op, ...(extraSigners || []));
-  return sendRaw(tx.serialize());
+  const sig = sigOf(tx); if (before) await before(sig);
+  return sendRaw(tx.serialize(), sig);
 }
 async function balances(owner) {
   const n = N();
@@ -259,4 +280,4 @@ async function faucet(owner, amount) {
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
 module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixOfferHold, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtas, ixAtaFor, ORDER_SIZE, accDisc,
   listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, ixPayBond, readBond, bondBuyer, BOND_SIZE,
-  readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };
+  readOrder, parseOrder, userTx, submitUserTx, waitSig, waitMany, sigStatus, serverTx, balances, faucet, explorer };

@@ -244,7 +244,7 @@ async function sendOffer(id, btn) {
     oid = j.order.id;
     btn.textContent = "Approve in your Dentro wallet…";
     let signed;
-    try { signed = await R.signTx(j.tx, j.sign_with); }
+    try { signed = await R.signTx(j.tx, j.sign_with, { op: "offer", price: a }); }
     catch (e) { await R.call("/api/orders?action=cancel", { method: "POST", body: { id: oid }, auth: "need" }).catch(() => {}); throw e; }
     btn.textContent = "Locking " + money(j.order.total) + " in the escrow…";
     const st = await R.submit(oid, signed);

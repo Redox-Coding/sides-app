@@ -34,6 +34,8 @@ const one = async q => ((await A.sb(q)) || [])[0] || null;
 const listing = id => one("listings?id=eq." + id + "&select=" + LCOLS);
 const orderRow = id => one("orders?id=eq." + id + "&select=" + OCOLS);
 async function patch(q, body) { const r = await A.sb(q, { method: "PATCH", body, headers: { prefer: "return=representation" } }); return (r || [])[0] || null; }
+// Dentro pays to open a USDC account that doesn't exist. Closing it on purpose and asking again would drain that money: few per wallet and day.
+async function opensAccounts(ixs, wallet) { if (!ixs.length) return ixs; await A.limit("ata:" + wallet, 2, 86400); await A.limit("ata:all", 300, 86400); return ixs; }
 const total = o => Math.round(((+o.price_usdc || 0) + (+o.fee_buyer_usdc || 0) + (+o.fee_network_usdc || 0)) * 1e6) / 1e6; // what the escrow holds while it's an offer (6 decimals; 9-dic: + network charge)
 async function chatSys(room, body) { try { await A.sb("chat_messages", { method: "POST", body: { room, body: body.slice(0, 1000), kind: "sys" } }); } catch (_) {} }
 
@@ -49,13 +51,9 @@ async function make(profile, id, amount, ticketEmailIn) {
   // The market still shows it, but an offer required status active and died. A purchase already frees it
   // after an on-chain check (api/orders.js). Do the same here. Never free a payment that did land.
   if (l.status === "reserved" && !(l.reserved_until && Date.parse(l.reserved_until) > Date.now())) {
-    const stale = (await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso() + "&select=id")) || [];
-    for (const so of stale) {
-      let landed; // 22-dic: same check as a purchase, and it records the sale (it stayed pending with nobody to finish it)
-      try { landed = await require("./orders").finishIfLanded(so.id); } catch (_) { throw A.err("escrow_unavailable", 503); }
-      if (landed) throw A.err("listing_unavailable", 409);
-    }
-    if (stale.length) await A.sb("orders?listing_id=eq." + id + "&state=eq.pending&pending_until=lt." + nowIso(), { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
+    let landed; // 22-dic: same check as a purchase, and it records the sale (it stayed pending with nobody to finish it)
+    try { landed = await require("./orders").freeStale(id); } catch (_) { throw A.err("escrow_unavailable", 503); }
+    if (landed) throw A.err("listing_unavailable", 409);
     await A.sb("listings?id=eq." + id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null, updated_at: nowIso() } });
     l.status = "active"; l.reserved_until = null;
   }
@@ -132,12 +130,13 @@ async function refundOrder(o, status, why) {
   if (onc && onc.status === "offer") {
     const op = X.key("SIDES_OPERATOR_KEY");
     const full = { escrow_order: o.escrow_order, mint: onc.mint, treasury: onc.treasury, rent_payer: onc.rent_payer, buyer_wallet: onc.buyer.toBase58(), seller_wallet: onc.seller.toBase58() };
-    sig = await X.serverTx([...await X.ixAtas(op.publicKey, onc.mint, [full.seller_wallet, full.buyer_wallet]), X.ixSettle(null, "cancel_offer", op.publicKey, full)]);
+    sig = await X.serverTx([...await opensAccounts(await X.ixAtas(op.publicKey, onc.mint, [full.seller_wallet, full.buyer_wallet]), full.buyer_wallet), X.ixSettle(null, "cancel_offer", op.publicKey, full)]);
     const st = await X.waitSig(sig, 20000);
     if (st === "failed") throw A.err("tx_failed", 502);
     if (st === "pending") return { pending: true, sig }; // the sweep finishes it (the account will be gone, the Settled event says why)
   } else if (onc) {
-    return { mismatch: true, status: onc.status }; // accepted on-chain: never refund it as an offer (sweep finishes the acceptance)
+    await finishAccept(o, null, null, null).catch(() => null); // accepted on-chain: never refund it as an offer, record the sale
+    return { mismatch: true, status: onc.status };
   } else {
     if (!o.escrow_order) { await patch("orders?id=eq." + o.id + "&state=eq.offer&select=id", { state: "expired", pending_kind: null, pending_msg_hash: null, pending_until: null, updated_at: nowIso() }); return { never_paid: true }; }
     const ev = await require("./_escrow_sweep").findSettlement(o.escrow_order).catch(() => null);
@@ -150,14 +149,15 @@ async function refundOrder(o, status, why) {
   const sigs = (o.sigs || []).concat(sig ? [{ k: "offer_refund", sig, st: "confirmed", at: nowIso() }] : []);
   await patch("orders?id=eq." + o.id + "&state=eq.offer&select=id", { state: "cancelled", closed_at: nowIso(), updated_at: nowIso(), sigs, pending_kind: null, pending_msg_hash: null, pending_until: null,
     resolution: { to: "buyer", pct: 0, by: why || status, reason: "offer_" + status, at: nowIso(), sig } });
-  return { sig };
+  return { sig, held: sig ? await require("./_escrow_sweep").noteHeld(o, sig) : null };
 }
 async function refund(off, status, why) {
   const o = off.order_id ? await orderRow(off.order_id) : null;
   const r = o ? await refundOrder(o, status, why) : {};
   if (r.pending || r.mismatch) return r;
+  if (r.skipped) { await patch("offers?id=eq." + off.id + "&status=eq.pending&select=id", { status: "closed", decided_at: nowIso() }); return r; } // no money moved here: nothing to announce
   const done = await patch("offers?id=eq." + off.id + "&status=eq.pending&select=id", { status, decided_at: nowIso() });
-  if (!done || r.never_paid) return r;
+  if (!done || r.never_paid || r.held) return r; // held: noteHeld already told the buyer where the money is
   const l = await listing(off.listing_id), item = l ? C.itemName(l) : "the listing", sh = l ? shortItem(l) : "Listing", back = o ? usd(total(o)) : usd(off.amount_usdc);
   const seller = await one("profiles?id=eq." + off.seller_id + "&select=display_name");
   const sname = (seller && seller.display_name) || "The seller";
@@ -191,7 +191,7 @@ async function decide(profile, offerId, accept) {
     if (accept) throw A.err("offer_closed", 409);
     return { offer: { id: off.id, status: "declined" } };
   }
-  if (!accept) { const r = await refund(off, "declined", "seller"); return { offer: { id: off.id, status: r.pending ? "declining" : "declined" } }; }
+  if (!accept) { const r = await refund(off, "declined", "seller"); if (r.mismatch || r.skipped) throw A.err("offer_closed", 409); return { offer: { id: off.id, status: r.pending ? "declining" : "declined" } }; }
   return acceptOffer(profile, off);
 }
 async function withdraw(profile, offerId) {
@@ -201,13 +201,16 @@ async function withdraw(profile, offerId) {
   if (!off) throw A.err("not_found", 404);
   if (off.status !== "pending") throw A.err("offer_closed", 409);
   const r = await refund(off, "withdrawn", "buyer");
+  if (r.mismatch || r.skipped) throw A.err("offer_closed", 409); // accepted meanwhile: the money did not come back, never say it did
   const o = off.order_id ? await orderRow(off.order_id) : null;
-  return { offer: { id: off.id, status: r.pending ? "withdrawing" : "withdrawn", refunded: o ? total(o) : 0, sig: r.sig || null } };
+  return { offer: { id: off.id, status: r.pending ? "withdrawing" : r.held ? "held" : "withdrawn", refunded: o && !r.held && !r.never_paid ? total(o) : 0, sig: r.sig || null } };
 }
 async function acceptOffer(profile, off) {
   if (!on()) throw A.err("offers_unavailable", 404);
-  const ORD = require("./orders");
+  const RACE = require("./_race");
   const l = await listing(off.listing_id);
+  if (l && l.status === "reserved" && !(l.reserved_until && Date.parse(l.reserved_until) > Date.now())) l.status = "active"; // a checkout nobody finished
+  if (l && l.status === "reserved") throw A.err("listing_reserved", 409);
   if (!l || l.status !== "active") { await refund(off, "closed", l && l.status === "sold" ? "sold" : "gone").catch(() => null); throw A.err("listing_unavailable", 409); }
   if (l.reserved_until && Date.parse(l.reserved_until) > Date.now()) throw A.err("listing_reserved", 409); // someone is paying right now
   if (+l.collateral_usdc > 0 && +off.amount_usdc < +l.collateral_usdc) throw A.err("offer_under_collateral", 409);
@@ -225,10 +228,12 @@ async function acceptOffer(profile, off) {
     if (landed && landed.buyer.toBase58() === x.buyer_wallet && String(landed.order_id) === String(x.order_seq)) throw A.err("listing_unavailable", 409);
     await A.sb("orders?id=eq." + x.id + "&state=eq.pending", { method: "PATCH", body: { state: "expired", pending_kind: null, updated_at: nowIso() } });
   }
-  const until = new Date(Date.now() + 120e3).toISOString();
-  const held = await patch("listings?id=eq." + l.id + "&status=eq.active&select=id", { status: "reserved", reserved_until: until, updated_at: nowIso() });
-  if (!held) throw A.err("listing_unavailable", 409);
-  const unhold = () => A.sb("listings?id=eq." + l.id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } }).catch(() => null);
+  // the same lock a payment takes: while the acceptance is on its way nobody can pay for the listing, and the other way round
+  if (await RACE.on()) { const lk0 = await RACE.lock(o, 150e3); if (!lk0.ok) throw A.err(lk0.body.error === "someone_paying" ? "listing_reserved" : "listing_unavailable", 409); }
+  const until = new Date(Date.now() + 150e3).toISOString();
+  const held = await patch("listings?id=eq." + l.id + "&status=in.(active,reserved)&or=(reserved_until.is.null,reserved_until.lt." + nowIso() + ")&select=id", { status: "reserved", reserved_until: until, updated_at: nowIso() });
+  if (!held) { if (await RACE.on()) await RACE.release(o); throw A.err("listing_reserved", 409); }
+  const unhold = async () => { await A.sb("listings?id=eq." + l.id + "&status=eq.reserved", { method: "PATCH", body: { status: "active", reserved_until: null } }).catch(() => null); if (await RACE.on()) await RACE.release(o); };
   let cfg; try { cfg = await X.config(); if (cfg.paused) throw A.err("payments_paused", 503); } catch (e) { await unhold(); throw e; }
   let lk = null, lkErr = false;
   try { lk = await require("./_collateral").lockFor(l.id, cfg, X.pk(o.escrow_order), o.seller_wallet, +o.price_usdc, onc.release_at); } catch (_) { lkErr = true; }
@@ -239,22 +244,34 @@ async function acceptOffer(profile, off) {
   if (want > 0 && (!lk || +lk.info.usdc + 1e-9 < want)) { await unhold(); await refund(off, "closed", "collateral_gone").catch(() => null); throw A.err("collateral_changed", 409); }
   let sig, st;
   try {
-    sig = await X.serverTx([X.ixAcceptOffer(cfg, X.pk(o.escrow_order), onc.treasury)].concat(lk ? [lk.ix] : []));
-    st = await X.waitSig(sig, 20000);
-  } catch (e) { await unhold(); throw e; }
-  if (st === "failed") { await unhold(); throw A.err("tx_failed", 502); }
+    // written down before sending: if the answer gets lost, the listing stays held and nobody can buy it (api/_race.js acceptedOffer)
+    sig = await X.serverTx([X.ixAcceptOffer(cfg, X.pk(o.escrow_order), onc.treasury)].concat(lk ? [lk.ix] : []), null, async s => {
+      const r = await patch("orders?id=eq." + o.id + "&state=eq.offer&select=id,sigs", { sigs: (o.sigs || []).concat([{ k: "offer_accept", sig: s, st: "sent", at: nowIso() }]), updated_at: nowIso() });
+      if (!r) throw A.err("offer_closed", 409);
+      o.sigs = r.sigs || o.sigs;
+    });
+  } catch (e) { await dropAccept(o); await unhold(); throw e; } // refused, or never sent: the listing is free again
+  st = await X.waitSig(sig, 20000);
+  if (st === "failed") { await dropAccept(o); await unhold(); throw A.err("tx_failed", 502); }
   if (lk) await patch("orders?id=eq." + o.id + "&select=id", { collateral: lk.info });
-  const u = await finishAccept(Object.assign({}, o, lk ? { collateral: lk.info } : {}), off, sig, profile);
-  return { offer: { id: off.id, status: u ? "accepted" : "accepting" }, order: { id: o.id, state: u ? u.state : "confirming" }, price: +off.amount_usdc, sig, url: X.explorer(sig) };
+  const u = await finishAccept(Object.assign({}, o, lk ? { collateral: lk.info } : {}), off, sig, profile).catch(() => null);
+  return { offer: { id: off.id, status: u && u.state === "paid" ? "accepted" : "accepting" }, order: { id: o.id, state: u ? u.state : "confirming" }, price: +off.amount_usdc, sig, url: X.explorer(sig) };
 }
+const dropAccept = o => patch("orders?id=eq." + o.id + "&state=eq.offer&select=id", { sigs: (o.sigs || []).filter(x => x.k !== "offer_accept") }).catch(() => null);
+const refundById = async id => { const o = await orderRow(id); return o ? refundOrder(o, "closed", "late") : null; };
+const finishById = async id => { const o = await orderRow(id); return o && o.state === "offer" ? finishAccept(o, null, null, null) : null; };
 // accept_offer confirmed (or seen on-chain later by the sweep): the offer is a normal paid order from here on.
 async function finishAccept(o, off, sig, sellerProfile) {
   const onc = await X.readOrder(o.escrow_order).catch(() => null);
-  if (!onc || onc.status !== "delivered") return null; // not confirmed yet: the sweep finishes it
-  const sigs = (o.sigs || []).concat(sig ? [{ k: "offer_accept", sig, st: "confirmed", at: nowIso() }] : []);
+  if (!onc || !["delivered", "disputed"].includes(onc.status)) return null; // not confirmed yet: the sweep finishes it
+  const as = (o.sigs || []).find(x => x.k === "offer_accept"), asig = sig || (as && as.sig) || null;
+  const sigs = (o.sigs || []).filter(x => x.k !== "offer_accept").concat(asig ? [{ k: "offer_accept", sig: asig, st: "confirmed", at: nowIso() }] : []);
   let u;
+  // somebody else is already the buyer (or the listing was taken down): this money goes back, and the buyer is told so
+  const second = async why => { const r = await require("./_race").paidSecond(o, null, { sigs }, why); if (r) await A.sb("offers?order_id=eq." + o.id + "&status=eq.pending", { method: "PATCH", body: { status: "closed", decided_at: nowIso() } }).catch(() => null); return r; };
+  if (await require("./_race").on() && ((await listing(o.listing_id)) || {}).status === "removed") return second("gone");
   try { u = await patch("orders?id=eq." + o.id + "&state=eq.offer&select=" + OCOLS, { state: "paid", paid_at: nowIso(), updated_at: nowIso(), sigs, release_at: new Date(onc.release_at * 1000).toISOString() }); }
-  catch (e) { u = null; }
+  catch (e) { if (e.message === "conflict" && await require("./_race").on()) return second(); throw e; }
   if (!u) return null;
   await A.sb("listings?id=eq." + o.listing_id, { method: "PATCH", body: { status: "sold", reserved_until: null, price_usdc: +o.price_usdc, currency: null, price_fiat: null, updated_at: nowIso() } });
   await require("./_custody").deliverToBuyer(o.listing_id, o.id).catch(() => null);
@@ -283,7 +300,7 @@ async function sweep(rep, budgetLeft) {
         if (o && o.state === "paid") { await A.sb("offers?id=eq." + off.id + "&status=eq.pending", { method: "PATCH", body: { status: "accepted", decided_at: nowIso() } }); continue; }
         if (o && o.state === "offer" && o.escrow_order) {
           const onc = await X.readOrder(o.escrow_order);
-          if (onc && onc.status === "delivered") { await finishAccept(o, off, null, null); out.accepted.push(off.id); continue; }
+          if (onc && onc.status !== "offer") { await finishAccept(o, off, null, null); out.accepted.push(off.id); continue; }
         }
         if (off.expires_at && Date.parse(off.expires_at) <= Date.now()) { await refund(off, "expired", "auto"); out.expired.push(off.id); continue; }
         const l = await listing(off.listing_id);
@@ -296,7 +313,7 @@ async function sweep(rep, budgetLeft) {
       if (Date.now() - t0 > budgetLeft) break;
       try {
         const onc = o.escrow_order ? await X.readOrder(o.escrow_order) : null;
-        if (onc && onc.buyer.toBase58() === o.buyer_wallet) { await confirmed(o, null, { pending_kind: null, pending_msg_hash: null, pending_until: null }); out.signing.push({ id: o.id, landed: true }); }
+        if (onc && onc.buyer.toBase58() === o.buyer_wallet) { await confirmed(o, null, { sigs: (o.sigs || []).map(x => x.k === "offer" && x.st === "sent" ? Object.assign({}, x, { st: "confirmed" }) : x), pending_kind: null, pending_msg_hash: null, pending_until: null }); out.signing.push({ id: o.id, landed: true }); }
         else { await patch("orders?id=eq." + o.id + "&state=eq.offer&select=id", { state: "expired", pending_kind: null, pending_msg_hash: null, pending_until: null, updated_at: nowIso() }); out.signing.push({ id: o.id, landed: false }); }
       } catch (e) { out.errors.push({ order: o.id, error: String(e.message || e).slice(0, 120) }); }
     }
@@ -313,4 +330,4 @@ async function mine(profile) {
   const O = Object.fromEntries(ords.map(x => [x.id, x]));
   return os.map(x => ({ id: x.id, listing: x.listing_id, amount: +x.amount_usdc, locked: O[x.order_id] ? total(O[x.order_id]) : null, expires_at: x.expires_at, order: x.order_id, escrow_order: O[x.order_id] ? O[x.order_id].escrow_order : null }));
 }
-module.exports = { on, make, confirmed, decide, withdraw, refund, refundOrder, closeForListing, finishAccept, sweep, mine, TTL };
+module.exports = { on, make, confirmed, decide, withdraw, refund, refundOrder, closeForListing, finishAccept, finishById, refundById, live, sweep, mine, TTL };
