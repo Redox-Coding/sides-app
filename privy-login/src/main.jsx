@@ -80,7 +80,7 @@ function Bridge() {
       })),
       getAccessToken: () => ref.current.getAccessToken(),
       state: () => ({ ready: ref.current.ready, authenticated: ref.current.authenticated, user: ref.current.user }),
-      signTx: (b64, address, chain) => { const run = signQueue.then(() => signOne(b64, address, chain)); signQueue = run.catch(() => {}); return run; },
+      signTx: (b64, address, chain, want) => { const run = signQueue.then(() => signOne(b64, address, chain, want)); signQueue = run.catch(() => {}); return run; },
       signMsg: (text, address) => { const run = signQueue.then(() => signMsgOne(text, address)); signQueue = run.catch(() => {}); return run; },
     };
     const signMsgOne = async (text, address) => {
@@ -93,7 +93,7 @@ function Bridge() {
         let bin = ""; out.signature.forEach(b => { bin += String.fromCharCode(b); });
         return btoa(bin);
     };
-    const signOne = async (b64, address, chain) => {
+    const signOne = async (b64, address, chain, want) => {
         if (typeof b64 !== "string" || b64.length > 3000) throw new Error("bad_tx");
         // 3-dic: the network comes from /api/config (window.SIDES_NET). The main app (mainnet) never signs for devnet.
         const mainApp = !!(window.SIDES_NET && window.SIDES_NET.network === "mainnet");
@@ -104,7 +104,8 @@ function Bridge() {
         for (let i = 0; i < 20 && !w; i++) { w = (solRef.current.wallets || []).find(x => x.address === address) || null; if (!w) await new Promise(r => setTimeout(r, 250)); }
         if (!w) throw new Error("wallet_not_connected");
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-        assertAllowed(bytes, chain); // audit 2026-12-03: silent signing only for escrow / swap programs (src/txguard.js)
+        if (mainApp && !(want && want.op)) throw new Error("tx_not_allowed"); // real money: the page must say what is being approved
+        assertAllowed(bytes, chain, undefined, want, address); // audit 2026-12-03: silent signing only for escrow / swap programs (src/txguard.js)
         // #34 · chain-abstracted payment: @privy-io/react-auth 3.52.0 (installed) ships `options.uiOptions.showWalletUIs`
         // on useSignTransaction (SendTransactionModalUIOptions, see dist/dts/solana.d.ts) — it skips the whole Approve /
         // "Transaction signed!" sheet for an embedded wallet when set to false, so the user never sees it. We tried the
@@ -146,5 +147,5 @@ function mount() {
     </PrivyProvider>
   );
 }
-window.SidesPrivy = { ready, login: async () => (await ready).login(), logout: async () => (await ready).logout(), getAccessToken: async () => (await ready).getAccessToken(), state: () => (api ? api.state() : { ready: false }), signTx: async (t, a, c) => (await ready).signTx(t, a, c), signMsg: async (t, a) => (await ready).signMsg(t, a) };
+window.SidesPrivy = { ready, login: async () => (await ready).login(), logout: async () => (await ready).logout(), getAccessToken: async () => (await ready).getAccessToken(), state: () => (api ? api.state() : { ready: false }), signTx: async (t, a, c, w) => (await ready).signTx(t, a, c, w), signMsg: async (t, a) => (await ready).signMsg(t, a) };
 mount();

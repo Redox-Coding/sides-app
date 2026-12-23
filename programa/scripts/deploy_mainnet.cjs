@@ -21,7 +21,9 @@
 //
 // Uso (NODE_PATH = node_modules con @solana/web3.js 1.98 y @solana/spl-token):
 //   node deploy_mainnet.cjs --red mainnet --so sides_escrow_mainnet.so --sha256 <hex> --program-keypair <ruta>
-//     --admin <ADMIN_WALLET> --confirmar-admin <ADMIN_WALLET> --rpc <url> [--dry-run | --si-mainnet]
+//     --multisig <cuenta de la multifirma> --admin <su vault> --confirmar-admin <su vault> --prueba-firma <tx> --rpc <url>
+//     [--dry-run | --si-mainnet]
+//   23-dic: en mainnet el dueño tiene que ser el vault de una multifirma Squads v4, 2 de 3, que ya haya firmado algo (squads.cjs).
 //   Sin --confirmar-admin pide teclear la dirección otra vez (solo en terminal interactiva).
 //   --dry-run: no envía nada (sí crea las claves locales que falten): costes de renta, saldo y simulación.
 //   Mainnet real exige --si-mainnet.
@@ -35,7 +37,7 @@
 // Nunca imprime claves privadas.
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), readline = require("readline");
-const spl = require("@solana/spl-token");
+const spl = require("@solana/spl-token"), squads = require("./squads.cjs");
 const { Connection, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction, ComputeBudgetProgram, LAMPORTS_PER_SOL,
   SYSVAR_RENT_PUBKEY, SYSVAR_CLOCK_PUBKEY } = require("@solana/web3.js");
 
@@ -44,7 +46,7 @@ const argv = process.argv.slice(2);
 const A = {};
 const FLAGS = ["dry-run", "si-mainnet", "parchear-declare-id", "crear-program-keypair", "ayuda"];
 const OPTS = ["red", "admin", "confirmar-admin", "treasury-owner", "rpc", "payer", "program-keypair", "keydir", "prefijo", "so", "sha256",
-  "mint", "margen-max-len", "sol-operador", "prioridad", "concurrencia", "trozo", "log", "comisiones", "liberacion", "timeout", "declared-id"];
+  "mint", "margen-max-len", "sol-operador", "prioridad", "concurrencia", "trozo", "log", "multisig", "prueba-firma", "comisiones", "liberacion", "timeout", "declared-id"];
 function die(m) { console.error("ERROR: " + m); process.exit(1); }
 for (let i = 0; i < argv.length; i++) {
   const k = argv[i].replace(/^--/, "");
@@ -215,6 +217,14 @@ function decodeProgramData(d) {
     confirm = await preguntar("Vuelve a escribir ADMIN_WALLET: ");
   }
   if (confirm !== ADMIN.toBase58()) die("--confirmar-admin no coincide con --admin");
+  // SetAuthority no tiene vuelta atrás: nada se entrega (ni se empieza a gastar) si la multifirma no es exactamente la acordada
+  const revisarDueno = async () => {
+    if (!A.multisig) return MAIN ? ["falta --multisig <cuenta de la multifirma>: el dueño en mainnet es una multifirma 2 de 3"] : [];
+    const ms = parseAddr(A.multisig, "MULTISIG"), cuenta = await conn.getAccountInfo(ms, "confirmed");
+    const prueba = A["prueba-firma"] ? await conn.getTransaction(A["prueba-firma"], { maxSupportedTransactionVersion: 0, commitment: "confirmed" }) : null;
+    return squads.problemas({ multisig: ms, cuenta, admin: ADMIN, prueba, prohibidas: [payer, operator, arbiter].map(k => k.publicKey.toBase58()) });
+  };
+  { const p = await revisarDueno(); if (p.length) { if (DRY) console.log("DUEÑO, por arreglar antes del despliegue real:\n  - " + p.join("\n  - ")); else die("dueño del contrato:\n  - " + p.join("\n  - ")); } }
   for (const [n, k] of [["el pagador", payer.publicKey], ["el operator", operator.publicKey], ["el arbiter", arbiter.publicKey], ["el program id", PID], ["la config", config], ["el mint", MINT]])
     if (ADMIN.equals(k)) die("ADMIN_WALLET no puede ser " + n);
   if (operator.publicKey.equals(arbiter.publicKey) || operator.publicKey.equals(payer.publicKey) || arbiter.publicKey.equals(payer.publicKey)) die("operator, arbiter y pagador deben ser claves distintas");
@@ -224,7 +234,7 @@ function decodeProgramData(d) {
   out.roles = { programId: PID.toBase58(), programData: programData.toBase58(), config: config.toBase58(), payer: payer.publicKey.toBase58(),
     adminWallet: ADMIN.toBase58(), adminEsPDA: adminOffCurve, operator: operator.publicKey.toBase58(), arbiter: arbiter.publicKey.toBase58(),
     mint: MINT.toBase58(), treasuryOwner: TREASURY_OWNER.toBase58(), treasury: treasury.toBase58() };
-  console.log("ADMIN_WALLET (compruébalo por bloques): " + ADMIN.toBase58().match(/.{1,4}/g).join(" ") + (adminOffCurve ? "   [fuera de curva: PDA, p. ej. vault de Squads — correcto si es un multisig]" : ""));
+  console.log("ADMIN_WALLET (compruébalo por bloques): " + ADMIN.toBase58().match(/.{1,4}/g).join(" ") + (adminOffCurve ? "   [fuera de curva: PDA]" : ""));
   console.log(JSON.stringify(out.roles, null, 1));
   save();
 
@@ -456,6 +466,13 @@ function decodeProgramData(d) {
   // --- 7. upgrade authority (= admin del escrow) → ADMIN_WALLET
   let pd = decodeProgramData((await conn.getAccountInfo(programData, "confirmed")).data);
   if (pd.authority === payer.publicKey.toBase58()) {
+    // todo se comprueba ANTES de entregar: después solo la multifirma podría corregirlo
+    const antes = [], c0 = await readCfg();
+    if (!c0) antes.push("no hay config");
+    else for (const [n, ok] of [["operator", c0.operator === operator.publicKey.toBase58()], ["arbiter", c0.arbiter === arbiter.publicKey.toBase58()], ["tesorería", c0.treasury === treasury.toBase58()], ["comisiones", c0.buyerFeeBps === FEE_B && c0.sellerFeeBps === FEE_S], ["plazos", c0.releaseDelaySecs === RELEASE && c0.disputeTimeoutSecs === TIMEOUT], ["pausa", c0.paused === false]]) if (!ok) antes.push("config: " + n + " no es lo esperado");
+    if (!pd.bytes.subarray(0, so.length).equals(so)) antes.push("el programa desplegado no es este binario");
+    antes.push(...await revisarDueno());
+    if (antes.length) die("NO se entrega el control (sigue en el pagador, se puede corregir y relanzar):\n  - " + antes.join("\n  - "));
     await sendOne("SetAuthority: upgrade authority → ADMIN_WALLET", [ixSetAuthority(programData, payer.publicKey, ADMIN)], [], 20000);
     pd = decodeProgramData((await conn.getAccountInfo(programData, "confirmed")).data);
   }

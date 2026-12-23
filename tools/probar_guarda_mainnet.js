@@ -16,7 +16,7 @@ let fail = 0; const t = (n, ok) => { if (!ok) fail++; console.log((ok ? "PASS " 
   t("SIDES_ESCROW_ENABLED=0 still stops it", net(Object.assign({ SIDES_ESCROW_ENABLED: "0" }, MAIN)).escrow === false);
   t("main app: offers off until SIDES_OFFERS=1", net(Object.assign({ SIDES_INBOX: "1" }, MAIN)).offers === false && net(Object.assign({ SIDES_INBOX: "1", SIDES_OFFERS: "1" }, MAIN)).offers === true);
   const W = require("@solana/web3.js"), k = W.Keypair.generate().publicKey, tx = new W.Transaction({ feePayer: k, recentBlockhash: "11111111111111111111111111111111" });
-  tx.add(new W.TransactionInstruction({ programId: new W.PublicKey(FAKE), keys: [], data: Buffer.alloc(8) })); const raw = new Uint8Array(tx.serialize({ requireAllSignatures: false, verifySignatures: false }));
+  tx.add(new W.TransactionInstruction({ programId: new W.PublicKey(FAKE), keys: [], data: require("crypto").createHash("sha256").update("global:open_dispute").digest().subarray(0, 8) })); const raw = new Uint8Array(tx.serialize({ requireAllSignatures: false, verifySignatures: false }));
   const signs = () => { try { G.assertAllowed(raw, "solana:mainnet", null); return true; } catch (_) { return false; } };
   global.window = { SIDES_NET: { network: "mainnet", escrow: true, program_id: FAKE } };
   G.MAINNET_ESCROWS.splice(0);
