@@ -130,11 +130,12 @@ with c(v, t, col) as (values
   ('v13','orders','release_at'), ('v14','orders','fee_network_usdc'), ('v16','custody_inbound','msg_key'), ('v17','custody_tasks','action'),
   ('v18','listings','luma_evt'), ('v19','listings','collateral_usdc'), ('v20','offers','amount_usdc'), ('v21','feedback','body'),
   ('v22','offers','order_id'), ('v23','feedback','point'), ('v24','feedback','track'), ('v25','listings','draft'),
-  ('v26','event_votes','vote'), ('v27','points_ledger','points'), ('v30','listings','paying_order'))
+  ('v26','event_votes','vote'), ('v27','points_ledger','points'), ('v30','listings','paying_order'), ('v31','profiles','luma_email'))
 select v, exists (select 1 from information_schema.columns i where i.table_schema = 'public' and i.table_name = c.t and i.column_name = c.col) as aplicada from c
 union all select 'v15', coalesce((select numeric_scale = 6 from information_schema.columns where table_schema = 'public' and table_name = 'orders' and column_name = 'fee_buyer_usdc'), false)
 union all select 'v28', exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'points_attend_once')
 union all select 'v29', exists (select 1 from pg_constraint where conname = 'chat_messages_room_check' and pg_get_constraintdef(oid) like '%dm%')
+union all select 'v32', coalesce((select prosrc like '%2 days%' from pg_proc where proname = 'rl_hit' and pronamespace = 'public'::regnamespace), false)
 order by 1;
 ```
 
@@ -155,7 +156,16 @@ necesitan: sin ella, un pago que llega cuando el pedido ya ha caducado deja el p
 comprador ha pagado y no tiene entrada. Con ella, el pedido queda en `paid`. Probado con el código real de `api/orders.js`.
 
 **La v32** (`schema_v32_daily_limits.sql`, #761) va en las dos bases cuando se una esa PR: hoy los límites «por día» se borran a las 2 horas.
-La v31 es del correo enlazado (#585).
+
+**La v31** (`schema_v31_profile_link.sql`, #585) es del correo enlazado con código. Va primero en la base de pruebas. No admite dos cuentas
+de wallet con el mismo correo: si ya las hubiera, no se aplica y no cambia nada. Con el código de `main` no debería haber ninguna,
+porque esas cuentas nacen sin correo. Se comprueba antes con esta consulta, que solo lee y tiene que salir vacía:
+
+```sql
+select email, count(*) from public.profiles where privy_did like 'wallet:%' and email is not null group by email having count(*) > 1;
+```
+
+La v31 y la v32 entran en cualquier orden después de la v30 y se pueden repetir con datos (ensayado en PGlite, no en Supabase).
 
 **Por decidir (Redox):** las cabeceras de v20 y v22 también dicen «nunca en sides-main», pero el contrato final lleva las ofertas y la app
 principal las enciende con `SIDES_INBOX=1` y `SIDES_OFFERS=1` (#743). Para encenderlas hacen falta las dos.
