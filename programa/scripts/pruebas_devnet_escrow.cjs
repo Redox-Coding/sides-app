@@ -170,6 +170,9 @@ const base=BigInt(Date.now())*1000n+BigInt(Math.floor(Math.random()*1000));let n
  await send([ixCreate({id:nid(),price:1_000_000,end:t+600}).ix],[buyer],{name:'D4 create while paused',expect:'Paused'});
  await send([ixSettle('auto_release',evil.publicKey,B.order)],[evil],{name:'D5 while paused, open orders still settle normally (auto_release still only blocked by time)',expect:'TooEarly'});
  await send([ixConfigure(admin.publicKey,{delay:ORIG.delay,timeout:ORIG.timeout,bfee:ORIG.bfee,sfee:ORIG.sfee,paused:ORIG.paused})],[admin],{name:'D6 RESTORE original config'});
+ if(!ORIG.paused){const pz=(await readCfg()).paused;check('D6b 22-dic: configure alone never starts it again','paused',pz?'paused':'running',pz);
+  const un=k=>new TransactionInstruction({programId:PID,data:disc('unpause'),keys:[M(k,true,false),M(cfgPda,false,true),M(PID,false,false),M(PROGDATA,false,false)]});
+  await send([un(op.publicKey)],[],{name:'D6c operator tries to unpause',expect:'Unauthorized'});await send([un(admin.publicKey)],[admin],{name:'D6d unpause by the upgrade authority'});}
  const after=await readCfg();const same=['operator','arbiter','treasury'].every(k=>after[k].equals(ORIG[k]))&&after.delay===ORIG.delay&&after.timeout===ORIG.timeout&&after.paused===ORIG.paused&&after.bfee===ORIG.bfee&&after.sfee===ORIG.sfee;
  const r7=check('D7 config identical to the original after restore','true',String(same),same);r7.window_s=(await chainNow())-T0;
  await send([ixSettle('auto_release',evil.publicKey,B.order)],[evil],{name:'D8 auto_release B before release_at',expect:'TooEarly'});
@@ -185,7 +188,7 @@ const base=BigInt(Date.now())*1000n+BigInt(Math.floor(Math.random()*1000));let n
  const lamOp1=await c.getBalance(op.publicKey);
  const rC=await send([ixSettle('refund_stale_dispute',evil.publicKey,Cc.order)],[evil],{name:'D17 stranger triggers the stale-dispute refund C (positive)'});
  const bb2=await bal(bATA),sb2=await bal(sATA),tb2=await bal(CFG.treasury);
- check('D19 amounts (fees fixed at creation = 1 %): B pays seller 0.99 + treasury 0.02, dust 7 → buyer; C refunds buyer 1.01 in full (no fee)','seller +990000, treasury +20000, buyer +1010007','seller +'+(sb2-sb0)+', treasury +'+(tb2-tb0)+', buyer +'+(bb2-bb),(sb2-sb0)===990000n&&(tb2-tb0)===20000n&&(bb2-bb)===1010007n);
+ check('D19 amounts (fees fixed at creation = 1 %): B pays seller 0.99 + treasury 0.02, dust 7 → seller (22-dic); C refunds buyer 1.01 in full (no fee)','seller +990007, treasury +20000, buyer +1010000','seller +'+(sb2-sb0)+', treasury +'+(tb2-tb0)+', buyer +'+(bb2-bb),(sb2-sb0)===990007n&&(tb2-tb0)===20000n&&(bb2-bb)===1010000n);
  const evB=settledEvent(rB.logs),evC=settledEvent(rC.logs);
  check('D19b events: B reason 2 (auto), C reason 5 (timed out)','2 / 5',(evB&&evB.reason)+' / '+(evC&&evC.reason),evB&&evB.reason===2&&evC&&evC.reason===5);
  {const rentBack=(await c.getMinimumBalanceForRentExemption(186))+(await c.getMinimumBalanceForRentExemption(165))-10000;
