@@ -84,7 +84,10 @@ function lumaFor(e, kind, s) {
 }
 const sideLuma = (e, s) => (LUMA[e] && Object.prototype.hasOwnProperty.call(LUMA[e], s) && LUMA[e][s]) || null;
 const ev = id => Object.prototype.hasOwnProperty.call(EVENTS, id) ? EVENTS[id] : null;
-const hasSide = (e, s) => { const x = ev(e); return !!(x && Object.prototype.hasOwnProperty.call(x.sides, s)); };
+// 23-dic · made-up side events (placeholder names of real companies) until the official lists are out. The test app uses them; the main app
+// (real money) refuses to list, chat or join a waitlist on them. Same marks as "sample:true" in web/app.js. When a real one goes in, take it out of here.
+const SAMPLE_SIDES = new Set(["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"].map(x => "ethdenver27:" + x).concat(["t1", "t2", "t3", "t4"].map(x => "token27:" + x)));
+const hasSide = (e, s) => { const x = ev(e); return !!(x && Object.prototype.hasOwnProperty.call(x.sides, s)) && !(SAMPLE_SIDES.has(e + ":" + s) && require("./_net").net().main); };
 function itemName(l) { const e = ev(l.event_id); if (!e) return "Listing"; return l.kind === "qr" ? (e.sides[l.side_id] || "Side event") + " · QR" : (l.tier || "Ticket") + " · " + e.name; }
 // Chat rooms: ev:<event> · side:<event>:<side> · order:<uuid>
 function parseRoom(room) {
@@ -97,4 +100,4 @@ function parseRoom(room) {
   return null;
 }
 function dmRoom(x, y) { x = String(x || ""); y = String(y || ""); return x < y ? "dm:" + x + ":" + y : "dm:" + y + ":" + x; }
-module.exports = { dmRoom, lumaFor, LUMA_MAIN, EVENTS, LUMA, SIDE_WHEN, sideLuma, ev, hasSide, itemName, parseRoom, sideWhen, endOfDay, refEnd };
+module.exports = { dmRoom, lumaFor, LUMA_MAIN, EVENTS, LUMA, SIDE_WHEN, sideLuma, ev, hasSide, SAMPLE_SIDES, itemName, parseRoom, sideWhen, endOfDay, refEnd };
