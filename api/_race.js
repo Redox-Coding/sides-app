@@ -70,7 +70,7 @@ async function refund(o, base) {
     else {
       const cfg = await X.config(), arb = X.key("SIDES_ARBITER_KEY");
       const full = Object.assign({}, o, { mint: on.mint, treasury: on.treasury, rent_payer: on.rent_payer });
-      sig = await X.serverTx([X.ixAta(cfg, o.seller_wallet), X.ixAta(cfg, o.buyer_wallet), X.ixSettle(cfg, "resolve_dispute", arb.publicKey, full, X.bpsArg(0))], [arb]);
+      sig = await X.serverTx([...await X.ixAtas(cfg.operator, on.mint, [o.seller_wallet, o.buyer_wallet]), X.ixSettle(cfg, "resolve_dispute", arb.publicKey, full, X.bpsArg(0))], [arb]);
       st = await X.waitSig(sig, 15000);
     }
   } catch (e) { err = e.message || "arbiter_failed"; }

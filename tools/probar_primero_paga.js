@@ -56,7 +56,7 @@ Object.assign(X, {
   config: async () => ({ releaseDelay: 86400 }),
   key: () => ({ publicKey: "ARB" }),
   serverTx: async () => { SERVER_TXS++; return "refundsig"; },
-  ixAta: () => ({}), ixSettle: () => ({}), bpsArg: () => Buffer.alloc(2), ixOpenDispute: () => ({ open_dispute: true }),
+  ixAta: () => ({}), ixAtas: async () => [], ixSettle: () => ({}), bpsArg: () => Buffer.alloc(2), ixOpenDispute: () => ({ open_dispute: true }),
   userTx: async () => ({ tx: "opendispute", hash: "h-dispute" }),
   explorer: s => "https://explorer/" + s,
 });

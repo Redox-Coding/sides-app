@@ -88,7 +88,7 @@ const CONC = Number(A.concurrencia || 6);
 const TROZO = Number(A.trozo || 900);
 const LOG = exp(A.log || path.join(process.cwd(), "sides-deploy-" + RED + "-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json"));
 if (![FEE_B, FEE_S].every(x => Number.isInteger(x) && x >= 0 && x <= 1000)) die("comisiones fuera de rango (0–1000 bps)");
-if (!(RELEASE >= 0 && RELEASE <= 30 * 86400 && TIMEOUT >= 1 && TIMEOUT <= 90 * 86400)) die("plazos fuera de rango");
+if (!(RELEASE >= (A.red === "mainnet" ? 86400 : 0) && RELEASE <= 30 * 86400 && TIMEOUT >= (A.red === "mainnet" ? 7 * 86400 : 1) && TIMEOUT <= 90 * 86400)) die("plazos fuera de rango");
 if (!(SOL_OPERADOR >= 0 && SOL_OPERADOR <= 1)) die("--sol-operador entre 0 y 1 SOL");
 if (!(MARGEN_MAXLEN >= 0 && MARGEN_MAXLEN <= 100)) die("--margen-max-len entre 0 y 100 %");
 

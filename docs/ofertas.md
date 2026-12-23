@@ -1,5 +1,8 @@
 # Ofertas con el dinero bloqueado (8-dic-2026, app de pruebas / devnet)
 
+> 22-dic: las tres instrucciones van también en el binario de mainnet, apagadas en la app (docs/contrato-final.md). Donde abajo dice
+> «solo devnet» o «mainnet sin cambios», es historia.
+
 Pedido de Redox (feedback 280de1d2): «las ofertas tienen que ser como en OpenSea: se bloquea el dinero de la oferta y si el vendedor
 la acepta, se ejecuta la venta». Antes, aceptar una oferta solo bajaba el precio del anuncio para todos.
 

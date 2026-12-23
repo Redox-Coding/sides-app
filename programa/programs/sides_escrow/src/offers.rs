@@ -1,12 +1,12 @@
-//! 8 Dec 2026 (Redox, feedback 280de1d2): offers with the money locked, like OpenSea. DEVNET BUILD ONLY: this module and the three
-//! instructions that call it are compiled out of the mainnet build (cfg not(feature = "mainnet")), and lib.rs only gained text at
-//! the END of existing lines, so the mainnet binary stays byte-identical (Anchor errors record file + line).
+//! 8 Dec 2026 (Redox, feedback 280de1d2): offers with the money locked, like OpenSea. 22 Dec 2026: also in the mainnet build;
+//! the app decides whether to show them.
 //!
 //! create_offer: like create_order (the buyer pays price + buyer fee into the order's vault, the operator co-signs and pays the
 //! rent), but the order then WAITS for the seller: refund_at holds MINUS the offer's expiry (< 0). While it is negative every
-//! existing exit stays closed: open_dispute and auto_release need refund_at == 0, resolve_dispute needs now < refund_at (always
-//! false), refund_stale_dispute needs refund_at > 0 in this build, lock_bond needs refund_at == 0.
-//! accept_offer (operator, for the seller, like it vouches for every order): refund_at = 0 -> a normal paid order (same release
+//! existing exit stays closed: open_dispute, auto_release and lock_bond need refund_at == 0; resolve_dispute and
+//! refund_stale_dispute need refund_at > 0.
+//! accept_offer (operator, for the seller, like it vouches for every order: the seller's answer is recorded by the app, not
+//! signed on-chain; the buyer signed that seller, price and dates, so the operator can't change any of them): refund_at = 0 -> a normal paid order (same release
 //! time computed at creation, complaints, collateral via lock_bond in the same transaction). 9-dic: it also moves the network
 //! charge locked in the vault (anything above price + buyer fee, max 1 USDC) to the treasury: charged only when accepted.
 //! cancel_offer: the buyer gets EVERYTHING back (price + buyer fee, no fees). The buyer, the operator or the arbiter before the
@@ -38,7 +38,8 @@ pub fn handle_create_offer(
             && event_end > now
             && event_end <= now + MAX_HORIZON
             && expires_at > now
-            && expires_at <= now + MAX_OFFER_LIFE,
+            && expires_at <= now + MAX_OFFER_LIFE
+            && expires_at <= event_end, // never accepted once the event is over
         SidesError::InvalidArgs
     );
     let buyer_fee = bps(price, cfg.buyer_fee_bps);
@@ -73,17 +74,18 @@ pub fn handle_create_offer(
 /// The seller accepted: only before the offer expires and before the release time.
 /// 9 Dec 2026 (Redox): the $0.05 network charge of an offer is charged ONLY if it is accepted. The app locks it in the order's
 /// vault next to price + buyer fee (a plain token transfer into the vault in the create_offer transaction). Here, on acceptance,
-/// anything in the vault above price + buyer fee (at most MAX_OFFER_NET_FEE) goes to the treasury; the vault then holds exactly
-/// price + buyer fee, like a normal purchase. Declined / withdrawn / expired: cancel_offer settles at 0 % and settle() gives the
+/// anything in the vault above price + buyer fee (at most MAX_OFFER_NET_FEE) goes to the treasury; the vault then holds
+/// price + buyer fee, like a normal purchase (plus whatever somebody sent on top of that: settle() pays it out). Declined / withdrawn / expired: cancel_offer settles at 0 % and settle() gives the
 /// buyer the WHOLE vault (charge included). Offers made before this change have nothing extra: nothing moves.
 pub fn handle_accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let a = &ctx.accounts;
     let o = &a.order;
+    require!(!a.config.paused, SidesError::Paused);
     require!(o.refund_at < 0, SidesError::NotDisputed);
     require!(now < -o.refund_at && now < o.release_at, SidesError::TooLate);
     let extra = a.vault.amount.saturating_sub(o.price + o.buyer_fee).min(MAX_OFFER_NET_FEE);
-    if extra > 0 {
+    if extra > 0 && open_usdc(&a.treasury).is_some() {
         let id = o.order_id.to_le_bytes();
         let bump = [o.bump];
         let seeds: &[&[&[u8]]] = &[&[b"order", o.buyer.as_ref(), &id, &bump]];
@@ -119,7 +121,7 @@ pub struct AcceptOffer<'info> {
     /// 9-dic: the order's vault (the network charge of an accepted offer leaves it for the treasury)
     #[account(mut, seeds = [b"vault", order.key().as_ref()], bump = order.vault_bump)]
     pub vault: Account<'info, TokenAccount>,
-    /// CHECK: must be the order's treasury (has_one); the token program checks it holds the vault's mint.
+    /// CHECK: must be the order's treasury (has_one). It may be closed or frozen: then the charge isn't taken.
     #[account(mut)]
     pub treasury: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,

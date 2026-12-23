@@ -64,7 +64,7 @@ function ixCreateOrder(c, buyer, seq, seller, priceUnits, eventEnd) {
     M(ata(c.mint, buyer), false, true), M(order, false, true), M(vaultPda(order), false, true),
     M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
 }
-// 8-dic offers (DEVNET build of the program only, api/_offers.js): create_offer = create_order + expires_at (the buyer signs, the
+// 8-dic offers (api/_offers.js; 22-dic: also in the mainnet build): create_offer = create_order + expires_at (the buyer signs, the
 // operator co-signs); accept_offer (operator) turns it into a normal order; cancel_offer = a Settle exit (ixSettle) to the buyer.
 function ixCreateOffer(c, buyer, seq, seller, priceUnits, eventEnd, expiresAt) {
   const order = orderPda(buyer, seq), d = Buffer.alloc(8 + 32 + 8 + 8 + 8);
@@ -108,6 +108,13 @@ function ixSettle(c, name, caller, o, extra) {
 }
 const bpsArg = n => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
 const ixAtaFor = (payer, mint, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(pk(payer), ata(mint, owner), pk(owner), pk(mint));
+// 22-dic: the accounts a payout may need, only those that don't exist yet. "Create if missing" on an account whose owner gave it away
+// fails and would take the whole payout down with it; the contract handles that account by itself (programa/, payee()).
+async function ixAtas(payer, mint, owners) {
+  let infos; try { infos = await conn().getMultipleAccountsInfo(owners.map(o => ata(mint, o)), "confirmed"); } catch (_) { infos = []; }
+  // SOL sent to the address of an account that isn't open yet makes it "exist" (System Program): it still has to be created
+  return owners.filter((o, i) => !infos[i] || !infos[i].owner.equals(spl().TOKEN_PROGRAM_ID)).map(o => ixAtaFor(payer, mint, o));
+}
 const ixAta = (c, owner) => spl().createAssociatedTokenAccountIdempotentInstruction(c.operator, ata(c.mint, owner), pk(owner), c.mint);
 
 // ---------------------------------------------------------------- 5-dic (Redox) optional seller collateral ("bond")
@@ -120,9 +127,11 @@ const bondListingPda = (seller, lseq) => w3().PublicKey.findProgramAddressSync([
 const bondOrderPda = order => w3().PublicKey.findProgramAddressSync([Buffer.from("bond"), pk(order).toBuffer()], pid())[0];
 const bondVaultPda = bond => w3().PublicKey.findProgramAddressSync([Buffer.from("bond_vault"), pk(bond).toBuffer()], pid())[0];
 // post_bond(listing_id, amount, to_buyer_bps): the seller signs (USDC out of their wallet), the operator co-signs and pays the rent.
-function ixPostBond(c, seller, lseq, units, toBuyerBps) {
-  const bond = bondListingPda(seller, lseq), d = Buffer.alloc(8 + 8 + 2);
-  u64le(lseq).copy(d, 0); d.writeBigUInt64LE(BigInt(units), 8); d.writeUInt16LE(toBuyerBps, 16);
+// 22-dic: maxReleaseAt (seconds) = latest release time of the sale that may lock it, signed by the seller. The escrow before 22-dic
+// ignores extra data at the end, so this works with both.
+function ixPostBond(c, seller, lseq, units, toBuyerBps, maxReleaseAt) {
+  const bond = bondListingPda(seller, lseq), d = Buffer.alloc(8 + 8 + 2 + 8);
+  u64le(lseq).copy(d, 0); d.writeBigUInt64LE(BigInt(units), 8); d.writeUInt16LE(toBuyerBps, 16); d.writeBigInt64LE(BigInt(maxReleaseAt), 18);
   return { bond, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("post_bond"), d]), keys: [
     M(seller, true, false), M(c.operator, true, true), M(configPda(), false, false), M(c.mint, false, false), M(ata(c.mint, seller), false, true),
     M(bond, false, true), M(bondVaultPda(bond), false, true), M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
@@ -130,34 +139,42 @@ function ixPostBond(c, seller, lseq, units, toBuyerBps) {
 // withdraw_bond: the seller or the operator; the money always goes to the seller's USDC account.
 const ixWithdrawBond = (c, caller, bond, seller, rentPayer) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("withdraw_bond"), keys: [
   M(caller, true, false), M(configPda(), false, false), M(bond, false, true), M(bondVaultPda(bond), false, true), M(ata(c.mint, seller), false, true),
-  M(rentPayer, false, true), M(spl().TOKEN_PROGRAM_ID, false, false)] });
+  M(rentPayer, false, true), M(spl().TOKEN_PROGRAM_ID, false, false),
+  M(c.treasury, false, true)] }); // 22-dic: used by the contract only if the seller's account can't be; the escrow before 22-dic ignores it
 // lock_bond: operator, right after create_order in the same transaction.
-function ixLockBond(c, order, listingBond, rentPayer) {
+// 22-dic: minUnits = the collateral the buyer is shown; if the seller changed it for a smaller one meanwhile, the purchase fails.
+function ixLockBond(c, order, listingBond, rentPayer, minUnits) {
+  const min = Buffer.alloc(8); min.writeBigUInt64LE(BigInt(minUnits || 0));
   const nb = bondOrderPda(order);
-  return { bond: nb, ix: new (w3().TransactionInstruction)({ programId: pid(), data: disc("lock_bond"), keys: [
+  return { bond: nb, ix: new (w3().TransactionInstruction)({ programId: pid(), data: Buffer.concat([disc("lock_bond"), min]), keys: [
     M(c.operator, true, true), M(configPda(), false, false), M(order, false, false), M(listingBond, false, true), M(bondVaultPda(listingBond), false, true),
     M(nb, false, true), M(bondVaultPda(nb), false, true), M(rentPayer, false, true), M(c.mint, false, false),
     M(spl().TOKEN_PROGRAM_ID, false, false), M(w3().SystemProgram.programId, false, false)] }) };
 }
-// Bond layout (after the discriminator, 116 B in total): seller, listing_id u64, order (default = listing phase), to_buyer_bps u16,
+// 22-dic: collateral of an order already settled that couldn't be paid at that moment (contract: pay_bond). Anyone can send it.
+const ixPayBond = (c, b) => new (w3().TransactionInstruction)({ programId: pid(), data: disc("pay_bond"), keys: [
+  M(configPda(), false, false), M(pk(b.address), false, true), M(bondVaultPda(b.address), false, true), M(ata(c.mint, b.buyer), false, true), M(ata(c.mint, b.seller), false, true),
+  M(c.treasury, false, true), M(pk(b.rent_payer), false, true), M(spl().TOKEN_PROGRAM_ID, false, false)] });
+// Bond layout (after the discriminator, 172 B in total; 116 B if posted before 22-dic, without the last four fields): seller, listing_id u64, order (default = listing phase), to_buyer_bps u16,
 // rent_payer, bump, vault_bump. amount = balance of its vault (base units). -> null if it doesn't exist.
-const BOND_SIZE = 116;
+const BOND_SIZE = 172, BOND_SIZE_OLD = 116;
+const bondBuyer = data => { if (data.length !== BOND_SIZE) return null; const p = pk(data.subarray(132, 164)); return p.equals(w3().PublicKey.default) ? null : p.toBase58(); }; // set = settled, waiting for pay_bond
 async function readBond(addr) {
   const a = await conn().getAccountInfo(pk(addr));
-  if (!a || !a.owner.equals(pid()) || a.data.length !== BOND_SIZE || !a.data.subarray(0, 8).equals(accDisc("Bond"))) return null;
+  if (!a || !a.owner.equals(pid()) || ![BOND_SIZE, BOND_SIZE_OLD].includes(a.data.length) || !a.data.subarray(0, 8).equals(accDisc("Bond"))) return null;
   const d = a.data.subarray(8), P = o => pk(d.subarray(o, o + 32));
   // 6-dic review: an RPC error here used to read as "0 USDC" (the purchase then marked the collateral "gone"); now it throws.
   // The bond's vault always exists while the bond exists (created and closed together by the program).
   const amount = Number((await conn().getTokenAccountBalance(bondVaultPda(addr))).value.amount);
   const order = P(40);
   return { address: pk(addr).toBase58(), seller: P(0).toBase58(), listing_id: d.readBigUInt64LE(32).toString(), order: order.equals(w3().PublicKey.default) ? null : order.toBase58(),
-    to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount };
+    to_buyer_bps: d.readUInt16LE(72), rent_payer: P(74).toBase58(), amount, posted: a.data.length === BOND_SIZE ? Number(d.readBigUInt64LE(108)) : 0, max_release_at: a.data.length === BOND_SIZE ? Number(d.readBigInt64LE(116)) : 0, buyer: bondBuyer(a.data) };
 }
 
 // Reads the on-chain order (treasury / rent payer / fees / release time are fixed per order at creation).
 // Layout (after the 8-byte discriminator, 186 bytes in total): order_id, buyer, seller, treasury, rent_payer, price, buyer_fee,
 // seller_fee, release_at, refund_at (0 = no dispute), bump, vault_bump. The ticket is delivered at payment, so an open
-// order is either "delivered" (no dispute) or "disputed". mint = the token of this deployment (fixed in the program).
+// order is either "delivered" (no dispute) or "disputed" (22-dic: then release_at is when the complaint was opened). mint = the token of this deployment (fixed in the program).
 const ORDER_SIZE = 186;
 function parseOrder(data) {
   const d = data.subarray(8), P = o => pk(d.subarray(o, o + 32)), I = o => Number(d.readBigInt64LE(o)), U = o => Number(d.readBigUInt64LE(o));
@@ -240,6 +257,6 @@ async function faucet(owner, amount) {
   return serverTx([ixAta(c, owner), spl().createMintToCheckedInstruction(c.mint, ata(c.mint, owner), f.publicKey, BigInt(amount) * 1000000n, DEC)], [f]);
 }
 const explorer = sig => "https://explorer.solana.com/tx/" + sig + (N().cluster ? "?cluster=" + N().cluster : "");
-module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixOfferHold, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtaFor, ORDER_SIZE, accDisc,
-  listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, readBond, BOND_SIZE,
+module.exports = { get PROGRAM_ID() { return onNet().programId; }, net: N, conn, key, pk, isAddr, config, units, ata, orderPda, vaultPda, ixCreateOrder, ixCreateOffer, ixAcceptOffer, ixOfferHold, ixNetworkFee, hasExactNetworkFee, ixOpenDispute, ixSettle, bpsArg, ixAta, ixAtas, ixAtaFor, ORDER_SIZE, accDisc,
+  listingSeq, bondListingPda, bondOrderPda, bondVaultPda, ixPostBond, ixWithdrawBond, ixLockBond, ixPayBond, readBond, bondBuyer, BOND_SIZE,
   readOrder, parseOrder, userTx, submitUserTx, waitSig, sigStatus, serverTx, balances, faucet, explorer };

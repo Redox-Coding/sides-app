@@ -73,7 +73,7 @@ async function save(id, btn) {
     if (typeof renderMarket === "function") try { renderMarket(); } catch (_) {}
   } catch (e) {
     RL(false); btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Save price"; lock(id, false);
-    const j = e.j || {}, t = j.error === "offer_at_or_above" ? "You already have an offer of $" + (+j.offer).toFixed(2).replace(/\.00$/, "") + " or more · accept it instead (bell or this listing)" : ERR[j.error] || e.message || "Couldn't change the price";
+    const j = e.j || {}, t = j.error === "price_under_collateral" ? "The price can't go under your collateral ($" + (+j.collateral).toFixed(2).replace(/\.00$/, "") + ") · take the collateral back first" : j.error === "offer_at_or_above" ? "You already have an offer of $" + (+j.offer).toFixed(2).replace(/\.00$/, "") + " or more · accept it instead (bell or this listing)" : ERR[j.error] || e.message || "Couldn't change the price";
     if (m && m.isConnected) { m.textContent = t; m.style.color = "var(--neg)"; } else if (typeof toast === "function") toast(esc(t)); // sheet closed meanwhile: don't lose the error
   }
 }
