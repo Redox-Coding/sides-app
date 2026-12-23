@@ -235,6 +235,24 @@ T("offer: someone is still paying -> says so, not «isn't for sale anymore»", a
   const e = await offer(); if (e !== "listing_reserved" || row(a.id).state !== "pending") throw new Error("answer " + e);
 });
 
+// 23-dic (review of #759): the limit on accounts Dentro opens must never hold back a refund
+for (const main of [true, false]) T("offers: five expired at once, sellers without a USDC account -> all five refunded (" + (main ? "main" : "test") + " app)", async () => {
+  const { a } = setup(), W = x => ({ toBase58: () => x, toString: () => x }), old = { net: X.net, ixAtas: X.ixAtas, key: X.key, conn: X.conn, limit: A.limit }, hits = {}, asked = [], N = X.net();
+  DB.orders.length = 0; process.env.SIDES_INBOX = "1";
+  for (let i = 0; i < 5; i++) {
+    DB.orders.push({ id: "o" + i, listing_id: a.listing_id, buyer_id: "ana", seller_id: "seller", state: "offer", price_usdc: 8, fee_buyer_usdc: 0.2, fee_network_usdc: 0.05, buyer_wallet: "ANA", seller_wallet: "SELL" + i, escrow_order: "OF" + i, sigs: [] });
+    DB.offers.push({ id: "f" + i, order_id: "o" + i, listing_id: a.listing_id, buyer_id: "ana", seller_id: "seller", amount_usdc: 8, status: "pending", expires_at: later(-60) });
+    ONCHAIN["OF" + i] = { status: "offer", buyer: W("ANA"), seller: W("SELL" + i), mint: W("M"), treasury: W("T"), rent_payer: W("R") };
+  }
+  X.net = () => Object.assign({}, N, { main }); X.key = () => ({ publicKey: "OP" }); X.conn = () => ({ getTransaction: async () => null });
+  X.ixAtas = async (p, m, owners) => { asked.push(...owners); return owners.filter(o => /^SELL/.test(o)).map(() => ({})); }; // the buyer has theirs: they paid from it
+  A.limit = async (k, max) => { hits[k] = (hits[k] || 0) + 1; if (hits[k] > max) throw A.err("rate_limited", 429); };
+  try { for (let i = 0; i < 5; i++) await require("../api/_offers").refund(DB.offers[i], "expired", "auto").catch(e => { throw new Error("offer " + (i + 1) + ": " + e.message); }); }
+  finally { Object.assign(X, { net: old.net, ixAtas: old.ixAtas, key: old.key, conn: old.conn }); A.limit = old.limit; }
+  if (DB.orders.some(o => o.state !== "cancelled") || SERVER_TXS !== 5) throw new Error("not all refunded " + DB.orders.map(o => o.state));
+  if (main && asked.some(o => /^SELL/.test(o))) throw new Error("opened the seller's account for a refund");
+});
+
 (async () => {
   let fail = 0;
   for (const [n, f] of cases) { try { await f(); console.log("PASS " + n); } catch (e) { fail++; console.log("FAIL " + n + " · " + (e && e.stack || e).toString().split("\n").slice(0, 3).join(" | ")); } }

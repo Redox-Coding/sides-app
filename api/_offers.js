@@ -130,7 +130,11 @@ async function refundOrder(o, status, why) {
   if (onc && onc.status === "offer") {
     const op = X.key("SIDES_OPERATOR_KEY");
     const full = { escrow_order: o.escrow_order, mint: onc.mint, treasury: onc.treasury, rent_payer: onc.rent_payer, buyer_wallet: onc.buyer.toBase58(), seller_wallet: onc.seller.toBase58() };
-    sig = await X.serverTx([...await opensAccounts(await X.ixAtas(op.publicKey, onc.mint, [full.seller_wallet, full.buyer_wallet]), full.buyer_wallet), X.ixSettle(null, "cancel_offer", op.publicKey, full)]);
+    // The seller gets nothing here, and the final contract doesn't need their account for a refund: opening it spent the buyer's daily
+    // limit, and from the third offer on the buyer's own money waited until the next day. Test network: its contract still asks for both
+    // accounts, and that limit protects no real money.
+    const main = X.net().main, open = await X.ixAtas(op.publicKey, onc.mint, main ? [full.buyer_wallet] : [full.seller_wallet, full.buyer_wallet]);
+    sig = await X.serverTx([...main ? await opensAccounts(open, full.buyer_wallet) : open, X.ixSettle(null, "cancel_offer", op.publicKey, full)]);
     const st = await X.waitSig(sig, 20000);
     if (st === "failed") throw A.err("tx_failed", 502);
     if (st === "pending") return { pending: true, sig }; // the sweep finishes it (the account will be gone, the Settled event says why)
