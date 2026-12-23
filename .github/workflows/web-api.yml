@@ -76,8 +76,17 @@ jobs:
       - name: Browser tests
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
+          SHOTS: ${{ runner.temp }}/shots-main
         run: |
           set -e
-          for t in probar_zoom_movil probar_clic_hoja; do
+          for t in probar_zoom_movil probar_clic_hoja probar_main_navegador; do
             echo "::group::$t"; node "tools/$t.js"; echo "::endgroup::"
           done
+      - name: Screenshots of the main app
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-app-screens
+          path: ${{ runner.temp }}/shots-main
+          retention-days: 7
+          if-no-files-found: ignore
