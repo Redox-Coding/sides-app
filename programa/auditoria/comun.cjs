@@ -36,18 +36,18 @@ const IX = {
   paybond: (ord, x, treas) => { const b = obA(ord); return ix("pay_bond", [], [k(CONF), k(b, 0, 1), k(bvA(b), 0, 1), k(ata(x.buyer), 0, 1), k(ata(x.seller), 0, 1), k(treas, 0, 1), k(x.rent, 0, 1), k(TOK)]); },
 };
 class Net {
-  constructor() { this.s = new LiteSVM(); this.payer = Keypair.generate(); this.fund(this.payer.publicKey, 10n ** 15n); this.maxCU = {};
-    this.s.addProgramWithLoader(PID.toBase58(), SO, LOADER.toBase58()); this.admin = Keypair.generate(); this.fund(this.admin.publicKey, 10n ** 12n);
+  constructor() { this.vm = new LiteSVM(); this.payer = Keypair.generate(); this.fund(this.payer.publicKey, 10n ** 15n); this.maxCU = {};
+    this.vm.addProgramWithLoader(PID.toBase58(), SO, LOADER.toBase58()); this.admin = Keypair.generate(); this.fund(this.admin.publicKey, 10n ** 12n);
     const pd = Buffer.alloc(45 + SO.length); pd.writeUInt32LE(3, 0); pd[12] = 1; this.admin.publicKey.toBuffer().copy(pd, 13); SO.copy(pd, 45); this.put(PDATA, LOADER, pd, 10n ** 10n);
     this.circle = Keypair.generate(); const m = Buffer.alloc(82); m.writeUInt32LE(1, 0); this.circle.publicKey.toBuffer().copy(m, 4); m[44] = 6; m[45] = 1; m.writeUInt32LE(1, 46); this.circle.publicKey.toBuffer().copy(m, 50); this.put(MINT, TOK, m, 10n ** 9n); this.time(START); }
   fund(a, n) { const x = this.acc(a); this.put(a, SYS, Buffer.alloc(0), (x ? x.lam : 0n) + BigInt(n)); }
-  put(a, owner, data, lam) { this.s.setAccount({ address: a.toBase58(), programAddress: owner.toBase58(), data: new Uint8Array(data), executable: false, lamports: BigInt(lam), space: BigInt(data.length) }); }
-  acc(a) { const x = this.s.getAccount(a.toBase58()); return x && x.exists !== false && BigInt(x.lamports) > 0n ? { owner: x.programAddress, data: Buffer.from(x.data), lam: BigInt(x.lamports) } : null; }
-  time(t) { const c = this.s.getClock(); c.unixTimestamp = BigInt(t); this.s.setClock(c); this.now = t; }
+  put(a, owner, data, lam) { this.vm.setAccount({ address: a.toBase58(), programAddress: owner.toBase58(), data: new Uint8Array(data), executable: false, lamports: BigInt(lam), space: BigInt(data.length) }); }
+  acc(a) { const x = this.vm.getAccount(a.toBase58()); return x && x.exists !== false && BigInt(x.lamports) > 0n ? { owner: x.programAddress, data: Buffer.from(x.data), lam: BigInt(x.lamports) } : null; }
+  time(t) { const c = this.vm.getClock(); c.unixTimestamp = BigInt(t); this.vm.setClock(c); this.now = t; }
   tok(a) { const x = this.acc(a); if (!x || x.owner !== TOK.toBase58() || x.data.length !== 165) return null; return { owner: new PK(x.data.subarray(32, 64)), amount: x.data.readBigUInt64LE(64), frozen: x.data[108] === 2 }; }
-  tx(ixs, signers = [], name) { const t = new Transaction(); t.add(...ixs); t.feePayer = this.payer.publicKey; this.s.expireBlockhash(); t.recentBlockhash = this.s.latestBlockhash();
+  tx(ixs, signers = [], name) { const t = new Transaction(); t.add(...ixs); t.feePayer = this.payer.publicKey; this.vm.expireBlockhash(); t.recentBlockhash = this.vm.latestBlockhash();
     const seen = new Set([this.payer.publicKey.toBase58()]), ss = [this.payer]; for (const s of signers) if (!seen.has(s.publicKey.toBase58())) { seen.add(s.publicKey.toBase58()); ss.push(s); } t.sign(...ss);
-    const r = this.s.inner.sendLegacyTransaction(new Uint8Array(t.serialize())), bad = typeof r.err === "function", me = bad ? r.meta() : r, logs = me.logs(), cu = Number(me.computeUnitsConsumed()); if (name && !bad) this.maxCU[name] = Math.max(this.maxCU[name] || 0, cu);
+    const r = this.vm.inner.sendLegacyTransaction(new Uint8Array(t.serialize())), bad = typeof r.err === "function", me = bad ? r.meta() : r, logs = me.logs(), cu = Number(me.computeUnitsConsumed()); if (name && !bad) this.maxCU[name] = Math.max(this.maxCU[name] || 0, cu);
     const j = logs.join("\n"); return { ok: !bad, logs, cu, err: bad ? (/Error Code: (\w+)/.exec(j) || /custom program error: (0x[0-9a-f]+)/.exec(j) || [0, r.toString().slice(0, 160)])[1] : null }; }
   ok(ixs, signers, name) { const r = this.tx(ixs, signers, name); if (!r.ok) throw new Error("debia funcionar " + (name || "") + ": " + r.err + "\n" + r.logs.slice(-5).join("\n")); return r; }
   no(ixs, signers, want) { const r = this.tx(ixs, signers); if (r.ok) throw new Error("ACEPTADO, se esperaba " + want); if (want && ![].concat(want).includes(r.err)) throw new Error("rechazado con " + r.err + ", se esperaba " + want); return r; }

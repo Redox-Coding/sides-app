@@ -60,15 +60,16 @@ function partida(seed, pasos) {
   let ids = 0, lids = 0; const usados = [];
   const donde = () => { const L = []; for (const o of orders.values()) { L.push(o.release); if (o.refund) L.push(Math.abs(o.refund)); if (o.refund > 0) L.push(o.release + RULE); } for (const b of bonds.values()) L.push(b.until); return L; };
   function crea(oferta) {
-    const b = P[pick(["b1", "b1", "b2", "s2"])], s = one(25) ? b.publicKey : pk(pick(["s1", "s1", "s2"])), op = opK(), otra = usados.length && one(3) ? pick(usados) : null, id = otra && otra.b === b ? otra.id : ++ids, K = ordA(b.publicKey, id);
+    const libres = [...bonds.values()].filter(x => x.order.equals(ZERO)), guia = !oferta && libres.length && r(5) ? pick(libres) : null, b = P[pick(["b1", "b1", "b2", guia ? "b2" : "s2"])], s = guia ? guia.seller : one(25) ? b.publicKey : pk(pick(["s1", "s1", "s2"])), op = opK(), otra = usados.length && one(3) ? pick(usados) : null, id = otra && otra.b === b ? otra.id : ++ids, K = ordA(b.publicKey, id);
     let price = pick([1n, 3n, 9999n, BigInt(1 + r(3000000)), BigInt(1 + r(2000000000)), BigInt(1 + r(2000000000)), BigInt(1 + r(2000000000))]), end = now + pick([1, 60, D, 5 * D, 5 * D, 30 * D, 400 * D]), exp; if (one(20)) price = pick([0n, 1000000000001n]); if (one(20)) end = pick([now, now - 1, now + 400 * D + 1]);
+    if (guia && r(8)) { price = guia.amount + pick([0n, 0n, 1n, -1n, BigInt(r(90000000))]); end = Math.max(now + 1, Math.min(end, guia.until - cfg.delay + pick([0, 0, 0, 1, -5]))); }
     if (oferta) { exp = Math.min(end, now + pick([1, 60, D, D, 7 * D])); if (one(12)) exp = pick([now, end + 1, now + 7 * D + 1]); }
     const bf = fl(price, cfg.bf), src = g(ata(b.publicKey)), ixs = [IX.create(op.publicKey, b.publicKey, id, s, price, end, exp)], sg = [b, op];
     let v = !cfg.paused && price > 0n && price <= 1000000n * U && !s.equals(b.publicKey) && end > now && end <= now + 400 * D && op.publicKey.equals(cfg.op) && !orders.has(key(K)) && usable(b.publicKey) && src.amount >= price + bf; if (oferta) v = v && exp > now && exp <= now + 7 * D && exp <= end;
     const o = { k: K, id, buyer: b.publicKey, seller: s, treas: cfg.treas, rent: op.publicKey, price, bfee: bf, sfee: fl(price, cfg.sf), release: end + cfg.delay, refund: oferta ? -exp : 0 };
     let extra = 0n; if (v && one(2) && oferta) { extra = pick([50000n, 1n, U, U + 1n, 3n * U]); if (src.amount < price + bf + extra) extra = 0n; else ixs.push(spl.createTransferInstruction(ata(b.publicKey), vauA(K), b.publicKey, extra)); }
-    let lb = null; if (!oferta && r(2)) { const L = [...bonds.values()].filter(x => x.order.equals(ZERO) && (one(4) || x.seller.equals(s))); if (L.length) { lb = pick(L); } }
-    let min = 0n; if (lb) { const am = g(bvA(lb.k)).amount; min = pick([0n, am, am, am - 1n, am + 1n]); ixs.push(IX.lock(op.publicKey, K, lb.k, lb.rent, min)); v = v && puedeLock(o, lb, min, op.publicKey); }
+    let lb = null; if (!oferta && r(2)) { const L = [...bonds.values()].filter(x => x.order.equals(ZERO) && (one(4) || x.seller.equals(s))); if (L.length) lb = guia && r(9) ? guia : pick(L); }
+    let min = 0n; if (lb) { const am = g(bvA(lb.k)).amount; min = pick([0n, am, am, am, am, am - 1n, one(2) ? am + 1n : am]); ixs.push(IX.lock(op.publicKey, K, lb.k, lb.rent, min)); v = v && puedeLock(o, lb, min, op.publicKey); }
     paso((oferta ? "offer" : "create") + (lb ? "+lock" : ""), ixs, sg, v, () => { src.amount -= price + bf + extra; orders.set(key(K), o); setT(vauA(K), K, price + bf + extra); rent[name[key(o.rent)]] += R_ORD + R_TOK; if (bonds.has(key(obA(K)))) suma("pedido nuevo sobre colateral pendiente"); if (!usados.some(u => u.b === b && u.id === id)) usados.push({ b, id }); else suma("identificador reutilizado"); if (lb) hazLock(o, lb); });
   }
   const puedeLock = (o, b, min, op) => !cfg.paused && op.equals(cfg.op) && o.rent.equals(op) && o.seller.equals(b.seller) && o.refund === 0 && g(bvA(b.k)).amount >= min && o.price >= b.amount && o.release <= b.until && !g(bvA(b.k)).frozen && !bonds.has(key(obA(o.k)));
@@ -114,7 +115,7 @@ function partida(seed, pasos) {
   for (const o of [...orders.values()]) (o.refund < 0 ? x => cierra("cancel_offer", x, P.evil, 0, 7, true, false) : o.refund === 0 ? libera : vence)(o);
   for (const b of [...bonds.values()]) if (b.order.equals(ZERO)) { const d = dest(b.seller, cfg.treas), v = g(bvA(b.k)), op = P[name[key(cfg.op)]]; paso("withdraw", [IX.withdraw(op.publicKey, b.k, b.seller, b.rent, cfg.treas)], [op], true, () => { d.amount += v.amount; cierraBond(b); }); } else { const p = pagaBond(b, b.toBuyer, cfg.treas); paso("pay_bond", [IX.paybond(b.order, { buyer: b.buyerW, seller: b.seller, rent: b.rent }, cfg.treas)], [], true, () => { for (const [d, n] of p) d.amount += n; cierraBond(b); }); }
   if (orders.size || bonds.size || rent.op1 || rent.op2) throw new Error("semilla " + seed + ": queda algo abierto"); suma("partidas cerradas a cero");
-  const abiertas = N.s.getProgramAccounts ? null : null; for (const n in N.maxCU) cu[n] = Math.max(cu[n] || 0, N.maxCU[n]);
+  for (const n in N.maxCU) cu[n] = Math.max(cu[n] || 0, N.maxCU[n]);
 }
 const cu = {}, n = +arg("--n", 100), d0 = +arg("--desde", 1), pasos = +arg("--pasos", 60), tope = +arg("--segundos", 1e9), t0 = Date.now(); let mal = 0, hechas = 0;
 for (let i = 0; i < n && (Date.now() - t0) / 1000 < tope; i++) { hechas++; try { partida(d0 + i, pasos); } catch (e) { mal++; if (mal <= 6) console.log("FALLO " + e.message.slice(0, 900)); if (arg("--parar")) break; } }
